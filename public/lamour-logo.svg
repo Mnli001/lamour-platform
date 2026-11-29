@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 104" fill="none">
+  <defs>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c48e52" />
+      <stop offset="48%" stop-color="#f9e6c4" />
+      <stop offset="100%" stop-color="#d2a56a" />
+    </linearGradient>
+  </defs>
+
+  <!-- Architectural L'A Couture Monogram -->
+  <g transform="translate(14, 12)">
+    <!-- Minimalist Museum Arch & Hairline Frame -->
+    <path
+      d="M12 76V34C12 18.5 24.5 6 40 6C55.5 6 68 18.5 68 34V76H12Z"
+      stroke="url(#goldGrad)"
+      stroke-width="1.35"
+    />
+    <path
+      d="M16.5 72V35C16.5 21.8 27 11 40 11C53 11 63.5 21.8 63.5 35V72"
+      stroke="url(#goldGrad)"
+      stroke-width="0.65"
+      stroke-opacity="0.55"
+    />
+
+    <!-- Interlocking Serif L -->
+    <path
+      d="M26 27H32.5M29.2 27V57H43.5V52.5"
+      stroke="url(#goldGrad)"
+      stroke-width="2.1"
+      stroke-linecap="square"
+      stroke-linejoin="miter"
+    />
+    <!-- Delicate Apostrophe Accent -->
+    <path
+      d="M36.5 24.5C37.3 25.8 36.8 27.8 35.4 29"
+      stroke="url(#goldGrad)"
+      stroke-width="1.5"
+      stroke-linecap="round"
+    />
+    <!-- Interlocking Serif A -->
+    <path
+      d="M36 57L46.5 29L56.5 57M39.8 47.5H52.5M33.5 57H39M53.5 57H59"
+      stroke="url(#goldGrad)"
+      stroke-width="1.95"
+      stroke-linecap="square"
+      stroke-linejoin="miter"
+    />
+  </g>
+
+  <!-- Editorial Wordmark -->
+  <text
+    x="104"
+    y="57"
+    fill="url(#goldGrad)"
+    font-family="'Cormorant Garamond', Georgia, serif"
+    font-size="38"
+    font-weight="600"
+    letter-spacing="7.5"
+  >L&#8217;AMOUR</text>
+
+  <line x1="106" y1="67" x2="328" y2="67" stroke="url(#goldGrad)" stroke-width="0.6" stroke-opacity="0.4" />
+  <text
+    x="106"
+    y="82"
+    fill="#cdb7ac"
+    font-family="Inter, system-ui, sans-serif"
+    font-size="9"
+    font-weight="400"
+    letter-spacing="4.4"
+  >ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ</text>
+</svg>

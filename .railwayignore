@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.env.local
+temp_frame_*.jpg
+*.tsbuildinfo
+public/videos/*.webm
+.lamour-data/
+uploads/

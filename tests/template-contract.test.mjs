@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import vm from "node:vm";
+import { matchesMuseumContract } from "../src/lib/museum-contract.mjs";
+
+const root = new URL("../", import.meta.url);
+const bridge = await readFile(new URL("scripts/template-host.js", root), "utf8");
+const contract = await readFile(new URL("src/lib/museum-contract.mjs", root), "utf8");
+const tiers = ["1d", "2d", "3d"];
+function gift(tier) {
+  return { v: 2, id: "m1", tier, slug: "bat-saraa", him: "Бат", her: "Сараа",
+    start: "2024-12-01", letter: "Чамдаа", creatorRole: "him", giftMode: false,
+    look: { skinHim: 2, skinHer: 1, hairHim: 0, hairHer: 1, dress: 0, suit: 0 },
+    frames: Array.from({length: 12}, () => ({title: "", date: "", desc: "", mediaUrl: "", mediaType: null})),
+    sculpt: Array.from({length: 3}, () => ({title: "", sub: "", desc: ""})) };
+}
+function host(tier, { search = "", framed = false, embedded = null, fetch } = {}) {
+  const listeners = {}, messages = [], links = [], attrs = new Set();
+  const window = { addEventListener: (name, cb) => { listeners[name] = cb; } };
+  const origin = "https://example.mn";
+  const parent = framed ? { postMessage: (message, target) => messages.push([message, target]) } : window;
+  const document = {
+    documentElement: {
+      toggleAttribute: (key, yes) => yes ? attrs.add(key) : attrs.delete(key),
+      hasAttribute: key => attrs.has(key)
+    },
+    createElement: () => ({}), body: { append: el => links.push(el) }
+  };
+  const context = { tier, embedded, URL, URLSearchParams, AbortController, setTimeout, clearTimeout, window,
+    parent, location: { origin, search }, document, matchesMuseumContract, isGiftSlug: s => /^[a-z]+-[a-z]+$/.test(s), fetch };
+  return { live: vm.runInNewContext(bridge + "\ncreateMuseumHost(tier, embedded)", context),
+    post(data, source = parent, from = origin) { listeners.message?.({ source, origin: from, data: { type: "lamour-data", data } }); },
+    messages, links };
+}
+
+test("rejects invalid dates, swatches, media addresses and incomplete exhibits", () => {
+  const good = gift("3d");
+  assert.equal(matchesMuseumContract(good), true);
+  for (const change of [
+    d => d.frames.pop(), d => d.sculpt.pop(), d => d.start = "2025-02-29",
+    d => d.look.dress = 8, d => d.frames[0].mediaType = "video",
+    d => Object.assign(d.frames[1], { mediaUrl: "javascript:noop", mediaType: "image" }),
+    d => d.slug = "bad/slug"
+  ]) {
+    const copy = structuredClone(good); change(copy); assert.equal(matchesMuseumContract(copy), false);
+  }
+});
+for (const tier of tiers) {
+  test(tier + " template includes the current contract and standalone scripts parse", async () => {
+    const html = await readFile(new URL("public/templates/" + tier + ".html", root), "utf8");
+    assert.ok(html.includes(contract.replace(/^export /gm, "").trimEnd()));
+    assert.ok(html.includes(bridge.trimEnd()));
+    assert.ok(html.includes("createMuseumHost('" + tier + "', EMBEDDED)"));
+    for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      if (m[2].trim() && !m[1].includes("application/json")) new vm.Script(m[2]);
+    }
+    if (tier !== "1d") {
+      assert.equal(html.split("'lamour-museum-" + tier + "-' + code").length - 1, 2);
+      assert.ok(!html.includes("'lamour-museum-' + code"));
+    }
+  });
+  test(tier + " preview authenticates parent, queues first draft, updates and isolates storage", async () => {
+    const h = host(tier, { search: "?preview=1", framed: true });
+    const draft = gift(tier), names = [];
+    assert.equal(h.messages[0][0].type, "lamour-ready");
+    assert.equal(h.messages[0][1], "https://example.mn");
+    assert.equal(h.live.isolated, true);
+    h.live.listen(d => names.push(d.him));
+    h.post(draft, {}); h.post(draft, undefined, "https://other.mn"); h.post({...draft, tier: "wrong"});
+    assert.deepEqual(names, []);
+    h.post(draft);
+    assert.equal(await h.live.initial(), draft);
+    h.post({...draft, him: "Тэмүүлэн"});
+    assert.deepEqual(names, ["Бат", "Тэмүүлэн"]);
+  });
+  test(tier + " demo starts clean and a published slug always forces gift mode", async () => {
+    const demo = host(tier, { search: "?demo=1", embedded: {giftMode:true} });
+    assert.ok(demo.live.locked()); assert.equal(demo.live.embeddedGift, false);
+    assert.equal(await demo.live.initial(), null);
+    assert.equal(demo.links[0].href, "/create?tier=" + tier);
+    let request;
+    const published = host(tier, { search: "?slug=bat-saraa", fetch: async url => {
+      request = url; return { ok: true, json: async () => gift(tier) };
+    } });
+    assert.equal((await published.live.initial()).giftMode, true);
+    assert.equal(request, "/api/museum?slug=bat-saraa");
+    assert.ok(published.live.locked());
+    const missing = host(tier, { search: "?slug=bat-saraa", fetch: async () => ({ok:false}) });
+    await assert.rejects(missing.live.initial());
+    const legacy = host(tier, { embedded: {giftMode:true} });
+    assert.equal(legacy.live.embeddedGift, true);
+    assert.equal(host(tier).live.isolated, false);
+  });
+}

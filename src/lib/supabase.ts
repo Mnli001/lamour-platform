@@ -1,0 +1,336 @@
+﻿import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import type { MuseumData, Tier } from "./schema";
+import { isMuseumData, PRICES_MNT } from "./schema";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+// Server writes need the service role; the anon key is blocked by RLS and would fail silently.
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+let clientInstance: SupabaseClient | null = null;
+
+export function getSupabase(): SupabaseClient | null {
+  if (supabaseUrl && !supabaseKey) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY тохируулагдаагүй байна.");
+  }
+  if (!supabaseUrl || !supabaseKey) {
+    if (process.env.NODE_ENV === "production") {
+      console.warn("Supabase тохируулаагүй: өгөгдөл .lamour-data/db.json-д хадгалагдаж байна (redeploy үед устна).");
+    }
+    return null;
+  }
+  if (!clientInstance) {
+    clientInstance = createClient(supabaseUrl, supabaseKey, {
+      auth: { persistSession: false },
+    });
+  }
+  return clientInstance;
+}
+
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token.trim()).digest("hex");
+}
+
+/* --------------------------------------------------------------------------
+   Local Dev Fallback Store (stored in .lamour-data/ for zero-config dev)
+-------------------------------------------------------------------------- */
+interface LocalStore {
+  museums: Record<string, {
+    id: string;
+    slug: string;
+    draft: MuseumData;
+    edit_token_hash: string;
+    recovery_phone?: string;
+    recovery_email?: string;
+    created_at: string;
+    updated_at: string;
+  }>;
+  invoices: Record<string, {
+    id: string;
+    museum_id: string;
+    provider_invoice_id: string;
+    provider_payment_id?: string;
+    tier: Tier;
+    amount_mnt: number;
+    state: "pending" | "paid" | "cancelled";
+    paid_at?: string;
+    created_at: string;
+  }>;
+  published: Record<string, {
+    slug: string;
+    museum_id: string;
+    invoice_id: string;
+    tier: Tier;
+    payment_state: "paid";
+    config: MuseumData;
+    published_at: string;
+  }>;
+}
+
+// LAMOUR_DATA_DIR points at a persistent volume in production (e.g. Railway volume at /data).
+const LOCAL_STORE_DIR = path.join(process.env.LAMOUR_DATA_DIR || process.cwd(), ".lamour-data");
+const LOCAL_STORE_FILE = path.join(LOCAL_STORE_DIR, "db.json");
+
+async function getLocalStore(): Promise<LocalStore> {
+  try {
+    const raw = await fs.readFile(LOCAL_STORE_FILE, "utf-8");
+    return JSON.parse(raw);
+  } catch {
+    return { museums: {}, invoices: {}, published: {} };
+  }
+}
+
+async function saveLocalStore(store: LocalStore): Promise<void> {
+  await fs.mkdir(LOCAL_STORE_DIR, { recursive: true });
+  await fs.writeFile(LOCAL_STORE_FILE, JSON.stringify(store, null, 2), "utf-8");
+}
+
+/* --------------------------------------------------------------------------
+   Database Abstraction Methods
+-------------------------------------------------------------------------- */
+
+export async function checkSlugAvailable(slug: string, currentMuseumId?: string): Promise<boolean> {
+  if (!slug) return false;
+  const sb = getSupabase();
+  if (sb) {
+    // Check in published_museums
+    const { data: pub } = await sb.from("published_museums").select("museum_id").eq("slug", slug).maybeSingle();
+    if (pub && pub.museum_id !== currentMuseumId) return false;
+
+    // Check in drafts
+    const query = sb.from("museums").select("id, slug").eq("slug", slug);
+    const { data: drafts } = await query;
+    if (!drafts || drafts.length === 0) return true;
+    if (currentMuseumId && drafts.every(d => d.id === currentMuseumId)) return true;
+    return false;
+  }
+
+  // Local fallback
+  const store = await getLocalStore();
+  if (store.published[slug] && store.published[slug].museum_id !== currentMuseumId) return false;
+  for (const m of Object.values(store.museums)) {
+    if (m.slug === slug && m.id !== currentMuseumId) return false;
+  }
+  return true;
+}
+
+export async function saveMuseumDraft(params: {
+  draft: MuseumData;
+  editToken: string;
+  recoveryPhone?: string;
+  recoveryEmail?: string;
+}): Promise<{ id: string; slug: string }> {
+  const { draft, editToken, recoveryPhone, recoveryEmail } = params;
+  const tokenHash = hashToken(editToken);
+  const now = new Date().toISOString();
+
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from("museums").upsert({
+      id: draft.id,
+      slug: draft.slug || null,
+      draft,
+      edit_token_hash: tokenHash,
+      recovery_phone: recoveryPhone || null,
+      recovery_email: recoveryEmail || null,
+      updated_at: now,
+    }, { onConflict: "id" });
+
+    if (error) throw new Error(error.message);
+    return { id: draft.id, slug: draft.slug };
+  }
+
+  // Local fallback
+  const store = await getLocalStore();
+  const existing = store.museums[draft.id];
+  store.museums[draft.id] = {
+    id: draft.id,
+    slug: draft.slug,
+    draft,
+    edit_token_hash: tokenHash,
+    recovery_phone: recoveryPhone || existing?.recovery_phone,
+    recovery_email: recoveryEmail || existing?.recovery_email,
+    created_at: existing ? existing.created_at : now,
+    updated_at: now,
+  };
+  await saveLocalStore(store);
+  return { id: draft.id, slug: draft.slug };
+}
+
+/** undefined = museum does not exist yet. */
+export async function getMuseumTokenHash(id: string): Promise<string | undefined> {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from("museums").select("edit_token_hash").eq("id", id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data?.edit_token_hash ?? undefined;
+  }
+  const store = await getLocalStore();
+  return store.museums[id]?.edit_token_hash;
+}
+
+export async function getMuseumById(id: string): Promise<MuseumData | null> {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from("museums").select("draft").eq("id", id).maybeSingle();
+    if (error || !data) return null;
+    return isMuseumData(data.draft) ? data.draft : null;
+  }
+
+  const store = await getLocalStore();
+  return store.museums[id]?.draft ?? null;
+}
+
+export async function getPublishedMuseumBySlug(slug: string): Promise<MuseumData | null> {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from("published_museums").select("config").eq("slug", slug).maybeSingle();
+    if (error || !data) return null;
+    return isMuseumData(data.config) ? data.config : null;
+  }
+
+  const store = await getLocalStore();
+  return store.published[slug]?.config ?? null;
+}
+
+export async function createQPayInvoiceRecord(params: {
+  museumId: string;
+  tier: Tier;
+  providerInvoiceId: string;
+}): Promise<{ invoiceId: string; amountMnt: number }> {
+  const { museumId, tier, providerInvoiceId } = params;
+  const amountMnt = PRICES_MNT[tier];
+  const now = new Date().toISOString();
+
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from("qpay_invoices").insert({
+      museum_id: museumId,
+      tier,
+      provider_invoice_id: providerInvoiceId,
+      state: "pending",
+      created_at: now,
+    }).select("id").single();
+
+    if (error || !data) throw new Error(error?.message || "Failed to create invoice");
+    return { invoiceId: data.id, amountMnt };
+  }
+
+  const store = await getLocalStore();
+  const invoiceId = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  store.invoices[invoiceId] = {
+    id: invoiceId,
+    museum_id: museumId,
+    provider_invoice_id: providerInvoiceId,
+    tier,
+    amount_mnt: amountMnt,
+    state: "pending",
+    created_at: now,
+  };
+  await saveLocalStore(store);
+  return { invoiceId, amountMnt };
+}
+
+function assertPublishable(params: { invTier: Tier; draft: MuseumData | undefined; slug: string | null | undefined; paidAmountMnt?: number }) {
+  const { invTier, draft, slug, paidAmountMnt } = params;
+  if (paidAmountMnt !== undefined && paidAmountMnt !== PRICES_MNT[invTier]) {
+    throw new Error("Төлсөн дүн багцын үнэтэй таарахгүй байна.");
+  }
+  if (!draft || !slug) throw new Error("Музейн тохиргоо олдсонгүй.");
+  if (draft.tier !== invTier) {
+    throw new Error("Төлбөр төлсний дараа багц өөрчлөгдсөн байна. Дэмжлэгтэй холбогдоно уу.");
+  }
+}
+
+export async function confirmQPayPaymentAndPublish(params: {
+  providerInvoiceId: string;
+  providerPaymentId: string;
+  /** Amount reported by the payment provider; checked against the tier price. */
+  paidAmountMnt?: number;
+}): Promise<{ slug: string; museumId: string; tier: Tier }> {
+  const { providerInvoiceId, providerPaymentId, paidAmountMnt } = params;
+  const now = new Date().toISOString();
+
+  const sb = getSupabase();
+  if (sb) {
+    const { data: inv, error: invErr } = await sb
+      .from("qpay_invoices")
+      .select("id, museum_id, tier, state")
+      .eq("provider_invoice_id", providerInvoiceId)
+      .maybeSingle();
+    if (invErr || !inv) throw new Error("Төлбөрийн нэхэмжлэх олдсонгүй.");
+    if (inv.state === "cancelled") throw new Error("Нэхэмжлэх цуцлагдсан байна.");
+
+    // Already published by an earlier poll/webhook: return it unchanged.
+    if (inv.state === "paid") {
+      const { data: pub } = await sb.from("published_museums").select("slug").eq("invoice_id", inv.id).maybeSingle();
+      if (pub) return { slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
+    }
+
+    const { data: mus, error: musErr } = await sb
+      .from("museums")
+      .select("id, slug, draft")
+      .eq("id", inv.museum_id)
+      .maybeSingle();
+    if (musErr) throw new Error(musErr.message);
+    assertPublishable({ invTier: inv.tier, draft: mus?.draft as MuseumData | undefined, slug: mus?.slug, paidAmountMnt });
+
+    if (inv.state !== "paid") {
+      const { error: upErr } = await sb.from("qpay_invoices").update({
+        state: "paid",
+        provider_payment_id: providerPaymentId,
+        paid_at: now,
+      }).eq("id", inv.id).eq("state", "pending");
+      if (upErr) throw new Error("Нэхэмжлэхийг шинэчлэхэд алдаа гарлаа: " + upErr.message);
+    }
+
+    const publishedConfig: MuseumData = { ...(mus!.draft as MuseumData), giftMode: true, slug: mus!.slug };
+    const { error: pubErr } = await sb.from("published_museums").upsert({
+      slug: mus!.slug,
+      museum_id: mus!.id,
+      invoice_id: inv.id,
+      tier: inv.tier,
+      payment_state: "paid",
+      config: publishedConfig,
+      published_at: now,
+    }, { onConflict: "slug" });
+    if (pubErr) throw new Error("Музейг нийтлэхэд алдаа гарлаа: " + pubErr.message);
+
+    return { slug: mus!.slug, museumId: mus!.id, tier: inv.tier };
+  }
+
+  // Local fallback
+  const store = await getLocalStore();
+  const inv = Object.values(store.invoices).find(i => i.provider_invoice_id === providerInvoiceId);
+  if (!inv) throw new Error("Төлбөрийн нэхэмжлэх олдсонгүй.");
+  if (inv.state === "cancelled") throw new Error("Нэхэмжлэх цуцлагдсан байна.");
+
+  if (inv.state === "paid") {
+    const pub = Object.values(store.published).find(p => p.invoice_id === inv.id);
+    if (pub) return { slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
+  }
+
+  const mus = store.museums[inv.museum_id];
+  assertPublishable({ invTier: inv.tier, draft: mus?.draft, slug: mus?.slug, paidAmountMnt });
+
+  if (inv.state !== "paid") {
+    inv.state = "paid";
+    inv.provider_payment_id = providerPaymentId;
+    inv.paid_at = now;
+  }
+
+  store.published[mus.slug] = {
+    slug: mus.slug,
+    museum_id: mus.id,
+    invoice_id: inv.id,
+    tier: inv.tier,
+    payment_state: "paid",
+    config: { ...mus.draft, giftMode: true, slug: mus.slug },
+    published_at: now,
+  };
+
+  await saveLocalStore(store);
+  return { slug: mus.slug, museumId: mus.id, tier: inv.tier };
+}

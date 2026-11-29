@@ -1,0 +1,97 @@
+import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
+import { isMuseumData } from "@/lib/schema";
+import {
+  checkSlugAvailable,
+  saveMuseumDraft,
+  getMuseumById,
+  getMuseumTokenHash,
+  getPublishedMuseumBySlug,
+  hashToken,
+} from "@/lib/supabase";
+import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
+
+function sameHash(a: string, b: string): boolean {
+  return a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const checkSlug = searchParams.get("check_slug");
+    const museumId = searchParams.get("museum_id");
+    const slug = searchParams.get("slug");
+    const id = searchParams.get("id");
+
+    if (checkSlug) {
+      const available = await checkSlugAvailable(checkSlug, museumId || undefined);
+      return NextResponse.json({ available, slug: checkSlug });
+    }
+
+    // Recipients only ever see paid, published snapshots.
+    if (slug) {
+      const published = await getPublishedMuseumBySlug(slug);
+      if (published) return NextResponse.json(published);
+      return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
+    }
+
+    // Drafts are private to whoever holds the edit token.
+    if (id) {
+      const token = req.headers.get("x-edit-token") || "";
+      const storedHash = await getMuseumTokenHash(id);
+      if (!storedHash || !token || !sameHash(storedHash, hashToken(token))) {
+        return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
+      }
+      const draft = await getMuseumById(id);
+      if (!draft) return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
+      return NextResponse.json(draft);
+    }
+
+    return NextResponse.json({ error: "Хайх параметр дутуу байна." }, { status: 400 });
+  } catch (err: unknown) {
+    console.error("Museum API GET error:", err);
+    return NextResponse.json({ error: "Серверийн алдаа." }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    if (isRateLimited(req, "museum-save", 120, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+
+    const body = await req.json();
+    const { draft, editToken, recoveryPhone, recoveryEmail } = body;
+
+    if (!draft || !isMuseumData(draft)) {
+      return NextResponse.json({ error: "Музейн мэдээлэл шаардлага хангахгүй байна." }, { status: 400 });
+    }
+
+    if (!editToken || typeof editToken !== "string" || editToken.trim().length < 6) {
+      return NextResponse.json({ error: "Нууц засварлах код шаардлагатай." }, { status: 400 });
+    }
+
+    // An existing museum can only be changed with its original edit token.
+    const storedHash = await getMuseumTokenHash(draft.id);
+    if (storedHash !== undefined && !sameHash(storedHash, hashToken(editToken))) {
+      return NextResponse.json({ error: "Засварлах код буруу байна." }, { status: 403 });
+    }
+
+    if (draft.slug) {
+      const available = await checkSlugAvailable(draft.slug, draft.id);
+      if (!available) {
+        return NextResponse.json({ error: `"${draft.slug}" холбоос өмнө нь ашиглагдсан байна. Өөр нэр сонгоно уу.` }, { status: 409 });
+      }
+    }
+
+    const saved = await saveMuseumDraft({
+      draft,
+      editToken,
+      recoveryPhone: typeof recoveryPhone === "string" ? recoveryPhone.slice(0, 32) : undefined,
+      recoveryEmail: typeof recoveryEmail === "string" ? recoveryEmail.slice(0, 254) : undefined,
+    });
+
+    return NextResponse.json({ ok: true, id: saved.id, slug: saved.slug });
+  } catch (err: unknown) {
+    console.error("Museum API POST error:", err);
+    return NextResponse.json({ error: "Хадгалахад алдаа гарлаа." }, { status: 500 });
+  }
+}

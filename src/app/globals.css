@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #13090f;
+  --color-velvet: #1b0d16;
+  --color-gold: #e4c08b;
+  --color-champagne: #f4dcb3;
+  --color-rose: #e39bae;
+  --color-crimson: #8f2242;
+  --color-ivory: #fbf4ec;
+  --color-taupe: #baa69f;
+  --font-display: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  --font-serif: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-sans), Inter, system-ui, -apple-system, sans-serif;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  background-color: #13090f;
+  color: #fbf4ec;
+}
+
+/* Candlelit velvet rose atmosphere — pure static CSS gradients (0ms JS cost) */
+.atelier-hero-bg {
+  background-image:
+    radial-gradient(62% 52% at 68% 24%, rgba(143, 34, 66, 0.28), transparent 72%),
+    radial-gradient(48% 44% at 16% 18%, rgba(228, 192, 139, 0.13), transparent 68%),
+    radial-gradient(50% 45% at 50% 95%, rgba(190, 70, 108, 0.10), transparent 70%);
+}
+
+.atelier-velvet-band {
+  background-image:
+    radial-gradient(55% 60% at 22% 50%, rgba(143, 34, 66, 0.18), transparent 72%),
+    radial-gradient(50% 60% at 82% 40%, rgba(228, 192, 139, 0.08), transparent 70%);
+}
+
+/* Pure GPU-composited floating golden shimmer motes (0% main-thread CPU) */
+@keyframes floatMote {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.18;
+  }
+  50% {
+    transform: translate3d(8px, -22px, 0) scale(1.25);
+    opacity: 0.55;
+  }
+}
+
+.gold-mote {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: floatMote var(--dur, 9s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Luminous Champagne-Gold Luxury Button (Gestalt Refinement) */
+.btn-couture-gold {
+  background: linear-gradient(180deg, #f2dcba 0%, #dfb882 100%);
+  color: #140810;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(223, 184, 130, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-couture-gold:hover {
+  background: linear-gradient(180deg, #f8e5c8 0%, #e6c18d 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(223, 184, 130, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.btn-couture-gold:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(223, 184, 130, 0.18);
+}
+
+/* Quiet Luxury Glass Button */
+.btn-couture-glass {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fbf4ec;
+  border: 1px solid rgba(228, 192, 139, 0.24);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-couture-glass:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(228, 192, 139, 0.55);
+  transform: translateY(-1px);
+}
+
+.btn-couture-glass:active {
+  transform: translateY(0);
+}
+
+/* Crimson wax-seal emblem */
+.wax-seal-emblem {
+  background: radial-gradient(circle at 32% 28%, #c9385d 0%, #8f2242 58%, #540f24 100%);
+  box-shadow: 0 8px 24px rgba(143, 34, 66, 0.52), inset 0 1px 3px rgba(255, 212, 224, 0.42);
+}
+
+/* Interactive Demo Dialog */
+.museum-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(1180px, 96vw);
+  height: min(860px, 92dvh);
+  border: 1px solid rgba(228, 192, 139, 0.32);
+  border-radius: 16px;
+  background: #13090f;
+  color: #fbf4ec;
+  box-shadow: 0 36px 100px rgba(0, 0, 0, 0.88);
+  overflow: hidden;
+}
+
+.museum-dialog::backdrop {
+  background: rgba(12, 5, 9, 0.86);
+}
+
+.museum-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.museum-dialog iframe {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: #13090f;
+}
+
+.museum-dialog:fullscreen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Smooth CSS accordion */
+.faq-accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.faq-accordion[data-open="true"] .faq-accordion-content {
+  grid-template-rows: 1fr;
+}

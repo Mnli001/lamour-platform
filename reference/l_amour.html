@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="mn" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#120d11" />
+  <title>L'AMOUR — Хайрын Дурсамжийн Дижитал Музей</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cormorant Garamond + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            velvet: '#120d11',
+            velvet2: '#1b1118',
+            gold: '#e8c38e',
+            goldLight: '#f6dcae',
+            roseDust: '#ef9bb2',
+            crimson: '#9e2545',
+            ivory: '#fcf6ee',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --velvet: #120d11;
+      --velvet2: #1b1118;
+      --gold: #e8c38e;
+      --gold2: #f6dcae;
+      --rose: #ef9bb2;
+      --crimson: #9e2545;
+      --glass: rgba(27, 17, 24, 0.72);
+      --line: rgba(232, 195, 142, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--velvet);
+      color: #fdf6ee;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .serif {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Ambient floating petals & golden dust canvas */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Glassmorphism panels */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 50px rgba(6, 3, 5, 0.45);
+    }
+
+    .glass-soft {
+      background: rgba(34, 21, 30, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(232, 195, 142, 0.18);
+    }
+
+    /* Champagne gold gradient CTA */
+    .btn-gold {
+      background: linear-gradient(135deg, #c9955d 0%, #efd29f 55%, #fff0d5 100%);
+      color: #1a0f14;
+      box-shadow: 0 10px 30px rgba(232, 195, 142, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 38px rgba(232, 195, 142, 0.42);
+      filter: brightness(1.03);
+    }
+    .btn-gold:active {
+      transform: scale(0.97);
+    }
+
+    /* Wax-seal crimson glow */
+    .wax-badge {
+      background: radial-gradient(circle at 32% 28%, #d83b5c 0%, #9e2545 60%, #631127 100%);
+      box-shadow: 0 6px 20px rgba(158, 37, 69, 0.48), inset 0 1px 4px rgba(255, 215, 224, 0.4);
+    }
+
+    /* Custom subtle scrollbars */
+    .lux-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .lux-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .lux-scroll::-webkit-scrollbar-thumb {
+      background: rgba(232, 195, 142, 0.32);
+      border-radius: 999px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Hero radial backdrop */
+    .hero-glow {
+      background:
+        radial-gradient(70% 50% at 50% 10%, rgba(158, 37, 69, 0.28), transparent 70%),
+        radial-gradient(50% 45% at 80% 35%, rgba(232, 195, 142, 0.14), transparent 72%);
+    }
+
+    /* Phone frame subtle shimmer */
+    .phone-bezel {
+      background: linear-gradient(145deg, #2d2128 0%, #140d11 50%, #2b1d24 100%);
+      box-shadow:
+        0 28px 65px rgba(0, 0, 0, 0.72),
+        inset 0 0 0 1.5px rgba(232, 195, 142, 0.35);
+    }
+
+    /* Modal transitions */
+    .modal-wrap {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    .modal-wrap.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* FAQ smooth accordion */
+    .faq-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s ease;
+    }
+    .faq-item.open .faq-body {
+      grid-template-rows: 1fr;
+    }
+    .faq-item.open .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Toast notification */
+    #toast {
+      transform: translate(-50%, -14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="bg-velvet text-[#fdf6ee] antialiased selection:bg-crimson/60 selection:text-goldLight">
+
+  <!-- Ambient Floating Rose Petals & Golden Dust -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- =====================================================================
+       1. STICKY GLASS NAVIGATION BAR
+       ===================================================================== -->
+  <header class="fixed top-0 inset-x-0 z-40 px-3 sm:px-6 pt-3">
+    <nav class="max-w-6xl mx-auto glass rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#top" class="flex items-center gap-2 group shrink-0">
+        <span class="w-8 h-8 rounded-full wax-badge flex items-center justify-center text-xs text-goldLight group-hover:scale-105 transition">✦</span>
+        <span class="serif text-xl sm:text-2xl font-bold tracking-[0.16em] text-goldLight">L'AMOUR</span>
+      </a>
+
+      <!-- Center Nav Links (Desktop) -->
+      <div class="hidden md:flex items-center gap-7 text-sm font-medium text-[#d8c4ba]">
+        <a href="#templates" class="hover:text-goldLight transition">Загварууд</a>
+        <a href="#how-it-works" class="hover:text-goldLight transition">Хэрхэн ажиллах</a>
+        <a href="#pricing-table" class="hover:text-goldLight transition">Үнэ</a>
+        <a href="#faq" class="hover:text-goldLight transition">Түгээмэл асуулт</a>
+      </div>
+
+      <!-- Right CTA -->
+      <div class="flex items-center gap-2">
+        <button onclick="openDemoModal('3d')" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-goldLight border border-gold/30 hover:border-gold/70 hover:bg-gold/10 transition">
+          <span>▶</span>
+          <span>Жишээ</span>
+        </button>
+        <button onclick="openBuilder('2d', 1)" class="btn-gold px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5">
+          <span>✦</span>
+          <span>Музей бүтээх</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT WRAPPER
+       ===================================================================== -->
+  <main id="top" class="relative z-10">
+
+    <!-- ===================================================================
+         2. HERO SECTION (MAXIMALIST & ROMANTIC)
+         =================================================================== -->
+    <section class="hero-glow pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+
+        <!-- Left Copy -->
+        <div class="lg:col-span-6 text-center lg:text-left space-y-6">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-soft text-[10.5px] sm:text-xs font-semibold tracking-[0.22em] text-gold uppercase">
+            <span>✦</span> МОНГОЛЫН АНХНЫ ИНТЕРАКТИВ ДИЖИТАЛ БЭЛГИЙН ПЛАТФОРМ <span>✦</span>
+          </div>
+
+          <h1 class="serif text-4xl sm:text-6xl xl:text-[66px] font-semibold leading-[1.04] tracking-tight text-[#fdf6ee]">
+            Хайртай хүндээ цэцэг биш,
+            <span class="italic text-transparent bg-clip-text bg-gradient-to-r from-goldLight via-roseDust to-gold">өөрсдийнхөө музейг</span>
+            бэлэглэ
+          </h1>
+
+          <p id="hero-dynamic-sub" class="text-sm sm:text-base text-[#d2beb5] leading-relaxed max-w-xl mx-auto lg:mx-0 font-light">
+            Ердөө 5 минутын дотор дурсамжийн зураг, 20 секундийн бичлэг, сэтгэлийн захидлаа нэгтгэн
+            <strong class="text-goldLight font-medium">1D, 2D эсвэл 3D хувийн виртуал музей</strong> болгож,
+            зөвхөн та хоёрт зориулсан линк болон хэвлэх QR ил захидалтайгаар бэлэглээрэй.
+          </p>
+
+          <!-- Primary & Secondary CTAs -->
+          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-1">
+            <button onclick="openBuilder('3d', 1)" class="btn-gold w-full sm:w-auto px-7 py-4 rounded-full text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2">
+              <span>✦</span>
+              <span>Үнэгүй туршиж бүтээх</span>
+            </button>
+            <button onclick="openDemoModal('3d')" class="glass w-full sm:w-auto px-6 py-4 rounded-full text-sm sm:text-base font-semibold text-goldLight hover:border-gold/70 transition inline-flex items-center justify-center gap-2">
+              <span>▶</span>
+              <span>Жишээ үзэх (Demo)</span>
+            </button>
+          </div>
+
+          <!-- Trust Metrics -->
+          <div class="pt-3 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs text-[#bfa99f]">
+            <span class="inline-flex items-center gap-1.5"><span class="text-gold">★</span> 4,900₮-өөс эхэлнэ</span>
+            <span class="inline-flex items-center gap-1.5"><span class="text-roseDust">♥</span> QPay шууд баталгаажуулалт</span>
+            <span class="inline-flex items-center gap-1.5"><span class="text-gold">⚡</span> Утас ба компьютерт гацахгүй</span>
+          </div>
+        </div>
+
+        <!-- Right Interactive Layered Device Mockup (Desktop + Mobile) -->
+        <div class="lg:col-span-6">
+          <div class="relative max-w-xl mx-auto">
+            <!-- Mode Switcher Pills above Mockup -->
+            <div class="flex items-center justify-center gap-1.5 mb-4">
+              <button data-hero-tier="1d" onclick="setHeroPreviewTier('1d')" class="hero-tier-btn px-3.5 py-1.5 rounded-full text-xs font-semibold glass-soft text-[#d4c0b7] hover:text-goldLight transition">
+                1D Цомог
+              </button>
+              <button data-hero-tier="2d" onclick="setHeroPreviewTier('2d')" class="hero-tier-btn px-3.5 py-1.5 rounded-full text-xs font-semibold glass-soft text-[#d4c0b7] hover:text-goldLight transition">
+                2D Үлгэрийн Музей
+              </button>
+              <button data-hero-tier="3d" onclick="setHeroPreviewTier('3d')" class="hero-tier-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-gold to-goldLight text-velvet shadow-lg transition">
+                ✦ 3D Тансаг Ордон
+              </button>
+            </div>
+
+            <!-- Desktop Window Frame -->
+            <div class="glass rounded-3xl p-2.5 sm:p-3 border border-gold/35 shadow-2xl relative">
+              <!-- Browser Top Bar -->
+              <div class="flex items-center justify-between px-3 py-2 border-b border-gold/15 mb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-roseDust/70"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-gold/70"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/60"></span>
+                </div>
+                <div class="px-3 py-0.5 rounded-full bg-black/35 border border-gold/20 text-[10px] sm:text-[11px] text-goldLight/90 font-mono">
+                  lamour.mn/s/bat-saraa
+                </div>
+                <span id="hero-tier-tag" class="text-[10px] font-bold text-roseDust uppercase tracking-wider">3D VIP</span>
+              </div>
+
+              <!-- Animated Live Canvas Preview -->
+              <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#160d14]">
+                <canvas id="hero-desktop-canvas" class="w-full h-full block"></canvas>
+
+                <!-- Floating Waltz & Live Multiplayer Status Pill -->
+                <div class="absolute bottom-3 left-3 glass px-3 py-1.5 rounded-full flex items-center gap-2 text-[11px]">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span id="hero-canvas-caption" class="text-goldLight font-medium">💃 Вальс бүжиг • 360° Ордон</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Overlapping Floating Mobile Device Mockup -->
+            <div class="hidden sm:block absolute -bottom-6 -right-3 w-36 md:w-40 phone-bezel rounded-[28px] p-2 z-20">
+              <div class="w-12 h-3 bg-black/80 rounded-full mx-auto mb-1.5"></div>
+              <div class="relative w-full aspect-[9/17] rounded-[20px] overflow-hidden bg-[#160d14] border border-gold/20">
+                <canvas id="hero-mobile-canvas" class="w-full h-full block"></canvas>
+                <div class="absolute bottom-2 inset-x-2 text-center bg-black/65 backdrop-blur-sm rounded-xl py-1 px-1.5 border border-gold/25">
+                  <div class="serif text-[12px] font-bold text-goldLight leading-tight">Бат &amp; Сараа</div>
+                  <div class="text-[8px] text-roseDust">♥ 723 өдөр</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         3. RECIPIENT CATEGORIES STRIP
+         =================================================================== -->
+    <section class="px-4 sm:px-6 pb-10">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center text-[11px] uppercase tracking-[0.26em] text-gold/80 font-semibold mb-3.5">
+          Хэнд зориулж бэлэглэх вэ?
+        </div>
+        <div id="category-strip" class="flex items-center justify-start sm:justify-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         4. 3-TIER TEMPLATES & PRICING SECTION
+         =================================================================== -->
+    <section id="templates" class="py-16 sm:py-24 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-14 space-y-3">
+          <div class="text-xs uppercase tracking-[0.3em] text-gold font-semibold">✦ Загвар ба Үнэ ✦</div>
+          <h2 class="serif text-3xl sm:text-5xl font-semibold text-[#fdf6ee]">
+            Өөрийн түүхэнд тохирох музейгээ сонго
+          </h2>
+          <p class="text-sm sm:text-base text-[#ccb8af]">
+            Гурван загвар гурвуулаа ижил өгөгдлөөр ажилладаг тул та зураг, захидлаа нэг л удаа оруулаад дурын загвар руугаа сольж үзэх боломжтой.
+          </p>
+        </div>
+
+        <!-- 3 Pricing & Template Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-7 items-stretch">
+
+          <!-- TIER 1: 1D -->
+          <article class="glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between hover:border-gold/60 transition group">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-[#e6d5cb]">
+                  ⚡ Хамгийн хөнгөн
+                </span>
+                <span class="text-xs text-gold font-semibold tracking-wider">1D ЦОМОГ</span>
+              </div>
+
+              <!-- Animated Mini Canvas Preview -->
+              <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border border-gold/25 mb-5 bg-[#180f15]">
+                <canvas id="card-canvas-1d" class="w-full h-full block"></canvas>
+              </div>
+
+              <h3 class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">1D — Дурсамжийн Цомог</h3>
+              <div class="flex items-baseline gap-2 mt-1.5 mb-4">
+                <span class="serif text-4xl font-bold text-goldLight">4,900₮</span>
+                <span class="text-xs text-[#bfa99f]">/ нэг удаагийн төлбөр</span>
+              </div>
+
+              <ul class="space-y-2.5 text-sm text-[#decbc2] mb-6">
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Доош гүйлгэдэг 4 танхимтай тансаг цомог</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>12 зураг ба 20 секундийн бичлэг</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>3 хөдөлгөөнт уран баримал, амьд тоолуур</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Улаан лацтай нууц захидал ба төгөлдөр хуур</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Тусгай линк + хэвлэх QR ил захидал</li>
+              </ul>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-gold/15">
+              <button onclick="openBuilder('1d', 1)" class="btn-gold w-full py-3.5 rounded-2xl text-sm font-bold">
+                ✦ Энэ загвараар бүтээх
+              </button>
+              <button onclick="openDemoModal('1d')" class="w-full py-2.5 rounded-2xl text-xs font-semibold text-goldLight border border-gold/25 hover:bg-gold/10 transition">
+                ▶ Жишээ үзэх
+              </button>
+            </div>
+          </article>
+
+          <!-- TIER 2: 2D (MOST POPULAR) -->
+          <article class="glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between border-gold/65 relative shadow-[0_0_50px_rgba(232,195,142,0.16)] lg:-translate-y-2">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full bg-gradient-to-r from-gold to-goldLight text-velvet text-[11px] font-bold">
+                  ★ Хамгийн эрэлттэй
+                </span>
+                <span class="text-xs text-roseDust font-semibold tracking-wider">2D МУЗЕЙ</span>
+              </div>
+
+              <!-- Animated Mini Canvas Preview -->
+              <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border border-gold/40 mb-5 bg-[#180f15]">
+                <canvas id="card-canvas-2d" class="w-full h-full block"></canvas>
+              </div>
+
+              <h3 class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">2D — Үлгэрийн Музей</h3>
+              <div class="flex items-baseline gap-2 mt-1.5 mb-4">
+                <span class="serif text-4xl font-bold text-goldLight">9,900₮</span>
+                <span class="text-xs text-[#bfa99f]">/ нэг удаагийн төлбөр</span>
+              </div>
+
+              <ul class="space-y-2.5 text-sm text-[#e7d6cd] mb-6">
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Хажуугаас харах параллакс 2D урлагийн музей</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>4 өрөө, гар хөтлөлцөж алхах ба 2D вальс бүжиг</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Хоёулаа хамт орох (Live Multiplayer + Чат)</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>12 зураг/бичлэг, Сарны Дэнжийн хөшөө &amp; захидал</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Ямар ч утсан дээр 60 FPS хөнгөн ажиллана</li>
+              </ul>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-gold/20">
+              <button onclick="openBuilder('2d', 1)" class="btn-gold w-full py-3.5 rounded-2xl text-sm font-bold">
+                ✦ Энэ загвараар бүтээх
+              </button>
+              <button onclick="openDemoModal('2d')" class="w-full py-2.5 rounded-2xl text-xs font-semibold text-goldLight border border-gold/30 hover:bg-gold/10 transition">
+                ▶ Жишээ үзэх
+              </button>
+            </div>
+          </article>
+
+          <!-- TIER 3: 3D VIP -->
+          <article class="glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between border-roseDust/45 hover:border-gold/70 transition relative overflow-hidden">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full wax-badge text-goldLight text-[11px] font-bold">
+                  👑 Онцгой VIP
+                </span>
+                <span class="text-xs text-goldLight font-semibold tracking-wider">3D ОРДОН</span>
+              </div>
+
+              <!-- Animated Mini Canvas Preview -->
+              <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border border-gold/35 mb-5 bg-[#160d14]">
+                <canvas id="card-canvas-3d" class="w-full h-full block"></canvas>
+              </div>
+
+              <h3 class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">3D — Тансаг Ордон (VIP)</h3>
+              <div class="flex items-baseline gap-2 mt-1.5 mb-4">
+                <span class="serif text-4xl font-bold text-goldLight">14,900₮</span>
+                <span class="text-xs text-[#bfa99f]">/ нэг удаагийн төлбөр</span>
+              </div>
+
+              <ul class="space-y-2.5 text-sm text-[#decbc2] mb-6">
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Бүрэн 3D урлагийн ордон, 360° чөлөөт камер</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>4 танхим, 3D болор сарнай ба одтой Сарны Дэнж</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Бодит 3D вальс бүжиг, сандал дээр суух, тэврэлт</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>Хоёулаа хамт орох (Live Multiplayer + Чат)</li>
+                <li class="flex items-start gap-2.5"><span class="text-gold mt-0.5">✦</span>12 зураг/20 сек бичлэг + хувийн QR ил захидал</li>
+              </ul>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-gold/15">
+              <button onclick="openBuilder('3d', 1)" class="btn-gold w-full py-3.5 rounded-2xl text-sm font-bold">
+                ✦ Энэ загвараар бүтээх
+              </button>
+              <button onclick="openDemoModal('3d')" class="w-full py-2.5 rounded-2xl text-xs font-semibold text-goldLight border border-gold/25 hover:bg-gold/10 transition">
+                ▶ Жишээ үзэх
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Compact Comparison Table -->
+        <div id="pricing-table" class="mt-14 glass rounded-3xl overflow-hidden">
+          <div class="px-5 sm:px-7 py-4 border-b border-gold/15 flex items-center justify-between">
+            <h3 class="serif text-xl sm:text-2xl font-semibold text-goldLight">Загваруудын харьцуулалт</h3>
+            <span class="text-xs text-[#bfa99f]">Бүх багцад 1 жилийн хадгалалт багтсан</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-gold/15 text-[#c8b2a7]">
+                  <th class="py-3.5 px-5 font-medium">Боломжууд</th>
+                  <th class="py-3.5 px-4 text-center font-semibold text-[#fdf6ee]">1D (4,900₮)</th>
+                  <th class="py-3.5 px-4 text-center font-semibold text-goldLight">2D (9,900₮)</th>
+                  <th class="py-3.5 px-4 text-center font-semibold text-roseDust">3D VIP (14,900₮)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gold/10 text-[#dfd0c8]">
+                <tr>
+                  <td class="py-3 px-5">4 танхим • 12 зураг &amp; 20 сек бичлэг</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5">Лацтай сэтгэлийн захидал &amp; Төгөлдөр хуур</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5">Тусгай линк (`lamour.mn/s/...`) + QR карт</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5">Гар хөтлөлцөн алхах &amp; Вальс бүжиг</td>
+                  <td class="py-3 px-4 text-center text-white/25">—</td>
+                  <td class="py-3 px-4 text-center text-gold">✓ (2D)</td>
+                  <td class="py-3 px-4 text-center text-gold">✓ (3D)</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5">Хоёулаа хамт орох (Live Multiplayer + Чат)</td>
+                  <td class="py-3 px-4 text-center text-white/25">—</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5">360° Чөлөөт камер &amp; 3D Ордон</td>
+                  <td class="py-3 px-4 text-center text-white/25">—</td>
+                  <td class="py-3 px-4 text-center text-white/25">—</td>
+                  <td class="py-3 px-4 text-center text-gold">✓</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         5. HOW IT WORKS ("ЕРДӨӨ 3 ЭНГИЙН АЛХАМ")
+         =================================================================== -->
+    <section id="how-it-works" class="py-16 sm:py-24 px-4 sm:px-6 relative">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center max-w-xl mx-auto mb-14 space-y-2.5">
+          <div class="text-xs uppercase tracking-[0.3em] text-gold font-semibold">✦ Хэрхэн ажилладаг вэ? ✦</div>
+          <h2 class="serif text-3xl sm:text-5xl font-semibold">Ердөө 3 энгийн алхам</h2>
+          <p class="text-sm sm:text-base text-[#c8b3a9]">Код бичих, программ суулгах огт шаардлагагүй — утсаараа 5 минутад бэлэн болгоно.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
+          <!-- Step 1 -->
+          <div class="glass rounded-3xl p-6 sm:p-7 relative">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold/25 to-crimson/30 border border-gold/45 flex items-center justify-center serif text-2xl font-bold text-goldLight mb-5">01</div>
+            <h3 class="serif text-2xl font-bold text-[#fdf6ee] mb-2">Загвараа сонго</h3>
+            <p class="text-sm text-[#ccb8af] leading-relaxed">
+              1D Цомог, 2D Үлгэрийн Музей эсвэл 3D Тансаг Ордон гурваас сонгоно. Оруулсан өгөгдөл бүгдэд нь шууд таардаг тул хэзээ ч сольж үзэж болно.
+            </p>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="glass rounded-3xl p-6 sm:p-7 relative">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold/25 to-crimson/30 border border-gold/45 flex items-center justify-center serif text-2xl font-bold text-goldLight mb-5">02</div>
+            <h3 class="serif text-2xl font-bold text-[#fdf6ee] mb-2">Дурсамжаа оруул</h3>
+            <p class="text-sm text-[#ccb8af] leading-relaxed">
+              Хосуудын нэр, тэмдэглэлт огноо, сэтгэлийн захидал болон 12 хүртэлх зураг, 20 секундийн бичлэгээ оруулаад гар утасны Live Preview дээр шууд шалгана.
+            </p>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="glass rounded-3xl p-6 sm:p-7 relative">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold/25 to-crimson/30 border border-gold/45 flex items-center justify-center serif text-2xl font-bold text-goldLight mb-5">03</div>
+            <h3 class="serif text-2xl font-bold text-[#fdf6ee] mb-2">Линк ба QR картаа ав</h3>
+            <p class="text-sm text-[#ccb8af] leading-relaxed">
+              QPay-ээр төлбөрөө төлмөгц <span class="text-goldLight font-mono text-xs">lamour.mn/s/bat-saraa</span> хувийн линк болон хэвлээд бэлэг дээрээ наах QR ил захидал шууд бэлэн болно.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         6. SOCIAL PROOF (MONGOLIAN COUPLE REVIEWS)
+         =================================================================== -->
+    <section class="py-16 sm:py-20 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
+          <div class="text-xs uppercase tracking-[0.3em] text-gold font-semibold">✦ Хэрэглэгчдийн сэтгэгдэл ✦</div>
+          <h2 class="serif text-3xl sm:text-5xl font-semibold">Хайртай хүмүүсийн догдлол</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass rounded-3xl p-6 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="text-gold text-sm tracking-widest">★★★★★</div>
+              <p class="text-sm text-[#e5d4cc] leading-relaxed italic">
+                “1 жилийн ойгоороо 3D Ордон хийж өгөөд QR картыг нь цэцгийн баглаанд хавчуулсан юм. Утсаараа уншуулаад дотор нь орж хамт вальс бүжиглэхдээ найз охин маань баярласандаа уйлчихсан!”
+              </p>
+            </div>
+            <div class="pt-3 border-t border-gold/15 flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-sm text-goldLight">Тэмүүлэн &amp; Номин</div>
+                <div class="text-[11px] text-[#bfa99f]">1 жилийн ой • 3D Ордон (VIP)</div>
+              </div>
+              <span class="text-lg">💍</span>
+            </div>
+          </div>
+
+          <div class="glass rounded-3xl p-6 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="text-gold text-sm tracking-widest">★★★★★</div>
+              <p class="text-sm text-[#e5d4cc] leading-relaxed italic">
+                “Хоёулаа өөр хотод сурдаг болохоор Валентинаар 2D музейн Live Multiplayer-ээр зэрэг ороод сандал дээр сууж зургуудаа үзсэн. Хол байгаа хэрнээ яг хажууд нь байгаа юм шиг санагдсан.”
+              </p>
+            </div>
+            <div class="pt-3 border-t border-gold/15 flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-sm text-goldLight">Энхжин &amp; Билгүүн</div>
+                <div class="text-[11px] text-[#bfa99f]">Валентины өдөр • 2D Музей</div>
+              </div>
+              <span class="text-lg">💑</span>
+            </div>
+          </div>
+
+          <div class="glass rounded-3xl p-6 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="text-gold text-sm tracking-widest">★★★★★</div>
+              <p class="text-sm text-[#e5d4cc] leading-relaxed italic">
+                “Найзынхаа төрсөн өдрөөр ердөө 4,900₮-өөр 1D цомог хийгээд явуулсан. 5 минутад л бэлэн болчихдог, лацтай захидал нээгддэг хэсэг нь үнэхээр тансаг юм билээ.”
+              </p>
+            </div>
+            <div class="pt-3 border-t border-gold/15 flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-sm text-goldLight">Анужин Б.</div>
+                <div class="text-[11px] text-[#bfa99f]">Төрсөн өдөр • 1D Цомог</div>
+              </div>
+              <span class="text-lg">🎂</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         7. FAQ ACCORDION
+         =================================================================== -->
+    <section id="faq" class="py-16 sm:py-24 px-4 sm:px-6">
+      <div class="max-w-3xl mx-auto">
+        <div class="text-center mb-12 space-y-2">
+          <div class="text-xs uppercase tracking-[0.3em] text-gold font-semibold">✦ Түгээмэл асуултууд ✦</div>
+          <h2 class="serif text-3xl sm:text-5xl font-semibold">Танд асуулт байна уу?</h2>
+        </div>
+
+        <div class="space-y-3.5" id="faq-list">
+          <div class="faq-item glass rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base">
+              <span>Музейн линк хэр удаан хадгалагдах вэ?</span>
+              <span class="faq-chevron text-gold transition-transform duration-300">⌄</span>
+            </button>
+            <div class="faq-body">
+              <div class="overflow-hidden">
+                <p class="px-5 sm:px-6 pb-5 text-sm text-[#cbb7ac] leading-relaxed">
+                  Таны үүсгэсэн хувийн линк болон бүх зураг, бичлэгүүд дор хаяж 1 жилийн турш тасралтгүй хадгалагдана. Мөн хүсвэл хугацаагаа сунгах эсвэл оффлайн бэлэг файл хэлбэрээр үүрд хадгалж авах боломжтой.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item glass rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base">
+              <span>Утсан дээр, ялангуяа Instagram / Messenger дотроос нээхэд гацах уу?</span>
+              <span class="faq-chevron text-gold transition-transform duration-300">⌄</span>
+            </button>
+            <div class="faq-body">
+              <div class="overflow-hidden">
+                <p class="px-5 sm:px-6 pb-5 text-sm text-[#cbb7ac] leading-relaxed">
+                  Огт гацахгүй. 1D, 2D, 3D бүх загварыг гар утасны хөтөч дээр 60 FPS жигд ажиллахаар тусгайлан оновчилсон. Хэрэв хуучин загварын утастай бол 1D болон 2D загвар 1 секундэд шууд нээгдэнэ.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item glass rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base">
+              <span>Төлбөр төлсний дараа зураг, захидлаа дахин сольж болох уу?</span>
+              <span class="faq-chevron text-gold transition-transform duration-300">⌄</span>
+            </button>
+            <div class="faq-body">
+              <div class="overflow-hidden">
+                <p class="px-5 sm:px-6 pb-5 text-sm text-[#cbb7ac] leading-relaxed">
+                  Тийм ээ! Захиалга баталгаажмагц таны утас/имэйл рүү зөвхөн таны ашиглах "Засварлах нууц код" очно. Түүгээрээ орж шинэ дурсамжийн зураг, бичлэгээ хэзээ ч нэмж шинэчлэх боломжтой.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item glass rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(this)" class="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base">
+              <span>QPay-ээс өөр аргаар төлж болох уу?</span>
+              <span class="faq-chevron text-gold transition-transform duration-300">⌄</span>
+            </button>
+            <div class="faq-body">
+              <div class="overflow-hidden">
+                <p class="px-5 sm:px-6 pb-5 text-sm text-[#cbb7ac] leading-relaxed">
+                  QPay-ээр Монголын бүх банкны апп (Хаан, Голомт, ХХБ, Төрийн банк, Хас) болон SocialPay, MonPay-ээр шууд төлөх боломжтой. Төлбөр төлснөөс 3 секундийн дотор таны линк автоматаар идэвхжинэ.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Final Banner CTA -->
+    <section class="px-4 sm:px-6 pb-20">
+      <div class="max-w-4xl mx-auto glass rounded-[32px] p-8 sm:p-12 text-center border-gold/40 relative overflow-hidden">
+        <div class="relative z-10 space-y-5">
+          <div class="text-xs uppercase tracking-[0.32em] text-gold font-semibold">✦ Өнөөдөр эхлүүлээрэй ✦</div>
+          <h2 class="serif text-3xl sm:text-5xl font-semibold">
+            Хайртай хүндээ мартагдашгүй гэнэтийн бэлэг барихад бэлэн үү?
+          </h2>
+          <p class="text-sm sm:text-base text-[#ccb8af] max-w-lg mx-auto">
+            Эхлээд үнэгүй хийж үзээд, яг таалагдсан үедээ л төлбөрөө төлж линкээ аваарай.
+          </p>
+          <div class="pt-2">
+            <button onclick="openBuilder('2d', 1)" class="btn-gold px-8 py-4 rounded-full text-sm sm:text-base font-bold inline-flex items-center gap-2">
+              <span>✦</span>
+              <span>Одоо үнэгүй бүтээж үзэх</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         8. LUXURY FOOTER
+         =================================================================== -->
+    <footer class="border-t border-gold/15 bg-black/30 py-10 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
+        <div>
+          <div class="serif text-2xl font-bold tracking-[0.18em] text-goldLight">✦ L'AMOUR</div>
+          <p class="text-xs text-[#b59f95] mt-1">Хайрын дурсамжийг мөнхлөх дижитал музейн платформ • Улаанбаатар</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-[#cbb7ac]">
+          <a href="#templates" class="hover:text-goldLight transition">Загварууд</a>
+          <a href="#how-it-works" class="hover:text-goldLight transition">Хэрхэн ажиллах</a>
+          <a href="#faq" class="hover:text-goldLight transition">Тусламж</a>
+          <button onclick="openBuilder('3d', 1)" class="text-goldLight font-semibold hover:underline">Музей бүтээх</button>
+        </div>
+        <div class="text-[11px] text-[#9b867d]">© 2026 L'AMOUR Mongolia. Бүх эрх хуулиар хамгаалагдсан.</div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =====================================================================
+       INTERACTIVE NO-CODE BUILDER & ORDER STUDIO MODAL (5 STEPS)
+       ===================================================================== -->
+  <div id="builder-modal" class="modal-wrap fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4">
+    <div class="w-full h-full sm:h-[92vh] sm:max-w-6xl bg-[#160e14] sm:rounded-[30px] border border-gold/30 shadow-2xl flex flex-col overflow-hidden">
+
+      <!-- Builder Top Header & 5-Step Progress -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-gold/20 bg-[#1c1219] flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-full wax-badge flex items-center justify-center text-xs text-goldLight shrink-0">✦</span>
+          <div class="min-w-0">
+            <div class="serif text-lg sm:text-xl font-bold text-goldLight leading-none truncate">L'AMOUR Студи</div>
+            <div id="builder-cat-hint" class="text-[10.5px] text-[#bfa99f] truncate">💑 Хосуудад зориулсан музей</div>
+          </div>
+        </div>
+
+        <!-- 5-Step Indicator Pills -->
+        <div id="step-pills" class="hidden md:flex items-center gap-1.5 text-xs">
+          <!-- Rendered by JS -->
+        </div>
+
+        <button onclick="closeBuilder()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold transition shrink-0" aria-label="Хаах">✕</button>
+      </div>
+
+      <!-- Mobile Compact Stepper + Tab Switcher (Editor vs Live Preview) -->
+      <div class="md:hidden px-4 py-2 bg-[#1a1017] border-b border-gold/15 flex items-center justify-between gap-2 shrink-0">
+        <span id="mobile-step-label" class="text-xs font-semibold text-goldLight">Алхам 1 / 5 • Загвар</span>
+        <div id="mobile-view-tabs" class="inline-flex rounded-full bg-black/40 p-0.5 border border-gold/20">
+          <button id="tab-edit" onclick="setMobileBuilderTab('edit')" class="px-3 py-1 rounded-full text-[11px] font-bold bg-gold text-velvet">✏️ Засах</button>
+          <button id="tab-preview" onclick="setMobileBuilderTab('preview')" class="px-3 py-1 rounded-full text-[11px] font-semibold text-[#d4c0b7]">📱 Харах</button>
+        </div>
+      </div>
+
+      <!-- Builder Split Body -->
+      <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+
+        <!-- LEFT PANEL: Step Form Content -->
+        <div id="builder-left" class="flex-1 overflow-y-auto lux-scroll p-4 sm:p-6 space-y-5">
+          <!-- Dynamically rendered step content -->
+        </div>
+
+        <!-- RIGHT PANEL: Live Interactive Phone Mockup (9:19) -->
+        <div id="builder-right" class="hidden md:flex md:w-[390px] lg:w-[430px] shrink-0 border-l border-gold/20 bg-gradient-to-b from-[#1a1118] to-[#110a0f] flex-col items-center justify-center p-5 relative overflow-y-auto">
+          <div class="text-[10.5px] uppercase tracking-[0.24em] text-gold/80 font-semibold mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Шууд урьдчилан харах (Live Preview)</span>
+          </div>
+
+          <!-- Realistic Phone Frame -->
+          <div class="w-[272px] sm:w-[292px] phone-bezel rounded-[40px] p-3 relative">
+            <!-- Status Bar -->
+            <div class="flex items-center justify-between px-4 pt-1 pb-2 text-[10px] font-semibold text-white/80">
+              <span>9:19</span>
+              <div class="w-16 h-4 bg-black rounded-full"></div>
+              <span>5G ♥</span>
+            </div>
+
+            <!-- Phone Screen -->
+            <div class="relative w-full h-[475px] rounded-[28px] overflow-hidden bg-[#160d14] border border-gold/20 flex flex-col">
+              <!-- Live Animated Canvas Stage inside Phone -->
+              <div class="relative flex-1 overflow-hidden">
+                <canvas id="builder-phone-canvas" class="w-full h-full block"></canvas>
+
+                <!-- Dynamic Overlay Content reflecting real user inputs -->
+                <div class="absolute inset-0 pointer-events-none flex flex-col justify-between p-3.5 bg-gradient-to-b from-black/45 via-transparent to-black/75">
+                  <!-- Top Couple Header inside Phone -->
+                  <div class="flex items-center justify-between">
+                    <div class="bg-black/55 backdrop-blur-md px-2.5 py-1 rounded-full border border-gold/30 text-[10px] text-goldLight font-semibold">
+                      ✦ <span id="prev-tier-badge">2D Музей</span>
+                    </div>
+                    <div class="bg-black/55 backdrop-blur-md px-2 py-1 rounded-full border border-gold/25 text-[9.5px] text-roseDust">
+                      🎵 Ая
+                    </div>
+                  </div>
+
+                  <!-- Center Couple Names & Live Counter -->
+                  <div class="text-center my-auto px-2">
+                    <div class="text-[9px] uppercase tracking-[0.26em] text-gold/90">L'AMOUR МУЗЕЙ</div>
+                    <div id="prev-couple-names" class="serif text-2xl font-bold text-white drop-shadow-md leading-tight mt-0.5">
+                      Бат &amp; Сараа
+                    </div>
+                    <div id="prev-days-pill" class="inline-block mt-1.5 px-3 py-0.5 rounded-full bg-black/55 border border-gold/35 text-[10px] text-goldLight font-medium">
+                      Хамтдаа 723 өдөр ♥
+                    </div>
+
+                    <!-- Mini uploaded memory thumbnails strip -->
+                    <div id="prev-thumbs" class="mt-3 flex items-center justify-center gap-1.5">
+                      <!-- Rendered by JS -->
+                    </div>
+                  </div>
+
+                  <!-- Bottom Letter Excerpt & Slug -->
+                  <div class="space-y-1.5">
+                    <div class="bg-[#fcf6ee]/92 text-[#2a1b20] rounded-2xl p-2.5 border border-gold/60 shadow-lg">
+                      <div class="text-[9px] font-bold uppercase tracking-wider text-[#9e6a46] mb-0.5">💌 Нууц захидал</div>
+                      <p id="prev-letter-snippet" class="serif text-[12px] leading-snug line-clamp-2 italic">
+                        Энэ музейн хана бүрт бидний хамтдаа өнгөрүүлсэн нандин мөчүүд хадгалагдаж байна...
+                      </p>
+                    </div>
+                    <div class="text-center text-[9.5px] font-mono text-gold/80">
+                      lamour.mn/s/<span id="prev-slug-text">bat-saraa</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Tier Switch below Phone -->
+          <div class="mt-4 flex items-center gap-1.5">
+            <button onclick="selectTier('1d')" id="prev-sw-1d" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-gold/25 text-[#d4c0b7] hover:text-goldLight transition">1D</button>
+            <button onclick="selectTier('2d')" id="prev-sw-2d" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-gold/25 text-[#d4c0b7] hover:text-goldLight transition">2D</button>
+            <button onclick="selectTier('3d')" id="prev-sw-3d" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-gold/25 text-[#d4c0b7] hover:text-goldLight transition">3D VIP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Builder Bottom Footer Controls -->
+      <div id="builder-footer" class="px-4 sm:px-6 py-3.5 border-t border-gold/20 bg-[#1c1219] flex items-center justify-between gap-3 shrink-0">
+        <button id="btn-step-prev" onclick="prevStep()" class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-[#d6c2b8] border border-gold/25 hover:bg-white/5 transition">
+          ← Буцах
+        </button>
+        <div class="text-center hidden sm:block">
+          <span class="text-xs text-[#bfa99f]">Сонгосон багц: </span>
+          <strong id="footer-price-summary" class="text-sm text-goldLight">2D Музей • 9,900₮</strong>
+        </div>
+        <button id="btn-step-next" onclick="nextStep()" class="btn-gold px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold">
+          Үргэлжлүүлэх →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       INTERACTIVE DEMO PREVIEW MODAL
+       ===================================================================== -->
+  <div id="demo-modal" class="modal-wrap fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass w-full max-w-3xl rounded-3xl p-5 sm:p-6 border-gold/40 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.26em] text-gold font-semibold">ИНТЕРАКТИВ ЖИШЭЭ (DEMO)</div>
+          <h3 id="demo-title" class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">3D — Тансаг Ордон (VIP)</h3>
+        </div>
+        <button onclick="closeDemoModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Demo Tier Tabs -->
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchDemoTier('1d')" id="demo-tab-1d" class="px-4 py-2 rounded-full text-xs font-semibold border border-gold/25 text-[#d4c0b7]">1D Цомог (4,900₮)</button>
+        <button onclick="switchDemoTier('2d')" id="demo-tab-2d" class="px-4 py-2 rounded-full text-xs font-semibold border border-gold/25 text-[#d4c0b7]">2D Музей (9,900₮)</button>
+        <button onclick="switchDemoTier('3d')" id="demo-tab-3d" class="px-4 py-2 rounded-full text-xs font-semibold border border-gold/25 text-[#d4c0b7]">3D Ордон (14,900₮)</button>
+      </div>
+
+      <!-- Demo Live Canvas -->
+      <div class="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-gold/30 bg-[#140c12]">
+        <canvas id="demo-canvas" class="w-full h-full block"></canvas>
+        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+          <span id="demo-desc" class="glass px-3.5 py-1.5 rounded-full text-xs text-goldLight">
+            4 танхим • 360° камер • Бодит вальс бүжиг • Live Multiplayer
+          </span>
+          <button onclick="launchBuilderFromDemo()" class="btn-gold px-5 py-2 rounded-full text-xs font-bold">
+            ✦ Энэ загвараар бүтээх →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 left-1/2 z-[60] glass px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-goldLight border-gold/50 shadow-2xl">
+    Мэдэгдэл
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. PLATFORM DATA & BUILDER STATE
+         ===================================================================== */
+      const TIERS = {
+        '1d': {
+          id: '1d',
+          name: '1D — Дурсамжийн Цомог',
+          short: '1D Цомог',
+          price: 4900,
+          priceText: '4,900₮',
+          badge: '⚡ Хамгийн хөнгөн',
+          desc: 'Доош гүйлгэдэг 4 танхимтай тансаг цомог • 12 зураг/бичлэг • Лацтай захидал'
+        },
+        '2d': {
+          id: '2d',
+          name: '2D — Үлгэрийн Музей',
+          short: '2D Музей',
+          price: 9900,
+          priceText: '9,900₮',
+          badge: '★ Хамгийн эрэлттэй',
+          desc: 'Параллакс 2D урлагийн музей • Гар хөтлөлцөн алхах & вальс • Live Multiplayer'
+        },
+        '3d': {
+          id: '3d',
+          name: '3D — Тансаг Ордон (VIP)',
+          short: '3D Ордон',
+          price: 14900,
+          priceText: '14,900₮',
+          badge: '👑 Онцгой VIP',
+          desc: 'Бүрэн 3D урлагийн ордон • 360° камер • Бодит 3D вальс бүжиг & Live Multiplayer'
+        }
+      };
+
+      const CATEGORIES = [
+        {
+          id: 'couple',
+          label: '💑 Хосуудад',
+          hint: '💑 Хосуудад зориулсан дурсамжийн музей',
+          heroNote: 'Ердөө 5 минутын дотор дурсамжийн зураг, 20 секундийн бичлэг, сэтгэлийн захидлаа нэгтгэн 1D, 2D эсвэл 3D хувийн виртуал музей болгож, зөвхөн та хоёрт зориулсан линк болон хэвлэх QR ил захидалтайгаар бэлэглээрэй.',
+          defaultLetter: 'Энэ музейн хана бүрт бидний хамтдаа өнгөрүүлсэн өдрүүд, инээд хөөр, аялал, жижигхэн ч үнэ цэнтэй мөчүүд хадгалагдаж байна.\n\nЧамтай танилцсан өдрөөс хойш миний ертөнц илүү гэрэлтэй, илүү дулаахан болсон. Цаашдын бүх өдрүүдээ ч гэсэн яг ингэж гар хөтлөлцөн алхацгаая.'
+        },
+        {
+          id: 'birthday',
+          label: '🎂 Төрсөн өдөр',
+          hint: '🎂 Төрсөн өдрийн гэнэтийн дижитал бэлэг',
+          heroNote: 'Хайртай хүнийхээ төрсөн өдрөөр хамгийн нандин мөчүүдийг нь 1D, 2D эсвэл 3D виртуал үзэсгэлэн болгон бэлэглэж, хэзээ ч мартагдахгүй гэнэтийн баяр бэлэглээрэй.',
+          defaultLetter: 'Төрсөн өдрийн гал халуун мэнд хүргэе! Энэ өдөр миний амьдралд хамгийн гэрэлтэй нэгэн хүн мэндэлсэн өдөр.\n\nХамтдаа бүтээсэн бүх сайхан дурсамжаа энэ жижигхэн музейд хадгаллаа. Үргэлж инээмсэглэж, аз жаргалтай яваарай!'
+        },
+        {
+          id: 'anniversary',
+          label: '💍 Ойн баяр',
+          hint: '💍 Тэмдэглэлт ойн баярын тусгай музей',
+          heroNote: 'Хамтдаа туулсан өдөр, цаг бүрийг тоолох амьд тоолуур болон 4 танхимтай хувийн музейгээрээ тэмдэглэлт ойн баяраа онцгой тэмдэглээрэй.',
+          defaultLetter: 'Бидний тэмдэглэлт ойн баярын мэнд! Хамтдаа өнгөрүүлсэн өдөр бүр надад ямар их үнэ цэнтэй болохыг үгээр илэрхийлэхийн аргагүй.\n\nЭнэ музей бол бидний түүхийн эхлэл төдий — цаашдаа илүү олон сайхан дурсамжаар дүүргэе!'
+        },
+        {
+          id: 'friend',
+          label: '💐 Найздаа',
+          hint: '💐 Хамгийн дотны найздаа зориулсан цомог',
+          heroNote: 'Хамтдаа инээлдэж, аялж, түшиг болж ирсэн хамгийн дотны найздаа зөвхөн та хоёрын дурсамжийн галерейг бэлэглэж баярлуулаарай.',
+          defaultLetter: 'Миний хамгийн сайн найз чамдаа маш их баярлалаа! Хүнд хэцүү, баяр хөөртэй бүх мөчид миний дэргэд байдагт чинь талархаж явдаг шүү.\n\nБидний хөгжилтэй бүх зургийг энд мөнхөллөө!'
+        },
+        {
+          id: 'family',
+          label: '🏡 Гэр бүлдээ',
+          hint: '🏡 Гэр бүлийн дурсамжийн танхим',
+          heroNote: 'Ээж, аав болон хайртай гэр бүлийнхэндээ хамтдаа авахуулсан нандин зургуудаа нэгтгэн мөнхийн дижитал музей бэлэглээрэй.',
+          defaultLetter: 'Хайрт гэр бүлийнхэндээ хязгааргүй их хайртай шүү! Бидний хамтдаа өнгөрүүлсэн дулаахан мөч бүр миний хамгийн том баялаг.\n\nЭнэ музейн хана бүрт бидний инээд хөөр мөнхөд хадгалагдах болтугай.'
+        }
+      ];
+
+      const RESERVED_SLUGS = ['admin', 'api', 'login', 'demo', 'test', 'lamour'];
+
+      const state = {
+        category: 'couple',
+        heroTier: '3d',
+        demoTier: '3d',
+        builderOpen: false,
+        step: 1, // 1..5
+        mobileTab: 'edit',
+        tier: '2d',
+        him: 'Бат',
+        her: 'Сараа',
+        startDate: '2024-12-01',
+        letter: CATEGORIES[0].defaultLetter,
+        slug: 'bat-saraa',
+        contact: '',
+        paid: false,
+        memories: [
+          { title: 'Анхны Уулзалт', date: '2024.12.01', desc: 'Өвлийн тэр нэг дулаахан орой анх харц тулгарсан мөч.', mediaUrl: '', isVideo: false, color: '#8f3550' },
+          { title: 'Анхны Цас', date: '2024.12.20', desc: 'Ширхэглэн буух цасан дор гар хөтлөлцөн алхсан үдэш.', mediaUrl: '', isVideo: false, color: '#2b365e' },
+          { title: 'Хаврын Цэцэрлэг', date: '2025.05.09', desc: 'Интоорын цэцэгс салхинд хийсэх тэр сайхан өдөр.', mediaUrl: '', isVideo: false, color: '#a85672' },
+          { title: 'Одтой Шөнийн Нуур', date: '2025.08.11', desc: 'Мянган оддын дор мөнхийн амлалтаа өгсөн шөнө.', mediaUrl: '', isVideo: false, color: '#1b2847' }
+        ]
+      };
+
+      /* =====================================================================
+         2. UTILITY FUNCTIONS
+         ===================================================================== */
+      function escapeHTML(str) {
+        return String(str).replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      function computeDaysTogether() {
+        const start = new Date((state.startDate || '2024-12-01') + 'T00:00:00');
+        if (isNaN(start.getTime())) return 0;
+        return Math.max(0, Math.floor((Date.now() - start.getTime()) / 86400000));
+      }
+
+      let toastTimer = null;
+      function showToast(msg, ms = 2800) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+      }
+
+      function copyToClipboard(text) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast('🔗 Линк амжилттай хуулагдлаа!');
+        } catch (e) {
+          showToast('Линкийг гараар хуулна уу');
+        }
+        document.body.removeChild(temp);
+      }
+
+      function sanitizeSlug(raw) {
+        return raw
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 28);
+      }
+
+      function isSlugValid(slug) {
+        if (!slug || slug.length < 3) return { ok: false, msg: 'Хамгийн багадаа 3 тэмдэгт (латин үсэг, тоо)' };
+        if (RESERVED_SLUGS.includes(slug)) return { ok: false, msg: 'Энэ хаяг ашиглагдсан байна' };
+        return { ok: true, msg: '✓ Боломжтой' };
+      }
+
+      /* =====================================================================
+         3. RECIPIENT CATEGORIES STRIP
+         ===================================================================== */
+      function renderCategories() {
+        const strip = document.getElementById('category-strip');
+        strip.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+          const active = cat.id === state.category;
+          const btn = document.createElement('button');
+          btn.className = active
+            ? 'shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-gradient-to-r from-gold to-goldLight text-velvet shadow-lg transition'
+            : 'shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium glass-soft text-[#d8c4ba] hover:border-gold/60 hover:text-goldLight transition';
+          btn.textContent = cat.label;
+          btn.onclick = () => {
+            state.category = cat.id;
+            state.letter = cat.defaultLetter;
+            document.getElementById('hero-dynamic-sub').textContent = cat.heroNote;
+            document.getElementById('builder-cat-hint').textContent = cat.hint;
+            renderCategories();
+            showToast(`✦ ${cat.label} ангиллын санал болгох текст тохируулагдлаа`);
+          };
+          strip.appendChild(btn);
+        });
+      }
+
+      /* =====================================================================
+         4. ANIMATED MUSEUM PREVIEW RENDERER (1D, 2D, 3D ON ANY CANVAS)
+         ===================================================================== */
+      function drawMuseumVisual(canvas, tier, t, opts = {}) {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(220, Math.round(rect.width || 480));
+        const h = Math.max(150, Math.round(rect.height || 300));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        if (tier === '1d') {
+          // 1D Editorial Scroll Album Visual
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, '#2a151f');
+          g.addColorStop(0.55, '#1a1017');
+          g.addColorStop(1, '#120b11');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          // Golden vertical timeline thread
+          ctx.strokeStyle = 'rgba(232, 195, 142, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5, 16);
+          ctx.lineTo(w * 0.5, h - 16);
+          ctx.stroke();
+
+          // Smoothly scrolling gallery cards
+          const scrollY = (t * 22) % (h * 0.65);
+          const cards = [
+            { side: -1, y: 24 - scrollY * 0.5, col: '#9e3e58', title: 'Анхны Уулзалт' },
+            { side: 1, y: h * 0.38 - scrollY * 0.5, col: '#31446e', title: 'Анхны Цас' },
+            { side: -1, y: h * 0.72 - scrollY * 0.5, col: '#8a5068', title: 'Сарны Дэнж' }
+          ];
+          cards.forEach((c, idx) => {
+            const cw = Math.min(w * 0.36, 140);
+            const ch = cw * 0.74;
+            const cx = c.side < 0 ? w * 0.5 - cw - 14 : w * 0.5 + 14;
+            const cy = ((c.y + h) % (h + ch)) - ch * 0.4;
+
+            // Gold frame card
+            ctx.fillStyle = '#e8c38e';
+            ctx.fillRect(cx - 3, cy - 3, cw + 6, ch + 6);
+            ctx.fillStyle = c.col;
+            ctx.fillRect(cx, cy, cw, ch);
+
+            // Tiny spotlight shimmer
+            const sh = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+            sh.addColorStop(0, 'rgba(255,244,215,0.22)');
+            sh.addColorStop(1, 'rgba(0,0,0,0.25)');
+            ctx.fillStyle = sh;
+            ctx.fillRect(cx, cy, cw, ch);
+
+            // Diamond node on thread
+            ctx.fillStyle = '#f6dcae';
+            ctx.beginPath();
+            ctx.arc(w * 0.5, cy + ch * 0.5, 4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Floating wax seal glow
+          const pulse = 0.75 + 0.25 * Math.sin(t * 2.5);
+          const rg = ctx.createRadialGradient(w * 0.5, h * 0.84, 2, w * 0.5, h * 0.84, 34);
+          rg.addColorStop(0, `rgba(216,59,92,${0.6 * pulse})`);
+          rg.addColorStop(1, 'rgba(216,59,92,0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(w * 0.5 - 36, h * 0.84 - 36, 72, 72);
+
+        } else if (tier === '2d') {
+          // 2D Side-View Parallax Storybook Museum
+          const wallH = h * 0.72;
+          const wg = ctx.createLinearGradient(0, 0, 0, wallH);
+          wg.addColorStop(0, '#3a1d28');
+          wg.addColorStop(1, '#26131b');
+          ctx.fillStyle = wg;
+          ctx.fillRect(0, 0, w, wallH);
+
+          // Perspective marble floor
+          const fg = ctx.createLinearGradient(0, wallH, 0, h);
+          fg.addColorStop(0, '#462833');
+          fg.addColorStop(1, '#1a0f15');
+          ctx.fillStyle = fg;
+          ctx.fillRect(0, wallH, w, h - wallH);
+
+          // Gold wainscoting trim
+          ctx.fillStyle = '#d4a664';
+          ctx.fillRect(0, wallH - 3, w, 3);
+
+          // Parallax wall frames
+          const pan = Math.sin(t * 0.45) * 28;
+          const frames = [0.22, 0.5, 0.78];
+          const frameColors = ['#8c3a54', '#26385c', '#7a4534'];
+          frames.forEach((fx, i) => {
+            const x = w * fx + pan;
+            const fw = Math.min(w * 0.19, 86);
+            const fh = fw * 0.76;
+            const y = wallH * 0.3;
+
+            // Spotlight cone
+            const cone = ctx.createLinearGradient(x, 0, x, y + fh + 25);
+            cone.addColorStop(0, 'rgba(255, 232, 185, 0.25)');
+            cone.addColorStop(1, 'rgba(255, 232, 185, 0)');
+            ctx.fillStyle = cone;
+            ctx.beginPath();
+            ctx.moveTo(x - 6, 0);
+            ctx.lineTo(x + 6, 0);
+            ctx.lineTo(x + fw * 0.85, y + fh + 25);
+            ctx.lineTo(x - fw * 0.85, y + fh + 25);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#e4be84';
+            ctx.fillRect(x - fw / 2 - 4, y - 4, fw + 8, fh + 8);
+            ctx.fillStyle = frameColors[i];
+            ctx.fillRect(x - fw / 2, y, fw, fh);
+          });
+
+          // Animated Walking / Dancing 2D Couple Silhouette
+          const cx = w * 0.5 + Math.sin(t * 0.9) * 32;
+          const cy = wallH + (h - wallH) * 0.58;
+          const bob = Math.abs(Math.sin(t * 4.5)) * 3;
+
+          // Floor reflection shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 2, 26, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Him
+          ctx.fillStyle = '#141926';
+          ctx.beginPath(); ctx.arc(cx - 10, cy - 36 - bob, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(cx - 15, cy - 30 - bob, 10, 28);
+          // Her (flowing wine gown)
+          ctx.fillStyle = '#9e2545';
+          ctx.beginPath(); ctx.arc(cx + 10, cy - 33 - bob, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(cx + 6, cy - 27 - bob);
+          ctx.lineTo(cx + 14, cy - 27 - bob);
+          ctx.lineTo(cx + 21 + Math.sin(t * 4) * 2, cy - 1);
+          ctx.lineTo(cx + 1, cy - 1);
+          ctx.closePath();
+          ctx.fill();
+
+          // Floating hearts above couple
+          for (let k = 0; k < 3; k++) {
+            const hy = cy - 48 - ((t * 18 + k * 14) % 34);
+            const hx = cx + Math.sin(t * 2 + k * 2) * 14;
+            ctx.fillStyle = `rgba(239, 155, 178, ${1 - ((cy - 48 - hy) / 34)})`;
+            ctx.font = '11px serif';
+            ctx.fillText('♥', hx, hy);
+          }
+
+        } else {
+          // 3D Grand Rotunda Luxury Palace Perspective Visual
+          const bg = ctx.createRadialGradient(w * 0.5, h * 0.34, 8, w * 0.5, h * 0.45, w * 0.72);
+          bg.addColorStop(0, '#442031');
+          bg.addColorStop(0.5, '#21111a');
+          bg.addColorStop(1, '#10080d');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          const vx = w * 0.5 + Math.sin(t * 0.4) * 16;
+          const vy = h * 0.46;
+
+          // Perspective architectural ceiling ribs & marble floor grid
+          ctx.strokeStyle = 'rgba(232, 195, 142, 0.22)';
+          ctx.lineWidth = 1;
+          for (let i = -5; i <= 5; i++) {
+            ctx.beginPath();
+            ctx.moveTo(vx, vy);
+            ctx.lineTo(w * 0.5 + i * (w * 0.16), h);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(vx, vy - h * 0.35);
+            ctx.lineTo(w * 0.5 + i * (w * 0.18), 0);
+            ctx.stroke();
+          }
+
+          // Glass skylight dome arc
+          ctx.strokeStyle = 'rgba(246, 220, 174, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(vx, h * 0.16, w * 0.28, h * 0.12, 0, Math.PI, 0);
+          ctx.stroke();
+
+          // Perspective angled gallery frames on left & right walls
+          const drawSideFrame = (isLeft, dist, color) => {
+            const x = isLeft ? w * (0.14 + dist * 0.15) : w * (0.86 - dist * 0.15);
+            const fw = (1 - dist * 0.35) * (w * 0.13);
+            const fh = fw * 1.15;
+            const y = vy - fh * 0.45;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.transform(1, isLeft ? 0.14 : -0.14, 0, 1, 0, 0);
+            ctx.fillStyle = '#e8c38e';
+            ctx.fillRect(-fw / 2 - 3, -fh / 2 - 3, fw + 6, fh + 6);
+            ctx.fillStyle = color;
+            ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
+            ctx.restore();
+          };
+          drawSideFrame(true, 0.1, '#8c2f4b');
+          drawSideFrame(true, 0.65, '#3b4a7a');
+          drawSideFrame(false, 0.1, '#7a4536');
+          drawSideFrame(false, 0.65, '#59294d');
+
+          // Rotating Crystal Rose Centerpiece Fountain
+          const fy = h * 0.68;
+          ctx.fillStyle = 'rgba(232, 195, 142, 0.16)';
+          ctx.beginPath();
+          ctx.ellipse(vx, fy + 16, w * 0.22, h * 0.06, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#e8c38e';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Glowing floating crystal heart/rose
+          const floatY = fy - 24 + Math.sin(t * 2.2) * 5;
+          const rg = ctx.createRadialGradient(vx, floatY, 2, vx, floatY, 44);
+          rg.addColorStop(0, 'rgba(255, 120, 165, 0.85)');
+          rg.addColorStop(0.5, 'rgba(232, 195, 142, 0.3)');
+          rg.addColorStop(1, 'rgba(232, 195, 142, 0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(vx - 46, floatY - 46, 92, 92);
+
+          // Rotating golden rings around centerpiece
+          ctx.save();
+          ctx.translate(vx, floatY);
+          ctx.strokeStyle = '#f6dcae';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 20, Math.max(4, Math.abs(Math.cos(t * 1.4)) * 20), 0.3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ef476f';
+          ctx.font = '18px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('♥', 0, 1);
+          ctx.restore();
+        }
+
+        // Subtle golden bokeh sparkles across all previews
+        for (let s = 0; s < 14; s++) {
+          const sx = ((s * 97 + t * (10 + (s % 4) * 4)) % w);
+          const sy = ((s * 61 + Math.sin(t + s) * 18 + h) % h);
+          const alpha = 0.25 + 0.55 * Math.abs(Math.sin(t * 1.8 + s));
+          ctx.fillStyle = `rgba(246, 220, 174, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.3 + (s % 2) * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      /* =====================================================================
+         5. HERO PREVIEW SWITCHER & DEMO MODAL
+         ===================================================================== */
+      window.setHeroPreviewTier = function (tier) {
+        state.heroTier = tier;
+        document.querySelectorAll('.hero-tier-btn').forEach(btn => {
+          const isAct = btn.dataset.heroTier === tier;
+          btn.className = isAct
+            ? 'hero-tier-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-gold to-goldLight text-velvet shadow-lg transition'
+            : 'hero-tier-btn px-3.5 py-1.5 rounded-full text-xs font-semibold glass-soft text-[#d4c0b7] hover:text-goldLight transition';
+        });
+        const tagMap = { '1d': '1D ЦОМОГ', '2d': '2D МУЗЕЙ', '3d': '3D VIP' };
+        const capMap = {
+          '1d': '📜 4 танхим • Лацтай захидал • 4,900₮',
+          '2d': '💃 Параллакс 2D • Live Multiplayer • 9,900₮',
+          '3d': '💃 Вальс бүжиг • 360° Ордон • 14,900₮'
+        };
+        document.getElementById('hero-tier-tag').textContent = tagMap[tier];
+        document.getElementById('hero-canvas-caption').textContent = capMap[tier];
+      };
+
+      window.openDemoModal = function (tier) {
+        state.demoTier = tier || '3d';
+        switchDemoTier(state.demoTier);
+        document.getElementById('demo-modal').classList.add('open');
+      };
+
+      window.closeDemoModal = function () {
+        document.getElementById('demo-modal').classList.remove('open');
+      };
+
+      window.switchDemoTier = function (tier) {
+        state.demoTier = tier;
+        const t = TIERS[tier];
+        document.getElementById('demo-title').textContent = t.name;
+        document.getElementById('demo-desc').textContent = t.desc;
+        ['1d', '2d', '3d'].forEach(k => {
+          const b = document.getElementById('demo-tab-' + k);
+          b.className = k === tier
+            ? 'px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-gold to-goldLight text-velvet shadow'
+            : 'px-4 py-2 rounded-full text-xs font-semibold border border-gold/25 text-[#d4c0b7] hover:text-goldLight';
+        });
+      };
+
+      window.launchBuilderFromDemo = function () {
+        closeDemoModal();
+        openBuilder(state.demoTier, 1);
+      };
+
+      /* =====================================================================
+         6. NO-CODE BUILDER STUDIO & 5-STEP ORDER FLOW
+         ===================================================================== */
+      const STEP_NAMES = ['1. Загвар', '2. Мэдээлэл & Зураг', '3. Захидал', '4. Линк & QPay', '5. Бэлэн бэлэг'];
+
+      window.openBuilder = function (tier, startStep = 1) {
+        if (tier && TIERS[tier]) state.tier = tier;
+        state.step = startStep;
+        state.builderOpen = true;
+        document.body.style.overflow = 'hidden';
+        document.getElementById('builder-modal').classList.add('open');
+        setMobileBuilderTab('edit');
+        renderBuilder();
+      };
+
+      window.closeBuilder = function () {
+        state.builderOpen = false;
+        document.body.style.overflow = '';
+        document.getElementById('builder-modal').classList.remove('open');
+      };
+
+      window.selectTier = function (tier) {
+        state.tier = tier;
+        renderBuilder();
+      };
+
+      window.setMobileBuilderTab = function (tab) {
+        state.mobileTab = tab;
+        const left = document.getElementById('builder-left');
+        const right = document.getElementById('builder-right');
+        const tEdit = document.getElementById('tab-edit');
+        const tPrev = document.getElementById('tab-preview');
+
+        if (window.innerWidth < 768) {
+          if (tab === 'edit') {
+            left.classList.remove('hidden');
+            right.classList.add('hidden');
+            right.classList.remove('flex');
+            tEdit.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-gold text-velvet';
+            tPrev.className = 'px-3 py-1 rounded-full text-[11px] font-semibold text-[#d4c0b7]';
+          } else {
+            left.classList.add('hidden');
+            right.classList.remove('hidden');
+            right.classList.add('flex');
+            tPrev.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-gold text-velvet';
+            tEdit.className = 'px-3 py-1 rounded-full text-[11px] font-semibold text-[#d4c0b7]';
+          }
+        } else {
+          left.classList.remove('hidden');
+          right.classList.remove('hidden');
+          right.classList.add('flex');
+        }
+      };
+
+      window.goToStep = function (stepNum) {
+        if (stepNum === 5 && !state.paid) {
+          showToast('Эхлээд QPay төлбөрөө баталгаажуулна уу');
+          return;
+        }
+        state.step = Math.max(1, Math.min(5, stepNum));
+        renderBuilder();
+      };
+
+      window.prevStep = function () {
+        if (state.step > 1) {
+          state.step--;
+          renderBuilder();
+        }
+      };
+
+      window.nextStep = function () {
+        if (state.step === 4) {
+          // On Step 4, clicking Next triggers QPay verification simulation
+          simulateQPayConfirm();
+          return;
+        }
+        if (state.step < 4) {
+          state.step++;
+          renderBuilder();
+        } else {
+          closeBuilder();
+        }
+      };
+
+      function updateLivePreviewOverlay() {
+        const tierInfo = TIERS[state.tier];
+        const days = computeDaysTogether();
+        document.getElementById('prev-tier-badge').textContent = tierInfo.short;
+        document.getElementById('prev-couple-names').textContent = `${state.him || '...'} & ${state.her || '...'}`;
+        document.getElementById('prev-days-pill').textContent = `Хамтдаа ${days.toLocaleString()} өдөр ♥`;
+        document.getElementById('prev-letter-snippet').textContent = state.letter || 'Сэтгэлийн захидлаа энд бичнэ үү...';
+        document.getElementById('prev-slug-text').textContent = state.slug || 'bat-saraa';
+        document.getElementById('footer-price-summary').textContent = `${tierInfo.short} • ${tierInfo.priceText}`;
+
+        // Update mini preview thumbnails
+        const thumbs = document.getElementById('prev-thumbs');
+        thumbs.innerHTML = '';
+        state.memories.forEach(mem => {
+          const box = document.createElement('div');
+          box.className = 'w-11 h-9 rounded-lg overflow-hidden border border-gold/60 bg-black/40 shrink-0 shadow';
+          if (mem.mediaUrl && !mem.isVideo) {
+            box.innerHTML = `<img src="${mem.mediaUrl}" alt="" class="w-full h-full object-cover">`;
+          } else if (mem.mediaUrl && mem.isVideo) {
+            box.innerHTML = `<video src="${mem.mediaUrl}" muted loop autoplay playsinline class="w-full h-full object-cover"></video>`;
+          } else {
+            box.innerHTML = `<div class="w-full h-full flex items-center justify-center text-[10px]" style="background:${mem.color}">✦</div>`;
+          }
+          thumbs.appendChild(box);
+        });
+
+        ['1d', '2d', '3d'].forEach(k => {
+          const b = document.getElementById('prev-sw-' + k);
+          b.className = k === state.tier
+            ? 'px-3 py-1 rounded-full text-[11px] font-bold bg-gold text-velvet'
+            : 'px-3 py-1 rounded-full text-[11px] font-semibold border border-gold/25 text-[#d4c0b7] hover:text-goldLight transition';
+        });
+      }
+
+      function renderBuilder() {
+        // Render Step Pills
+        const pillsWrap = document.getElementById('step-pills');
+        pillsWrap.innerHTML = '';
+        STEP_NAMES.forEach((lbl, idx) => {
+          const num = idx + 1;
+          const isCur = num === state.step;
+          const isDone = num < state.step;
+          const b = document.createElement('button');
+          b.className = isCur
+            ? 'px-3 py-1.5 rounded-full bg-gold/20 border border-gold text-goldLight font-bold transition'
+            : isDone
+              ? 'px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-medium transition'
+              : 'px-3 py-1.5 rounded-full text-[#9c8780] hover:text-[#d4c0b7] transition';
+          b.textContent = (isDone ? '✓ ' : '') + lbl;
+          b.onclick = () => goToStep(num);
+          pillsWrap.appendChild(b);
+        });
+
+        document.getElementById('mobile-step-label').textContent = `Алхам ${state.step} / 5 • ${STEP_NAMES[state.step - 1].slice(3)}`;
+
+        // Footer buttons
+        const btnPrev = document.getElementById('btn-step-prev');
+        const btnNext = document.getElementById('btn-step-next');
+        btnPrev.classList.toggle('invisible', state.step === 1 || state.step === 5);
+        if (state.step < 4) {
+          btnNext.textContent = 'Үргэлжлүүлэх →';
+        } else if (state.step === 4) {
+          btnNext.textContent = '✓ Төлбөр шалгах (Туршилт)';
+        } else {
+          btnNext.textContent = '✦ Дуусгах';
+        }
+
+        const left = document.getElementById('builder-left');
+        left.scrollTop = 0;
+
+        if (state.step === 1) {
+          // STEP 1: TEMPLATE SELECTION
+          left.innerHTML = `
+            <div>
+              <h3 class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">1. Музейн загвараа сонгоно уу</h3>
+              <p class="text-xs sm:text-sm text-[#bfa99f] mt-1">Та дараа нь ч өгөгдлөө алдахгүйгээр загвараа сольж болно.</p>
+            </div>
+            <div class="space-y-3">
+              ${['1d', '2d', '3d'].map(k => {
+                const t = TIERS[k];
+                const sel = state.tier === k;
+                return `
+                  <button onclick="selectTier('${k}')" class="w-full text-left p-4 rounded-2xl border transition flex items-start justify-between gap-4 ${sel ? 'bg-gold/15 border-gold shadow-lg' : 'bg-white/5 border-gold/15 hover:border-gold/45'}">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold ${sel ? 'text-goldLight' : 'text-[#cbb7ac]'}">${t.badge}</span>
+                      </div>
+                      <div class="serif text-xl sm:text-2xl font-bold text-white">${t.name}</div>
+                      <div class="text-xs text-[#cbb7ac]">${t.desc}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="serif text-2xl font-bold text-goldLight">${t.priceText}</div>
+                      <div class="mt-1 inline-flex items-center justify-center w-6 h-6 rounded-full border ${sel ? 'bg-gold border-gold text-velvet font-bold' : 'border-gold/30 text-transparent'} text-xs">✓</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (state.step === 2) {
+          // STEP 2: COUPLE DETAILS & 4 QUICK-EDIT MEMORIES
+          left.innerHTML = `
+            <div>
+              <h3 class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">2. Мэдээлэл ба Дурсамжийн зураг</h3>
+              <p class="text-xs sm:text-sm text-[#bfa99f] mt-1">Бичсэн болон оруулсан зураг тань баруун талын утас дээр шууд харагдана.</p>
+            </div>
+
+            <div class="bg-white/5 border border-gold/20 rounded-2xl p-4 space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-goldLight mb-1">🤵 Түүний нэр</label>
+                  <input id="in-him" type="text" value="${escapeHTML(state.him)}" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-gold/25 text-sm text-white focus:outline-none focus:border-gold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-goldLight mb-1">👰 Түүний нэр</label>
+                  <input id="in-her" type="text" value="${escapeHTML(state.her)}" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-gold/25 text-sm text-white focus:outline-none focus:border-gold" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-goldLight mb-1">📅 Танилцсан / Тэмдэглэлт огноо</label>
+                <input id="in-date" type="date" value="${escapeHTML(state.startDate)}" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-gold/25 text-sm text-white focus:outline-none focus:border-gold" />
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-gold">🖼️ Жишээ 4 дурсамж (Зураг / 20 сек бичлэг)</span>
+                <span class="text-[11px] text-[#bfa99f]">Нийт 12 хүртэл нэмэх боломжтой</span>
+              </div>
+              ${state.memories.map((m, i) => `
+                <div class="bg-white/5 border border-gold/20 rounded-2xl p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-goldLight">Дурсамж #${i + 1}</span>
+                    <label class="px-3 py-1.5 rounded-xl bg-gold/20 hover:bg-gold/30 border border-gold/40 text-[11px] font-semibold text-goldLight cursor-pointer transition">
+                      <span>${m.mediaUrl ? '✓ Солих' : '📁 Зураг / Бичлэг оруулах'}</span>
+                      <input type="file" accept="image/*,video/*" data-mem-upload="${i}" class="hidden" />
+                    </label>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <input type="text" data-mem-title="${i}" value="${escapeHTML(m.title)}" placeholder="Гарчиг" class="px-3 py-2 rounded-xl bg-black/40 border border-gold/20 text-xs text-white focus:outline-none focus:border-gold" />
+                    <input type="text" data-mem-date="${i}" value="${escapeHTML(m.date)}" placeholder="Огноо" class="px-3 py-2 rounded-xl bg-black/40 border border-gold/20 text-xs text-white focus:outline-none focus:border-gold" />
+                  </div>
+                  <input type="text" data-mem-desc="${i}" value="${escapeHTML(m.desc)}" placeholder="Богино тайлбар..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-gold/20 text-xs text-white focus:outline-none focus:border-gold" />
+                </div>
+              `).join('')}
+            </div>
+          `;
+
+          // Bind Step 2 live inputs
+          document.getElementById('in-him').addEventListener('input', e => { state.him = e.target.value; updateLivePreviewOverlay(); });
+          document.getElementById('in-her').addEventListener('input', e => { state.her = e.target.value; updateLivePreviewOverlay(); });
+          document.getElementById('in-date').addEventListener('change', e => { state.startDate = e.target.value; updateLivePreviewOverlay(); });
+
+          left.querySelectorAll('[data-mem-title]').forEach(el => el.addEventListener('input', e => {
+            state.memories[+e.target.dataset.memTitle].title = e.target.value;
+          }));
+          left.querySelectorAll('[data-mem-date]').forEach(el => el.addEventListener('input', e => {
+            state.memories[+e.target.dataset.memDate].date = e.target.value;
+          }));
+          left.querySelectorAll('[data-mem-desc]').forEach(el => el.addEventListener('input', e => {
+            state.memories[+e.target.dataset.memDesc].desc = e.target.value;
+          }));
+          left.querySelectorAll('[data-mem-upload]').forEach(el => el.addEventListener('change', e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const i = +e.target.dataset.memUpload;
+            if (state.memories[i].mediaUrl) URL.revokeObjectURL(state.memories[i].mediaUrl);
+            state.memories[i].mediaUrl = URL.createObjectURL(file);
+            state.memories[i].isVideo = file.type.startsWith('video/');
+            updateLivePreviewOverlay();
+            renderBuilder();
+            showToast(`✨ Дурсамж #${i + 1} амжилттай орлоо!`);
+          }));
+
+        } else if (state.step === 3) {
+          // STEP 3: LOVE LETTER
+          left.innerHTML = `
+            <div>
+              <h3 class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">3. Сэтгэлийн нууц захидал</h3>
+              <p class="text-xs sm:text-sm text-[#bfa99f] mt-1">Сарны Дэнж дээр улаан лацыг нээхэд энэ захидал үг үсгээрээ гарч ирнэ.</p>
+            </div>
+            <div class="bg-white/5 border border-gold/20 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-goldLight">💌 Захидлын текст</label>
+                <span class="text-[11px] text-[#bfa99f]">Хүлээн авагч: ${escapeHTML(state.her || 'Хайрт минь')}</span>
+              </div>
+              <textarea id="in-letter" rows="8" class="w-full px-4 py-3 rounded-xl bg-black/40 border border-gold/25 text-sm text-white leading-relaxed focus:outline-none focus:border-gold">${escapeHTML(state.letter)}</textarea>
+            </div>
+          `;
+          document.getElementById('in-letter').addEventListener('input', e => {
+            state.letter = e.target.value;
+            updateLivePreviewOverlay();
+          });
+
+        } else if (state.step === 4) {
+          // STEP 4: CUSTOM SLUG & QPAY CHECKOUT SIMULATION
+          const tierInfo = TIERS[state.tier];
+          const slugCheck = isSlugValid(state.slug);
+          left.innerHTML = `
+            <div>
+              <h3 class="serif text-2xl sm:text-3xl font-bold text-[#fdf6ee]">4. Хувийн линк ба QPay төлбөр</h3>
+              <p class="text-xs sm:text-sm text-[#bfa99f] mt-1">Хүссэн хаягаа сонгоод QPay-ээр төлбөрөө баталгаажуулна уу.</p>
+            </div>
+
+            <!-- Custom URL Slug -->
+            <div class="bg-white/5 border border-gold/20 rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-goldLight">🔗 Таны музейн хаяг (Slug)</label>
+                <span id="slug-status" class="text-[11px] font-bold ${slugCheck.ok ? 'text-emerald-400' : 'text-roseDust'}">${slugCheck.msg}</span>
+              </div>
+              <div class="flex items-center rounded-xl bg-black/45 border border-gold/30 overflow-hidden">
+                <span class="px-3 py-2.5 text-xs font-mono text-[#bfa99f] bg-white/5 border-r border-gold/15">lamour.mn/s/</span>
+                <input id="in-slug" type="text" value="${escapeHTML(state.slug)}" placeholder="bat-saraa" class="flex-1 px-3 py-2.5 bg-transparent text-sm font-mono text-goldLight focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-goldLight mb-1 mt-2">📱 Утасны дугаар эсвэл Имэйл (Засварлах код авахад)</label>
+                <input id="in-contact" type="text" value="${escapeHTML(state.contact)}" placeholder="Жишээ: 9911xxxx эсвэл email@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-gold/25 text-sm text-white focus:outline-none focus:border-gold" />
+              </div>
+            </div>
+
+            <!-- QPay Checkout Card -->
+            <div class="bg-[#fcf6ee] text-[#26181d] rounded-2xl p-4 sm:p-5 border border-gold space-y-4 shadow-xl">
+              <div class="flex items-center justify-between border-b border-[#e5d4bf] pb-3">
+                <div>
+                  <div class="text-[10px] uppercase tracking-widest text-[#9e6a46] font-bold">QPAY ТӨЛБӨРИЙН НЭХЭМЖЛЭХ</div>
+                  <div class="serif text-xl font-bold">${tierInfo.name}</div>
+                </div>
+                <div class="text-right">
+                  <div class="serif text-2xl font-bold text-[#9e2545]">${tierInfo.priceText}</div>
+                  <div class="text-[10px] text-[#7a6168]">Нэг удаагийн төлбөр</div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row items-center gap-4">
+                <!-- Clean Canvas QPay QR Code -->
+                <div class="p-2.5 bg-white rounded-2xl border border-[#e0ccb4] shadow-sm shrink-0">
+                  <canvas id="qpay-qr-canvas" width="136" height="136" class="block rounded-lg"></canvas>
+                </div>
+
+                <!-- Bank App Quick Buttons -->
+                <div class="flex-1 w-full space-y-2">
+                  <div class="text-xs font-semibold text-[#5e464d]">Банкны апп-аар шууд нээх:</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                    <button onclick="showToast('🏦 Хаан Банк апп руу шилжүүлж байна (Туршилт)')" class="py-2 px-2.5 rounded-xl bg-[#0b5d3b] text-white">Хаан Банк</button>
+                    <button onclick="showToast('🏦 Голомт Банк апп руу шилжүүлж байна (Туршилт)')" class="py-2 px-2.5 rounded-xl bg-[#1a3a6c] text-white">Голомт</button>
+                    <button onclick="showToast('🏦 ХХБ (TDB) апп руу шилжүүлж байна (Туршилт)')" class="py-2 px-2.5 rounded-xl bg-[#102544] text-white">ХХБ (TDB)</button>
+                    <button onclick="showToast('💳 SocialPay / MonPay нээгдэж байна (Туршилт)')" class="py-2 px-2.5 rounded-xl bg-[#6f2c91] text-white">SocialPay</button>
+                  </div>
+                </div>
+              </div>
+
+              <button id="btn-verify-qpay" onclick="simulateQPayConfirm()" class="w-full py-3 rounded-xl bg-[#26181d] hover:bg-[#3a232b] text-goldLight text-xs sm:text-sm font-bold transition">
+                ✓ Төлбөр шалгах (Туршилт)
+              </button>
+            </div>
+          `;
+
+          drawStylizedQR(document.getElementById('qpay-qr-canvas'), `QPAY:LAMOUR:${state.slug}:${tierInfo.price}`, '#1d1216', '#ffffff');
+
+          document.getElementById('in-slug').addEventListener('input', e => {
+            state.slug = sanitizeSlug(e.target.value);
+            const st = isSlugValid(state.slug);
+            const badge = document.getElementById('slug-status');
+            badge.textContent = st.msg;
+            badge.className = 'text-[11px] font-bold ' + (st.ok ? 'text-emerald-400' : 'text-roseDust');
+            updateLivePreviewOverlay();
+          });
+          document.getElementById('in-contact').addEventListener('input', e => {
+            state.contact = e.target.value;
+          });
+
+        } else if (state.step === 5) {
+          // STEP 5: DELIVERY & PRINTABLE QR GIFT CARD
+          const fullUrl = `https://lamour.mn/s/${state.slug || 'bat-saraa'}`;
+          left.innerHTML = `
+            <div class="text-center space-y-2">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+                ✓ Төлбөр амжилттай баталгаажлаа
+              </div>
+              <h3 class="serif text-3xl sm:text-4xl font-bold text-goldLight">Таны бэлэг бэлэн боллоо! 🎉</h3>
+              <p class="text-xs sm:text-sm text-[#cbb7ac]">Доорх линкийг хуулж илгээх эсвэл QR ил захидлаа хэвлэж бэлэглээрэй.</p>
+            </div>
+
+            <!-- Copyable Share Link -->
+            <div class="bg-white/5 border border-gold/35 rounded-2xl p-4 space-y-2.5">
+              <div class="text-xs font-semibold text-goldLight">🔗 Хувийн музейн линк</div>
+              <div class="flex items-center gap-2">
+                <input type="text" readonly value="${fullUrl}" class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/50 border border-gold/25 text-xs sm:text-sm font-mono text-goldLight focus:outline-none" />
+                <button onclick="copyFinalLink()" class="btn-gold px-4 py-2.5 rounded-xl text-xs font-bold shrink-0">
+                  📋 Хуулах
+                </button>
+              </div>
+            </div>
+
+            <!-- Printable Luxury QR Gift Card Preview + Download -->
+            <div class="bg-white/5 border border-gold/25 rounded-2xl p-4 text-center space-y-3">
+              <div class="text-xs font-semibold text-goldLight">💌 Хэвлэх QR Ил захидал (Урьдчилан харах)</div>
+              <div class="max-w-[260px] mx-auto rounded-2xl overflow-hidden border border-gold/50 shadow-2xl">
+                <canvas id="gift-qr-card-canvas" width="900" height="1200" class="w-full h-auto block"></canvas>
+              </div>
+              <button onclick="downloadQRGiftCard()" class="btn-gold w-full py-3.5 rounded-2xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2">
+                <span>⬇</span>
+                <span>QR Ил захидал татах (PNG)</span>
+              </button>
+            </div>
+          `;
+
+          renderPrintableQRCard(document.getElementById('gift-qr-card-canvas'), fullUrl);
+        }
+
+        updateLivePreviewOverlay();
+      }
+
+      window.simulateQPayConfirm = function () {
+        const check = isSlugValid(state.slug);
+        if (!check.ok) {
+          showToast('⚠ Хаягаа зөв оруулна уу: ' + check.msg);
+          return;
+        }
+        const btn = document.getElementById('btn-verify-qpay');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ QPay төлбөр шалгаж байна...';
+        }
+        setTimeout(() => {
+          state.paid = true;
+          state.step = 5;
+          renderBuilder();
+          triggerCelebrationBurst();
+          showToast('🎉 Баяр хүргэе! Таны хувийн музей идэвхжлээ!');
+        }, 900);
+      };
+
+      window.copyFinalLink = function () {
+        copyToClipboard(`https://lamour.mn/s/${state.slug || 'bat-saraa'}`);
+      };
+
+      /* =====================================================================
+         7. DETERMINISTIC STYLIZED QR CODE & PRINTABLE QR GIFT CARD GENERATOR
+         ===================================================================== */
+      function drawStylizedQR(canvas, seedText, fg = '#1d1216', bg = '#ffffff') {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const cells = 21;
+        const pad = Math.round(size * 0.08);
+        const cellSize = (size - pad * 2) / cells;
+
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // Simple deterministic hash for QR data modules
+        let hash = 2166136261;
+        for (let i = 0; i < seedText.length; i++) {
+          hash ^= seedText.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        function drawFinder(gx, gy) {
+          ctx.fillStyle = fg;
+          ctx.fillRect(pad + gx * cellSize, pad + gy * cellSize, cellSize * 7, cellSize * 7);
+          ctx.fillStyle = bg;
+          ctx.fillRect(pad + (gx + 1) * cellSize, pad + (gy + 1) * cellSize, cellSize * 5, cellSize * 5);
+          ctx.fillStyle = fg;
+          ctx.fillRect(pad + (gx + 2) * cellSize, pad + (gy + 2) * cellSize, cellSize * 3, cellSize * 3);
+        }
+
+        drawFinder(0, 0);
+        drawFinder(cells - 7, 0);
+        drawFinder(0, cells - 7);
+
+        ctx.fillStyle = fg;
+        for (let r = 0; r < cells; r++) {
+          for (let c = 0; c < cells; c++) {
+            const inTL = r < 8 && c < 8;
+            const inTR = r < 8 && c >= cells - 8;
+            const inBL = r >= cells - 8 && c < 8;
+            const inCenter = r >= 8 && r <= 12 && c >= 8 && c <= 12;
+            if (inTL || inTR || inBL || inCenter) continue;
+
+            const bit = ((hash ^ (r * 31 + c * 17) ^ (r * c * 13)) >>> 0) % 7;
+            if (bit < 3) {
+              ctx.fillRect(pad + c * cellSize + 0.5, pad + r * cellSize + 0.5, cellSize - 1, cellSize - 1);
+            }
+          }
+        }
+
+        // Center crimson heart emblem inside QR
+        const cx = size / 2;
+        ctx.fillStyle = '#9e2545';
+        ctx.beginPath();
+        ctx.arc(cx, cx, cellSize * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fdf6ee';
+        ctx.font = `bold ${Math.round(cellSize * 2.4)}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('♥', cx, cx + 1);
+      }
+
+      function renderPrintableQRCard(canvas, fullUrl) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Deep velvet luxury backdrop
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#22131c');
+        bg.addColorStop(0.5, '#150c12');
+        bg.addColorStop(1, '#24141d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft radial champagne aura
+        const aura = ctx.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H * 0.45, 420);
+        aura.addColorStop(0, 'rgba(232, 195, 142, 0.16)');
+        aura.addColorStop(1, 'rgba(232, 195, 142, 0)');
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, W, H);
+
+        // Double ornate gold border
+        ctx.strokeStyle = '#e8c38e';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(36, 36, W - 72, H - 72);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(232, 195, 142, 0.48)';
+        ctx.strokeRect(52, 52, W - 104, H - 104);
+
+        // Header
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e8c38e';
+        ctx.font = '600 22px Inter, sans-serif';
+        ctx.fillText("✦   L'AMOUR  •  ХУВИЙН ДИЖИТАЛ МУЗЕЙ   ✦", W / 2, 128);
+
+        // Couple Names
+        ctx.fillStyle = '#fdf6ee';
+        ctx.font = '700 78px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText(`${state.him || 'Бат'} & ${state.her || 'Сараа'}`, W / 2, 232);
+
+        // Anniversary & Days
+        ctx.fillStyle = '#f6dcae';
+        ctx.font = 'italic 600 32px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText(`${(state.startDate || '').replace(/-/g, '.')}  •  Хамтдаа ${computeDaysTogether().toLocaleString()} өдөр`, W / 2, 290);
+
+        // Center White Card for QR Code
+        const qrSize = 420;
+        const qrX = (W - qrSize) / 2;
+        const qrY = 355;
+        ctx.fillStyle = '#fcf6ee';
+        ctx.fillRect(qrX - 22, qrY - 22, qrSize + 44, qrSize + 44);
+        ctx.strokeStyle = '#e8c38e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(qrX - 22, qrY - 22, qrSize + 44, qrSize + 44);
+
+        const qrTmp = document.createElement('canvas');
+        qrTmp.width = qrSize;
+        qrTmp.height = qrSize;
+        drawStylizedQR(qrTmp, fullUrl, '#1e1218', '#fcf6ee');
+        ctx.drawImage(qrTmp, qrX, qrY);
+
+        // Callout instruction
+        ctx.fillStyle = '#fdf6ee';
+        ctx.font = '600 30px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText('Утсаараа уншуулж бидний музейд зочлоорой', W / 2, 882);
+
+        // Link badge
+        ctx.fillStyle = '#e8c38e';
+        ctx.font = '500 22px monospace';
+        ctx.fillText(fullUrl.replace('https://', ''), W / 2, 938);
+
+        // Tier & Heart Footer
+        ctx.fillStyle = 'rgba(239, 155, 178, 0.9)';
+        ctx.font = '600 20px Inter, sans-serif';
+        ctx.fillText(`♥  ${TIERS[state.tier].name}  ♥`, W / 2, 1075);
+      }
+
+      window.downloadQRGiftCard = function () {
+        const cv = document.getElementById('gift-qr-card-canvas');
+        if (!cv) return;
+        const a = document.createElement('a');
+        a.href = cv.toDataURL('image/png');
+        a.download = `LAMOUR-QR-${state.slug || 'bat-saraa'}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('💌 QR Ил захидал татагдлаа!');
+      };
+
+      /* =====================================================================
+         8. FAQ ACCORDION
+         ===================================================================== */
+      window.toggleFaq = function (btn) {
+        const item = btn.closest('.faq-item');
+        const wasOpen = item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach(el => el.classList.remove('open'));
+        if (!wasOpen) item.classList.add('open');
+      };
+
+      /* =====================================================================
+         9. AMBIENT FLOATING PETALS, CELEBRATION BURST & ANIMATION LOOP
+         ===================================================================== */
+      const ambCanvas = document.getElementById('ambient-canvas');
+      const ambCtx = ambCanvas.getContext('2d');
+      let AW = 0, AH = 0;
+      const ambientPetals = [];
+      const burstItems = [];
+
+      function resizeAmbient() {
+        AW = ambCanvas.width = window.innerWidth;
+        AH = ambCanvas.height = window.innerHeight;
+      }
+
+      function initAmbientPetals() {
+        resizeAmbient();
+        window.addEventListener('resize', () => {
+          resizeAmbient();
+          if (state.builderOpen) setMobileBuilderTab(state.mobileTab);
+        });
+        for (let i = 0; i < 34; i++) {
+          ambientPetals.push({
+            x: Math.random() * AW,
+            y: Math.random() * AH,
+            r: 2 + Math.random() * 3.5,
+            vy: 0.22 + Math.random() * 0.45,
+            ph: Math.random() * Math.PI * 2,
+            isPetal: i % 2 === 0
+          });
+        }
+      }
+
+      function triggerCelebrationBurst() {
+        for (let i = 0; i < 42; i++) {
+          burstItems.push({
+            x: AW * 0.5 + (Math.random() - 0.5) * 180,
+            y: AH * 0.45 + (Math.random() - 0.5) * 80,
+            vx: (Math.random() - 0.5) * 7,
+            vy: -3 - Math.random() * 6,
+            life: 1,
+            sym: ['♥', '✦', '🌹', '✨'][i % 4],
+            size: 14 + Math.random() * 14
+          });
+        }
+      }
+
+      function animateAll(now) {
+        requestAnimationFrame(animateAll);
+        const t = now / 1000;
+
+        // 1. Ambient background petals & celebration burst
+        ambCtx.clearRect(0, 0, AW, AH);
+        for (let i = 0; i < ambientPetals.length; i++) {
+          const p = ambientPetals[i];
+          p.ph += 0.014;
+          p.x += Math.sin(p.ph) * 0.35;
+          p.y += p.vy;
+          if (p.y > AH + 12) { p.y = -10; p.x = Math.random() * AW; }
+          ambCtx.save();
+          ambCtx.translate(p.x, p.y);
+          ambCtx.rotate(p.ph);
+          ambCtx.fillStyle = p.isPetal ? 'rgba(239, 155, 178, 0.32)' : 'rgba(232, 195, 142, 0.28)';
+          ambCtx.beginPath();
+          ambCtx.ellipse(0, 0, p.r, p.isPetal ? p.r * 0.55 : p.r, 0, 0, Math.PI * 2);
+          ambCtx.fill();
+          ambCtx.restore();
+        }
+        for (let i = burstItems.length - 1; i >= 0; i--) {
+          const b = burstItems[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vy += 0.14;
+          b.life -= 0.015;
+          if (b.life <= 0) { burstItems.splice(i, 1); continue; }
+          ambCtx.globalAlpha = b.life;
+          ambCtx.font = `${b.size}px serif`;
+          ambCtx.fillStyle = '#f6dcae';
+          ambCtx.fillText(b.sym, b.x, b.y);
+        }
+        ambCtx.globalAlpha = 1;
+
+        // 2. Hero Desktop + Mobile Live Mockup Canvases
+        drawMuseumVisual(document.getElementById('hero-desktop-canvas'), state.heroTier, t);
+        const heroMob = document.getElementById('hero-mobile-canvas');
+        if (heroMob && heroMob.offsetParent !== null) {
+          drawMuseumVisual(heroMob, state.heroTier, t + 1.2);
+        }
+
+        // 3. 3-Tier Pricing Card Mini Canvases
+        drawMuseumVisual(document.getElementById('card-canvas-1d'), '1d', t);
+        drawMuseumVisual(document.getElementById('card-canvas-2d'), '2d', t);
+        drawMuseumVisual(document.getElementById('card-canvas-3d'), '3d', t);
+
+        // 4. Builder Live Phone Preview Canvas (when open)
+        if (state.builderOpen) {
+          const bCv = document.getElementById('builder-phone-canvas');
+          if (bCv && bCv.offsetParent !== null) {
+            drawMuseumVisual(bCv, state.tier, t);
+          }
+        }
+
+        // 5. Demo Modal Canvas (when open)
+        const demoMod = document.getElementById('demo-modal');
+        if (demoMod.classList.contains('open')) {
+          drawMuseumVisual(document.getElementById('demo-canvas'), state.demoTier, t);
+        }
+      }
+
+      /* =====================================================================
+         10. INITIALIZATION
+         ===================================================================== */
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          if (document.getElementById('demo-modal').classList.contains('open')) closeDemoModal();
+          else if (state.builderOpen) closeBuilder();
+        }
+      });
+
+      window.onload = function () {
+        renderCategories();
+        initAmbientPetals();
+        requestAnimationFrame(animateAll);
+      };
+    })();
+  </script>
+</body>
+</html>

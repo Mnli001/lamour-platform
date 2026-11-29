@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1822">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>L'AMOUR — Шинэ Жилийн Хайрын Дурсамжийн Музей (1D)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0b151e;
+  --glass: rgba(14, 27, 36, 0.78);
+  --line: rgba(238, 204, 146, 0.32);
+  --gold: #e7c083;
+  --gold2: #fbe5be;
+  --rose: #f29bb4;
+  --crimson: #b82946;
+  --pine: #16332f;
+  --frost: #d8eef8;
+  --text: #fdf8f0;
+  --muted: #c8beb5;
+  --paper: #fcf6ee;
+  --paper-ink: #26181d;
+}
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; background: var(--ink); }
+body {
+  margin: 0; min-height: 100dvh; background: var(--ink); color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden; line-height: 1.55;
+}
+body.locked { overflow: hidden; }
+.serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+.hidden { display: none !important; }
+button { font-family: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+input, textarea { font-family: inherit; }
+
+/* Ambient Fullscreen Canvas (Snowflakes, Gold Dust & New Year Fireworks) */
+#ambient-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+#scroll-progress {
+  position: fixed; top: 0; left: 0; height: 3px; width: 0%; z-index: 60;
+  background: linear-gradient(90deg, #b82946, var(--gold2), #6fd6ff, var(--gold));
+  box-shadow: 0 0 14px rgba(245, 214, 158, 0.8);
+}
+.glass {
+  background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line); box-shadow: 0 14px 38px rgba(3, 8, 13, 0.55);
+}
+.paper {
+  background: linear-gradient(180deg, #fffaf3, #f5e9da); color: var(--paper-ink);
+  border: 1px solid rgba(201, 158, 107, 0.6); box-shadow: 0 28px 70px rgba(4, 9, 14, 0.6);
+}
+
+/* =====================================================================
+   1. LOADING OVERLAY & NEW YEAR WINTER COVER
+   ===================================================================== */
+#loading {
+  position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 24px; text-align: center;
+  background: radial-gradient(80% 60% at 50% 38%, #16323f, #09131a 74%);
+  transition: opacity 0.8s ease, visibility 0.8s;
+}
+#loading.out { opacity: 0; visibility: hidden; pointer-events: none; }
+.crest {
+  width: 72px; height: 72px; border-radius: 50%; border: 1px solid rgba(238, 204, 146, 0.6);
+  display: flex; align-items: center; justify-content: center; font-size: 30px;
+  background: radial-gradient(circle, rgba(231, 192, 131, 0.18), transparent 70%);
+  box-shadow: 0 0 48px rgba(232, 195, 142, 0.28); margin-bottom: 18px;
+  animation: crestGlow 2.4s ease-in-out infinite;
+}
+@keyframes crestGlow { 50% { box-shadow: 0 0 75px rgba(232, 195, 142, 0.52); transform: scale(1.04); } }
+.eyebrow { font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+#load-names { font-size: clamp(34px, 7vw, 56px); font-weight: 600; margin: 8px 0 10px; }
+#load-status { font-size: 13px; color: var(--muted); margin-bottom: 20px; min-height: 18px; }
+.load-bar-wrap { width: min(300px, 70vw); height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 9px; overflow: hidden; }
+#load-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #b82946, #e9c48d, #d8eef8); transition: width 0.3s ease; }
+
+#cover {
+  position: fixed; inset: 0; z-index: 80; display: flex; align-items: safe center; justify-content: center;
+  padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+  background: #091924; isolation: isolate;
+  transition: opacity 0.85s ease, visibility 0.85s, transform 0.85s ease;
+  overflow-y: auto;
+}
+#cover.out { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.03); }
+#winter-view { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+.cover-card {
+  position: relative; max-width: 570px; width: 100%; text-align: center; margin: auto;
+  padding: 34px 24px 30px; border-radius: 28px;
+  background: linear-gradient(155deg, rgba(16, 38, 48, 0.84), rgba(11, 22, 32, 0.92));
+  border: 1px solid rgba(231, 192, 131, 0.42);
+  box-shadow: 0 28px 85px rgba(2, 8, 14, 0.78), inset 0 0 0 6px rgba(238, 212, 153, 0.05);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.winter-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 16px; border-radius: 999px; margin-bottom: 12px;
+  background: rgba(184, 41, 70, 0.24); border: 1px solid rgba(238, 204, 146, 0.4);
+  color: var(--gold2); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600;
+}
+#cover-names {
+  font-size: clamp(42px, 9.5vw, 78px); font-weight: 600; line-height: 1.02;
+  margin: 8px 0 8px; text-shadow: 0 8px 34px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, #ffffff, #f8e3bc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+#cover-since { font-size: clamp(17px, 3.6vw, 22px); font-style: italic; color: var(--gold2); margin-bottom: 22px; }
+.counter-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  max-width: 460px; margin: 0 auto 22px;
+}
+.c-box {
+  padding: 13px 6px; border-radius: 18px;
+  background: rgba(9, 20, 28, 0.68); border: 1px solid rgba(231, 192, 131, 0.28);
+}
+.c-num { font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(28px, 6vw, 40px); font-weight: 700; color: var(--gold2); line-height: 1; }
+.c-lbl { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-top: 5px; }
+#cover-gift {
+  margin: 0 auto 22px; padding: 16px 20px; border-radius: 20px; max-width: 460px;
+  text-align: left; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 18.5px; line-height: 1.55;
+}
+.cta-enter {
+  padding: 15px 40px; border-radius: 999px; font-weight: 700; font-size: 15px; letter-spacing: 0.04em;
+  color: #23160c; background: linear-gradient(115deg, #cf9c60, #f7e1b5 52%, #e3b271);
+  box-shadow: 0 12px 34px rgba(232, 195, 142, 0.38); transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.cta-enter:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(232, 195, 142, 0.52); }
+.cta-enter:active { transform: scale(0.96); }
+.cover-hint { margin-top: 14px; font-size: 11.5px; color: var(--muted); }
+
+/* =====================================================================
+   2. FLOATING TOP HUD & 4-ROOM NAVIGATOR
+   ===================================================================== */
+#hud {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
+}
+body.entered #hud { opacity: 1; }
+#hud > * { pointer-events: auto; }
+.hud-pill { padding: 8px 14px; border-radius: 18px; min-width: 0; max-width: 250px; }
+.hud-names { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 20px; font-weight: 700; line-height: 1.05; display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff4f79; box-shadow: 0 0 10px #ff4f79; flex: none; }
+#hud-room { font-size: 11px; color: var(--gold); margin-top: 3px; font-weight: 500; }
+.room-nav { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; }
+.r-tab {
+  padding: 7px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  color: var(--muted); transition: all 0.25s ease; white-space: nowrap;
+}
+.r-tab:hover { color: var(--text); }
+.r-tab.active {
+  background: linear-gradient(135deg, rgba(207, 156, 96, 0.36), rgba(184, 41, 70, 0.48));
+  color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(244, 212, 168, 0.7);
+}
+.hud-tools { display: flex; align-items: center; gap: 7px; }
+.ib {
+  height: 40px; min-width: 40px; padding: 0 10px; border-radius: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 15px; transition: transform 0.18s ease, border-color 0.2s;
+}
+.ib:hover { border-color: rgba(247, 223, 186, 0.7); }
+.ib:active { transform: scale(0.93); }
+.ib.on { background: linear-gradient(135deg, rgba(214, 158, 118, 0.35), rgba(184, 41, 70, 0.5)); border-color: rgba(244, 212, 168, 0.85); }
+.ib.edit-btn {
+  padding: 0 14px; font-size: 12.5px; font-weight: 700; color: #1c1216;
+  background: linear-gradient(135deg, #cf9c60, #f3d9a3); border: none;
+}
+@media (max-width: 860px) {
+  .room-nav {
+    position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 42; max-width: calc(100vw - 20px);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .room-nav::-webkit-scrollbar { display: none; }
+  .r-tab { padding: 7px 10px; font-size: 11px; }
+  .ib.edit-btn span.lbl { display: none; }
+  .ib.edit-btn { padding: 0; width: 40px; }
+  .hud-pill { padding: 7px 11px; }
+  .hud-names { font-size: 17px; }
+}
+
+/* =====================================================================
+   3. FESTIVE FAIRY LIGHTS & FOUR LUXURIOUS MUSEUM ROOMS
+   ===================================================================== */
+main { position: relative; z-index: 2; }
+.room-section {
+  position: relative; padding: 112px 18px 96px; overflow: hidden;
+}
+.fairy-garland {
+  position: absolute; top: 0; left: 0; right: 0; height: 28px; pointer-events: none; z-index: 3;
+  background-image:
+    radial-gradient(circle at 24px 10px, #ffe8a3 3px, rgba(255, 210, 120, 0.35) 8px, transparent 15px),
+    radial-gradient(circle at 72px 16px, #ffd0d9 3px, rgba(255, 140, 165, 0.3) 8px, transparent 15px),
+    radial-gradient(circle at 120px 11px, #fff3c4 3.2px, rgba(255, 224, 150, 0.38) 9px, transparent 16px);
+  background-size: 144px 28px;
+  animation: twinkleLights 3.2s ease-in-out infinite alternate;
+}
+@keyframes twinkleLights {
+  0% { opacity: 0.65; filter: brightness(0.95); }
+  100% { opacity: 1; filter: brightness(1.22); }
+}
+
+.room-inner { max-width: 1020px; margin: 0 auto; position: relative; z-index: 2; }
+
+#room-rotunda {
+  background:
+    radial-gradient(65% 42% at 50% 4%, rgba(255, 224, 175, 0.22), transparent 68%),
+    radial-gradient(80% 60% at 50% 50%, rgba(138, 30, 56, 0.34), transparent 75%),
+    linear-gradient(180deg, #24111b 0%, #371825 50%, #1c1118 100%);
+}
+#room-rotunda::before {
+  content: ''; position: absolute; inset: 0; opacity: 0.12; pointer-events: none;
+  background-image: radial-gradient(circle at 24px 24px, #f0c994 1.5px, transparent 1.6px),
+                    radial-gradient(circle at 0 0, #f0c994 1px, transparent 1.1px);
+  background-size: 48px 48px;
+}
+
+#room-east {
+  background:
+    radial-gradient(65% 45% at 50% 8%, rgba(255, 232, 188, 0.22), transparent 70%),
+    linear-gradient(180deg, #132421 0%, #1b332e 52%, #111f1d 100%);
+}
+#room-east::before {
+  content: ''; position: absolute; inset: 0; opacity: 0.1; pointer-events: none;
+  background-image: repeating-linear-gradient(45deg, rgba(228, 196, 138, 0.35) 0 1px, transparent 1px 36px),
+                    repeating-linear-gradient(-45deg, rgba(228, 196, 138, 0.35) 0 1px, transparent 1px 36px);
+}
+
+#room-west {
+  background:
+    radial-gradient(70% 45% at 50% 10%, rgba(110, 185, 235, 0.18), transparent 70%),
+    linear-gradient(180deg, #0d182c 0%, #162644 52%, #0c1526 100%);
+}
+#room-west::before {
+  content: ''; position: absolute; inset: 0; opacity: 0.35; pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 22%, #fff8dc, transparent),
+    radial-gradient(1.2px 1.2px at 38% 12%, #fff8dc, transparent),
+    radial-gradient(1.8px 1.8px at 72% 18%, #f6dcae, transparent),
+    radial-gradient(1.2px 1.2px at 88% 34%, #fff8dc, transparent),
+    radial-gradient(1.5px 1.5px at 26% 64%, #ffd6e6, transparent),
+    radial-gradient(1.4px 1.4px at 64% 72%, #fff8dc, transparent),
+    radial-gradient(1.6px 1.6px at 82% 84%, #f6dcae, transparent);
+}
+
+#room-north {
+  padding-bottom: 130px;
+  background:
+    radial-gradient(circle at 78% 14%, rgba(255, 244, 214, 0.24), transparent 34%),
+    radial-gradient(60% 40% at 25% 20%, rgba(64, 175, 165, 0.16), transparent 65%),
+    linear-gradient(180deg, #081320 0%, #122638 46%, #24213e 78%, #12101e 100%);
+}
+
+.arch-divider {
+  position: relative; height: 64px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(90deg, transparent, rgba(228, 190, 132, 0.28), transparent);
+  border-top: 1px solid rgba(228, 190, 132, 0.38);
+  border-bottom: 1px solid rgba(228, 190, 132, 0.38);
+  z-index: 3;
+}
+.arch-badge {
+  padding: 6px 22px; border-radius: 999px; background: #101b24;
+  border: 1px solid var(--gold); color: var(--gold2);
+  font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+.room-header { text-align: center; margin-bottom: 52px; }
+.room-header h2 {
+  font-size: clamp(34px, 7vw, 56px); font-weight: 600; margin: 8px 0 10px; line-height: 1.05;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+.room-header p { max-width: 540px; margin: 0 auto; color: var(--muted); font-size: 14.5px; }
+
+/* =====================================================================
+   4. ORNATE GOLD-FRAMED ARTWORK GRID & SPOTLIGHT CONES
+   ===================================================================== */
+.gallery-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 44px 34px;
+  margin-bottom: 64px;
+}
+@media (max-width: 720px) { .gallery-grid { grid-template-columns: 1fr; gap: 38px; } }
+.exhibit-card {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  cursor: pointer; opacity: 0; transform: translateY(28px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.exhibit-card.show { opacity: 1; transform: none; }
+.spot-lamp {
+  width: 68px; height: 8px; border-radius: 99px; margin-bottom: 14px;
+  background: linear-gradient(90deg, #8f632b, #f7dd9f, #8f632b);
+  box-shadow: 0 6px 26px rgba(255, 224, 165, 0.65); position: relative;
+}
+.spot-lamp::after {
+  content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  width: 240px; height: 90px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 232, 185, 0.22), transparent);
+  clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+}
+.gold-frame {
+  width: 100%; padding: 14px; border-radius: 6px;
+  background: linear-gradient(135deg, #f8dea2 0%, #c69148 35%, #f0cf8c 65%, #895c25 100%);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px rgba(95, 58, 18, 0.55),
+    inset 0 0 0 6px rgba(255, 244, 212, 0.45);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+.exhibit-card:hover .gold-frame {
+  transform: translateY(-5px) scale(1.015);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.68), 0 0 28px rgba(232, 195, 142, 0.32);
+}
+.frame-mat {
+  padding: 10px; background: #fbf4e9;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.frame-viewport {
+  position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden;
+  background: #141c24; box-shadow: inset 0 0 0 1px rgba(60, 36, 18, 0.5);
+}
+.frame-viewport canvas,
+.frame-viewport img,
+.frame-viewport video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.live-pill {
+  position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 99px;
+  background: rgba(14, 22, 30, 0.82); color: var(--gold2); font-size: 10px; font-weight: 600;
+  border: 1px solid rgba(232, 195, 142, 0.4);
+}
+.placard {
+  margin-top: 14px; padding: 9px 18px; min-width: 210px; max-width: 92%;
+  text-align: center; border-radius: 6px;
+  background: linear-gradient(180deg, #fdf7ee, #efe2d0); color: #2a1b20;
+  border: 1px solid #c99d5e; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.placard-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 20px; font-weight: 700; line-height: 1.15; }
+.placard-date { font-size: 10.5px; letter-spacing: 0.14em; color: #8c5d38; font-weight: 600; margin-top: 2px; }
+
+/* =====================================================================
+   5. SCULPTURE SHOWCASE PEDESTAL
+   ===================================================================== */
+.sculpture-showcase {
+  max-width: 680px; margin: 0 auto; padding: 28px 24px; border-radius: 26px;
+  display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: center;
+  cursor: pointer; transition: transform 0.25s ease, border-color 0.25s;
+}
+.sculpture-showcase:hover { transform: translateY(-4px); border-color: rgba(244, 212, 168, 0.65); }
+@media (max-width: 640px) {
+  .sculpture-showcase { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+}
+.sculpt-canvas-wrap {
+  width: 200px; height: 220px; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 224, 175, 0.16), rgba(14, 20, 28, 0.78));
+  border: 1px solid rgba(232, 195, 142, 0.32);
+}
+.sculpt-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+.sculpt-info h3 { font-size: 28px; font-weight: 600; margin: 6px 0 4px; line-height: 1.1; }
+.sculpt-sub { font-size: 12px; color: var(--gold); margin-bottom: 10px; font-weight: 500; }
+.sculpt-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 12px; }
+.sculpt-cta { font-size: 12px; color: var(--gold2); font-weight: 600; letter-spacing: 0.06em; }
+
+/* =====================================================================
+   6. ROOM 4: NEW YEAR MOON TERRACE & WAX-SEALED LOVE LETTER
+   ===================================================================== */
+.moon-sky-deco {
+  position: absolute; top: 38px; right: 10%; width: 110px; height: 110px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffef4, #f2e5c6 68%, #d2c2a2);
+  box-shadow: 0 0 70px rgba(255, 240, 200, 0.45), 0 0 140px rgba(190, 220, 255, 0.25);
+  pointer-events: none; opacity: 0.92;
+}
+.steppe-hills {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 180px; pointer-events: none;
+  background:
+    radial-gradient(60% 100% at 22% 100%, #101e2b 62%, transparent 63%),
+    radial-gradient(65% 95% at 78% 100%, #0d1622 62%, transparent 63%);
+  opacity: 0.82;
+}
+.monument-wrap {
+  max-width: 620px; margin: 0 auto; text-align: center;
+  padding: 42px 26px 34px; border-radius: 30px;
+  background: linear-gradient(155deg, rgba(20, 48, 58, 0.88), rgba(18, 25, 38, 0.94));
+  border: 1.5px solid rgba(232, 195, 142, 0.52);
+  box-shadow: 0 30px 75px rgba(0, 0, 0, 0.65), inset 0 0 0 8px rgba(232, 195, 142, 0.07);
+  position: relative;
+}
+.monu-names { font-size: clamp(34px, 7vw, 52px); font-weight: 700; margin: 8px 0 4px; }
+.monu-meta { font-size: 13px; color: var(--gold2); letter-spacing: 0.14em; margin-bottom: 24px; }
+.wax-seal-btn {
+  width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 16px;
+  background: radial-gradient(circle at 32% 30%, #e44a67, #8b162e 65%, #590a1a);
+  color: #ffe4ea; font-size: 32px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 32px rgba(206, 40, 74, 0.55), inset 0 2px 6px rgba(255, 210, 220, 0.45);
+  transition: transform 0.25s ease; animation: sealPulse 2.4s ease-in-out infinite;
+}
+.wax-seal-btn:hover { transform: scale(1.09); }
+@keyframes sealPulse {
+  0%, 100% { box-shadow: 0 10px 30px rgba(206, 40, 74, 0.5), 0 0 0 0 rgba(239, 155, 178, 0.35); }
+  50% { box-shadow: 0 14px 38px rgba(206, 40, 74, 0.72), 0 0 0 12px rgba(239, 155, 178, 0); }
+}
+.letter-paper {
+  display: none; text-align: left; padding: 30px 26px; border-radius: 20px; margin-top: 12px;
+  position: relative; animation: unfold 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.letter-paper.open { display: block; }
+@keyframes unfold { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: none; } }
+.letter-paper::before {
+  content: ''; position: absolute; inset: 9px; border: 1px solid rgba(201, 158, 107, 0.45);
+  border-radius: 13px; pointer-events: none;
+}
+#l-to { font-size: 28px; font-weight: 700; font-style: italic; margin-bottom: 12px; }
+#l-body { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 20.5px; line-height: 1.62; white-space: pre-wrap; min-height: 110px; }
+#l-from { text-align: right; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 24px; margin-top: 18px; color: #7a263a; }
+#l-days { text-align: center; font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; color: #9e6a46; margin-top: 16px; }
+.ny-toast-bar {
+  margin-top: 22px; padding-top: 16px; border-top: 1px dashed rgba(232, 195, 142, 0.3);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+}
+.ny-toast-btn {
+  padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: linear-gradient(135deg, rgba(207, 156, 96, 0.28), rgba(184, 41, 70, 0.38));
+  border: 1px solid rgba(238, 204, 146, 0.55); color: var(--gold2);
+  transition: transform 0.2s ease, background 0.2s;
+}
+.ny-toast-btn:hover { transform: translateY(-2px); background: linear-gradient(135deg, rgba(207, 156, 96, 0.45), rgba(184, 41, 70, 0.55)); }
+.footer-credit { text-align: center; padding: 34px 16px 70px; font-size: 11.5px; color: rgba(203, 183, 172, 0.6); letter-spacing: 0.16em; }
+
+/* =====================================================================
+   7. INSPECT MODAL (LIGHTBOX), KEEPSAKE MODAL & EDITOR DRAWER
+   ===================================================================== */
+.modal {
+  position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(5, 10, 15, 0.84); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.modal.on { display: flex; }
+.inspect-card {
+  width: min(860px, 100%); max-height: 90dvh; border-radius: 26px;
+  display: grid; grid-template-columns: 1.25fr 1fr; overflow: hidden;
+}
+.inspect-media {
+  background: #0d141c; display: flex; align-items: center; justify-content: center;
+  min-height: 280px; max-height: 90dvh; position: relative; padding: 14px;
+}
+.inspect-media img, .inspect-media video, .inspect-media canvas {
+  max-width: 100%; max-height: 62dvh; border-radius: 10px; object-fit: contain; display: block;
+}
+.inspect-info {
+  padding: 22px 22px 20px; display: flex; flex-direction: column;
+  max-height: 90dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 740px) {
+  .inspect-card { grid-template-columns: 1fr; overflow-y: auto; }
+  .inspect-media { max-height: 48dvh; }
+  .inspect-info { max-height: none; overflow-y: visible; }
+}
+.i-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+#i-cat { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; color: #9e6a46; }
+.cb {
+  width: 32px; height: 32px; border-radius: 50%; background: rgba(0, 0, 0, 0.07);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: #2a1b20; font-size: 15px;
+}
+#i-title { font-size: 30px; font-weight: 700; line-height: 1.08; margin: 2px 0 4px; color: #1e1216; }
+#i-date { font-size: 12px; color: #966845; font-weight: 600; margin-bottom: 12px; }
+.rule { width: 46px; height: 1px; background: rgba(201, 158, 107, 0.7); margin-bottom: 12px; flex: none; }
+#i-desc { font-size: 14px; line-height: 1.65; color: #4a373d; margin: 0 0 16px; white-space: pre-wrap; flex: 1; }
+.pbtn { width: 100%; padding: 11px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; text-align: center; flex: none; }
+.pbtn.dark { background: #1e151c; color: #fbf2e8; }
+.pbtn.soft { background: rgba(158, 59, 85, 0.1); color: #802840; border: 1px solid rgba(158, 59, 85, 0.25); margin-bottom: 8px; }
+.pbtn.gold { background: linear-gradient(135deg, #c99568, #ebd0a0); color: #1c1216; font-weight: 700; }
+
+/* Editor Drawer */
+#ed-back { position: fixed; inset: 0; z-index: 75; background: rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+#ed-back.on { opacity: 1; pointer-events: auto; }
+#editor {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 78; width: min(460px, 100vw);
+  background: #fcf7f1; color: #261a1e; display: flex; flex-direction: column;
+  transform: translateX(103%); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+}
+#editor.on { transform: none; }
+.ed-head { padding: max(14px, env(safe-area-inset-top)) 18px 14px; border-bottom: 1px solid #e6d5c0; display: flex; justify-content: space-between; align-items: center; background: #fff; }
+.ed-body { flex: 1; overflow-y: auto; padding: 16px 16px 36px; -webkit-overflow-scrolling: touch; }
+.ed-foot { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid #e6d5c0; background: #fff; display: flex; gap: 8px; }
+.sec-box { background: #fff; border: 1px solid #e9dac7; border-radius: 18px; padding: 14px; margin-bottom: 14px; }
+.sec-box h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #9e6a46; }
+.fld { display: block; font-size: 12px; color: #59444a; margin: 10px 0 4px; font-weight: 600; }
+.in { width: 100%; padding: 9px 12px; border-radius: 11px; border: 1px solid #e0ccb4; font-size: 13.5px; background: #fffdfa; color: #261a1e; outline: none; }
+.in:focus { border-color: #c99568; box-shadow: 0 0 0 3px rgba(201, 149, 104, 0.2); }
+textarea.in { resize: vertical; min-height: 68px; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; min-width: 0; }
+.fcard { border: 1px solid #eadbc8; border-radius: 14px; padding: 12px; margin-bottom: 10px; background: #fffdf9; }
+.chip {
+  font-size: 11.5px; font-weight: 600; padding: 7px 10px; border-radius: 10px;
+  background: #f7ece0; color: #6b3d28; display: inline-flex; align-items: center; gap: 5px;
+  position: relative; overflow: hidden;
+}
+.chip input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.chip.ghost { background: transparent; border: 1px solid #e0ccb4; color: #7a5a48; }
+#toast {
+  position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 64px);
+  transform: translate(-50%, -10px); z-index: 98; padding: 10px 18px; border-radius: 999px;
+  font-size: 13px; max-width: 90vw; text-align: center; opacity: 0; pointer-events: none; transition: all 0.3s;
+}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {display:none!important}
+.lamour-demo-link {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
+@media (max-width: 860px) { .lamour-demo-link { bottom: max(56px, calc(env(safe-area-inset-bottom) + 52px)); } }
+.lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+</style>
+</head>
+<body class="locked">
+<div id="scroll-progress"></div>
+<canvas id="ambient-canvas"></canvas>
+
+<!-- Loading Overlay -->
+<div id="loading">
+  <div class="crest">🎄</div>
+  <div class="eyebrow">L'AMOUR • Шинэ Жилийн Хайрын Музей</div>
+  <div id="load-names" class="serif">Бат &amp; Сараа</div>
+  <div id="load-status">Шинэ жилийн гэрлэн чимэглэлийг асааж байна...</div>
+  <div class="load-bar-wrap"><div id="load-bar"></div></div>
+</div>
+
+<!-- Grand New Year Winter Cover -->
+<section id="cover" aria-label="Нүүр хуудас">
+  <canvas id="winter-view" aria-hidden="true"></canvas>
+  <div class="cover-card">
+    <div class="winter-badge">❄ L’AMOUR · Шинэ Жилийн Үдэш ❄</div>
+    <h1 id="cover-names" class="serif">Бат &amp; Сараа</h1>
+    <div id="cover-since" class="serif">2024.12.01 — Хамтдаа 0 өдөр</div>
+    <div class="counter-grid" aria-label="Хамтдаа өнгөрүүлсэн хугацаа">
+      <div class="c-box"><div class="c-num" id="c-d">0</div><div class="c-lbl">Өдөр</div></div>
+      <div class="c-box"><div class="c-num" id="c-h">00</div><div class="c-lbl">Цаг</div></div>
+      <div class="c-box"><div class="c-num" id="c-m">00</div><div class="c-lbl">Минут</div></div>
+      <div class="c-box"><div class="c-num" id="c-s">00</div><div class="c-lbl">Секунд</div></div>
+    </div>
+    <div id="cover-gift" class="paper hidden"></div>
+    <button id="btn-enter" class="cta-enter">Дурсамжаараа аялах ✦</button>
+    <div class="cover-hint">🎧 Дуутайгаар үзэхэд хамгийн гоё • 4 Танхим • 15 Үзмэр • 🎆 Баярын Салют</div>
+  </div>
+</section>
+
+<!-- Floating Top HUD & 4-Room Navigator -->
+<header id="hud">
+  <div class="hud-pill glass">
+    <div class="hud-names"><span class="hud-dot"></span><span id="hud-nm">Бат &amp; Сараа</span></div>
+    <div id="hud-room">❄ Төв Танхим</div>
+  </div>
+  <nav class="room-nav glass" aria-label="Танхим сонгох">
+    <button class="r-tab active" data-target="room-rotunda">Төв Танхим</button>
+    <button class="r-tab" data-target="room-east">Анхны Мөчүүд</button>
+    <button class="r-tab" data-target="room-west">Хамтын Аялал</button>
+    <button class="r-tab" data-target="room-north">Сарны Дэнж</button>
+  </nav>
+  <div class="hud-tools">
+    <button id="btn-fireworks" class="ib glass" title="Шинэ жилийн салют буудуулах">🎆</button>
+    <button id="btn-music" class="ib glass" title="Төгөлдөр хуурын ая">🎵</button>
+    <button id="btn-snap" class="ib glass" title="Дурсамжийн карт авах">📸</button>
+    <button id="btn-edit" class="ib edit-btn" title="Музейгээ засах"><span>✏️</span><span class="lbl">Засах</span></button>
+  </div>
+</header>
+
+<!-- Main 4-Room Museum Experience -->
+<main id="museum-main">
+  <!-- ROOM 1: ROTUNDA -->
+  <section id="room-rotunda" class="room-section" data-room="Төв Танхим">
+    <div class="fairy-garland"></div>
+    <div class="room-inner">
+      <div class="room-header">
+        <div class="eyebrow">I • Төв Танхим ❄</div>
+        <h2 class="serif">Анхны Харц ба Гэрэлт Үдэш</h2>
+        <p>Шинэ жилийн дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.</p>
+      </div>
+      <div class="gallery-grid" id="grid-rotunda"></div>
+      <div class="sculpture-showcase glass" id="sculpt-card-0"></div>
+    </div>
+  </section>
+
+  <div class="arch-divider"><span class="arch-badge">❄ ✦ Анхны Мөчүүд рүү ✦ ❄</span></div>
+
+  <!-- ROOM 2: EAST WING -->
+  <section id="room-east" class="room-section" data-room="Анхны Мөчүүд">
+    <div class="fairy-garland"></div>
+    <div class="room-inner">
+      <div class="room-header">
+        <div class="eyebrow">II • Зүүн Жигүүр 🌲</div>
+        <h2 class="serif">Анхны Мөчүүд</h2>
+        <p>Халуун кофе, хаврын интоор, намрын алхалт — өдөр бүрийн дулаан дурсамжууд.</p>
+      </div>
+      <div class="gallery-grid" id="grid-east"></div>
+      <div class="sculpture-showcase glass" id="sculpt-card-1"></div>
+    </div>
+  </section>
+
+  <div class="arch-divider"><span class="arch-badge">❄ ✦ Хамтын Аялал руу ✦ ❄</span></div>
+
+  <!-- ROOM 3: WEST WING -->
+  <section id="room-west" class="room-section" data-room="Хамтын Аялал">
+    <div class="fairy-garland"></div>
+    <div class="room-inner">
+      <div class="room-header">
+        <div class="eyebrow">III • Баруун Жигүүр ✨</div>
+        <h2 class="serif">Хамтын Аялал</h2>
+        <p>Тэнгэрийн дэнлүү, одтой нуур, тал нутгийн сүүн зам дорх мөнхийн аяллууд.</p>
+      </div>
+      <div class="gallery-grid" id="grid-west"></div>
+      <div class="sculpture-showcase glass" id="sculpt-card-2"></div>
+    </div>
+  </section>
+
+  <div class="arch-divider"><span class="arch-badge">❄ ✦ Сарны Дэнж рүү ✦ ❄</span></div>
+
+  <!-- ROOM 4: NORTH MOON TERRACE -->
+  <section id="room-north" class="room-section" data-room="Сарны Дэнж">
+    <div class="fairy-garland"></div>
+    <div class="moon-sky-deco"></div>
+    <div class="steppe-hills"></div>
+    <div class="room-inner">
+      <div class="room-header">
+        <div class="eyebrow">IV • Шинэ Жилийн Одот Хүрээлэн 🥂</div>
+        <h2 class="serif">Сарны Дэнж</h2>
+        <p>Цас бударсан шинэ жилийн энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.</p>
+      </div>
+      <div class="monument-wrap">
+        <div class="eyebrow">✦ Мөнхийн Хайрын Дурсгал ✦</div>
+        <div id="monu-names" class="serif monu-names">Бат &amp; Сараа</div>
+        <div id="monu-meta" class="monu-meta">2024.12.01 • Хамтдаа 0 өдөр</div>
+        <div id="seal-closed">
+          <button id="btn-wax-seal" class="wax-seal-btn" title="Захидлыг нээх">♥</button>
+          <p style="font-size:13.5px; color:var(--muted); margin:0;">Улаан лац дээр дарж шинэ жилийн сэтгэлийн захидлаа нээгээрэй</p>
+        </div>
+        <div id="letter-paper" class="letter-paper paper">
+          <div id="l-to" class="serif">Хайрт Сараа минь,</div>
+          <div id="l-body"></div>
+          <div id="l-from">— Үүрд чинийх, Бат</div>
+          <div id="l-days">Хамтдаа 0 өдөр • Үүрд хамтдаа</div>
+        </div>
+        <div class="ny-toast-bar">
+          <button id="btn-ny-celebrate" class="ny-toast-btn">🥂 Шинэ оны баярын салют буудуулах 🎆</button>
+        </div>
+      </div>
+      <div class="footer-credit">❄ L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей ❄</div>
+    </div>
+  </section>
+</main>
+
+<!-- Inspect Modal (Lightbox for all 15 Exhibits) -->
+<div id="inspect-modal" class="modal" role="dialog" aria-modal="true">
+  <div class="inspect-card paper">
+    <div class="inspect-media" id="i-media"></div>
+    <div class="inspect-info">
+      <div class="i-top">
+        <span id="i-cat">Уран зураг</span>
+        <div style="display:flex; gap:6px;">
+          <button class="cb" id="i-prev" title="Өмнөх">‹</button>
+          <button class="cb" id="i-next" title="Дараах">›</button>
+          <button class="cb" id="i-close" title="Хаах">✕</button>
+        </div>
+      </div>
+      <h2 id="i-title" class="serif">Гарчиг</h2>
+      <div id="i-date">2024.12.01</div>
+      <div class="rule"></div>
+      <p id="i-desc"></p>
+      <button class="pbtn soft hidden" id="i-sound">🔇 Бичлэгийн дууг нээх</button>
+      <button class="pbtn dark" id="i-back">Галерей руу буцах</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keepsake Card Modal -->
+<div id="snap-modal" class="modal" role="dialog" aria-modal="true">
+  <div class="paper" style="width:min(420px,100%); border-radius:24px; padding:20px; text-align:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong class="serif" style="font-size:24px;">Шинэ жилийн дурсамжийн карт 📸</strong>
+      <button class="cb" id="snap-close">✕</button>
+    </div>
+    <div id="snap-preview" style="border-radius:14px; overflow:hidden; margin-bottom:14px; border:1px solid rgba(201,158,107,0.5);"></div>
+    <button class="pbtn dark" id="snap-save">⬇ Зургийг хадгалах (PNG)</button>
+  </div>
+</div>
+
+<!-- Curator Editor Drawer -->
+<div id="ed-back"></div>
+<aside id="editor" aria-label="Музей засварлагч">
+  <div class="ed-head">
+    <div>
+      <div class="eyebrow" style="color:#9e6a46; font-size:10px; letter-spacing:0.22em;">Кураторын удирдлага</div>
+      <h2 class="serif" style="margin:0; font-size:25px;">Музейгээ засах</h2>
+    </div>
+    <button class="cb" id="ed-close" style="width:36px; height:36px; background:#f3e6d6;">✕</button>
+  </div>
+  <div class="ed-body" id="ed-body"></div>
+  <div class="ed-foot">
+    <button class="pbtn gold" id="ed-gift">🎁 Бэлэг болгон татах</button>
+    <button class="pbtn dark" id="ed-done" style="max-width:105px;">Болсон</button>
+  </div>
+</aside>
+
+<div id="toast" class="glass">Мэдэгдэл</div>
+<script type="application/json" id="lamour-data"></script>
+<script>
+(function () {
+'use strict';
+
+/* =====================================================================
+   0. BOOT SNAPSHOT FOR SELF-CONTAINED GIFT EXPORT & HOST BRIDGE
+   ===================================================================== */
+const DATA_EL = document.getElementById('lamour-data');
+let EMBEDDED = null;
+try { const raw = DATA_EL ? DATA_EL.textContent.trim() : ''; if (raw) EMBEDDED = JSON.parse(raw); } catch (e) {}
+if (DATA_EL) DATA_EL.textContent = '';
+const DATA_TAG_EMPTY = DATA_EL ? DATA_EL.outerHTML : '';
+const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+/* BEGIN LAMOUR HOST */
+const TIERS = ["1d", "2d", "3d"];
+const PRICES_MNT = Object.freeze({ "1d": 4900, "2d": 9900, "3d": 14900 });
+const LOOK_LIMITS = { skinHim: 5, skinHer: 5, hairHim: 5, hairHer: 5, dress: 8, suit: 6 };
+const OPTIONAL_LOOK_LIMITS = {
+  eyeHim: 5,
+  eyeHer: 5,
+  browHim: 4,
+  browHer: 4,
+  hairStyleHim: 4,
+  hairStyleHer: 4,
+  lipHer: 4
+};
+
+function isGiftSlug(value) {
+  return typeof value === "string" && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+}
+
+function record(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function textFields(value, keys) {
+  return record(value) && keys.every(key => typeof value[key] === "string");
+}
+
+function isMediaURL(value) {
+  if (typeof value !== "string" || !value || /[\s\\<>"\x00-\x1f]/.test(value)) return false;
+  if (value.startsWith("/")) return !value.startsWith("//");
+  try {
+    const url = new URL(value);
+    if (url.username || url.password) return false;
+    return url.protocol === "https:" ||
+      (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname));
+  } catch {
+    return false;
+  }
+}
+
+function isFrame(frame) {
+  if (!textFields(frame, ["title", "date", "desc"])) return false;
+  if (frame.mediaType === null) return frame.mediaUrl === "" || frame.mediaUrl === null;
+  return ["image", "video"].includes(frame.mediaType) && isMediaURL(frame.mediaUrl);
+}
+
+function matchesMuseumContract(data) {
+  if (!textFields(data, ["id", "slug", "him", "her", "start", "letter"])) return false;
+  if (data.v !== 2 || !data.id || !TIERS.includes(data.tier)) return false;
+  if (data.slug !== "" && !isGiftSlug(data.slug)) return false;
+  if (!["him", "her"].includes(data.creatorRole) || typeof data.giftMode !== "boolean") return false;
+  if (!record(data.look) || !Object.entries(LOOK_LIMITS).every(([key, limit]) =>
+    Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit)) return false;
+  if (!Object.entries(OPTIONAL_LOOK_LIMITS).every(([key, limit]) =>
+    data.look[key] === undefined || (Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit))) return false;
+  if (data.start !== "") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
+    const date = new Date(data.start + "T00:00:00Z");
+    if (!Number.isFinite(+date) || date.toISOString().slice(0, 10) !== data.start) return false;
+  }
+  return Array.isArray(data.frames) && data.frames.length === 12 && Array.from(data.frames).every(isFrame) &&
+    Array.isArray(data.sculpt) && data.sculpt.length === 3 &&
+    Array.from(data.sculpt).every(s => textFields(s, ["title", "sub", "desc"]));
+}
+// This bridge is inlined into each template so exported HTML still works on its own.
+function createMuseumHost(tier, embedded) {
+  const params = new URLSearchParams(location.search);
+  const slug = params.get("slug");
+  const framed = parent !== window && location.origin !== "null";
+  const demo = slug === null && params.get("demo") === "1";
+  const preview = slug === null && !demo && framed && (!embedded || params.get("preview") === "1");
+  const isolated = slug !== null || demo || preview || embedded?.giftMode === true;
+  let latest = null, latestStudio = null, onDraft = null, onStudio = null, firstDraft;
+  const initialDraft = new Promise(resolve => { firstDraft = resolve; });
+
+  if (preview) {
+    window.addEventListener("message", event => {
+      if (event.source !== parent || event.origin !== location.origin) return;
+      if (event.data?.type === "lamour-studio") {
+        latestStudio = event.data;
+        if (onStudio) onStudio(event.data);
+        return;
+      }
+      if (event.data?.type !== "lamour-data") return;
+      const draft = event.data.data;
+      if (!matchesMuseumContract(draft) || draft.tier !== tier) return;
+      latest = draft;
+      firstDraft(draft);
+      if (onDraft) onDraft(draft);
+    });
+    parent.postMessage({ type: "lamour-ready", tier }, location.origin);
+  }
+
+  if (demo) {
+    const link = document.createElement("a");
+    link.className = "lamour-demo-link";
+    link.href = "/create?tier=" + tier;
+    link.target = "_top";
+    link.textContent = "Туршилтын хувилбар — Өөрийнхийгөө бүтээх →";
+    document.body.append(link);
+  }
+
+  const lock = gift => document.documentElement.toggleAttribute("data-lamour-locked", isolated || gift === true);
+  lock(embedded?.giftMode);
+
+  return {
+    isolated,
+    embeddedGift: slug === null && !demo && !preview && embedded?.giftMode === true,
+    locked: () => document.documentElement.hasAttribute("data-lamour-locked"),
+    lock,
+    async initial() {
+      if (slug === null) {
+        if (preview && params.get("preview") === "1") return initialDraft;
+        return preview ? latest : null;
+      }
+      if (!isGiftSlug(slug)) throw new Error("Бэлгийн холбоосын хаяг буруу байна.");
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      let data;
+      try {
+        const response = await fetch("/api/museum?slug=" + encodeURIComponent(slug), {
+          headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal
+        });
+        if (response.ok) data = await response.json();
+      } catch {
+        throw new Error("Музейтэй холбогдож чадсангүй. Холболтоо шалгаад дахин нээгээрэй.");
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!matchesMuseumContract(data) || data.slug !== slug || data.tier !== tier) {
+        throw new Error("Энэ холбоосоор нээгдэх музей олдсонгүй.");
+      }
+      return { ...data, giftMode: true };
+    },
+    listen(handler) {
+      onDraft = handler;
+      if (latest) handler(latest);
+    },
+    onStudio(handler) {
+      onStudio = handler;
+      if (latestStudio) handler(latestStudio);
+    }
+  };
+}
+/* END LAMOUR HOST */
+const host = createMuseumHost('1d', EMBEDDED);
+
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function showToast(msg, ms = 2800) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+function dataURLtoBlob(u) {
+  const i = u.indexOf(','), head = u.slice(0, i), b64 = u.slice(i + 1);
+  const mime = (head.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+  const bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+  return new Blob([arr], { type: mime });
+}
+
+function blobToDataURL(b) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+}
+
+function compressImageFile(file, maxDim = 1400, quality = 0.85) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (w <= maxDim && h <= maxDim && file.size < 650 * 1024) { resolve(file); return; }
+      const scale = Math.min(maxDim / w, maxDim / h, 1);
+      w = Math.round(w * scale); h = Math.round(h * scale);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      cv.toBlob(blob => resolve(blob || file), 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+/* =====================================================================
+   1. DATA MODEL (SHARED WITH 2D & 3D L'AMOUR MUSEUMS)
+   ===================================================================== */
+const ROOM_NAMES = { rotunda: 'Төв Танхим', east: 'Анхны Мөчүүд', west: 'Хамтын Аялал', north: 'Сарны Дэнж' };
+const DEFAULT_FRAMES = [
+  { room: 'rotunda', theme: 'sunset', title: 'Анхны Уулзалт', date: '2024.12.01', desc: 'Өвлийн тэр нэг дулаахан орой анх харц тулгарсан мөчөөс хойш миний бүх ертөнц гэрэлтэж эхэлсэн.' },
+  { room: 'rotunda', theme: 'snow_live', title: 'Анхны Цас (Амьд дурсамж)', date: '2024.12.20', desc: 'Тэр орой анхны цас орж, гудамжны гэрэл дор чиний инээмсэглэл хамгийн дулаахан гэрэл байлаа. (Энд өөрсдийн бичлэгээ оруулж болно!)' },
+  { room: 'rotunda', theme: 'heartstars', title: 'Оддын Зүрх', date: '2025.01.14', desc: 'Тэнгэрийн оддыг холбоход яг л зүрх хэлбэртэй болсон шиг, бидний хоёр зам ч нэг цэгт нийлсэн.' },
+  { room: 'rotunda', theme: 'rain', title: 'Борооны Шүхэр', date: '2025.06.03', desc: 'Нэг шүхрэн дор шахцалдан алхаж байхад бороо хүртэл бидэнд дуу аялж байх шиг санагдсан.' },
+  { room: 'east', theme: 'cafe', title: 'Кафены Дулаан Үдэш', date: '2024.12.18', desc: 'Халуун кофены үнэр, намуухан жазз ая, бас чиний инээмсэглэл... Цаг хугацаа зогсчихсон мэт санагдаж билээ.' },
+  { room: 'east', theme: 'blossom', title: 'Хаврын Цэцэрлэг', date: '2025.05.09', desc: 'Интоорын цэцэгс салхинд хийсэх тэр өдөр бид хоёр анх удаа ирээдүйн мөрөөдлөө хамтдаа зурсан.' },
+  { room: 'east', theme: 'rosegold', title: 'Алтан Сарнай', date: '2025.02.14', desc: 'Хэзээ ч гандахгүй хайрын бэлгэдэл. Чамтай өнгөрүүлэх өдөр бүр яг л баярын өдөр шиг үнэ цэнтэй.' },
+  { room: 'east', theme: 'autumn', title: 'Намрын Алхалт', date: '2025.09.18', desc: 'Шаргал навчис хөл дор шаржигнаад, чиний гарыг атган алхсан хамгийн амар амгалан намар.' },
+  { room: 'west', theme: 'lanterns_live', title: 'Тэнгэрийн Дэнлүү (Амьд дурсамж)', date: '2025.07.22', desc: 'Шөнийн тэнгэрт хөөрөх олон зуун гэрэлт дэнлүүн дунд бид хоёр нэг л хүслээ шивнэсэн. (Бичлэг оруулах боломжтой!)' },
+  { room: 'west', theme: 'starlake_live', title: 'Одтой Шөнийн Нуур (Амьд дурсамж)', date: '2025.08.11', desc: 'Толь мэт тунгалаг нууран дээр оддын туяа бүжиглэх тэр гайхамшигт шөнийг үүрд хадгалъя.' },
+  { room: 'west', theme: 'coastal', title: 'Далайн Хязгаар', date: '2025.08.25', desc: 'Хөх тэнгэр, далайн мандал нийлэх хязгааргүй орон зай шиг бидний хайр ч бас хязгааргүй.' },
+  { room: 'west', theme: 'steppe', title: 'Тал Нутгийн Од', date: '2025.10.05', desc: 'Гэрийн тооно дээгүүр сүүн зам цутгах тэр шөнө бид хоёр бие биедээ мөнхийн амлалтаа өгсөн.' }
+];
+const DEFAULT_SCULPT = [
+  { room: 'rotunda', kind: 'rose', title: 'Мөнхийн Хайрын Болор Сарнай', sub: 'Төв Танхим • Алтлаг гууль ба болор', desc: 'Хоёр зүрхний мөнхийн хэлхээг бэлгэдэх энэхүү болор сарнай нь музейн төвд, гэрэлт бөмбөгөр таазны доор цаг хугацааг үл ажран гэрэлтэнэ.' },
+  { room: 'east', kind: 'ribbon', title: 'Хоёр Зүрхний Уянга', sub: 'Анхны Мөчүүд • Цагаан гантиг', desc: 'Бие бие рүүгээ тэмүүлэх хоёр туузан зам нэгэн зүрхэнд нийлэх нь хоёр сэтгэлийн уян налархай зохицлыг дүрсэлнэ.' },
+  { room: 'west', kind: 'astro', title: 'Одод ба Цаг Хугацаа', sub: 'Хамтын Аялал • Алтан гууль ба сувд', desc: 'Бид хоёрын хамтдаа туулах цаг хугацаа, аялал бүрийг орчлонгийн оддын хөдөлгөөнтэй зүйрлэсэн сонгодог астроляб.' }
+];
+const DEFAULT_LETTER = 'Шинэ жилийн цас бударсан энэ сайхан үдэш бидний хамтдаа өнгөрүүлсэн өдрүүд, инээд хөөр, жижигхэн ч үнэ цэнтэй мөчүүдийг энэхүү музейд нандигнан хадгаллаа.\n\nЧамтай танилцсан өдрөөс хойш миний ертөнц илүү гэрэлтэй, илүү дулаахан болсон. Ирж буй шинэ он болон цаашдын бүх жилүүддээ ч яг ингэж гар хөтлөлцөн алхацгаая. Шинэ оны мэнд хүргэе, хайрт минь!';
+
+function defaultData() {
+  return {
+    v: 2,
+    id: 'm1d-' + Date.now().toString(36),
+    tier: '1d',
+    slug: '',
+    updatedAt: 0,
+    him: 'Бат', her: 'Сараа', start: '2024-12-01',
+    letter: DEFAULT_LETTER,
+    creatorRole: 'him',
+    giftMode: false,
+    look: { skinHim: 2, skinHer: 1, hairHim: 0, hairHer: 1, dress: 0, suit: 0 },
+    frames: DEFAULT_FRAMES.map(f => ({ title: f.title, date: f.date, desc: f.desc, mediaUrl: '', mediaType: null })),
+    sculpt: DEFAULT_SCULPT.map(s => ({ title: s.title, sub: s.sub, desc: s.desc }))
+  };
+}
+
+function normalizeData(b) {
+  const d = defaultData();
+  if (!b || typeof b !== 'object') return d;
+  ['id', 'slug', 'him', 'her', 'start', 'letter', 'creatorRole'].forEach(k => { if (typeof b[k] === 'string' && b[k]) d[k] = b[k]; });
+  d.updatedAt = b.updatedAt || 0;
+  d.giftMode = !!b.giftMode;
+  if (b.look && typeof b.look === 'object') Object.assign(d.look, b.look);
+  if (Array.isArray(b.frames)) b.frames.forEach((f, i) => {
+    if (d.frames[i] && f) {
+      ['title', 'date', 'desc', 'mediaUrl'].forEach(k => { if (typeof f[k] === 'string') d.frames[i][k] = f[k]; });
+      if (f.mediaType === 'image' || f.mediaType === 'video' || f.mediaType === null) d.frames[i].mediaType = f.mediaType;
+    }
+  });
+  if (Array.isArray(b.sculpt)) b.sculpt.forEach((s, i) => { if (d.sculpt[i] && s) ['title', 'sub', 'desc'].forEach(k => { if (typeof s[k] === 'string') d.sculpt[i][k] = s[k]; }); });
+  return d;
+}
+
+let data = defaultData();
+const media = new Array(12).fill(null); // { type:'image'|'video', blob?, url }
+const coupleNames = () => `${data.him || '...'} & ${data.her || '...'}`;
+const dateDots = () => (data.start || '2024-12-01').replace(/-/g, '.');
+function daysTogether() {
+  const s = new Date((data.start || '2024-12-01') + 'T00:00:00');
+  return isNaN(s.getTime()) ? 0 : Math.max(0, Math.floor((Date.now() - s.getTime()) / 86400000));
+}
+
+/* =====================================================================
+   2. INDEXEDDB PERSISTENCE (lamour-museum-v2)
+   ===================================================================== */
+const IDB = {
+  db: null,
+  open() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('lamour-museum-v2', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => { IDB.db = r.result; res(true); };
+        r.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+  },
+  op(mode, fn) {
+    return new Promise(res => {
+      if (!this.db) return res(null);
+      try {
+        const tx = this.db.transaction('kv', mode);
+        const q = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => res(q && q.result !== undefined ? q.result : true);
+        tx.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  },
+  get(k) { return this.op('readonly', s => s.get(k)); },
+  set(k, v) { return this.op('readwrite', s => s.put(v, k)); },
+  del(k) { return this.op('readwrite', s => s.delete(k)); }
+};
+
+let saveTimer = null;
+const dirtyMedia = new Set();
+function scheduleSave(mIdx) {
+  if (mIdx !== undefined) dirtyMedia.add(mIdx);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 650);
+}
+async function saveNow() {
+  if (host.isolated || !IDB.db) return;
+  data.updatedAt = Date.now();
+  await IDB.set('museum', JSON.parse(JSON.stringify(data)));
+  const list = [...dirtyMedia];
+  dirtyMedia.clear();
+  for (const i of list) {
+    const m = media[i];
+    if (m && m.blob) await IDB.set('media:' + i, { type: m.type, blob: m.blob });
+    else await IDB.del('media:' + i);
+  }
+}
+async function loadStoredData() {
+  const incoming = await host.initial();
+  if (incoming) { data = incoming; return; }
+  if (host.isolated && !host.embeddedGift) return;
+  if (!host.isolated) await IDB.open();
+  const stored = await IDB.get('museum');
+  let fromEmb = false;
+  if (EMBEDDED && (!stored || stored.id !== EMBEDDED.id || (stored.updatedAt || 0) < (EMBEDDED.updatedAt || 0))) {
+    data = normalizeData(EMBEDDED);
+    fromEmb = true;
+  } else if (stored) {
+    data = normalizeData(stored);
+  }
+  for (let i = 0; i < 12; i++) {
+    let rec = null;
+    if (fromEmb && EMBEDDED.media && EMBEDDED.media[i] && EMBEDDED.media[i].data) {
+      try { rec = { type: EMBEDDED.media[i].type, blob: dataURLtoBlob(EMBEDDED.media[i].data) }; } catch (e) {}
+    } else if (!fromEmb) {
+      rec = await IDB.get('media:' + i);
+    }
+    if (!rec && data.frames[i].mediaType) media[i] = { type: data.frames[i].mediaType, url: data.frames[i].mediaUrl };
+    if (rec && rec.blob) {
+      media[i] = { type: rec.type, blob: rec.blob, url: URL.createObjectURL(rec.blob) };
+    }
+  }
+}
+
+/* =====================================================================
+   3. PROCEDURAL IMPRESSIONIST PAINTINGS & LIVE ANIMATED ARTWORKS
+   ===================================================================== */
+function dabs(ctx, n, x0, x1, y0, y1, cols, mw, xw, mh, xh, a = 0.6) {
+  for (let i = 0; i < n; i++) {
+    ctx.save();
+    ctx.translate(x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0));
+    ctx.rotate((Math.random() - 0.5) * 0.6);
+    ctx.globalAlpha = a * (0.5 + Math.random() * 0.5);
+    ctx.fillStyle = cols[(Math.random() * cols.length) | 0];
+    ctx.beginPath(); ctx.ellipse(0, 0, mw + Math.random() * (xw - mw), mh + Math.random() * (xh - mh), 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawCoupleSil(ctx, x, y, s, col = '#1a1018', umbrella = false) {
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x - 9 * s, y - 52 * s, 6.5 * s, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 17 * s, y - 44 * s); ctx.lineTo(x - 2 * s, y - 44 * s); ctx.lineTo(x - 4 * s, y); ctx.lineTo(x - 15 * s, y); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 9 * s, y - 48 * s, 6 * s, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 4 * s, y - 41 * s); ctx.lineTo(x + 14 * s, y - 41 * s); ctx.lineTo(x + 22 * s, y); ctx.lineTo(x - 2 * s, y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4 * s;
+  ctx.beginPath(); ctx.moveTo(x - 3 * s, y - 36 * s); ctx.lineTo(x + 4 * s, y - 33 * s); ctx.stroke();
+  if (umbrella) {
+    ctx.beginPath(); ctx.moveTo(x, y - 66 * s); ctx.lineTo(x, y - 40 * s); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y - 66 * s, 30 * s, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#a8213e'; ctx.fill();
+  }
+}
+function paintStaticTheme(ctx, theme, w, h) {
+  const sx = w / 512, sy = h / 384;
+  ctx.save(); ctx.scale(sx, sy);
+  const W = 512, H = 384;
+  const lg = (stops, x0 = 0, y0 = 0, x1 = 0, y1 = H) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; };
+  if (theme === 'sunset') {
+    ctx.fillStyle = lg([[0, '#2c2947'], [0.4, '#9c4b68'], [0.7, '#eb9f78'], [1, '#2a1f32']]); ctx.fillRect(0, 0, W, H);
+    dabs(ctx, 130, 0, W, 0, 240, ['#f2b580', '#d96e84', '#fae0a8', '#524973'], 14, 38, 4, 12, 0.45);
+    const sg = ctx.createRadialGradient(256, 205, 8, 256, 205, 92);
+    sg.addColorStop(0, '#fff9e8'); sg.addColorStop(0.4, 'rgba(255,215,155,0.8)'); sg.addColorStop(1, 'rgba(255,160,120,0)');
+    ctx.fillStyle = sg; ctx.fillRect(140, 100, 232, 200);
+    dabs(ctx, 120, 0, W, 245, H, ['#f7d288', '#cf7572', '#382a45'], 16, 44, 2, 6, 0.55);
+    drawCoupleSil(ctx, 256, 300, 1.25, '#24162a');
+  } else if (theme === 'cafe') {
+    ctx.fillStyle = '#181929'; ctx.fillRect(0, 0, W, H);
+    const cg = ctx.createRadialGradient(195, 205, 16, 195, 205, 230);
+    cg.addColorStop(0, '#ffe4a8'); cg.addColorStop(0.45, '#d68240'); cg.addColorStop(1, 'rgba(24,25,41,0)');
+    ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#38211b'; ctx.fillRect(30, 80, 230, 205);
+    ctx.fillStyle = '#ffe3a0'; ctx.fillRect(60, 120, 72, 105); ctx.fillRect(156, 120, 72, 105);
+    drawCoupleSil(ctx, 120, 222, 0.9, '#3a2418');
+    dabs(ctx, 130, 30, 480, 275, H, ['#f5c26b', '#cf7738', '#2a304d'], 12, 34, 3, 7, 0.55);
+    for (let i = 0; i < 7; i++) { ctx.fillStyle = 'rgba(255,220,150,0.85)'; ctx.beginPath(); ctx.arc(300 + i * 30, 60 + Math.sin(i) * 10, 4, 0, TAU); ctx.fill(); }
+  } else if (theme === 'blossom') {
+    ctx.fillStyle = lg([[0, '#d8e4f2'], [0.6, '#f8e3ea'], [1, '#9ab094']]); ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#4a3230'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(0, 150); ctx.quadraticCurveTo(180, 105, 360, 160); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(512, 110); ctx.quadraticCurveTo(330, 80, 210, 175); ctx.stroke();
+    dabs(ctx, 240, 0, W, 15, 250, ['#f7bccb', '#ffe6ee', '#e38ca4', '#ffffff'], 6, 15, 4, 11, 0.78);
+    drawCoupleSil(ctx, 300, 345, 1.0, '#5a3a40');
+  } else if (theme === 'rosegold') {
+    ctx.fillStyle = lg([[0, '#f5ebe4'], [0.5, '#e8cbc5'], [1, '#d4a6a4']], 0, 0, W, H); ctx.fillRect(0, 0, W, H);
+    dabs(ctx, 110, 30, 482, 30, 354, ['#c47e7e', '#fbf4ee', '#9c4e5a', '#e8cfc8'], 22, 62, 14, 40, 0.45);
+    for (let r = 0; r < 7; r++) { ctx.strokeStyle = `rgba(150,30,55,${0.5 - r * 0.05})`; ctx.lineWidth = 9 - r; ctx.beginPath(); ctx.arc(256, 190, 18 + r * 15, r, r + 4.6); ctx.stroke(); }
+    dabs(ctx, 85, 70, 442, 70, 314, ['#d8b25c', '#f5db98', '#b88735'], 12, 36, 4, 11, 0.6);
+  } else if (theme === 'autumn') {
+    ctx.fillStyle = lg([[0, '#e3e8ee'], [0.5, '#f2d6b6'], [1, '#754428']]); ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#c49668'; ctx.beginPath(); ctx.moveTo(234, 226); ctx.lineTo(278, 226); ctx.lineTo(440, H); ctx.lineTo(72, H); ctx.fill();
+    dabs(ctx, 230, 0, W, 15, 240, ['#d97426', '#eba838', '#b53f28', '#f5d26b'], 7, 18, 5, 13, 0.74);
+    drawCoupleSil(ctx, 256, 300, 0.95, '#3b2216');
+  } else if (theme === 'coastal') {
+    ctx.fillStyle = lg([[0, '#5f8fa8'], [0.7, '#d0dee2'], [1, '#f7dfd0']], 0, 0, 0, 210); ctx.fillRect(0, 0, W, 210);
+    ctx.fillStyle = lg([[0, '#2a6682'], [0.6, '#4b92a3'], [1, '#dcc4aa']], 0, 210, 0, H); ctx.fillRect(0, 210, W, 174);
+    dabs(ctx, 130, 0, W, 215, 340, ['#ffffff', '#84bcc9', '#255870'], 16, 44, 2, 5, 0.45);
+    drawCoupleSil(ctx, 330, 362, 0.9, '#2b2b38');
+  } else if (theme === 'heartstars') {
+    ctx.fillStyle = lg([[0, '#070a1c'], [0.7, '#1d1a3c'], [1, '#3b2546']]); ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 200; i++) { ctx.fillStyle = `rgba(255,245,230,${Math.random()})`; ctx.fillRect(Math.random() * W, Math.random() * 300, 1.4, 1.4); }
+    const pts = [];
+    for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; pts.push([256 + 16 * Math.pow(Math.sin(t), 3) * 7, 150 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 7]); }
+    ctx.strokeStyle = 'rgba(255,190,210,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+    pts.forEach(p => { const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 9); g.addColorStop(0, '#fff'); g.addColorStop(0.3, 'rgba(255,210,225,0.9)'); g.addColorStop(1, 'rgba(255,150,180,0)'); ctx.fillStyle = g; ctx.fillRect(p[0] - 9, p[1] - 9, 18, 18); });
+    ctx.fillStyle = '#120c16'; ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(256, 270, W, H); ctx.fill();
+    drawCoupleSil(ctx, 256, 318, 0.8, '#08060b');
+  } else if (theme === 'rain') {
+    ctx.fillStyle = lg([[0, '#1a2233'], [0.6, '#2b2f45'], [1, '#141621']]); ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 55; i++) { const x = Math.random() * W, y = Math.random() * 260, r = 6 + Math.random() * 20; const g = ctx.createRadialGradient(x, y, 0, x, y, r); const c = ['255,190,110', '255,120,150', '140,200,255', '255,230,170'][i % 4]; g.addColorStop(0, `rgba(${c},0.5)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    ctx.fillStyle = 'rgba(255,200,130,0.12)'; ctx.fillRect(0, 300, W, 84);
+    ctx.strokeStyle = 'rgba(200,220,255,0.28)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 180; i++) { const x = Math.random() * W, y = Math.random() * H; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 16); ctx.stroke(); }
+    drawCoupleSil(ctx, 256, 318, 1.15, '#0c0d14', true);
+  } else if (theme === 'steppe') {
+    ctx.fillStyle = lg([[0, '#060918'], [0.55, '#1b2445'], [0.75, '#53406a'], [1, '#1b1420']]); ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 550; i++) { const t = Math.random(); ctx.fillStyle = `rgba(230,225,255,${Math.random() * 0.25})`; ctx.fillRect(t * W, 40 + t * 120 + (Math.random() - 0.5) * 60, 1.5, 1.5); }
+    for (let i = 0; i < 180; i++) { ctx.fillStyle = `rgba(255,250,235,${Math.random()})`; ctx.fillRect(Math.random() * W, Math.random() * 250, 1.3, 1.3); }
+    ctx.fillStyle = '#20182a'; ctx.beginPath(); ctx.moveTo(0, 290); ctx.quadraticCurveTo(140, 240, 300, 280); ctx.quadraticCurveTo(420, 300, W, 260); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = '#140e18'; ctx.beginPath(); ctx.moveTo(0, 330); ctx.quadraticCurveTo(260, 300, W, 335); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = '#efe7da'; ctx.beginPath(); ctx.moveTo(150, 330); ctx.lineTo(150, 300); ctx.quadraticCurveTo(185, 272, 220, 300); ctx.lineTo(220, 330); ctx.fill();
+    ctx.fillStyle = '#c9402f'; ctx.fillRect(176, 306, 18, 24);
+    const dg = ctx.createRadialGradient(185, 320, 0, 185, 320, 60); dg.addColorStop(0, 'rgba(255,190,110,0.5)'); dg.addColorStop(1, 'rgba(255,160,90,0)'); ctx.fillStyle = dg; ctx.fillRect(120, 260, 130, 120);
+    drawCoupleSil(ctx, 330, 340, 0.85, '#07050a');
+  }
+  ctx.restore();
+}
+
+function paintLivingTheme(ctx, theme, w, h, t) {
+  const sx = w / 512, sy = h / 384;
+  ctx.save(); ctx.scale(sx, sy);
+  const W = 512, H = 384;
+  if (theme === 'snow_live') {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0d182b'); g.addColorStop(0.7, '#24314d'); g.addColorStop(1, '#d9e3ee');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#141d30';
+    [[0, 120, 90], [80, 90, 70], [380, 100, 132], [440, 70, 80]].forEach(b => ctx.fillRect(b[0], b[1], b[2], 260));
+    [150, 360].forEach(lx => {
+      ctx.fillStyle = '#0d0f1c'; ctx.fillRect(lx - 2, 120, 4, 200);
+      const lg = ctx.createRadialGradient(lx, 120, 2, lx, 120, 90);
+      lg.addColorStop(0, 'rgba(255,225,160,0.95)'); lg.addColorStop(0.3, 'rgba(255,200,120,0.35)'); lg.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = lg; ctx.fillRect(lx - 90, 30, 180, 180);
+    });
+    ctx.fillStyle = '#e9f0f7'; ctx.fillRect(0, 320, W, 64);
+    drawCoupleSil(ctx, 256, 330, 1.05, '#1a1424');
+    for (let i = 0; i < 110; i++) {
+      const seed = i * 13.37;
+      const x = (seed * 37 + Math.sin(t * 0.8 + i) * 14 + t * 6) % W;
+      const y = (seed * 23 + t * (18 + (i % 5) * 6)) % H;
+      ctx.fillStyle = `rgba(255,255,255,${0.5 + (i % 4) * 0.12})`;
+      ctx.beginPath(); ctx.arc(x, y, 0.9 + (i % 3) * 0.7, 0, TAU); ctx.fill();
+    }
+  } else if (theme === 'lanterns_live') {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0d0c1f'); g.addColorStop(0.6, '#261a38'); g.addColorStop(1, '#120d1a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,190,110,0.08)'; ctx.fillRect(0, H * 0.75, W, H * 0.25);
+    for (let i = 0; i < 20; i++) {
+      const seed = i * 47.3;
+      const lx = ((seed * 19 + Math.sin(t * 0.45 + i) * 28) % (W - 40)) + 20;
+      const ly = H - ((t * (12 + (i % 4) * 5) + seed * 11) % (H + 60)) + 20;
+      const sc = 0.55 + (i % 3) * 0.25;
+      const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 26 * sc);
+      lg.addColorStop(0, '#fff7d6'); lg.addColorStop(0.35, 'rgba(255,176,82,0.85)'); lg.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 26 * sc, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffe9b0'; ctx.fillRect(lx - 4 * sc, ly - 6 * sc, 8 * sc, 11 * sc);
+    }
+    drawCoupleSil(ctx, W * 0.5, H * 0.97, 1.0, '#07050a');
+  } else if (theme === 'starlake_live') {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b1224'); g.addColorStop(0.5, '#242c4c'); g.addColorStop(0.54, '#18223a'); g.addColorStop(1, '#090e1a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 50; i++) {
+      const sx2 = (i * 97) % W, sy2 = (i * 53) % 185;
+      ctx.fillStyle = `rgba(255,245,225,${0.35 + 0.65 * Math.abs(Math.sin(t * 1.5 + i))})`;
+      ctx.beginPath(); ctx.arc(sx2, sy2, 1.1 + (i % 2), 0, TAU); ctx.fill();
+    }
+    const mg = ctx.createRadialGradient(256, 92, 6, 256, 92, 56);
+    mg.addColorStop(0, '#fffaf0'); mg.addColorStop(0.35, 'rgba(240,225,255,0.7)'); mg.addColorStop(1, 'rgba(180,190,240,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(256, 92, 56, 0, TAU); ctx.fill();
+    for (let r = 0; r < 22; r++) {
+      const ry = 212 + r * 7, rw = 28 + Math.sin(t * 2.2 + r * 0.7) * 18 + r * 1.6, rx = 256 + Math.cos(t * 1.6 + r) * 8;
+      ctx.fillStyle = `rgba(235,230,255,${0.42 - r * 0.014})`; ctx.fillRect(rx - rw / 2, ry, rw, 2.5);
+    }
+  }
+  ctx.restore();
+}
+
+/* =====================================================================
+   4. ANIMATED SCULPTURE CANVASES (3 WORKS)
+   ===================================================================== */
+function drawSculptureCanvas(ctx, kind, w, h, t) {
+  ctx.clearRect(0, 0, w, h);
+  const sx = w / 200, sy = h / 220;
+  ctx.save(); ctx.scale(sx, sy);
+  const W = 200, H = 220, cx = 100;
+  const pedG = ctx.createLinearGradient(cx - 38, 0, cx + 38, 0);
+  pedG.addColorStop(0, '#b5a496'); pedG.addColorStop(0.45, '#f7efe6'); pedG.addColorStop(1, '#9f8e81');
+  ctx.fillStyle = pedG; ctx.fillRect(cx - 32, H - 54, 64, 48);
+  ctx.fillStyle = '#e5be82'; ctx.fillRect(cx - 38, H - 58, 76, 6);
+  ctx.fillRect(cx - 36, H - 10, 72, 6);
+  if (kind === 'rose') {
+    const p = 0.85 + 0.15 * Math.sin(t * 2);
+    const glow = ctx.createRadialGradient(cx, H - 115, 6, cx, H - 115, 72);
+    glow.addColorStop(0, `rgba(255,95,145,${0.42 * p})`); glow.addColorStop(1, 'rgba(255,95,145,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#3f7a45'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(cx, H - 58); ctx.quadraticCurveTo(cx - 8, H - 88, cx, H - 114); ctx.stroke();
+    for (let k = 4; k >= 0; k--) {
+      ctx.fillStyle = k % 2 ? '#c41e48' : '#e84c72';
+      ctx.beginPath(); ctx.ellipse(cx + (k % 2 ? 3 : -3), H - 118 - k * 1.6, 20 - k * 3.2, 14 - k * 2.2, 0, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(215,238,255,0.12)'; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(cx, H - 58, 42, 102, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (kind === 'ribbon') {
+    const glow = ctx.createRadialGradient(cx, H - 115, 5, cx, H - 115, 68);
+    glow.addColorStop(0, 'rgba(255,235,200,0.28)'); glow.addColorStop(1, 'rgba(255,235,200,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    const sway = Math.sin(t * 1.4) * 5;
+    for (const m of [1, -1]) {
+      ctx.strokeStyle = m > 0 ? '#f6eee4' : '#e5be82';
+      ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx, H - 60);
+      ctx.bezierCurveTo(cx + m * (64 + sway), H - 102, cx + m * 50, H - 160, cx + m * 14, H - 142);
+      ctx.bezierCurveTo(cx + m * 3, H - 135, cx - m * 4, H - 118, cx, H - 110);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e04266'; ctx.beginPath(); ctx.arc(cx, H - 112 + Math.sin(t * 2.2) * 3, 7, 0, TAU); ctx.fill();
+  } else {
+    ctx.fillStyle = '#c9974c'; ctx.fillRect(cx - 4, H - 98, 8, 40);
+    ctx.strokeStyle = '#e8c27e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, H - 122, 48, 0, TAU); ctx.stroke();
+    for (let k = 0; k < 3; k++) {
+      ctx.save(); ctx.translate(cx, H - 122); ctx.rotate(k * 0.95 + 0.2);
+      ctx.strokeStyle = k === 1 ? '#f8e0a8' : '#d1a45c'; ctx.lineWidth = 2.4;
+      const ry = Math.max(3, 42 * Math.abs(Math.cos(t * 0.7 + k * 1.2)));
+      ctx.beginPath(); ctx.ellipse(0, 0, 42, ry, 0, 0, TAU); ctx.stroke();
+      const a = t * (0.9 + k * 0.35);
+      ctx.fillStyle = '#fff5d0'; ctx.beginPath(); ctx.arc(Math.cos(a) * 42, Math.sin(a) * ry, 2.8, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    const pg = ctx.createRadialGradient(cx - 4, H - 126, 1, cx, H - 122, 13);
+    pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#d8c8e8');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(cx, H - 122, 13, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* =====================================================================
+   5. WEB AUDIO ROMANTIC NEW YEAR PIANO & CELESTA ENGINE
+   ===================================================================== */
+const Piano = {
+  ctx: null, master: null, on: false, ducked: false, timer: null, step: 0,
+  chords: [
+    [53, 60, 64, 67, 69, 67, 64, 60],
+    [52, 60, 64, 67, 72, 67, 64, 60],
+    [50, 57, 62, 65, 69, 65, 62, 57],
+    [46, 53, 58, 62, 65, 62, 58, 53]
+  ],
+  melody: [
+    [[0, 76, 1.8], [4, 79, 1.2], [6, 77, 1.2]],
+    [[0, 76, 2.2], [5, 72, 1.4]],
+    [[0, 74, 1.8], [4, 77, 1.2], [6, 81, 1.2]],
+    [[0, 79, 2.4], [6, 76, 1.2]]
+  ],
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.0001;
+    this.master.connect(this.ctx.destination);
+  },
+  note(midi, dur = 1.4, vel = 0.12, bell = false) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+    o1.type = bell ? 'sine' : 'triangle'; o1.frequency.value = freq;
+    o2.type = 'sine'; o2.frequency.value = freq * (bell ? 3.0 : 2.002);
+    const g2 = this.ctx.createGain(); g2.gain.value = bell ? 0.22 : 0.16;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(3800, freq * 5.5), now);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.4), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(vel, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(vel * 0.3, now + 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(this.master);
+    o1.start(now); o2.start(now); o1.stop(now + dur + 0.05); o2.stop(now + dur + 0.05);
+  },
+  updateGain() {
+    if (!this.ctx || !this.master) return;
+    const target = (this.on && !this.ducked && !document.hidden) ? 0.85 : 0.0001;
+    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.22);
+  },
+  setDuck(d) {
+    this.ducked = !!d;
+    this.updateGain();
+  },
+  setOn(v) {
+    this.init();
+    if (!this.ctx) return;
+    this.on = v;
+    if (v && this.ctx.state === 'suspended') this.ctx.resume();
+    this.updateGain();
+    clearInterval(this.timer);
+    if (v) {
+      this.timer = setInterval(() => {
+        if (!this.on || this.ducked || document.hidden) return;
+        const bar = Math.floor(this.step / 8) % 4, e = this.step % 8;
+        this.note(this.chords[bar][e], 1.5, e === 0 ? 0.12 : 0.07, false);
+        this.melody[bar].forEach(n => {
+          if (n[0] === e) {
+            this.note(n[1], n[2], 0.14, false);
+            if (e === 0) this.note(n[1] + 12, 0.9, 0.045, true);
+          }
+        });
+        this.step++;
+      }, 480);
+    }
+    $('btn-music').classList.toggle('on', v);
+    $('btn-music').textContent = v ? '🔊' : '🎵';
+  },
+  chime(festive = false) {
+    this.init();
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (!this.on) this.master.gain.setValueAtTime(0.65, this.ctx.currentTime);
+    const notes = festive ? [72, 76, 79, 84, 88, 91] : [76, 81, 84, 88];
+    notes.forEach((m, i) => setTimeout(() => this.note(m, 1.3, 0.11, true), i * 80));
+  }
+};
+
+document.addEventListener('visibilitychange', () => Piano.updateGain());
+
+/* =====================================================================
+   6. RENDERING THE 4 ROOMS, 12 ARTWORKS & 3 SCULPTURES
+   ===================================================================== */
+const liveArtCanvases = [];    // { canvas, theme, frameIdx }
+const sculptCanvases = [];     // { canvas, kind }
+const EXHIBITS = [];           // 15 items in walking order
+let letterTimer = null;
+
+function buildExhibitOrder() {
+  EXHIBITS.length = 0;
+  [[0, 1, 2, 3, 0], [4, 5, 6, 7, 1], [8, 9, 10, 11, 2]].forEach(grp => {
+    for (let k = 0; k < 4; k++) EXHIBITS.push({ kind: 'frame', idx: grp[k] });
+    EXHIBITS.push({ kind: 'sculpt', idx: grp[4] });
+  });
+}
+
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('show'); });
+}, { threshold: 0.12 });
+
+function updateNamesAndCounter() {
+  host.lock(data.giftMode);
+  const names = coupleNames(), days = daysTogether(), dots = dateDots();
+  $('load-names').textContent = names;
+  $('cover-names').textContent = names;
+  $('cover-since').textContent = `${dots} — Хамтдаа ${days.toLocaleString()} өдөр`;
+  $('hud-nm').textContent = names;
+  $('monu-names').textContent = names;
+  $('monu-meta').textContent = `${dots} • Хамтдаа ${days.toLocaleString()} өдөр`;
+  document.title = `L'AMOUR — ${names}`;
+  const fromName = data.creatorRole === 'her' ? data.her : data.him;
+  const toName = data.creatorRole === 'her' ? data.him : data.her;
+  $('l-to').textContent = `Хайрт ${toName} минь,`;
+  $('l-from').textContent = `— Үүрд чинийх, ${fromName}`;
+  $('l-days').textContent = `${dots} • Хамтдаа ${days.toLocaleString()} өдөр • Үүрд хамтдаа`;
+  if ($('letter-paper').classList.contains('open')) {
+    clearInterval(letterTimer);
+    $('l-body').textContent = data.letter || '';
+  }
+  if (data.giftMode) {
+    $('btn-edit').classList.add('hidden');
+    const g = $('cover-gift');
+    g.classList.remove('hidden');
+    g.innerHTML = `<b>🎄 Хайрт ${escapeHTML(toName)} минь,</b><br>${escapeHTML(fromName)} чамд зориулж шинэ жилийн дурсамжийн музейг бүтээлээ. 4 танхимаар аялж, Сарны Дэнж дээрх захидлыг заавал нээгээрэй ✨`;
+  }
+}
+
+function tickCounter() {
+  const s = new Date((data.start || '2024-12-01') + 'T00:00:00');
+  const diff = Math.max(0, Date.now() - (isNaN(s.getTime()) ? Date.now() : s.getTime()));
+  $('c-d').textContent = Math.floor(diff / 86400000).toLocaleString();
+  $('c-h').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+  $('c-m').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+  $('c-s').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+}
+
+function renderMuseum() {
+  updateNamesAndCounter();
+  liveArtCanvases.length = 0;
+  sculptCanvases.length = 0;
+  const grids = { rotunda: $('grid-rotunda'), east: $('grid-east'), west: $('grid-west') };
+  Object.values(grids).forEach(g => g.innerHTML = '');
+  DEFAULT_FRAMES.forEach((def, idx) => {
+    const f = data.frames[idx];
+    const m = media[idx];
+    const exIndex = EXHIBITS.findIndex(e => e.kind === 'frame' && e.idx === idx);
+    const card = document.createElement('article');
+    card.className = 'exhibit-card';
+    card.id = `ex-card-${idx}`;
+    card.innerHTML = `
+      <div class="spot-lamp"></div>
+      <div class="gold-frame">
+        <div class="frame-mat">
+          <div class="frame-viewport" id="vp-${idx}"></div>
+        </div>
+      </div>
+      <div class="placard">
+        <div class="placard-title" id="pl-title-${idx}">${escapeHTML(f.title)}</div>
+        <div class="placard-date" id="pl-date-${idx}">${escapeHTML(f.date)}</div>
+      </div>
+    `;
+    card.addEventListener('click', () => openInspect(exIndex));
+    grids[def.room].appendChild(card);
+    revealObs.observe(card);
+    const vp = card.querySelector(`#vp-${idx}`);
+    if (m && m.type === 'image') {
+      const img = document.createElement('img');
+      img.src = m.url; img.alt = f.title; img.loading = 'lazy';
+      vp.appendChild(img);
+    } else if (m && m.type === 'video') {
+      const v = document.createElement('video');
+      v.src = m.url; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+      v.addEventListener('timeupdate', () => { if (v.currentTime > 20) v.currentTime = 0; });
+      vp.appendChild(v);
+      vp.insertAdjacentHTML('beforeend', '<span class="live-pill">🎬 Бичлэг</span>');
+    } else {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 384;
+      if (def.theme.endsWith('_live')) {
+        paintLivingTheme(c.getContext('2d'), def.theme, 512, 384, 0);
+        liveArtCanvases.push({ canvas: c, theme: def.theme, frameIdx: idx });
+        vp.appendChild(c);
+        vp.insertAdjacentHTML('beforeend', '<span class="live-pill">✦ Амьд дурсамж</span>');
+      } else {
+        paintStaticTheme(c.getContext('2d'), def.theme, 512, 384);
+        vp.appendChild(c);
+      }
+    }
+  });
+  DEFAULT_SCULPT.forEach((def, idx) => {
+    const s = data.sculpt[idx];
+    const exIndex = EXHIBITS.findIndex(e => e.kind === 'sculpt' && e.idx === idx);
+    const box = $('sculpt-card-' + idx);
+    box.innerHTML = `
+      <div class="sculpt-canvas-wrap"><canvas id="sc-cv-${idx}" width="200" height="220"></canvas></div>
+      <div class="sculpt-info">
+        <div class="eyebrow" style="font-size:10px;">Уран Баримал</div>
+        <h3 class="serif" id="sc-title-${idx}">${escapeHTML(s.title)}</h3>
+        <div class="sculpt-sub" id="sc-sub-${idx}">${escapeHTML(s.sub)}</div>
+        <p class="sculpt-desc" id="sc-desc-${idx}">${escapeHTML(s.desc)}</p>
+        <div class="sculpt-cta">Дарж дэлгэрэнгүй үзэх →</div>
+      </div>
+    `;
+    box.onclick = () => openInspect(exIndex);
+    sculptCanvases.push({ canvas: box.querySelector(`#sc-cv-${idx}`), kind: def.kind });
+  });
+}
+
+/* =====================================================================
+   7. INSPECT MODAL (ALL 15 EXHIBITS)
+   ===================================================================== */
+let curInspect = -1;
+let activeInspectVideo = null;
+let activeInspectAnim = null;
+
+function openInspect(exIdx) {
+  if (exIdx < 0 || exIdx >= EXHIBITS.length) return;
+  curInspect = exIdx;
+  if (activeInspectVideo) { activeInspectVideo.pause(); activeInspectVideo = null; }
+  activeInspectAnim = null;
+  Piano.setDuck(false);
+
+  const ex = EXHIBITS[exIdx];
+  const mediaBox = $('i-media');
+  const sndBtn = $('i-sound');
+  mediaBox.innerHTML = '';
+  sndBtn.classList.add('hidden');
+
+  if (ex.kind === 'frame') {
+    const def = DEFAULT_FRAMES[ex.idx], f = data.frames[ex.idx], m = media[ex.idx];
+    $('i-cat').textContent = `${ROOM_NAMES[def.room]} • №${ex.idx + 1}`;
+    $('i-title').textContent = f.title;
+    $('i-date').textContent = f.date;
+    $('i-desc').textContent = f.desc;
+    if (m && m.type === 'image') {
+      const img = document.createElement('img'); img.src = m.url; img.alt = f.title;
+      mediaBox.appendChild(img);
+    } else if (m && m.type === 'video') {
+      const v = document.createElement('video');
+      v.src = m.url; v.loop = true; v.muted = false; v.autoplay = true; v.playsInline = true; v.controls = true;
+      v.addEventListener('timeupdate', () => { if (v.currentTime > 20) v.currentTime = 0; });
+      v.play().then(() => {
+        Piano.setDuck(!v.muted);
+      }).catch(() => {
+        v.muted = true;
+        Piano.setDuck(false);
+        v.play().catch(() => {});
+      });
+      v.addEventListener('volumechange', () => {
+        Piano.setDuck(!v.muted && !v.paused);
+        sndBtn.textContent = v.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
+      });
+      mediaBox.appendChild(v);
+      activeInspectVideo = v;
+      sndBtn.classList.remove('hidden');
+      sndBtn.textContent = v.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
+    } else {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 480;
+      const tNow = performance.now() / 1000;
+      if (def.theme.endsWith('_live')) {
+        paintLivingTheme(c.getContext('2d'), def.theme, 640, 480, tNow);
+        activeInspectAnim = { type: 'live', canvas: c, themeOrKind: def.theme, w: 640, h: 480 };
+      } else {
+        paintStaticTheme(c.getContext('2d'), def.theme, 640, 480);
+      }
+      mediaBox.appendChild(c);
+    }
+  } else {
+    const def = DEFAULT_SCULPT[ex.idx], s = data.sculpt[ex.idx];
+    $('i-cat').textContent = 'Уран Баримал';
+    $('i-title').textContent = s.title;
+    $('i-date').textContent = s.sub;
+    $('i-desc').textContent = s.desc;
+    const c = document.createElement('canvas'); c.width = 320; c.height = 350;
+    drawSculptureCanvas(c.getContext('2d'), def.kind, 320, 350, performance.now() / 1000);
+    activeInspectAnim = { type: 'sculpt', canvas: c, themeOrKind: def.kind, w: 320, h: 350 };
+    mediaBox.appendChild(c);
+  }
+  $('inspect-modal').classList.add('on');
+  Piano.chime();
+}
+
+function closeInspect() {
+  if (activeInspectVideo) { activeInspectVideo.pause(); activeInspectVideo = null; }
+  activeInspectAnim = null;
+  Piano.setDuck(false);
+  $('inspect-modal').classList.remove('on');
+  curInspect = -1;
+}
+
+/* =====================================================================
+   8. KEEPSAKE SNAPSHOT CARD GENERATOR (PNG)
+   ===================================================================== */
+let lastSnapUrl = '';
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+  const words = text.replace(/\n+/g, ' ').split(' ').filter(Boolean);
+  let line = '', lines = [];
+  for (let n = 0; n < words.length; n++) {
+    const testLine = line ? line + ' ' + words[n] : words[n];
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      lines.push(line);
+      line = words[n];
+      if (lines.length >= maxLines - 1) break;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+}
+
+async function generateKeepsake() {
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 1350;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 1350);
+  bg.addColorStop(0, '#102532'); bg.addColorStop(0.5, '#171b2e'); bg.addColorStop(1, '#0c101a');
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = `rgba(255,244,218,${0.15 + (i % 5) * 0.08})`;
+    g.beginPath(); g.arc((i * 173) % 1080, (i * 229) % 1350, 1.5 + (i % 3), 0, TAU); g.fill();
+  }
+
+  g.strokeStyle = '#e7c083'; g.lineWidth = 4; g.strokeRect(42, 42, 996, 1266);
+  g.lineWidth = 1.5; g.strokeRect(58, 58, 964, 1234);
+
+  g.textAlign = 'center'; g.fillStyle = '#e7c083'; g.font = '600 22px Inter, sans-serif';
+  g.fillText("❄  L'AMOUR  •  ШИНЭ ЖИЛИЙН ДУРСАМЖИЙН МУЗЕЙ  ❄", 540, 130);
+  g.fillStyle = '#fdf6ee'; g.font = '700 82px "Cormorant Garamond", Georgia, serif';
+  g.fillText(coupleNames(), 540, 224);
+  g.fillStyle = '#fbe5be'; g.font = 'italic 600 35px "Cormorant Garamond", Georgia, serif';
+  g.fillText(`${dateDots()}  •  Хамтдаа ${daysTogether().toLocaleString()} өдөр`, 540, 286);
+
+  g.fillStyle = '#e7c083'; g.fillRect(144, 334, 792, 602);
+  g.fillStyle = '#fbf4e9'; g.fillRect(154, 344, 772, 582);
+
+  const firstImgMedia = media.find(m => m && m.type === 'image');
+  let drewUserImg = false;
+  if (firstImgMedia && firstImgMedia.url) {
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = firstImgMedia.url;
+      });
+      const tw = 760, th = 570, tx = 160, ty = 350;
+      const sc = Math.max(tw / img.width, th / img.height);
+      const sw = tw / sc, sh = th / sc;
+      const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
+      g.drawImage(img, sx, sy, sw, sh, tx, ty, tw, th);
+      drewUserImg = true;
+    } catch (e) {}
+  }
+  if (!drewUserImg) {
+    const art = document.createElement('canvas'); art.width = 760; art.height = 570;
+    paintStaticTheme(art.getContext('2d'), 'sunset', 760, 570);
+    g.drawImage(art, 160, 350, 760, 570);
+  }
+
+  g.fillStyle = '#d8eef8'; g.font = 'italic 500 30px "Cormorant Garamond", Georgia, serif';
+  const quote = `“${(data.letter || '').trim()}”`;
+  wrapCanvasText(g, quote, 540, 1015, 820, 40, 3);
+
+  g.fillStyle = '#e7c083'; g.font = '600 24px Inter, sans-serif';
+  g.fillText('🥂  Шинэ оны мэнд хүргэе • Үүрд хамтдаа  ♥', 540, 1218);
+
+  lastSnapUrl = c.toDataURL('image/png');
+  $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Дурсамжийн карт" style="width:100%;display:block;">`;
+  $('snap-modal').classList.add('on');
+  Piano.chime(true);
+}
+
+/* =====================================================================
+   9. CURATOR EDITOR DRAWER & GIFT EXPORT
+   ===================================================================== */
+let resetArmed = false;
+function buildEditor() {
+  resetArmed = false;
+  const b = $('ed-body');
+  let h = `
+    <div class="sec-box">
+      <h3>Хос — Дурсгалын самбар</h3>
+      <div class="row">
+        <div><label class="fld">🤵 Түүний нэр</label><input class="in" data-k="him" value="${escapeHTML(data.him)}"></div>
+        <div><label class="fld">👰 Түүний нэр</label><input class="in" data-k="her" value="${escapeHTML(data.her)}"></div>
+      </div>
+      <label class="fld">Танилцсан / тэмдэглэлт огноо</label>
+      <input class="in" type="date" data-k="start" value="${escapeHTML(data.start)}">
+      <label class="fld">Энэ бэлгийг хэн бэлдэж байна?</label>
+      <div class="row" style="margin-top:4px;">
+        <button class="pbtn ${data.creatorRole === 'him' ? 'gold' : 'soft'}" data-role="him" style="margin:0;">🤵 ${escapeHTML(data.him)}</button>
+        <button class="pbtn ${data.creatorRole === 'her' ? 'gold' : 'soft'}" data-role="her" style="margin:0;">👰 ${escapeHTML(data.her)}</button>
+      </div>
+    </div>
+    <div class="sec-box">
+      <h3>💌 Сэтгэлийн Захидал (Сарны Дэнж)</h3>
+      <textarea class="in" rows="6" data-k="letter">${escapeHTML(data.letter)}</textarea>
+    </div>
+    <div class="sec-box">
+      <h3>🖼 12 Жааз — Зураг &amp; 20 сек Бичлэг</h3>
+  `;
+  data.frames.forEach((f, i) => {
+    const m = media[i];
+    const badge = m ? (m.type === 'video' ? '🎬 Бичлэг' : '📷 Зураг') : '🎨 Зураг чимэглэл';
+    h += `
+      <div class="fcard">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:12px; color:#9e6a46;">№${i + 1} • ${ROOM_NAMES[DEFAULT_FRAMES[i].room]} (${badge})</strong>
+          <div style="display:flex; gap:5px;">
+            <label class="chip">📁 Сонгох<input type="file" accept="image/*,video/*" data-up="${i}"></label>
+            ${m ? `<button class="chip ghost" data-rst="${i}">↺</button>` : ''}
+          </div>
+        </div>
+        <div class="row">
+          <input class="in" data-f="${i}" data-fk="title" value="${escapeHTML(f.title)}" placeholder="Гарчиг">
+          <input class="in" data-f="${i}" data-fk="date" value="${escapeHTML(f.date)}" placeholder="Огноо" style="max-width:115px;">
+        </div>
+        <textarea class="in" rows="2" data-f="${i}" data-fk="desc" style="margin-top:6px;">${escapeHTML(f.desc)}</textarea>
+      </div>
+    `;
+  });
+  h += `</div><div class="sec-box"><h3>🗿 3 Уран Баримал</h3>`;
+  data.sculpt.forEach((s, i) => {
+    h += `
+      <div class="fcard">
+        <input class="in" data-s="${i}" data-sk="title" value="${escapeHTML(s.title)}">
+        <input class="in" data-s="${i}" data-sk="sub" value="${escapeHTML(s.sub)}" style="margin-top:6px;">
+        <textarea class="in" rows="2" data-s="${i}" data-sk="desc" style="margin-top:6px;">${escapeHTML(s.desc)}</textarea>
+      </div>
+    `;
+  });
+  h += `</div><div class="sec-box" style="text-align:center;">
+    <button id="ed-reset" class="chip ghost" style="width:100%; justify-content:center;">🗑 Бүгдийг анхны байдалд оруулах</button>
+  </div>`;
+  b.innerHTML = h;
+
+  b.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
+    data[el.dataset.k] = el.value;
+    updateNamesAndCounter();
+    scheduleSave();
+  }));
+  b.querySelectorAll('[data-role]').forEach(el => el.addEventListener('click', () => {
+    data.creatorRole = el.dataset.role;
+    updateNamesAndCounter();
+    buildEditor();
+    scheduleSave();
+  }));
+
+  b.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => {
+    const idx = +el.dataset.f, fk = el.dataset.fk;
+    data.frames[idx][fk] = el.value;
+    if (fk === 'title') { const tEl = $('pl-title-' + idx); if (tEl) tEl.textContent = el.value; }
+    if (fk === 'date') { const dEl = $('pl-date-' + idx); if (dEl) dEl.textContent = el.value; }
+    scheduleSave();
+  }));
+  b.querySelectorAll('[data-s]').forEach(el => el.addEventListener('input', () => {
+    const idx = +el.dataset.s, sk = el.dataset.sk;
+    data.sculpt[idx][sk] = el.value;
+    const domEl = $(`sc-${sk}-${idx}`);
+    if (domEl) domEl.textContent = el.value;
+    scheduleSave();
+  }));
+
+  b.querySelectorAll('[data-up]').forEach(el => el.addEventListener('change', async () => {
+    const rawFile = el.files && el.files[0];
+    if (!rawFile) return;
+    const i = +el.dataset.up;
+    const isVid = rawFile.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(rawFile.name);
+    if (isVid && rawFile.size > 50 * 1024 * 1024) { showToast('Бичлэг 50MB-аас бага байх ёстой'); return; }
+    const finalBlob = isVid ? rawFile : await compressImageFile(rawFile);
+    if (media[i] && media[i].url) URL.revokeObjectURL(media[i].url);
+    media[i] = { type: isVid ? 'video' : 'image', blob: finalBlob, url: URL.createObjectURL(finalBlob) };
+    renderMuseum();
+    buildEditor();
+    scheduleSave(i);
+    showToast(`Жааз №${i + 1} шинэчлэгдлээ ✨`);
+  }));
+
+  b.querySelectorAll('[data-rst]').forEach(el => el.addEventListener('click', () => {
+    const i = +el.dataset.rst;
+    if (media[i] && media[i].url) URL.revokeObjectURL(media[i].url);
+    media[i] = null;
+    data.frames[i].mediaUrl = '';
+    data.frames[i].mediaType = null;
+    renderMuseum();
+    buildEditor();
+    scheduleSave(i);
+  }));
+
+  $('ed-reset').addEventListener('click', async () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      $('ed-reset').textContent = '⚠️ Дахин дарж баталгаажуулна уу';
+      return;
+    }
+    data = defaultData();
+    for (let i = 0; i < 12; i++) {
+      if (media[i] && media[i].url) URL.revokeObjectURL(media[i].url);
+      media[i] = null;
+      await IDB.del('media:' + i);
+    }
+    await IDB.del('museum');
+    renderMuseum();
+    buildEditor();
+    showToast('Анхны төлөвт орлоо');
+  });
+}
+
+async function exportGift() {
+  if (host.locked() || data.giftMode) return;
+  const btn = $('ed-gift');
+  btn.disabled = true; btn.textContent = '⏳ Бэлтгэж байна...';
+  try {
+    await saveNow();
+    const out = JSON.parse(JSON.stringify(data));
+    out.giftMode = true;
+    out.updatedAt = Date.now();
+    out.media = [];
+    for (let i = 0; i < 12; i++) {
+      out.media[i] = (media[i] && media[i].blob) ? { type: media[i].type, data: await blobToDataURL(media[i].blob) } : null;
+    }
+    const json = JSON.stringify(out).replace(/</g, '\\u003c');
+    const html = PRISTINE.replace(DATA_TAG_EMPTY, () => '<script type="application/json" id="lamour-data">' + json + '<\/script>');
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `LAMOUR-NewYear-${(data.him + '-' + data.her).replace(/[^a-zA-Z0-9а-яА-ЯөүёӨҮЁ]+/g, '-')}-beleg.html`;
+    a.click();
+    showToast(`🎁 Бэлэг файл бэлэн боллоо (${(blob.size / 1048576).toFixed(1)} MB)`);
+  } catch (e) {
+    showToast('Бэлэг үүсгэхэд алдаа гарлаа');
+  } finally {
+    btn.disabled = false; btn.textContent = '🎁 Бэлэг болгон татах';
+  }
+}
+
+/* =====================================================================
+   10. NEW YEAR WINTER COVER SCENE, SNOWFLAKES & FIREWORKS ENGINE
+   ===================================================================== */
+const winterCv = $('winter-view'), winterCtx = winterCv.getContext('2d');
+let WW = 0, WH = 0;
+function resizeWinter() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  WW = winterCv.clientWidth || window.innerWidth;
+  WH = winterCv.clientHeight || window.innerHeight;
+  winterCv.width = WW * d; winterCv.height = WH * d;
+  winterCtx.setTransform(d, 0, 0, d, 0, 0);
+}
+
+function paintWinterCover(t) {
+  if ($('cover').classList.contains('out')) return;
+  const ctx = winterCtx, w = WW, h = WH;
+  let seed = 2711;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#061320'); sky.addColorStop(0.58, '#173847'); sky.addColorStop(1, '#587882');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  for (let band = 0; band < 2; band++) {
+    const ag = ctx.createLinearGradient(0, h * 0.08, 0, h * 0.48);
+    ag.addColorStop(0, 'rgba(80, 235, 190, 0)');
+    ag.addColorStop(0.5, band === 0 ? 'rgba(72, 225, 185, 0.16)' : 'rgba(130, 175, 255, 0.12)');
+    ag.addColorStop(1, 'rgba(80, 235, 190, 0)');
+    ctx.fillStyle = ag;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.35);
+    for (let x = 0; x <= w; x += 24) {
+      const y = h * (0.18 + band * 0.07) + Math.sin(x * 0.006 + t * 0.7 + band * 2) * 28 + Math.cos(x * 0.012 - t * 0.5) * 14;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h * 0.5); ctx.lineTo(0, h * 0.5); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  for (let i = 0; i < w / 4.5; i++) {
+    const sx = random() * w, sy = random() * h * 0.72, sr = random() * 1.3 + 0.3;
+    const tw = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.8 + i));
+    dot(sx, sy, sr, `rgba(255,248,230,${tw})`);
+  }
+
+  const mx = w * 0.84, my = h * 0.22;
+  const moon = ctx.createRadialGradient(mx, my, 1, mx, my, 105);
+  moon.addColorStop(0, 'rgba(255, 242, 210, 0.58)'); moon.addColorStop(1, 'rgba(255, 240, 207, 0)');
+  ctx.fillStyle = moon; ctx.fillRect(mx - 105, my - 105, 210, 210);
+  dot(mx, my, Math.min(w * 0.044, 26), '#f9ecd2');
+
+  for (let layer = 0; layer < 3; layer++) {
+    const ridge = x => h * (0.67 + 0.1 * layer) + Math.sin((x / w) * 8 + layer) * h * 0.048;
+    ctx.fillStyle = ['#31545e', '#1e3f49', '#0f2832'][layer];
+    ctx.beginPath(); ctx.moveTo(0, h);
+    for (let x = 0; x < w + 8; x += 7) ctx.lineTo(x, ridge(x));
+    ctx.lineTo(w, h); ctx.fill();
+    for (let x = -20; x < w + 30; x += 9 + random() * 15) {
+      const y = ridge(x) + 4, tr = (0.035 + random() * 0.068) * h * (0.65 + layer * 0.22);
+      for (let k = 0; k < 3; k++) {
+        const top = y - tr + k * tr * 0.2, b = tr * (0.12 + k * 0.045);
+        ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + b, top + tr * 0.6); ctx.lineTo(x - b, top + tr * 0.6); ctx.fill();
+      }
+    }
+  }
+
+  for (let side = 0; side < 2; side++) {
+    const x = side ? w * 0.90 : w * 0.09, y = h * (side ? 0.82 : 0.87), z = Math.max(16, Math.min(w * 0.042, 56));
+    ctx.fillStyle = '#253c42'; ctx.fillRect(x - z / 2, y - z * 0.48, z, z * 0.52);
+    ctx.beginPath(); ctx.moveTo(x - z * 0.68, y - z * 0.45); ctx.lineTo(x, y - z * 0.98); ctx.lineTo(x + z * 0.65, y - z * 0.45);
+    ctx.closePath(); ctx.fillStyle = '#d2e4e8'; ctx.fill();
+    ctx.fillStyle = '#ffd68a';
+    ctx.fillRect(x - z * 0.32, y - z * 0.34, z * 0.18, z * 0.2);
+    ctx.fillRect(x + z * 0.14, y - z * 0.34, z * 0.18, z * 0.2);
+  }
+
+  const tx = w * 0.16, ty = h * 0.86, th = Math.min(h * 0.16, 120);
+  ctx.fillStyle = '#14382e';
+  for (let k = 0; k < 4; k++) {
+    const top = ty - th + k * th * 0.2, bw = th * (0.16 + k * 0.07);
+    ctx.beginPath(); ctx.moveTo(tx, top); ctx.lineTo(tx + bw, top + th * 0.38); ctx.lineTo(tx - bw, top + th * 0.38); ctx.closePath(); ctx.fill();
+  }
+  dot(tx, ty - th - 2, 4.2, '#ffe89e');
+  dot(tx, ty - th - 2, 9, 'rgba(255,230,140,0.32)');
+  for (let o = 0; o < 9; o++) {
+    const oy = ty - th * 0.82 + o * (th * 0.085);
+    const ox = tx + Math.sin(o * 2.3) * (th * 0.05 + o * 2.2);
+    const col = o % 2 === 0 ? '#ff5978' : '#ffd875';
+    dot(ox, oy, 2.2, col);
+  }
+
+  const wire = x => 10 + 30 * Math.abs(Math.sin((Math.PI * x) / w * 2));
+  ctx.strokeStyle = '#567067'; ctx.beginPath();
+  for (let x = 0; x <= w; x += 4) ctx.lineTo(x, wire(x));
+  ctx.stroke();
+  for (let x = 14; x < w; x += 34) {
+    const y = wire(x) + 5;
+    const pulse = 0.75 + 0.25 * Math.sin(t * 3 + x);
+    dot(x, y, 6.5, `rgba(255, 212, 140, ${0.22 * pulse})`);
+    dot(x, y, 2.6, '#ffe5ad');
+  }
+}
+
+const ambCv = $('ambient-canvas'), ambCtx = ambCv.getContext('2d');
+let AW = 0, AH = 0;
+const particles = [];
+const burstHearts = [];
+const fireworks = [];
+
+function resizeAmb() { AW = ambCv.width = window.innerWidth; AH = ambCv.height = window.innerHeight; }
+
+function spawnHeartBurst(n = 28) {
+  for (let i = 0; i < n; i++) {
+    burstHearts.push({
+      x: AW / 2 + rand(-120, 120), y: AH * 0.62 + rand(-30, 30),
+      vx: rand(-2.2, 2.2), vy: rand(-4.2, -1.6), life: 1, s: rand(12, 22)
+    });
+  }
+}
+
+function launchFireworks(salvos = 5) {
+  const palette = ['#ffe08a', '#ff6b94', '#7ce8ff', '#ffd166', '#c8a6ff', '#ffffff'];
+  for (let s = 0; s < salvos; s++) {
+    setTimeout(() => {
+      const cx = AW * rand(0.18, 0.82), cy = AH * rand(0.14, 0.48);
+      const col1 = palette[(Math.random() * palette.length) | 0];
+      const col2 = palette[(Math.random() * palette.length) | 0];
+      for (let i = 0; i < 46; i++) {
+        const ang = (i / 46) * TAU + rand(-0.05, 0.05);
+        const spd = rand(1.4, 5.2);
+        fireworks.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          col: i % 2 === 0 ? col1 : col2,
+          alpha: 1, size: rand(1.8, 3.4), decay: rand(0.012, 0.022)
+        });
+      }
+      if (s === 0) Piano.chime(true);
+    }, s * 320);
+  }
+}
+
+function drawCrystalSnowflake(ctx, r) {
+  ctx.beginPath();
+  for (let k = 0; k < 3; k++) {
+    const a = (k * Math.PI) / 3;
+    ctx.moveTo(-Math.cos(a) * r, -Math.sin(a) * r);
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.stroke();
+}
+
+function initAmbient() {
+  resizeAmb();
+  resizeWinter();
+  window.addEventListener('resize', () => { resizeAmb(); resizeWinter(); });
+  for (let i = 0; i < 44; i++) {
+    particles.push({
+      x: Math.random() * AW, y: Math.random() * AH,
+      r: rand(2.2, 5.2), vy: rand(0.3, 0.85), ph: rand(0, TAU),
+      crystal: i % 2 === 0
+    });
+  }
+}
+
+let lastLiveDraw = 0;
+function animLoop(now) {
+  requestAnimationFrame(animLoop);
+  const t = now / 1000;
+
+  ambCtx.clearRect(0, 0, AW, AH);
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.ph += 0.014;
+    p.x += Math.sin(p.ph) * 0.42;
+    p.y += p.vy;
+    if (p.y > AH + 12) { p.y = -10; p.x = Math.random() * AW; }
+    ambCtx.save(); ambCtx.translate(p.x, p.y); ambCtx.rotate(p.ph * 0.6);
+    if (p.crystal) {
+      ambCtx.strokeStyle = 'rgba(225, 244, 255, 0.68)';
+      ambCtx.lineWidth = 1.1;
+      drawCrystalSnowflake(ambCtx, p.r);
+    } else {
+      ambCtx.fillStyle = 'rgba(250, 224, 165, 0.52)';
+      ambCtx.beginPath(); ambCtx.arc(0, 0, p.r * 0.55, 0, TAU); ambCtx.fill();
+    }
+    ambCtx.restore();
+  }
+
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const fw = fireworks[i];
+    fw.x += fw.vx; fw.y += fw.vy;
+    fw.vx *= 0.975; fw.vy = fw.vy * 0.975 + 0.045;
+    fw.alpha -= fw.decay;
+    if (fw.alpha <= 0) { fireworks.splice(i, 1); continue; }
+    ambCtx.globalAlpha = fw.alpha;
+    ambCtx.fillStyle = fw.col;
+    ambCtx.beginPath(); ambCtx.arc(fw.x, fw.y, fw.size, 0, TAU); ambCtx.fill();
+  }
+
+  for (let i = burstHearts.length - 1; i >= 0; i--) {
+    const h = burstHearts[i];
+    h.x += h.vx; h.y += h.vy; h.vy += 0.04; h.life -= 0.014;
+    if (h.life <= 0) { burstHearts.splice(i, 1); continue; }
+    ambCtx.globalAlpha = h.life;
+    ambCtx.font = `${h.s}px serif`; ambCtx.fillStyle = '#ff6b94';
+    ambCtx.fillText('♥', h.x, h.y);
+  }
+  ambCtx.globalAlpha = 1;
+
+  if (now - lastLiveDraw > 40) {
+    lastLiveDraw = now;
+    paintWinterCover(t);
+    liveArtCanvases.forEach(item => {
+      if (!media[item.frameIdx]) paintLivingTheme(item.canvas.getContext('2d'), item.theme, 512, 384, t);
+    });
+    sculptCanvases.forEach(sc => {
+      drawSculptureCanvas(sc.canvas.getContext('2d'), sc.kind, 200, 220, t);
+    });
+    if (activeInspectAnim) {
+      const ctx = activeInspectAnim.canvas.getContext('2d');
+      if (activeInspectAnim.type === 'live') {
+        paintLivingTheme(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
+      } else {
+        drawSculptureCanvas(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
+      }
+    }
+  }
+}
+
+/* =====================================================================
+   11. SCROLL SPY, EVENTS & PLATFORM SYNC
+   ===================================================================== */
+function setupScrollSpy() {
+  const sections = ['room-rotunda', 'room-east', 'room-west', 'room-north'].map(id => $(id));
+  const tabs = [...document.querySelectorAll('.r-tab')];
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = $(tab.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+  window.addEventListener('scroll', () => {
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    $('scroll-progress').style.width = (docH > 0 ? (window.scrollY / docH) * 100 : 0) + '%';
+    const mid = window.scrollY + window.innerHeight * 0.38;
+    let activeId = 'room-rotunda';
+    for (const sec of sections) {
+      if (sec.offsetTop <= mid) activeId = sec.id;
+    }
+    const secEl = $(activeId);
+    if (secEl) $('hud-room').textContent = '❄ ' + secEl.dataset.room;
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.target === activeId));
+  }, { passive: true });
+}
+
+function bindEvents() {
+  $('btn-enter').addEventListener('click', () => {
+    $('cover').classList.add('out');
+    document.body.classList.remove('locked');
+    document.body.classList.add('entered');
+    Piano.setOn(true);
+    launchFireworks(3);
+  });
+  $('btn-fireworks').addEventListener('click', () => {
+    launchFireworks(5);
+    showToast('🎆 Шинэ оны мэнд хүргэе! 🥂');
+  });
+  $('btn-ny-celebrate').addEventListener('click', () => {
+    launchFireworks(6);
+    spawnHeartBurst(30);
+    showToast('🥂 Шинэ ондоо аз жаргал, хайраар дүүрэн байг! 🎆');
+  });
+  $('btn-music').addEventListener('click', () => Piano.setOn(!Piano.on));
+  $('btn-snap').addEventListener('click', generateKeepsake);
+  $('snap-close').addEventListener('click', () => $('snap-modal').classList.remove('on'));
+  $('snap-modal').addEventListener('click', e => { if (e.target.id === 'snap-modal') $('snap-modal').classList.remove('on'); });
+  $('snap-save').addEventListener('click', () => {
+    if (!lastSnapUrl) return;
+    const a = document.createElement('a'); a.href = lastSnapUrl; a.download = `LAMOUR-NewYear-card-${Date.now()}.png`; a.click();
+  });
+  $('btn-wax-seal').addEventListener('click', () => {
+    $('seal-closed').classList.add('hidden');
+    $('letter-paper').classList.add('open');
+    Piano.chime(true);
+    spawnHeartBurst(34);
+    launchFireworks(5);
+    const txt = data.letter || '', out = $('l-body');
+    out.textContent = '';
+    let i = 0;
+    clearInterval(letterTimer);
+    letterTimer = setInterval(() => {
+      i += 2;
+      out.textContent = txt.slice(0, i);
+      if (i >= txt.length) clearInterval(letterTimer);
+    }, 24);
+  });
+  $('i-close').addEventListener('click', closeInspect);
+  $('i-back').addEventListener('click', closeInspect);
+  $('inspect-modal').addEventListener('click', e => { if (e.target.id === 'inspect-modal') closeInspect(); });
+  $('i-prev').addEventListener('click', () => openInspect((curInspect - 1 + EXHIBITS.length) % EXHIBITS.length));
+  $('i-next').addEventListener('click', () => openInspect((curInspect + 1) % EXHIBITS.length));
+  $('i-sound').addEventListener('click', () => {
+    if (!activeInspectVideo) return;
+    activeInspectVideo.muted = !activeInspectVideo.muted;
+    Piano.setDuck(!activeInspectVideo.muted);
+    $('i-sound').textContent = activeInspectVideo.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
+  });
+  const openEd = () => { if (host.locked() || data.giftMode) return; buildEditor(); $('editor').classList.add('on'); $('ed-back').classList.add('on'); };
+  const closeEd = () => { $('editor').classList.remove('on'); $('ed-back').classList.remove('on'); saveNow(); };
+  $('btn-edit').addEventListener('click', openEd);
+  $('ed-close').addEventListener('click', closeEd);
+  $('ed-done').addEventListener('click', closeEd);
+  $('ed-back').addEventListener('click', closeEd);
+  $('ed-gift').addEventListener('click', exportGift);
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeInspect(); closeEd(); $('snap-modal').classList.remove('on'); }
+    if (curInspect >= 0 && e.key === 'ArrowLeft') openInspect((curInspect - 1 + EXHIBITS.length) % EXHIBITS.length);
+    if (curInspect >= 0 && e.key === 'ArrowRight') openInspect((curInspect + 1) % EXHIBITS.length);
+  });
+}
+
+function syncAlbumMedia() {
+  let changed = false;
+  data.frames.forEach((frame, i) => {
+    if (media[i]?.blob || ((media[i]?.url || '') === (frame.mediaUrl || '') && (media[i]?.type || null) === frame.mediaType)) return;
+    media[i] = frame.mediaType ? { type: frame.mediaType, url: frame.mediaUrl } : null;
+    changed = true;
+  });
+  return changed;
+}
+
+function refreshPreview(next) {
+  if (next === data) return;
+  data = next;
+  if (syncAlbumMedia()) renderMuseum();
+  else {
+    updateNamesAndCounter();
+    document.querySelectorAll('.exhibit-card').forEach((card, i) => {
+      card.querySelector('.placard-title').textContent = data.frames[i].title;
+      card.querySelector('.placard-date').textContent = data.frames[i].date;
+      const img = card.querySelector('img');
+      if (img) img.alt = data.frames[i].title;
+    });
+    data.sculpt.forEach((item, i) => {
+      const box = $('sculpt-card-' + i);
+      box.querySelector('h3').textContent = item.title;
+      box.querySelector('.sculpt-sub').textContent = item.sub;
+      box.querySelector('p').textContent = item.desc;
+    });
+  }
+  tickCounter();
+  if ($('letter-paper').classList.contains('open')) {
+    clearInterval(letterTimer);
+    $('l-body').textContent = data.letter;
+  }
+  if (curInspect >= 0) openInspect(curInspect);
+}
+
+window.onload = async function () {
+  $('load-bar').style.width = '25%';
+  try { await loadStoredData(); }
+  catch (error) {
+    $('load-names').textContent = 'Хайрын Дурсамжийн Музей';
+    $('load-status').textContent = error.message;
+    return;
+  }
+  syncAlbumMedia();
+  buildExhibitOrder();
+  $('load-bar').style.width = '65%';
+  $('load-status').textContent = '4 танхимын шинэ жилийн гэрэлтүүлгийг бэлтгэж байна...';
+  renderMuseum();
+  tickCounter();
+  setInterval(tickCounter, 1000);
+  initAmbient();
+  setupScrollSpy();
+  bindEvents();
+  host.listen(refreshPreview);
+  requestAnimationFrame(animLoop);
+  $('load-bar').style.width = '100%';
+  $('load-status').textContent = 'Бэлэн боллоо ❄';
+  setTimeout(() => $('loading').classList.add('out'), 420);
+};
+})();
+</script>
+</body>
+</html>
