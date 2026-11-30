@@ -59681,8 +59681,8 @@ function shapeHandGeo(s, sc, kind) {
         c([0, -0.012, fz[i] * 0.45], K, 0.0135, 0.0118);
         let Mi, T;
         if (kind === 'cup') {
-            Mi = [K[0] - s * L * 0.24, K[1] - L * 0.46, K[2]];
-            T = [Mi[0] - s * L * 0.36, Mi[1] - L * 0.22, K[2]];
+            Mi = [K[0] - s * L * 0.4, K[1] - L * 0.38, K[2]];
+            T = [Mi[0] - s * L * 0.5, Mi[1] + L * 0.04, K[2]];
         } else if (i === 0 && kind !== 'fist') {
             Mi = [K[0] - s * 0.002, K[1] - L * 0.55, K[2]];
             T = [Mi[0] - s * 0.002, Mi[1] - L * 0.45, K[2]];
@@ -59700,7 +59700,7 @@ function shapeHandGeo(s, sc, kind) {
     }
     return _shapeCache[key] = rigidGeo(P, 0.0075 * sc, (QUALITY === 'high' ? 0.0038 : 0.0048) * sc);
 }
-const _aimQ = new Q4(), _aimP = new Q4(), _aimM = new THREE.Matrix4(), _aimX = new V3(), _aimY = new V3(), _aimZ = new V3();
+const _aimT = new Q4(), _aimS = new Q4(), _aimI = new Q4(), _aimQ = new Q4(), _aimP = new Q4(), _aimM = new THREE.Matrix4(), _aimX = new V3(), _aimY = new V3(), _aimZ = new V3();
 /* turns a wrist so the fingers point along fingerDir and the palm faces palmDir (both world space).
    Hand meshes run their fingers along local -Y and fold toward local -s*X, so the palm faces -s*X. */
 function aimHand(A, side, fingerDir, palmDir) {
@@ -59712,7 +59712,15 @@ function aimHand(A, side, fingerDir, palmDir) {
     _aimZ.crossVectors(_aimX, _aimY);
     _aimM.makeBasis(_aimX, _aimY, _aimZ); _aimQ.setFromRotationMatrix(_aimM);
     a.el.getWorldQuaternion(_aimP);
-    a.wr.quaternion.copy(_aimP.invert().multiply(_aimQ));
+    _aimQ.premultiply(_aimP.invert());                    // aimed rotation relative to the forearm
+    // twist about the forearm (local Y) is the forearm turning, so it is free; only the bend is limited to ~50°
+    if (_aimQ.w < 0) { _aimQ.x *= -1; _aimQ.y *= -1; _aimQ.z *= -1; _aimQ.w *= -1; }
+    const tl = Math.hypot(_aimQ.w, _aimQ.y) || 1;
+    _aimT.set(0, _aimQ.y / tl, 0, _aimQ.w / tl);                                   // twist
+    _aimS.copy(_aimQ).multiply(_aimP.copy(_aimT).invert());                          // swing = q * twist^-1
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(_aimS.w))), MAX = 1.1;
+    if (ang > MAX) _aimS.slerpQuaternions(_aimI, _aimS, MAX / ang);
+    a.wr.quaternion.copy(_aimS).multiply(_aimT);
     a.wr.updateMatrixWorld(true);
 }
 let _shoeGeo = null;
@@ -62309,14 +62317,21 @@ const Selfie = {
         [H, O].forEach(A => { A.ik.L.w = 0; A.ik.R.w = 0; });
         // pole: where the elbow points, as offsets from that arm's shoulder
         const arm = (A, s, target, pr, pu, pf, shape, finger, palm) => {
-            const k = A.ik[s]; k.t.copy(target); k.pole.copy(at(shoulder(A, s), pr, pu, pf)); k.w = 1;
+            const k = A.ik[s]; k.t.copy(target); k.w = 1;
+            // an aimed hand: put the elbow back along the fingers, so forearm and hand form one straight line
+            if (finger && pr == null) {
+                // well below the shoulder and a little out to that arm's own side: elbows hang down, never across the chest
+                const sh = shoulder(A, s), out = v().subVectors(sh, head(A)); out.y = 0; out.normalize();
+                k.pole.copy(sh).addScaledVector(out, 0.15).addScaledVector(U, -0.7).addScaledVector(F, 0.15);
+            }
+            else k.pole.copy(at(shoulder(A, s), pr, pu, pf));
             if (shape) shapes.push([A, s, shape]);
             if (finger) aims.push([A, s, finger, palm]);
         };
         const hH = head(H), hO = head(O), mid = v().addVectors(hH, hO).multiplyScalar(0.5);
         const friend = this.cam !== 'arm';
         // a V sign beside a face: fingers up and a little outward, palm to the camera
-        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.15, 0.05, 0.1), out * 0.45, -0.5, -0.1, 'peace', dir(out * 0.25, 1, 0), dir(0, 0, 1));
+        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.1, 0.02, 0.1), null, 0, 0, 'peace', dir(out * 0.12, 1, 0), dir(0, 0, 1));
         switch (this.pose) {
             case 'lean':
                 // her inner arm around his back, his inner arm around her shoulders, both hidden behind the bodies
@@ -62327,30 +62342,34 @@ const Selfie = {
                 break;
             case 'heart': {
                 // inner arms arc up over the heads, elbows out, hands meeting just above the middle
-                const P = at(mid, 0, 0.28, 0.06);
-                arm(H, 'R', at(P, 0.06, 0, 0), 0.2, 1.0, -0.05, 'cup', dir(-0.5, -1, 0), dir(-1, -0.2, 0));
-                arm(O, 'L', at(P, -0.06, 0, 0), -0.2, 1.0, -0.05, 'cup', dir(0.5, -1, 0), dir(1, -0.2, 0));
+                const P = at(mid, 0, 0.22, 0.08);
+                arm(H, 'R', at(P, 0.06, 0, 0), 0.5, 0.45, -0.05, 'cup', dir(-0.5, -1, 0), dir(-1, -0.2, 0));
+                arm(O, 'L', at(P, -0.06, 0, 0), -0.5, 0.45, -0.05, 'cup', dir(0.5, -1, 0), dir(1, -0.2, 0));
                 break;
             }
             case 'lens': {
                 // inner hands held out toward the lens, each half of one heart
                 // fingers up, palms facing each other: the two curled hands make the two halves of the heart
-                const P = at(mid, 0, -0.08, 0.4);
-                arm(H, 'R', at(P, 0.065, 0, 0), -0.05, -0.6, 0.1, 'cup', dir(-0.35, 1, 0), dir(-1, 0, 0));
-                arm(O, 'L', at(P, -0.065, 0, 0), 0.05, -0.6, 0.1, 'cup', dir(0.35, 1, 0), dir(1, 0, 0));
+                // elbows low and forward, so the forearms stand up and the curled fingers meet on top
+                // the wrists meet at the heart's point, the curled fingers make its two lobes
+                const P = at(mid, 0, -0.16, 0.3);
+                arm(H, 'R', at(P, 0.03, 0, 0), null, 0, 0, 'cup', dir(0.45, 1, 0), dir(-1, 0, 0));
+                arm(O, 'L', at(P, -0.03, 0, 0), null, 0, 0, 'cup', dir(-0.45, 1, 0), dir(1, 0, 0));
                 break;
             }
             case 'bunny':
                 // he stands just behind her and puts a V over her head; she makes a little finger heart by her cheek
-                arm(H, 'R', at(hO, 0.03, 0.16, -0.02), -0.35, 0.25, -0.25, 'peace', dir(0, 1, 0), dir(0, 0, 1));
-                arm(O, 'L', at(hO, 0.11, -0.09, 0.06), 0.35, -0.55, 0.1, 'point', dir(-0.2, 1, 0.2), dir(0, 0, 1));
+                arm(H, 'R', at(hO, 0.04, 0.15, -0.03), -0.05, -0.8, -0.15, 'peace', dir(0, 1, 0), dir(0, 0, 1));
+                arm(O, 'L', at(hO, 0.1, -0.13, 0.07), null, 0, 0, 'point', dir(-0.25, 1, 0.1), dir(0, 0, 1));
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'cute':
                 // she pokes both cheeks with her index fingers, he covers his mouth in surprise
-                arm(O, 'L', at(hO, 0.12, -0.07, 0.05), 0.35, -0.55, 0.1, 'point', dir(-0.75, 0.55, 0.25), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.12, -0.07, 0.05), -0.35, -0.55, 0.1, 'point', dir(0.75, 0.55, 0.25), dir(0, 0, 1));
-                arm(H, 'R', at(hH, -0.085, -0.06, 0.08), -0.25, -0.6, 0.1, 'open', dir(1, 0.15, 0), dir(0, 0, -1));
+                // forearms rise from below the jaw, index fingers tip in to the cheeks
+                arm(O, 'L', at(hO, 0.16, -0.1, 0.07), null, 0, 0, 'point', dir(-0.8, 0.6, 0.1), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.16, -0.1, 0.07), null, 0, 0, 'point', dir(0.8, 0.6, 0.1), dir(0, 0, 1));
+                // his palm rests on the front of his mouth, outside the face
+                arm(H, 'R', at(hH, -0.06, -0.15, 0.15), null, 0, 0, 'open', dir(0.6, 0.8, -0.1), dir(0, 0, -1));
                 if (friend) arm(H, 'L', at(hH, 0.05, 0.02, 0.07), 0.4, -0.5, 0.1, 'open', dir(-0.3, 1, 0), dir(0, 0, -1));
                 break;
             case 'strong':
