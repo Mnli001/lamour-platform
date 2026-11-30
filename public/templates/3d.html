@@ -55204,6 +55204,8 @@ textarea.in{resize:vertical;min-height:62px;line-height:1.5}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #tour-hud{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:42;display:flex;align-items:center;gap:8px;padding:7px 10px 7px 16px;border-radius:999px;font-size:12.5px;color:var(--gold2);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
 body.touring #tour-hud{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+/* on phones the memory card sits at the bottom too: keep it above the tour pill */
+@media (max-width:640px){body.touring #inspect{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px)}#tour-hud{white-space:nowrap}}
 #inapp-bar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:97;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:16px;font-size:12px;line-height:1.4;max-width:min(440px,92vw);color:var(--gold2);border-color:rgba(246,220,174,.55)}
 .bubble{position:fixed;z-index:18;pointer-events:none;transform:translate(-50%,-100%);transition:opacity .3s;opacity:0;padding:7px 13px;border-radius:16px;font-size:12.5px;max-width:220px;text-align:center;background:rgba(252,247,241,.95);color:#2a1d22;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .t-voice-btn{margin-top:12px;padding:8px 16px;border-radius:999px;font-size:12px;font-weight:600;color:var(--gold2);background:rgba(255,255,255,.07);border:1px solid rgba(246,220,174,.35);display:inline-flex;align-items:center;gap:6px;transition:all .2s}
@@ -62899,7 +62901,7 @@ function setupUI() {
     $('ed-close').onclick = closeEditor; $('ed-done').onclick = closeEditor; $('ed-back').onclick = closeEditor;
     $('ed-gift').onclick = exportGift;
     $('i-close').onclick = closeInspect; $('i-back').onclick = closeInspect;
-    $('i-prev').onclick = () => inspectStep(-1); $('i-next').onclick = () => inspectStep(1);
+    $('i-prev').onclick = () => { if (Tour.on) stopTour(true); inspectStep(-1); }; $('i-next').onclick = () => { if (Tour.on) stopTour(true); inspectStep(1); };
     $('i-sound').onclick = () => { const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { m.el.muted = !m.el.muted; if (!m.el.muted) m.el.play().catch(() => { }); updateSoundBtn(); } };
     $('l-close').onclick = closeLetter;
     $('letter').addEventListener('click', e => { if (e.target.id === 'letter') closeLetter(); });

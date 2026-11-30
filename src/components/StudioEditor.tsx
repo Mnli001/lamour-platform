@@ -1233,7 +1233,7 @@ export default function StudioEditor({
               </div>
 
               {/* Quick Batch Actions: Multi-upload & Fine-Art Auto-Fill */}
-              <div className="p-4 bg-gradient-to-r from-[#d9b872]/12 via-[#2a0e14] to-black/40 border border-[#d9b872]/35 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-lg">
+              <div className="p-4 bg-gradient-to-r from-[#d9b872]/12 via-[#2a0e14] to-black/40 border border-[#d9b872]/35 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 shadow-lg">
                 <div className="space-y-1">
                   <div className="text-xs font-bold text-[#ead49b] flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-[#d9b872]" />
