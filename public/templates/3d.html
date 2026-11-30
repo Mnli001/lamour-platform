@@ -55261,6 +55261,7 @@ body.selfie #selfie{display:flex}
 #selfie .sf-lbl{font-size:11px;color:#a1a1a6;white-space:nowrap;margin-right:2px;min-width:74px;text-align:right}
 #selfie .sf-chip{flex:none;height:38px;min-width:38px;padding:0 9px;border-radius:19px;border:1.5px solid transparent;background:rgba(255,255,255,.1);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:transform .12s,background .15s,border-color .15s}
 #selfie .sf-chip span{font-size:12px;font-weight:600}
+@media (max-width:480px) and (orientation:portrait){#selfie .sf-row .sf-lbl{min-width:44px;font-size:10.5px}#selfie .sf-row .sf-chip{height:35px;min-width:35px;padding:0 6px;font-size:18px}#selfie .sf-bot .sf-row{gap:4px}#sf-row-pose .sf-chip span{display:none}#sf-row-pose{flex-wrap:wrap;justify-content:center;overflow:visible}}
 #selfie .sf-chip:active{transform:scale(.94)}
 #selfie .sf-chip.on{border-color:#ffd60a;background:rgba(255,214,10,.16)}
 #selfie .sf-mode{font-size:12.5px;letter-spacing:.08em;color:#ffd60a;font-weight:700}
@@ -55275,11 +55276,12 @@ body.selfie #selfie{display:flex}
 #selfie{flex-direction:row}
 #selfie .sf-top{width:calc(52px + env(safe-area-inset-left));height:auto;flex-direction:column;padding:12px 0 12px env(safe-area-inset-left)}
 #selfie .sf-badge{writing-mode:vertical-rl}
-#selfie .sf-bot{width:min(44vw,290px);height:100%;justify-content:center;gap:7px;padding:8px 10px;padding-right:calc(10px + env(safe-area-inset-right));overflow-y:auto}
+#selfie .sf-bot{width:min(44vw,290px);height:100%;justify-content:flex-start;gap:7px;padding:8px 10px;padding-right:calc(10px + env(safe-area-inset-right));overflow-y:auto}
 #selfie .sf-row{flex-wrap:wrap;justify-content:center;gap:4px;overflow:visible}
 #selfie .sf-lbl{min-width:100%;text-align:center;margin:0}
 #selfie .sf-chip{height:32px;min-width:32px;font-size:17px;padding:0 6px}
 #selfie .sf-mode{display:none}
+#selfie .sf-bot>:first-child{margin-top:auto}#selfie .sf-bot>:last-child{margin-bottom:auto}#sf-row-pose .sf-chip span{display:none}
 #sf-shutter{width:60px;height:60px}
 }
 body.selfie #photo-modal{z-index:80}
@@ -57409,6 +57411,126 @@ function plateSet() {      // main plate plus optional starter and dessert, carr
     };
     return { g, main: mk(0.13, 0, 0), starter: mk(0.085, 0.19, -0.14), dessert: mk(0.085, 0.19, 0.14) };
 }
+/* ---------- the food itself: each dish modelled from small shapes, sized to its plate ----------
+   R is the plate's usable radius (main ~0.096 m, side plates ~0.063 m). Everything sits on y = 0.008. */
+const _foodMat = {};
+function foodMat(hex, rough = 0.55, glow = 0.14, metal = 0) {
+    const k = hex + '|' + rough + '|' + glow + '|' + metal;
+    return _foodMat[k] || (_foodMat[k] = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, emissive: new THREE.Color(hex).multiplyScalar(glow), envMapIntensity: 0.6 }));
+}
+function foodModel(id, R) {
+    const g = new THREE.Group(), s = R / 0.096, Y = 0.008;
+    const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x * s, Y + y * s, z * s); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.castShadow = false; o.receiveShadow = true; g.add(o); return o; };
+    const sph = (r, w = 14, h = 10) => new THREE.SphereGeometry(r * s, w, h);
+    const cyl = (r1, r2, h, n = 20) => new THREE.CylinderGeometry(r1 * s, r2 * s, h * s, n);
+    const disc = (r, n = 28) => new THREE.CylinderGeometry(r * s, r * s, 0.002 * s, n);
+    const box = (x, y, z) => new THREE.BoxGeometry(x * s, y * s, z * s);
+    const rnd = (() => { let q = id.charCodeAt(0) * 31 + id.charCodeAt(1); return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+    const sauce = (hex, r, x = 0, z = 0) => add(disc(r), foodMat(hex, 0.18, 0.12), x, 0.001, z);
+    const lemon = (x, z, ry) => { add(new THREE.CylinderGeometry(0.018 * s, 0.018 * s, 0.012 * s, 16, 1, false, 0, Math.PI), foodMat('#f2d64a', 0.4, 0.18), x, 0.006, z, Math.PI / 2, ry, 0); };
+    const herbs = (n, spread, hex = '#3f7d2a') => { for (let i = 0; i < n; i++) add(box(0.006, 0.0015, 0.003), foodMat(hex, 0.6, 0.1), (rnd() - 0.5) * spread, 0.004 + rnd() * 0.01, (rnd() - 0.5) * spread, 0, rnd() * 3, 0); };
+    switch (id) {
+        case 's1': // flower salad: leaves, strawberries, goat cheese, honey drizzle
+            for (let i = 0; i < 16; i++) { const a = rnd() * TAU, d = rnd() * 0.04; add(sph(0.016, 8, 6), foodMat(['#5aa83f', '#7cc45a', '#3f8a32', '#9fd36a'][i % 4], 0.5, 0.12), Math.cos(a) * d, 0.008 + rnd() * 0.012, Math.sin(a) * d, rnd(), rnd() * 3, rnd(), 1.3, 0.35, 0.9); }
+            for (let i = 0; i < 5; i++) { const a = i * 1.3; add(new THREE.ConeGeometry(0.008 * s, 0.016 * s, 10), foodMat('#d8243c', 0.35, 0.2), Math.cos(a) * 0.028, 0.024, Math.sin(a) * 0.028, Math.PI, 0, 0.3); }
+            for (let i = 0; i < 6; i++) add(box(0.009, 0.007, 0.009), foodMat('#f7f2e6', 0.7, 0.2), (rnd() - 0.5) * 0.06, 0.022, (rnd() - 0.5) * 0.06, rnd(), rnd(), rnd());
+            for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.005 * s, 0.01 * s, 6), foodMat('#f4a6c8', 0.5, 0.25), (rnd() - 0.5) * 0.05, 0.03, (rnd() - 0.5) * 0.05, Math.PI);
+            break;
+        case 's2': // garlic butter prawns on a butter pool, parsley, lemon
+            sauce('#e9c35a', 0.05);
+            for (let i = 0; i < 5; i++) {
+                const a = i * TAU / 5;
+                const pr = add(new THREE.TorusGeometry(0.014 * s, 0.006 * s, 8, 14, Math.PI * 1.35), foodMat('#f08a4a', 0.4, 0.18), Math.cos(a) * 0.028, 0.008, Math.sin(a) * 0.028, Math.PI / 2, 0, a);
+                add(new THREE.ConeGeometry(0.006 * s, 0.01 * s, 6), foodMat('#e0582a', 0.45, 0.16), Math.cos(a) * 0.028 + Math.cos(a + 1.6) * 0.014, 0.008, Math.sin(a) * 0.028 + Math.sin(a + 1.6) * 0.014, Math.PI / 2, 0, a);
+                void pr;
+            }
+            herbs(14, 0.07); lemon(0.045, 0.03, 0.6);
+            break;
+        case 's3': { // truffle mushroom soup in a bowl, cream swirl, croutons
+            const bowl = add(new THREE.LatheGeometry([[0.001, 0], [0.03, 0], [0.05, 0.012], [0.06, 0.032], [0.062, 0.034], [0.058, 0.034], [0.048, 0.014], [0.028, 0.004], [0.001, 0.004]].map(([x, y]) => new THREE.Vector2(x * s, y * s)), 28), MAT.porcelain, 0, 0, 0);
+            void bowl;
+            add(disc(0.056), foodMat('#b08452', 0.3, 0.14), 0, 0.028, 0);
+            add(new THREE.TorusGeometry(0.022 * s, 0.0025 * s, 6, 28), foodMat('#f6eedc', 0.3, 0.25), 0, 0.03, 0, Math.PI / 2);
+            for (let i = 0; i < 5; i++) add(box(0.009, 0.008, 0.009), foodMat('#d9a14a', 0.6, 0.16), (rnd() - 0.5) * 0.05, 0.032, (rnd() - 0.5) * 0.05, rnd(), rnd(), rnd());
+            herbs(6, 0.04);
+            break;
+        }
+        case 'm1': // filet mignon, red wine jus, mash, asparagus
+            sauce('#5a0f18', 0.05, -0.012, 0);
+            add(cyl(0.032, 0.034, 0.03), foodMat('#5b2a1a', 0.62, 0.1), -0.012, 0.016, 0);
+            add(disc(0.03), foodMat('#3a1a10', 0.5, 0.08), -0.012, 0.031, 0);
+            add(sph(0.022), foodMat('#f1e3b8', 0.7, 0.18), 0.038, 0.012, -0.03, 0, 0, 0, 1.2, 0.75, 1);
+            for (let i = 0; i < 4; i++) {
+                add(cyl(0.0035, 0.004, 0.07, 8), foodMat('#5f9a3a', 0.5, 0.14), 0.035 + i * 0.009, 0.006, 0.025, Math.PI / 2, 0, 0.35);
+                add(new THREE.ConeGeometry(0.005 * s, 0.012 * s, 8), foodMat('#4d8a2e', 0.5, 0.14), 0.035 + i * 0.009 + 0.012, 0.006, 0.058, Math.PI / 2, 0, 0.35);
+            }
+            herbs(5, 0.05, '#7a1a22');
+            break;
+        case 'm2': { // salmon fillet with fat lines, lemon cream, peas
+            sauce('#f4e7b0', 0.055);
+            add(box(0.075, 0.024, 0.04), foodMat('#f08a5d', 0.45, 0.16), 0, 0.014, -0.004, 0, 0.3, 0);
+            for (let i = 0; i < 5; i++) add(box(0.002, 0.0245, 0.041), foodMat('#ffd2b8', 0.5, 0.2), -0.028 + i * 0.014, 0.0142, -0.004, 0, 0.3, 0);
+            add(box(0.076, 0.003, 0.041), foodMat('#c8642e', 0.4, 0.12), 0, 0.027, -0.004, 0, 0.3, 0);
+            for (let i = 0; i < 14; i++) add(sph(0.0045, 8, 6), foodMat('#79c24a', 0.35, 0.2), 0.02 + (rnd() - 0.5) * 0.05, 0.005, 0.04 + (rnd() - 0.5) * 0.02);
+            lemon(-0.045, 0.035, -0.4); herbs(4, 0.04);
+            break;
+        }
+        case 'm3': // truffle tagliatelle nest, mushrooms, parmesan, truffle shavings
+            for (let i = 0; i < 9; i++) add(new THREE.TorusGeometry((0.018 + i * 0.0035) * s, 0.0032 * s, 6, 26), foodMat('#f2d27a', 0.45, 0.2), (rnd() - 0.5) * 0.008, 0.006 + i * 0.0035, (rnd() - 0.5) * 0.008, Math.PI / 2 + (rnd() - 0.5) * 0.5, 0, rnd() * 3);
+            for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(0.009 * s, 0.009 * s, 0.003 * s, 12, 1, false, 0, Math.PI), foodMat('#9a6a42', 0.55, 0.12), (rnd() - 0.5) * 0.04, 0.04, (rnd() - 0.5) * 0.04, Math.PI / 2, rnd() * 3, 0);
+            for (let i = 0; i < 6; i++) add(box(0.012, 0.0012, 0.007), foodMat('#fbf1d2', 0.6, 0.22), (rnd() - 0.5) * 0.04, 0.043, (rnd() - 0.5) * 0.04, rnd() * 0.4, rnd() * 3, 0);
+            for (let i = 0; i < 5; i++) add(disc(0.006, 10), foodMat('#2a1d18', 0.7, 0.04), (rnd() - 0.5) * 0.035, 0.045, (rnd() - 0.5) * 0.035, rnd() * 0.4, 0, rnd() * 0.4);
+            break;
+        case 'm4': // rosemary chicken leg, roast potatoes, garlic
+            add(sph(0.03), foodMat('#c97a34', 0.5, 0.14), -0.01, 0.018, 0, 0, 0.4, 0, 1.45, 0.7, 1);
+            add(cyl(0.005, 0.006, 0.04, 8), foodMat('#f2ead8', 0.5, 0.2), 0.032, 0.02, -0.018, 0, 0, Math.PI / 2 - 0.2).rotation.y = 0.4;
+            for (let i = 0; i < 5; i++) add(sph(0.012, 10, 8), foodMat('#e0a650', 0.55, 0.16), 0.03 + (rnd() - 0.5) * 0.04, 0.008, 0.035 + (rnd() - 0.5) * 0.02, rnd(), rnd(), 0, 1.1, 0.8, 1);
+            for (let i = 0; i < 3; i++) add(sph(0.006, 8, 6), foodMat('#f5efe0', 0.6, 0.2), -0.04 + i * 0.008, 0.006, 0.04);
+            for (let i = 0; i < 2; i++) { const sp = add(cyl(0.0012, 0.0012, 0.05, 5), foodMat('#355f2a', 0.6, 0.1), -0.02 + i * 0.02, 0.04, -0.01, Math.PI / 2, 0, 0.6 + i); for (let j = 0; j < 8; j++) add(box(0.009, 0.0012, 0.0018), foodMat('#4a7a35', 0.6, 0.12), -0.02 + i * 0.02 + Math.cos(0.6 + i) * (j - 4) * 0.005, 0.041, -0.01 + Math.sin(0.6 + i) * (j - 4) * 0.005, 0, (j % 2 ? 0.7 : -0.7) + 0.6 + i, 0); void sp; }
+            break;
+        case 'm5': { // lobster tail half shell, two claws, butter, lemon
+            const shell = foodMat('#d8402a', 0.35, 0.2);
+            add(new THREE.CylinderGeometry(0.022 * s, 0.018 * s, 0.09 * s, 16, 1, false, 0, Math.PI), shell, 0, 0.004, 0, 0, 0, Math.PI / 2).rotation.y = 0.4;
+            add(new THREE.BoxGeometry(0.085 * s, 0.004 * s, 0.036 * s), foodMat('#fbeee0', 0.5, 0.22), 0, 0.006, 0, 0, 0.4, 0);
+            [[-1, 0.035], [1, 0.035]].forEach(([k, z]) => { add(sph(0.014, 12, 8), shell, 0.03 * k, 0.012, z, 0, 0, 0, 1.5, 0.8, 1); add(new THREE.ConeGeometry(0.008 * s, 0.022 * s, 8), shell, 0.03 * k + 0.02 * k, 0.012, z + 0.004, 0, 0, -k * Math.PI / 2); });
+            add(cyl(0.014, 0.012, 0.014, 16), MAT.silver, -0.05, 0.007, -0.035); add(disc(0.012), foodMat('#f0c64a', 0.2, 0.2), -0.05, 0.0142, -0.035);
+            lemon(0.05, -0.035, 0.8); herbs(6, 0.05);
+            break;
+        }
+        case 'd1': { // strawberry cream cake slice: sponge, jam, sponge, cream, a strawberry on top
+            const W = (h, hex, y, gl) => add(new THREE.CylinderGeometry(0.085 * s, 0.085 * s, h * s, 24, 1, false, -0.42, 0.84), foodMat(hex, 0.65, gl), -0.05, y, 0);
+            W(0.016, '#f2d6a6', 0.008, 0.2); W(0.005, '#e0405a', 0.0185, 0.2); W(0.016, '#f2d6a6', 0.0293, 0.2); W(0.009, '#fff8ee', 0.0418, 0.28);
+            add(new THREE.ConeGeometry(0.012 * s, 0.024 * s, 12), foodMat('#d8243c', 0.35, 0.2), 0.0, 0.058, 0, Math.PI);
+            add(sph(0.009, 10, 8), foodMat('#fff8ee', 0.6, 0.28), 0.015, 0.05, 0.01);
+            add(sph(0.009, 10, 8), foodMat('#fff8ee', 0.6, 0.28), -0.03, 0.05, -0.012);
+            break;
+        }
+        case 'd2': // molten chocolate fondant, vanilla scoop, sauce
+            sauce('#3a1a0e', 0.04, -0.01, 0);
+            add(cyl(0.026, 0.028, 0.03), foodMat('#4a2616', 0.6, 0.08), -0.01, 0.016, 0);
+            add(sph(0.026, 16, 8), foodMat('#3f1f12', 0.55, 0.08), -0.01, 0.031, 0, 0, 0, 0, 1, 0.3, 1);
+            add(sph(0.016, 14, 10), foodMat('#fbf3df', 0.6, 0.25), 0.035, 0.014, 0.02);
+            for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry(0.004 * s, 0.009 * s, 8), foodMat('#d8243c', 0.35, 0.2), 0.03 + i * 0.008, 0.006, -0.03, Math.PI);
+            break;
+        case 'd3': // chocolate dipped strawberries
+            for (let i = 0; i < 5; i++) {
+                const a = i * TAU / 5, x = Math.cos(a) * 0.03, z = Math.sin(a) * 0.03;
+                add(new THREE.ConeGeometry(0.011 * s, 0.026 * s, 12), foodMat('#d8243c', 0.35, 0.2), x, 0.012, z, Math.PI / 2, 0, a + Math.PI / 2);
+                add(new THREE.ConeGeometry(0.0118 * s, 0.014 * s, 12), foodMat(i % 2 ? '#3a1a0e' : '#f3ead8', 0.4, 0.12), x + Math.cos(a) * 0.006, 0.012, z + Math.sin(a) * 0.006, Math.PI / 2, 0, a + Math.PI / 2);
+                add(cyl(0.006, 0.004, 0.004, 8), foodMat('#3f7d2a', 0.6, 0.1), x - Math.cos(a) * 0.014, 0.012, z - Math.sin(a) * 0.014, 0, 0, Math.PI / 2).rotation.y = -a;
+            }
+            break;
+        case 'd4': // crème caramel with its caramel pool
+            sauce('#b86a1a', 0.045);
+            add(cyl(0.024, 0.03, 0.03), foodMat('#f2cf7a', 0.4, 0.2), 0, 0.016, 0);
+            add(disc(0.0242), foodMat('#9a4a10', 0.2, 0.12), 0, 0.0315, 0);
+            add(sph(0.006, 8, 6), foodMat('#fff8ee', 0.6, 0.25), 0, 0.035, 0);
+            break;
+        default:
+            add(sph(0.03), foodMat('#c97a34'), 0, 0.012, 0, 0, 0, 0, 1, 0.5, 1);
+    }
+    return g;
+}
 function restCart() {
     const g = new THREE.Group(); scene.add(g); g.visible = false;
     boxM(0.52, 0.02, 0.84, MAT.silver, 0, 0.8, 0, g); boxM(0.5, 0.05, 0.82, MAT.cloth, 0, 0.765, 0, g);
@@ -58599,14 +58721,16 @@ function buildAvatar(sex) {
             const br = addM(el, new THREE.TorusGeometry(0.029, 0.0046, 6, 18), MAT.gold, 0, -D.fore + 0.028, 0, 1, 1, 1, false); br.rotation.x = Math.PI / 2;
             addM(wr, handGeo(s, 0.86), M.glove);
             A.peace = A.peace || {}; A.peace[side] = addM(wr, peaceHandGeo(s, 0.86), M.glove);
+            A.hsh = A.hsh || {}; A.hsh[side] = { point: addM(wr, shapeHandGeo(s, 0.86, 'point'), M.glove), cup: addM(wr, shapeHandGeo(s, 0.86, 'cup'), M.glove), fist: addM(wr, shapeHandGeo(s, 0.86, 'fist'), M.glove) };
         } else {
             const cuff = addM(el, new THREE.CylinderGeometry(0.041, 0.039, 0.034, 22, 1, false), M.shirt, 0, -D.fore + 0.016, 0, 1, 1, 1, false);
             cuff.material = M.shirt;
             addM(wr, handGeo(s, 1), M.skin);
             A.peace = A.peace || {}; A.peace[side] = addM(wr, peaceHandGeo(s, 1), M.skin);
+            A.hsh = A.hsh || {}; A.hsh[side] = { point: addM(wr, shapeHandGeo(s, 1, 'point'), M.skin), cup: addM(wr, shapeHandGeo(s, 1, 'cup'), M.skin), fist: addM(wr, shapeHandGeo(s, 1, 'fist'), M.skin) };
         }
         // the V-sign hand stays hidden and FIRST among the wrist's children (other code treats the last child as the hand)
-        { const p = A.peace[side]; p.visible = false; wr.children.splice(wr.children.indexOf(p), 1); wr.children.unshift(p); }
+        [A.peace[side], A.hsh[side].point, A.hsh[side].cup, A.hsh[side].fist].forEach(p => { p.visible = false; wr.children.splice(wr.children.indexOf(p), 1); wr.children.unshift(p); });
         A.arms[side] = { sh, el, wr, s };
     });
     // legs
@@ -59544,6 +59668,52 @@ function peaceHandGeo(s, sc) {
     // thumb folded over the ring finger
     c([-s * 0.004, -0.022, 0.024], [-s * 0.026, -0.058, 0.02], 0.0135, 0.0115); c([-s * 0.026, -0.058, 0.02], [-s * 0.034, -0.078, -0.004], 0.0112, 0.009);
     return _peaceCache[key] = rigidGeo(P, 0.0075 * sc, (QUALITY === 'high' ? 0.0038 : 0.0048) * sc);
+}
+const _shapeCache = {};
+/* kind 'point': index straight, others folded. 'fist': all folded. 'cup': every finger and the thumb curved into a C (half a heart). */
+function shapeHandGeo(s, sc, kind) {
+    const key = kind + '|' + s + '|' + sc; if (_shapeCache[key]) return _shapeCache[key];
+    const P = [], c = (a, b, r1, r2) => P.push(mkPrim(a.map(v => v * sc), b.map(v => v * sc), r1 * sc, r2 * sc));
+    c([0, 0.02, 0], [0, -0.02, 0], 0.027, 0.026);
+    const fz = [0.03, 0.0105, -0.009, -0.028], fl = [0.074, 0.082, 0.072, 0.056], ky = [-0.094, -0.098, -0.095, -0.088];
+    for (let i = 0; i < 4; i++) {
+        const K = [-s * 0.002, ky[i], fz[i]], L = fl[i];
+        c([0, -0.012, fz[i] * 0.45], K, 0.0135, 0.0118);
+        let Mi, T;
+        if (kind === 'cup') {
+            Mi = [K[0] - s * L * 0.24, K[1] - L * 0.46, K[2]];
+            T = [Mi[0] - s * L * 0.36, Mi[1] - L * 0.22, K[2]];
+        } else if (i === 0 && kind !== 'fist') {
+            Mi = [K[0] - s * 0.002, K[1] - L * 0.55, K[2]];
+            T = [Mi[0] - s * 0.002, Mi[1] - L * 0.45, K[2]];
+        } else {
+            Mi = [K[0] - s * 0.03, K[1] - 0.012, K[2]];
+            T = [Mi[0] - s * 0.006, Mi[1] + 0.022, K[2]];
+        }
+        c(K, Mi, 0.0098, 0.0088); c(Mi, T, 0.0088, 0.0074);
+    }
+    if (kind === 'cup') {
+        // thumb opens away from the fingers, closing the bottom of the C
+        c([-s * 0.004, -0.022, 0.024], [-s * 0.03, -0.05, 0.036], 0.0135, 0.0115); c([-s * 0.03, -0.05, 0.036], [-s * 0.05, -0.066, 0.026], 0.0112, 0.009);
+    } else {
+        c([-s * 0.004, -0.022, 0.024], [-s * 0.026, -0.058, 0.02], 0.0135, 0.0115); c([-s * 0.026, -0.058, 0.02], [-s * 0.034, -0.078, -0.004], 0.0112, 0.009);
+    }
+    return _shapeCache[key] = rigidGeo(P, 0.0075 * sc, (QUALITY === 'high' ? 0.0038 : 0.0048) * sc);
+}
+const _aimQ = new Q4(), _aimP = new Q4(), _aimM = new THREE.Matrix4(), _aimX = new V3(), _aimY = new V3(), _aimZ = new V3();
+/* turns a wrist so the fingers point along fingerDir and the palm faces palmDir (both world space).
+   Hand meshes run their fingers along local -Y and fold toward local -s*X, so the palm faces -s*X. */
+function aimHand(A, side, fingerDir, palmDir) {
+    const s = side === 'L' ? 1 : -1, a = A.arms[side];
+    _aimY.copy(fingerDir).normalize().negate();
+    _aimX.copy(palmDir).addScaledVector(_aimY, -palmDir.dot(_aimY));
+    if (_aimX.lengthSq() < 1e-6) return;
+    _aimX.normalize().multiplyScalar(-s);
+    _aimZ.crossVectors(_aimX, _aimY);
+    _aimM.makeBasis(_aimX, _aimY, _aimZ); _aimQ.setFromRotationMatrix(_aimM);
+    a.el.getWorldQuaternion(_aimP);
+    a.wr.quaternion.copy(_aimP.invert().multiply(_aimQ));
+    a.wr.updateMatrixWorld(true);
 }
 let _shoeGeo = null;
 function shoeGeo(ankle) {
@@ -61376,7 +61546,13 @@ const Dine = {
         if (ph === 'take') { if (extra.orders) this.orders = extra.orders; Book.close(true); this.dressPlates(); }
         this.renderBar(); this.renderCard();
     },
-    el() { return performance.now() / 1000 - this.t0; },
+    /* timeline clock. After the drinks the waiter used to stand at the bar for 19 s; most of that idle stretch is
+       skipped, so the food arrives 20 s after the drinks instead of a minute (the waiter is standing still
+       at the bar across the jump, so nothing visibly moves). */
+    el() { const raw = performance.now() / 1000 - this.t0; return this.phase === 'take' && raw > 38 ? raw + this.SKIP : raw; },
+    SKIP: 16,
+    /* real seconds until the plates reach the table */
+    cookLeft() { const raw = performance.now() / 1000 - this.t0; return Math.max(0, this.COOK_READY - this.SKIP - raw); },
     onRemote(d) {
         if (d.t === 'dn-sit') { this.seat(partner); }
         else if (d.t === 'dn-ph') this.enter(d.ph, d);
@@ -61418,8 +61594,11 @@ const Dine = {
             const o = this.orders[r], P = R.plates[r]; if (!o) return;
             [['main', o.main], ['starter', o.starter], ['dessert', o.dessert]].forEach(([k, id]) => {
                 P[k].p.visible = !!id; if (!id) return;
-                const tex = new THREE.CanvasTexture(dishCanvas(id)); tex.colorSpace = THREE.SRGBColorSpace;
-                if (P[k].f.material.map) P[k].f.material.map.dispose(); P[k].f.material.map = tex; P[k].f.material.needsUpdate = true;
+                P[k].f.visible = false;
+                if (P[k].food && P[k].foodId === id) return;
+                if (P[k].food) P[k].p.remove(P[k].food);
+                P[k].food = foodModel(id, k === 'main' ? 0.096 : 0.063); P[k].foodId = id;
+                P[k].p.add(P[k].food);
             });
         });
     },
@@ -61670,9 +61849,9 @@ const Dine = {
         if (ph === 'arrive') line = 'Зөөгч цэс авчирч байна…';
         else if (ph === 'menu') line = this.orders[me_] ? `${other === 'her' ? data.her : data.him} сонголтоо хийж байна…` : 'Цэсээ үзээд сонгоорой';
         else if (ph === 'take') {
-            const left = Math.max(0, this.COOK_READY - el);
+            const left = this.cookLeft();
             line = el < 5 ? '✍️ Зөөгч захиалгыг бичиж байна' : el < 33 ? '🍷 Ундаа тань ирж байна' : left > 0 ? '👨‍🍳 Тогооч хоолыг тань бэлтгэж байна' : '🛎️ Хоол тань ирлээ';
-            if (el >= 5 && left > 0) big = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+            if (left > 0 && left <= 20) big = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
         } else if (ph === 'eating') line = 'Сайхан хооллоорой 💕';
         $('dn-line').textContent = line; $('dn-big').textContent = big; $('dn-big').hidden = !big;
         const list = $('dn-list'), key = ph + JSON.stringify(this.orders);
@@ -61976,7 +62155,14 @@ const SF_EXPR = [
     ['smile', '🙂', 'Энгийн'], ['laugh', '😄', 'Инээх'], ['wink', '😜', 'Нүд ирмэх'], ['kiss', '😘', 'Үнсэлт'],
     ['angry', '😠', 'Уурлах'], ['wow', '😮', 'Гайхах'], ['shy', '☺️', 'Ичих']
 ];
-const SF_POSE = [['peace', '✌️', 'Хоёр хуруу'], ['lean', '🥰', 'Наалдах']];
+const SF_POSE = [
+    ['peace', '✌️', 'Хоёр хуруу'], ['lean', '🥰', 'Наалдах'], ['heart', '💞', 'Том зүрх'], ['lens', '🫶', 'Гарын зүрх'],
+    ['bunny', '🐰', 'Туулайн чих'], ['cute', '😚', 'Хацар'], ['strong', '💪', 'Хүчтэй']
+];
+/* face each pose suggests for [holder, other]; null keeps whatever was chosen */
+const SF_POSE_FACE = { peace: null, lean: ['smile', 'shy'], heart: ['laugh', 'laugh'], lens: ['laugh', 'wink'], bunny: ['wink', 'wink'], cute: ['wow', 'kiss'], strong: ['angry', 'wow'] };
+/* distance between the two, and how far the holder stands behind (bunny ears need him behind her) */
+const SF_POSE_GAP = { peace: 0.44, lean: 0.36, heart: 0.5, lens: 0.38, bunny: 0.3, cute: 0.44, strong: 0.34 };
 const Selfie = {
     on: false, cam: 'arm', pose: 'peace', holder: null, other: null, cx: 0, cz: 0, yaw: 0,
     counting: false, captureNext: false, shots: [], fov0: 55, handT: new V3(),
@@ -61993,14 +62179,8 @@ const Selfie = {
         }
         this.cx = P.cx; this.cz = P.cz; this.yaw = P.yaw;
         this.holder = P.holder === 'her' ? HER : HIM; this.other = this.holder === HIM ? HER : HIM;
-        const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
-        const place = (A, side) => {
-            let x = this.cx + rx * 0.2 * side, z = this.cz + rz * 0.2 * side;
-            if (!walkable(x, z)) { x = A.root.position.x; z = A.root.position.z; }
-            A.root.position.set(x, 0, z); A.heading = this.yaw; A.mode = 'selfie'; A.speed = 0; A.mb = 0; A.vel.set(0, 0, 0);
-        };
-        place(this.holder, 1); place(this.other, -1);
         this.on = true; this.cam = 'arm'; this.counting = false;
+        this.placeCouple();
         setExpr(me, null); setExpr(partner, MP.open ? null : ['laugh', 'wink', 'kiss', 'shy'][(Math.random() * 4) | 0]);
         this.fov0 = camera.fov;
         document.body.classList.add('selfie');
@@ -62009,10 +62189,36 @@ const Selfie = {
         if (MP.open && !fromRemote) MP.send({ t: 'sf-open', ...P });
         setTimeout(() => showToast(IS_TOUCH ? '🤳 Царайгаа сонгоод цагаан товчийг дараарай' : '🤳 Царайгаа сонгоод цагаан товч эсвэл Space дараарай', 3600), 300);
     },
+    /* stand the two side by side for the current pose: far enough apart that no arm or dress goes through the other */
+    placeCouple() {
+        const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+        const half = (SF_POSE_GAP[this.pose] || 0.44) / 2, back = this.pose === 'bunny' ? 0.12 : this.pose === 'strong' ? 0.15 : 0;
+        const place = (A, side, b) => {
+            let x = this.cx + rx * half * side - fx * b, z = this.cz + rz * half * side - fz * b;
+            if (!walkable(x, z)) { x = this.cx + rx * half * side; z = this.cz + rz * half * side; }
+            if (!walkable(x, z)) { x = A.root.position.x; z = A.root.position.z; }
+            A.root.position.set(x, 0, z); A.heading = this.yaw; A.mode = 'selfie'; A.speed = 0; A.mb = 0; A.vel.set(0, 0, 0);
+        };
+        place(this.holder, 1, back); place(this.other, -1, 0);
+    },
+    /* picking a pose also offers the faces that go with it */
+    setPose(id, fromRemote) {
+        if (!SF_POSE.some(p => p[0] === id)) id = 'peace';
+        this.pose = id; this.placeCouple();
+        const faces = SF_POSE_FACE[id];
+        if (faces) {
+            const mine = me === this.holder ? faces[0] : faces[1], theirs = me === this.holder ? faces[1] : faces[0];
+            setExpr(me, mine);
+            if (!MP.open) setExpr(partner, theirs);
+            else if (!fromRemote) MP.send({ t: 'sf-expr', ex: mine });
+        }
+        if (!fromRemote) MP.send({ t: 'sf-pose', pose: id });
+        this.render();
+    },
     close(fromRemote) {
         if (!this.on) return;
         this.on = false; this.counting = false;
-        [HIM, HER].forEach(A => { if (A.mode === 'selfie') A.mode = 'loco'; setExpr(A, null); ['L', 'R'].forEach(s => { if (A.peace) A.peace[s].visible = false; const w = A.arms[s].wr; w.children[w.children.length - 1].visible = true; }); });
+        [HIM, HER].forEach(A => { if (A.mode === 'selfie') A.mode = 'loco'; setExpr(A, null); ['L', 'R'].forEach(s => { if (A.peace) A.peace[s].visible = false; if (A.hsh) { A.hsh[s].point.visible = false; A.hsh[s].cup.visible = false; A.hsh[s].fist.visible = false; } const w = A.arms[s].wr; w.quaternion.identity(); w.children[w.children.length - 1].visible = true; }); });
         camera.clearViewOffset();
         document.body.classList.remove('selfie');
         onResize();
@@ -62023,7 +62229,7 @@ const Selfie = {
         if (d.t === 'sf-open') this.open({ cx: d.cx, cz: d.cz, yaw: d.yaw, holder: d.holder }, true);
         else if (d.t === 'sf-close') this.close(true);
         else if (d.t === 'sf-expr') { setExpr(partner, d.ex); }
-        else if (d.t === 'sf-pose') { this.pose = d.pose === 'lean' ? 'lean' : 'peace'; this.render(); }
+        else if (d.t === 'sf-pose') this.setPose(d.pose, true);
         else if (d.t === 'sf-shot') this.shoot(true);
     },
     render() {
@@ -62044,7 +62250,7 @@ const Selfie = {
         const pt = $('sf-row-pt');
         if (MP.open) pt.style.display = 'none';
         else { pt.style.display = ''; chips('sf-row-pt', ptName || 'Хайрт', SF_EXPR, partner.expr || 'smile', id => { setExpr(partner, id); this.render(); }); }
-        chips('sf-row-pose', 'Байрлал', SF_POSE, this.pose, id => { this.pose = id; MP.send({ t: 'sf-pose', pose: id }); this.render(); });
+        chips('sf-row-pose', 'Байрлал', SF_POSE, this.pose, id => this.setPose(id));
         $('sf-badge-t').textContent = this.cam === 'arm' ? 'СЕЛФИ' : 'ХОЁУЛАА';
     },
     flip() { this.cam = this.cam === 'arm' ? 'friend' : 'arm'; this.render(); this.layout(); },
@@ -62074,46 +62280,114 @@ const Selfie = {
             // the phone is in the holder's outer hand, held out at arm's length
             const S = this.holder.arms.L.sh.getWorldPosition(_v4);
             const R = _v6.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-            cp.copy(M).addScaledVector(F, 1.0).addScaledVector(R, 0.08); cp.y += 0.1;
+            const tall = this.pose === 'heart' ? 0.12 : this.pose === 'strong' || this.pose === 'bunny' ? 0.07 : 0;
+            cp.copy(M).addScaledVector(F, 1.0 + tall * 1.2).addScaledVector(R, 0.08); cp.y += 0.1 + tall * 0.7;
             const reach = this.holder.D.upper + this.holder.D.fore - 0.02;
             this.handT.copy(cp).sub(S).normalize().multiplyScalar(reach).add(S);
             this.handT.y -= 0.05;
-            cl.copy(M); cl.y += 0.0;
+            cl.copy(M); cl.y += tall;
         } else {
-            cp.copy(M).addScaledVector(F, 2.7); cp.y = M.y + 0.05;
-            cl.copy(M); cl.y -= 0.42;
+            const tallF = this.pose === 'heart' ? 0.3 : this.pose === 'strong' || this.pose === 'bunny' ? 0.12 : 0;
+            cp.copy(M).addScaledVector(F, 2.7 + tallF); cp.y = M.y + 0.05 + tallF * 0.5;
+            cl.copy(M); cl.y -= 0.42 - tallF;
         }
     },
     /* arms: phone hand out, V signs by the faces (or a hand on the shoulder when leaning) */
+    /* Each pose names a target, an elbow direction and a hand shape per arm. The screen's right is R and
+       F points at the camera. The holder stands on the right, so for both people the left arm is on the
+       +R side and the right arm on the -R side. In selfie mode the holder's left (outer) hand is the camera. */
     arms() {
-        const H = this.holder, O = this.other, F = _v3.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), R = _v6.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-        const vSign = (A, side, out) => {
-            const k = A.ik[side], s = side === 'L' ? 1 : -1;
-            A.head.getWorldPosition(k.t);
-            k.t.addScaledVector(R, s * 0.17).addScaledVector(F, 0.1); k.t.y += 0.05;
-            A.arms[side].sh.getWorldPosition(k.pole); k.pole.addScaledVector(R, s * 0.45); k.pole.y -= 0.5; k.pole.addScaledVector(F, -0.15);
-            k.w = 1; out.push([A, side]);
+        const H = this.holder, O = this.other;
+        const F = this._F || (this._F = new V3()), R = this._R || (this._R = new V3()), U = this._U || (this._U = new V3(0, 1, 0));
+        F.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); R.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+        const pool = this._pool || (this._pool = Array.from({ length: 40 }, () => new V3())); let pi = 0;
+        const v = () => pool[pi++].set(0, 0, 0);
+        const head = A => A.head.getWorldPosition(v()), shoulder = (A, s) => A.arms[s].sh.getWorldPosition(v());
+        const at = (base, r, u, f) => v().copy(base).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, f);
+        const dir = (r, u, f) => v().set(0, 0, 0).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, f);
+        const shapes = [], aims = [];
+        [H, O].forEach(A => { A.ik.L.w = 0; A.ik.R.w = 0; });
+        // pole: where the elbow points, as offsets from that arm's shoulder
+        const arm = (A, s, target, pr, pu, pf, shape, finger, palm) => {
+            const k = A.ik[s]; k.t.copy(target); k.pole.copy(at(shoulder(A, s), pr, pu, pf)); k.w = 1;
+            if (shape) shapes.push([A, s, shape]);
+            if (finger) aims.push([A, s, finger, palm]);
         };
-        const vs = [];
-        if (this.cam === 'arm') {
+        const hH = head(H), hO = head(O), mid = v().addVectors(hH, hO).multiplyScalar(0.5);
+        const friend = this.cam !== 'arm';
+        // a V sign beside a face: fingers up and a little outward, palm to the camera
+        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.15, 0.05, 0.1), out * 0.45, -0.5, -0.1, 'peace', dir(out * 0.25, 1, 0), dir(0, 0, 1));
+        switch (this.pose) {
+            case 'lean':
+                // her inner arm around his back, his inner arm around her shoulders, both hidden behind the bodies
+                arm(O, 'L', at(H.chest.getWorldPosition(v()), 0.12, -0.04, -0.17), 0.1, -0.2, -0.7, 'open');
+                arm(H, 'R', at(shoulder(O, 'R'), 0.02, 0.02, -0.12), -0.1, 0.1, -0.7, 'open');
+                vSign(O, 'R', hO, -1);
+                if (friend) vSign(H, 'L', hH, 1);
+                break;
+            case 'heart': {
+                // inner arms arc up over the heads, elbows out, hands meeting just above the middle
+                const P = at(mid, 0, 0.28, 0.06);
+                arm(H, 'R', at(P, 0.06, 0, 0), 0.2, 1.0, -0.05, 'cup', dir(-0.5, -1, 0), dir(-1, -0.2, 0));
+                arm(O, 'L', at(P, -0.06, 0, 0), -0.2, 1.0, -0.05, 'cup', dir(0.5, -1, 0), dir(1, -0.2, 0));
+                break;
+            }
+            case 'lens': {
+                // inner hands held out toward the lens, each half of one heart
+                // fingers up, palms facing each other: the two curled hands make the two halves of the heart
+                const P = at(mid, 0, -0.08, 0.4);
+                arm(H, 'R', at(P, 0.065, 0, 0), -0.05, -0.6, 0.1, 'cup', dir(-0.35, 1, 0), dir(-1, 0, 0));
+                arm(O, 'L', at(P, -0.065, 0, 0), 0.05, -0.6, 0.1, 'cup', dir(0.35, 1, 0), dir(1, 0, 0));
+                break;
+            }
+            case 'bunny':
+                // he stands just behind her and puts a V over her head; she makes a little finger heart by her cheek
+                arm(H, 'R', at(hO, 0.03, 0.16, -0.02), -0.35, 0.25, -0.25, 'peace', dir(0, 1, 0), dir(0, 0, 1));
+                arm(O, 'L', at(hO, 0.11, -0.09, 0.06), 0.35, -0.55, 0.1, 'point', dir(-0.2, 1, 0.2), dir(0, 0, 1));
+                if (friend) vSign(H, 'L', hH, 1);
+                break;
+            case 'cute':
+                // she pokes both cheeks with her index fingers, he covers his mouth in surprise
+                arm(O, 'L', at(hO, 0.12, -0.07, 0.05), 0.35, -0.55, 0.1, 'point', dir(-0.75, 0.55, 0.25), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.12, -0.07, 0.05), -0.35, -0.55, 0.1, 'point', dir(0.75, 0.55, 0.25), dir(0, 0, 1));
+                arm(H, 'R', at(hH, -0.085, -0.06, 0.08), -0.25, -0.6, 0.1, 'open', dir(1, 0.15, 0), dir(0, 0, -1));
+                if (friend) arm(H, 'L', at(hH, 0.05, 0.02, 0.07), 0.4, -0.5, 0.1, 'open', dir(-0.3, 1, 0), dir(0, 0, -1));
+                break;
+            case 'strong':
+                // he flexes, she clutches her forehead
+                arm(H, 'R', at(shoulder(H, 'R'), -0.2, 0.3, 0), -0.6, -0.15, -0.1, 'fist', dir(0, 1, 0), dir(1, 0, 0));
+                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.2, 0.24, 0), 0.6, -0.15, -0.1, 'fist', dir(0, 1, 0), dir(-1, 0, 0));
+                arm(O, 'R', at(hO, 0.0, 0.075, 0.1), -0.45, -0.25, 0.2, 'open', dir(1, 0.2, 0), dir(0, 0, -1));
+                break;
+            default: // peace
+                arm(H, 'R', at(hH, -0.03, -0.17, 0.15), -0.15, -0.6, 0.05, 'peace', dir(-0.15, 1, 0), dir(0, 0, 1));
+                vSign(O, 'R', hO, -1);
+                if (friend) vSign(H, 'L', hH, 1);
+        }
+        if (!friend) {
             const k = H.ik.L; k.t.copy(this.handT); k.w = 1;
             H.arms.L.sh.getWorldPosition(k.pole); k.pole.addScaledVector(R, 0.4); k.pole.y -= 0.6;
-        } else vSign(H, 'L', vs);
-        if (this.pose === 'peace') { if (this.cam !== 'arm') vSign(H, 'R', vs); vSign(O, 'R', vs); }
-        else {
-            // lean: her/his inner hand rests on the holder's near shoulder
-            const k = O.ik.L; H.arms.R.sh.getWorldPosition(k.t); k.t.y += 0.03; k.t.addScaledVector(F, -0.02);
-            O.arms.L.sh.getWorldPosition(k.pole); k.pole.y -= 0.5; k.pole.addScaledVector(F, 0.3); k.w = 1;
-            vSign(O, 'R', vs);
         }
-        this.vs = vs;
+        this.shapes = shapes; this.aims = aims;
     },
     hands() {
-        [HIM, HER].forEach(A => ['L', 'R'].forEach(s => { const w = A.arms[s].wr; const v = !!(this.vs && this.vs.some(([B, t]) => B === A && t === s)); A.peace[s].visible = v; w.children[w.children.length - 1].visible = !v; if (v) w.rotation.set(0.15, s === 'L' ? -1.2 : 1.2, 0); }));
+        const shapes = this.shapes || [];
+        [HIM, HER].forEach(A => ['L', 'R'].forEach(s => {
+            const w = A.arms[s].wr, def = w.children[w.children.length - 1];
+            const e = shapes.find(([B, t]) => B === A && t === s), kind = e ? e[2] : null;
+            w.quaternion.identity();
+            A.peace[s].visible = kind === 'peace';
+            A.hsh[s].point.visible = kind === 'point';
+            A.hsh[s].cup.visible = kind === 'cup';
+            A.hsh[s].fist.visible = kind === 'fist';
+            def.visible = !kind || kind === 'open';
+            if (kind === 'open') def.morphTargetInfluences[0] = 0.08;
+        }));
+        (this.aims || []).forEach(([A, s, fd, pd]) => aimHand(A, s, fd, pd));
         if (this.cam === 'arm') { const w = this.holder.arms.L.wr; w.rotation.set(0.6, 0, 0); w.children[w.children.length - 1].morphTargetInfluences[0] = 0.85; }
     },
     lean() {
-        const H = this.holder, O = this.other, k = this.pose === 'lean' ? 1 : 0.45;
+        const H = this.holder, O = this.other, k = { lean: 1, heart: 0.75, lens: 0.8, bunny: 0.55, cute: 0.35, strong: 0.1 }[this.pose] ?? 0.45;
         // heads tilt toward each other (holder is on +R, so he/she tilts toward -R and vice versa)
         H.spine.rotation.z += 0.05 * k; H.neck.rotation.z += 0.08 * k; H.head.rotation.z += 0.16 * k;
         O.spine.rotation.z -= 0.07 * k; O.neck.rotation.z -= 0.1 * k; O.head.rotation.z -= 0.2 * k;
