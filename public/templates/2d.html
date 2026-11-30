@@ -52,6 +52,7 @@ body.cine .lb{height:8.5vh}
 .role{flex:1;max-width:200px;padding:14px 12px;border-radius:20px;text-align:center;transition:all .25s}
 .role .r-ic{font-size:26px}.role .r-nm{font-family:'Cormorant Garamond',Georgia,serif;font-size:25px;font-weight:700;margin-top:4px;line-height:1.1}.role .r-sub{font-size:11px;color:var(--muted);margin-top:2px}
 .role.sel{border-color:rgba(246,220,174,.95);background:linear-gradient(135deg,rgba(214,158,118,.32),rgba(158,56,82,.4));box-shadow:0 0 26px rgba(232,175,125,.32)}
+.enter-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.cta.alt{background:rgba(255,255,255,.08);color:#f6e2c4;border:1px solid rgba(243,214,164,.55);box-shadow:none;backdrop-filter:blur(8px)}
 .cta{padding:15px 38px;border-radius:999px;font-weight:700;font-size:15px;letter-spacing:.04em;color:#1c1216;background:linear-gradient(135deg,#c99568,#f3d6a4 60%,#fff0d6);box-shadow:0 10px 30px rgba(232,195,142,.35);transition:transform .2s}
 .cta:active{transform:scale(.96)}
 .t-hint{margin-top:14px;font-size:11.5px;color:var(--muted)}
@@ -205,6 +206,7 @@ body.touch #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 186px)}
 #tour-bar{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;font-size:12.5px}
 #tour-lbl{color:var(--gold2);font-weight:600;white-space:nowrap}
 html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {display:none!important}
+body.playing .lamour-demo-link{display:none}
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(50px,calc(env(safe-area-inset-bottom) + 46px));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
 body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));padding:5px 10px;font-size:10px;max-width:50vw}
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
@@ -240,7 +242,7 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
       <button class="role glass sel" id="role-him"><div class="r-ic">🤵</div><div class="r-nm" id="role-him-nm">Бат</div><div class="r-sub">Эрэгтэй дүр</div></button>
       <button class="role glass" id="role-her"><div class="r-ic">👰</div><div class="r-nm" id="role-her-nm">Сараа</div><div class="r-sub">Эмэгтэй дүр</div></button>
     </div>
-    <button class="cta" id="btn-enter">Музейд орох ✦</button>
+    <div class="enter-row"><button class="cta" id="btn-enter">Ганцаараа орох ✦</button><button class="cta alt" id="btn-enter-mp">💞 Хостойгоо холбогдох</button></div>
     <div class="t-hint">🎧 Чихэвчтэй үзвэл бүр гоё • Компьютер: A/D • Утас: джойстик</div>
   </div>
 </div>
@@ -3064,7 +3066,7 @@ function sitDown(b, fromRemote) {
     if (Skill.on) stopSkill();
     if (Dance.on) stopDance(true);
     Sit.on = true; Sit.b = b; Sit.phase = 'walk'; Sit.t = 0;
-    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = b.x + (P === HIM ? -44 : 44); P.gy = WALK_Y; });
+    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = b.x + (P === HIM ? -50 : 50); P.gy = WALK_Y; });
     if (!fromRemote) MP.send({ t: 'sit', b: b.id });
 }
 function standUp(fromRemote) {
@@ -3099,7 +3101,7 @@ function poseSit(P, dt) {
     P.hip.x = lerp(P.hip.x, hipS.x, a); P.hip.y = lerp(P.hip.y, hipS.y, a);
     P.fN.x = lerp(P.fN.x, fN.x, a); P.fN.y = lerp(P.fN.y, fN.y, a); P.fF.x = lerp(P.fF.x, fF.x, a); P.fF.y = lerp(P.fF.y, fF.y, a);
     const br = Math.sin(T_NOW * 1.4 + (her ? 1 : 0)) * 0.012;
-    P.torsoA = lerp(P.torsoA, (her ? 0.3 : 0.1) + br, a); P.headA = lerp(P.headA, her ? 0.3 : 0.14, a);
+    P.torsoA = lerp(P.torsoA, (her ? 0.17 : 0.08) + br, a); P.headA = lerp(P.headA, her ? 0.2 : 0.1, a);
     P.thLen = lerp(1, 0.58, a); P.sitAmt = clamp(P.sitAmt, 0, 1);
     P.eyesClosed = her && Sit.phase === 'sit' && Sit.t > 1.6 ? 1 : 0;
 }
@@ -3178,7 +3180,7 @@ function startSkill(fromRemote, remoteKind) {
     Skill.on = true; Skill.kind = kind; Skill.phase = 'walk'; Skill.t = 0; Skill.burst = false;
     const cx = clamp((HIM.x + HER.x) / 2, WORLD_L + 80, WORLD_R - 80);
     if (kind === 'kneel') { HIM.gx = cx - 44; HER.gx = cx + 32; }
-    else { HIM.gx = cx - 22; HER.gx = cx + 22; }
+    else { HIM.gx = cx - 24; HER.gx = cx + 24; }
     [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gy = WALK_Y; });
     if (!fromRemote) MP.send({ t: 'skill', kind });
 }
@@ -4087,7 +4089,10 @@ function mpTick() {
 function setupUI() {
     $('role-him').onclick = () => pickRole('him');
     $('role-her').onclick = () => pickRole('her');
+    if (new URLSearchParams(location.search).has('debug')) window.__L = { HIM, HER, Sit, Skill, Tour, Dance, Insp, Letter, INTER, MP, BENCHES, view, startSkill, toggleDance, sitDown, openInspect, openLetter, doInteract, get me() { return me; } };
     $('btn-enter').onclick = enterMuseum;
+    // enter, then open the 4-digit code window so the two can join each other
+    $('btn-enter-mp').onclick = () => { enterMuseum(); setTimeout(() => $('mp-modal').classList.remove('hidden'), 600); };
     $('btn-sound').onclick = () => setSound(!Audio.enabled);
     $('btn-photo').onclick = requestShot;
     $('btn-edit').onclick = openEditor;

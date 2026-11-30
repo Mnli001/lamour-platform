@@ -55064,6 +55064,7 @@ body.cine .lb{height:8.5vh}
 .role{flex:1;max-width:200px;padding:14px 12px;border-radius:20px;text-align:center;transition:all .25s}
 .role .r-ic{font-size:26px}.role .r-nm{font-family:'Cormorant Garamond',Georgia,serif;font-size:25px;font-weight:700;margin-top:4px;line-height:1.1}.role .r-sub{font-size:11px;color:var(--muted);margin-top:2px}
 .role.sel{border-color:rgba(246,220,174,.95);background:linear-gradient(135deg,rgba(214,158,118,.32),rgba(158,56,82,.4));box-shadow:0 0 26px rgba(232,175,125,.32)}
+.enter-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.cta.alt{background:rgba(255,255,255,.08);color:#f6e2c4;border:1px solid rgba(243,214,164,.55);box-shadow:none;backdrop-filter:blur(8px)}
 .cta{padding:15px 38px;border-radius:999px;font-weight:700;font-size:15px;letter-spacing:.04em;color:#1c1216;background:linear-gradient(135deg,#c99568,#f3d6a4 60%,#fff0d6);box-shadow:0 10px 30px rgba(232,195,142,.35);transition:transform .2s}
 .cta:active{transform:scale(.96)}
 .t-hint{margin-top:14px;font-size:11.5px;color:var(--muted)}
@@ -55333,6 +55334,7 @@ body.dining #prompt,body.dining #joy,body.dining #act,body.dining #help,body.din
 
 <style>
 html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {display:none!important}
+body.playing .lamour-demo-link{display:none}
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
 </style>
@@ -55367,7 +55369,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       <button class="role glass sel" id="role-him"><div class="r-ic">🤵</div><div class="r-nm" id="role-him-nm">Бат</div><div class="r-sub">Эрэгтэй дүр</div></button>
       <button class="role glass" id="role-her"><div class="r-ic">👰</div><div class="r-nm" id="role-her-nm">Сараа</div><div class="r-sub">Эмэгтэй дүр</div></button>
     </div>
-    <button class="cta" id="btn-enter">Музейд орох ✦</button>
+    <div class="enter-row"><button class="cta" id="btn-enter">Ганцаараа орох ✦</button><button class="cta alt" id="btn-enter-mp">💞 Хостойгоо холбогдох</button></div>
     <div><button class="t-voice-btn" id="btn-title-voice" type="button">🎙️ Өөрийн дуу хоолой нэмэх</button></div>
     <div class="t-hint">🎧 Чихэвчтэй үзвэл бүр гоё • Компьютер: WASD • Утас: джойстик</div>
   </div>
@@ -60938,6 +60940,9 @@ function updateCompanion(dt) {
     if (d < 0.05 && P.speed < 0.1) { tvx = 0; tvz = 0; }
     A.vel.x = damp(A.vel.x, tvx, 8.5, dt); A.vel.z = damp(A.vel.z, tvz, 8.5, dt);
     stepMove(A, dt);
+    // when he turns, her slot swings across him: walk around him instead of through him
+    { const ox = A.root.position.x - P.root.position.x, oz = A.root.position.z - P.root.position.z, od = Math.hypot(ox, oz), MIN = 0.42;
+      if (od < MIN && od > 1e-4 && walkable(P.root.position.x + ox / od * MIN, P.root.position.z + oz / od * MIN)) A.root.position.set(P.root.position.x + ox / od * MIN, 0, P.root.position.z + oz / od * MIN); }
     if (A.speed < 0.25) {
         A.idleT = (A.idleT || 0) + dt;
         // Turn only gently inward when idle so clasped hands never break apart
@@ -62884,6 +62889,8 @@ function setupUI() {
     $('role-him').onclick = () => pickRole('him');
     $('role-her').onclick = () => pickRole('her');
     $('btn-enter').onclick = enterMuseum;
+    // enter, then open the 4-digit code window so the two can join each other
+    $('btn-enter-mp').onclick = () => { enterMuseum(); setTimeout(() => $('mp-modal').classList.remove('hidden'), 600); };
     $('btn-sound').onclick = () => setSound(!Audio.enabled);
     $('btn-skill').onclick = triggerSkill;
     if ($('btn-skill-m')) $('btn-skill-m').onclick = triggerSkill;
@@ -63317,8 +63324,8 @@ function loop() {
     HIM.eyesShut = Skill.on && Skill.b > 0.72;
     HER.eyesShut = cuddle > 0.72 || Photo.on || (Skill.on && Skill.kind === 'kiss' && Skill.b > 0.72);
     if (cuddle > 0) {
-        HER.spine.rotation.z -= 0.18 * cuddle; HER.chest.rotation.z -= 0.07 * cuddle; HER.neck.rotation.z -= 0.12 * cuddle; HER.head.rotation.z -= 0.24 * cuddle; HER.head.rotation.y += 0.14 * cuddle;
-        HIM.spine.rotation.z += 0.05 * cuddle; HIM.head.rotation.z += 0.13 * cuddle; HIM.head.rotation.y -= 0.10 * cuddle;
+        HER.spine.rotation.z -= 0.12 * cuddle; HER.chest.rotation.z -= 0.05 * cuddle; HER.neck.rotation.z -= 0.08 * cuddle; HER.head.rotation.z -= 0.15 * cuddle; HER.head.rotation.y += 0.14 * cuddle;
+        HIM.spine.rotation.z += 0.02 * cuddle; HIM.head.rotation.z += 0.04 * cuddle; HIM.head.rotation.y -= 0.10 * cuddle;
     }
     if (Photo.on) { HIM.spine.rotation.x += 0.06; HIM.head.rotation.x += 0.22; HER.spine.rotation.x -= 0.08; HER.head.rotation.x -= 0.25; HER.head.rotation.z += 0.1; }
     if (Selfie.on) Selfie.lean();
@@ -63407,7 +63414,7 @@ function loop() {
 }
 
 // test hook for automated checks: only with ?debug in the address
-if (new URLSearchParams(location.search).has('debug')) window.__L = { Jukebox, Selfie, Vote, MP, setExpr, finishIntro, Dine, REST, Book, get me() { return me; }, get dance() { return Dance.on; }, get skill() { return Skill.on; } };
+if (new URLSearchParams(location.search).has('debug')) window.__L = { benches, sitDown, doSkill, openInspect, openLetter, Jukebox, Selfie, Vote, MP, setExpr, finishIntro, Dine, REST, Book, get me() { return me; }, get dance() { return Dance.on; }, get skill() { return Skill.on; } };
 boot().catch(e => {
     console.error(e);
     const el = $('err'); el.style.display = 'flex';
