@@ -56356,8 +56356,21 @@ function drawLiving(item, t) {
     item.tex.needsUpdate = true;
 }
 
+
+/* Sample paintings only on the public demo; a couple's own museum shows a quiet panel in empty frames. */
+const SAMPLE_ART = new URLSearchParams(location.search).get('demo') === '1';
+function paintEmptyFrame(ctx, w, h) {
+  const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
+  g.addColorStop(0, '#4a1622'); g.addColorStop(1, '#1e070d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(217,184,114,0.45)'; ctx.lineWidth = Math.max(2, w * 0.006);
+  const m = w * 0.06; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
+  ctx.fillStyle = 'rgba(217,184,114,0.6)'; ctx.font = `${Math.round(h * 0.16)}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', w / 2, h / 2);
+}
 function makePaintingTexture(idx) {
     const theme = DEFAULT_FRAMES[idx].theme;
+    if (!SAMPLE_ART) return { tex: canvasTex(512, 384, paintEmptyFrame), aspect: 4 / 3 };
     if (theme.endsWith('_live')) {
         const c = mkCanvas(512, 384);
         const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = ANISO;
@@ -60637,9 +60650,9 @@ function updateCamera(dt, t) {
     let k = 1 - Math.exp(-9 * dt), kl = 1 - Math.exp(-12 * dt);
     if (Studio.on) {
         const narrow = camera.aspect < 0.85 ? 1.16 : 1;
-        const dist = (Studio.zoom === 'face' ? 1.28 : 2.50) * narrow;
-        const lookY = Studio.zoom === 'face' ? 1.46 : 0.92;
-        const camY = Studio.zoom === 'face' ? 1.49 : 1.10;
+        const dist = (Studio.zoom === 'face' ? 0.66 : 2.50) * narrow;
+        const lookY = Studio.zoom === 'face' ? 1.5 : 0.92;
+        const camY = Studio.zoom === 'face' ? 1.52 : 1.10;
         const ang = Studio.yaw;
         _cl.set(0, lookY, 6.0);
         _cp.set(Math.sin(ang) * dist, camY, 6.0 + Math.cos(ang) * dist);

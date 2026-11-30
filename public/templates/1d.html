@@ -1098,7 +1098,20 @@ function drawCoupleSil(ctx, x, y, s, col = '#1a1018', umbrella = false) {
     ctx.beginPath(); ctx.arc(x, y - 66 * s, 30 * s, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#a8213e'; ctx.fill();
   }
 }
+
+/* Sample paintings only on the public demo; a couple's own museum shows a quiet panel in empty frames. */
+const SAMPLE_ART = new URLSearchParams(location.search).get('demo') === '1';
+function paintEmptyFrame(ctx, w, h) {
+  const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
+  g.addColorStop(0, '#4a1622'); g.addColorStop(1, '#1e070d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(217,184,114,0.45)'; ctx.lineWidth = Math.max(2, w * 0.006);
+  const m = w * 0.06; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
+  ctx.fillStyle = 'rgba(217,184,114,0.6)'; ctx.font = `${Math.round(h * 0.16)}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', w / 2, h / 2);
+}
 function paintStaticTheme(ctx, theme, w, h) {
+  if (!SAMPLE_ART) { paintEmptyFrame(ctx, w, h); return; }
   const sx = w / 512, sy = h / 384;
   ctx.save(); ctx.scale(sx, sy);
   const W = 512, H = 384;
@@ -1482,7 +1495,7 @@ function renderMuseum() {
     } else {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 384;
-      if (def.theme.endsWith('_live')) {
+      if (SAMPLE_ART && def.theme.endsWith('_live')) {
         paintLivingTheme(c.getContext('2d'), def.theme, 512, 384, 0);
         liveArtCanvases.push({ canvas: c, theme: def.theme, frameIdx: idx });
         vp.appendChild(c);
@@ -1563,7 +1576,7 @@ function openInspect(exIdx) {
     } else {
       const c = document.createElement('canvas'); c.width = 640; c.height = 480;
       const tNow = performance.now() / 1000;
-      if (def.theme.endsWith('_live')) {
+      if (SAMPLE_ART && def.theme.endsWith('_live')) {
         paintLivingTheme(c.getContext('2d'), def.theme, 640, 480, tNow);
         activeInspectAnim = { type: 'live', canvas: c, themeOrKind: def.theme, w: 640, h: 480 };
       } else {

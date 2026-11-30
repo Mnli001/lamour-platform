@@ -814,7 +814,20 @@ function couple(ctx, x, y, s, col = '#1a1018', umbrella = false) {
     }
 }
 
+
+/* Sample paintings only on the public demo; a couple's own museum shows a quiet panel in empty frames. */
+const SAMPLE_ART = new URLSearchParams(location.search).get('demo') === '1';
+function paintEmptyFrame(ctx, w, h) {
+  const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
+  g.addColorStop(0, '#4a1622'); g.addColorStop(1, '#1e070d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(217,184,114,0.45)'; ctx.lineWidth = Math.max(2, w * 0.006);
+  const m = w * 0.06; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
+  ctx.fillStyle = 'rgba(217,184,114,0.6)'; ctx.font = `${Math.round(h * 0.16)}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', w / 2, h / 2);
+}
 function paintTheme(ctx, theme, w, h) {
+    if (!SAMPLE_ART) { paintEmptyFrame(ctx, w, h); return; }
     const sx = w / 512, sy = h / 384;
     ctx.save(); ctx.scale(sx, sy);
     const W = 512, H = 384;
@@ -2397,7 +2410,7 @@ function buildPaintings() {
     const hi = QUALITY === 'high';
     FR.forEach((f, i) => {
         const theme = DEFAULT_FRAMES[i].theme;
-        if (theme.endsWith('_live')) {
+        if (SAMPLE_ART && theme.endsWith('_live')) {
             const c = mkCanvas(512, 384);
             const item = { ctx: c.getContext('2d'), c, theme, w: 512, h: 384, idx: i };
             LIVING.push(item); drawLiving(item, 0);

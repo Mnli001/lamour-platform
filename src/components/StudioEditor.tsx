@@ -292,6 +292,14 @@ export default function StudioEditor({
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const [avatarTab, setAvatarTab] = useState<"him" | "her">("him");
   const [previewZoom, setPreviewZoom] = useState<"body" | "face" | "museum">("body");
+  // the preview fills the window itself: iPhone Safari has no element full screen, and embedded browsers block it
+  const [previewFull, setPreviewFull] = useState(false);
+  useEffect(() => {
+    if (!previewFull) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPreviewFull(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewFull]);
   const [uploadingFrames, setUploadingFrames] = useState<Record<number, number>>({});
   const [localPreviews, setLocalPreviews] = useState<Record<number, { url: string; type: "image" | "video" }>>({});
   const [editToken, setEditToken] = useState<string>("");
@@ -1585,14 +1593,16 @@ export default function StudioEditor({
 
         {/* Right Live Preview Panel (On mobile Step 2 it pins cleanly to top so avatar edits are visible immediately) */}
         <div
-          className={`border-b lg:border-b-0 lg:border-l border-white/10 bg-black flex flex-col relative lg:h-full lg:w-1/2 lg:flex-1 ${
-            step === 4
+          className={`border-b lg:border-b-0 lg:border-l border-white/10 bg-black flex flex-col ${
+            previewFull
+              ? "fixed inset-0 z-[60]"
+              : `relative lg:h-full lg:w-1/2 lg:flex-1 ${step === 4
               ? mobileTab === "preview"
                 ? "flex-1 min-h-[420px]"
                 : "hidden lg:flex"
               : step === 2 && draft.tier !== "1d"
                 ? "order-first lg:order-last h-[230px] sm:h-[260px] shrink-0 lg:h-full"
-                : "hidden lg:flex"
+                : "hidden lg:flex"}`
           }`}
         >
           <div className="px-4 py-2 border-b border-white/10 bg-[#1d090d] flex flex-wrap items-center justify-between gap-2 text-xs text-[#b39a93]">
@@ -1640,13 +1650,10 @@ export default function StudioEditor({
               )}
               <button
                 type="button"
-                onClick={() => {
-                  const el = iframeRef.current;
-                  if (el?.requestFullscreen) el.requestFullscreen();
-                }}
+                onClick={() => setPreviewFull((v) => !v)}
                 className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-[#f4ede1] transition"
               >
-                Бүтэн дэлгэцээр
+                {previewFull ? "Хаах ✕" : "Бүтэн дэлгэцээр"}
               </button>
             </div>
           </div>
