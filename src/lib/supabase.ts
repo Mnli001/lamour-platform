@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { MuseumData, Tier } from "./schema";
 import { isMuseumData, PRICES_MNT } from "./schema";
+import { isExpired } from "./site";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 // Server writes need the service role; the anon key is blocked by RLS and would fail silently.
@@ -183,16 +184,28 @@ export async function getMuseumById(id: string): Promise<MuseumData | null> {
   return store.museums[id]?.draft ?? null;
 }
 
-export async function getPublishedMuseumBySlug(slug: string): Promise<MuseumData | null> {
+async function getPublishedRow(slug: string): Promise<{ config: MuseumData; published_at: string } | null> {
   const sb = getSupabase();
   if (sb) {
-    const { data, error } = await sb.from("published_museums").select("config").eq("slug", slug).maybeSingle();
-    if (error || !data) return null;
-    return isMuseumData(data.config) ? data.config : null;
+    const { data, error } = await sb.from("published_museums").select("config, published_at").eq("slug", slug).maybeSingle();
+    if (error || !data || !isMuseumData(data.config)) return null;
+    return { config: data.config, published_at: data.published_at };
   }
 
   const store = await getLocalStore();
-  return store.published[slug]?.config ?? null;
+  const row = store.published[slug];
+  return row ? { config: row.config, published_at: row.published_at } : null;
+}
+
+/** A published museum that is still within its storage period; closed ones read as missing. */
+export async function getPublishedMuseumBySlug(slug: string): Promise<MuseumData | null> {
+  const row = await getPublishedRow(slug);
+  return row && !isExpired(row.published_at) ? row.config : null;
+}
+
+/** When the museum was published, whether or not it has since closed. */
+export async function getPublishedAt(slug: string): Promise<string | null> {
+  return (await getPublishedRow(slug))?.published_at ?? null;
 }
 
 export async function createQPayInvoiceRecord(params: {

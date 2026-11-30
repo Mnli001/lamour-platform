@@ -5,6 +5,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import type { Tier } from "../lib/schema";
 import { loadStoredStudio } from "../lib/studio-storage";
+import { CONTACT_INSTAGRAM, STORAGE_DAYS } from "../lib/site";
 import DemoModal from "./DemoModal";
 import LamourLogo, { LamourCrest } from "./LamourLogo";
 
@@ -64,6 +65,14 @@ const FAQS = [
   {
     q: "Нийтэлсний дараа засаж болох уу?",
     a: "Болно. Нийтлэхэд танд засварлах хувийн холбоос өгнө. Түүгээр орж зураг, захидлаа шинэчлэхэд музейд шууд тусна. Музейн холбоос, QR карт хэвээр үлдэнэ.",
+  },
+  {
+    q: "Музей хэр удаан нээлттэй байх вэ?",
+    a: `Нийтлэгдсэн өдрөөс хойш ${STORAGE_DAYS} хоног. Энэ хугацаанд холбоос, QR карт ажиллаж, та засаж шинэчилж болно. Дараа нь музей хаагдана.`,
+  },
+  {
+    q: "Асуудал гарвал төлбөрөө буцааж авах уу?",
+    a: "Манай талын техникийн алдаанаас болж музей нийтлэгдээгүй эсвэл холбоос ажиллахгүй бол 7 хоногийн дотор мэдэгдээрэй. Засна, засаж чадахгүй бол бүтэн буцаана.",
   },
   {
     q: "Хуудсаа хаавал ноорог маань алга болох уу?",
@@ -579,7 +588,17 @@ export default function Landing() {
               </a>
             ))}
           </nav>
-          <p>© 2026 L&apos;AMOUR</p>
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            <a href="/terms" className="hover:text-ivory transition-colors">
+              Нөхцөл ба нууцлал
+            </a>
+            {CONTACT_INSTAGRAM && (
+              <a href={`https://instagram.com/${CONTACT_INSTAGRAM}`} target="_blank" rel="noopener noreferrer" className="hover:text-ivory transition-colors">
+                Instagram
+              </a>
+            )}
+            <span>© 2026 L&apos;AMOUR</span>
+          </div>
         </div>
       </footer>
 

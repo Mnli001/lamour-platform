@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublishedMuseumBySlug } from "@/lib/supabase";
+import { getPublishedAt, getPublishedMuseumBySlug } from "@/lib/supabase";
+import { STORAGE_DAYS } from "@/lib/site";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
 
 interface Props {
@@ -52,10 +53,27 @@ function PendingPayment({ slug }: { slug: string }) {
   );
 }
 
+function Closed() {
+  return (
+    <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
+      <div className="max-w-md text-center space-y-4">
+        <h1 className="font-serif text-3xl">Энэ музейн хугацаа дууссан</h1>
+        <p className="text-sm text-[#e3c2ba]">
+          Музей нийтлэгдсэнээс хойш {STORAGE_DAYS} хоног нээлттэй байдаг. Энэ бэлгийн хугацаа дуусаж, хаагдсан байна.
+        </p>
+        <a href="/terms" className="inline-block text-xs text-[#d9b872] underline">Хадгалах хугацааны тухай</a>
+      </div>
+    </main>
+  );
+}
+
 export default async function RecipientGiftPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { pi } = await searchParams;
   let museum = await getPublishedMuseumBySlug(slug);
+
+  // Published once and now past its storage period: say so, rather than "not found" or "pending".
+  if (!museum && (await getPublishedAt(slug))) return <Closed />;
 
   // Returning from the Wire.mn checkout: verify that payment with Wire before the webhook arrives.
   if (!museum && pi) {

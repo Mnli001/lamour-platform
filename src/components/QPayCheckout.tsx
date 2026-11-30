@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import type { Tier } from "@/lib/schema";
+import { STORAGE_DAYS } from "@/lib/site";
 
 interface QPayCheckoutProps {
   tier: Tier;
@@ -225,6 +226,13 @@ export default function QPayCheckout({
           <button type="button" onClick={createInvoice} disabled={loading || !slug || slugBad || slugStatus === "checking"} className="btn btn-gilt w-full px-6 py-4 text-base">
             {loading ? "Нэхэмжлэх үүсгэж байна…" : `QPay-ээр ${TIER_LABEL[tier].price} төлөх`}
           </button>
+          <p className="text-sm text-mute leading-relaxed">
+            Музей нийтлэгдсэнээс хойш {STORAGE_DAYS} хоног нээлттэй байна. Төлснөөр та{" "}
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-gilt-hi underline underline-offset-2">
+              үйлчилгээний нөхцөл, буцаалтын журам
+            </a>
+            -ыг зөвшөөрч байна.
+          </p>
         </div>
       ) : (
         <div className="space-y-6">
