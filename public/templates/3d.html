@@ -57882,8 +57882,8 @@ const NY_SEASON = (() => {
     const m = new Date().getMonth();
     return m === 11 || m === 0;
 })();
-/* the year being welcomed: in December that is next year, in January it is this year */
-const NY_YEAR = String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0));
+/* the year being welcomed: from July on that is next year (December, and previews), in January this year */
+const NY_YEAR = String(new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0));
 const nyActive = () => NY_SEASON && data.theme === 'newyear';
 function nyStarShape(r1, r2, n = 5) {
     const s = new THREE.Shape();

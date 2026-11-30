@@ -517,10 +517,10 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 
 <!-- Loading Overlay -->
 <div id="loading">
-  <div class="crest">🎄</div>
-  <div class="eyebrow">L'AMOUR • Шинэ Жилийн Хайрын Музей</div>
+  <div class="crest" data-off="♥">🎄</div>
+  <div class="eyebrow" data-off="L'AMOUR • Хайрын Дурсамжийн Музей">L'AMOUR • Шинэ Жилийн Хайрын Музей</div>
   <div id="load-names" class="serif">Бат &amp; Сараа</div>
-  <div id="load-status">Шинэ жилийн гэрлэн чимэглэлийг асааж байна...</div>
+  <div id="load-status" data-off="Дурсамжийн гэрлийг асааж байна...">Шинэ жилийн гэрлэн чимэглэлийг асааж байна...</div>
   <div class="load-bar-wrap"><div id="load-bar"></div></div>
 </div>
 
@@ -528,7 +528,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 <section id="cover" aria-label="Нүүр хуудас">
   <canvas id="winter-view" aria-hidden="true"></canvas>
   <div class="cover-card">
-    <div class="winter-badge">❄ L’AMOUR · Шинэ Жилийн Үдэш ❄</div>
+    <div class="winter-badge" data-off="✦ L’AMOUR · Хайрын Үдэш ✦">❄ L’AMOUR · Шинэ Жилийн Үдэш ❄</div>
     <h1 id="cover-names" class="serif">Бат &amp; Сараа</h1>
     <div id="cover-since" class="serif">2024.12.01 — Хамтдаа 0 өдөр</div>
     <div class="counter-grid" aria-label="Хамтдаа өнгөрүүлсэн хугацаа">
@@ -556,7 +556,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <button class="r-tab" data-target="room-north">Сарны Дэнж</button>
   </nav>
   <div class="hud-tools">
-    <button id="btn-fireworks" class="ib glass" title="Шинэ жилийн салют буудуулах">🎆</button>
+    <button id="btn-fireworks" class="ib glass" title="Шинэ жилийн салют буудуулах" aria-label="Шинэ жилийн салют буудуулах" data-off="-">🎆</button>
     <button id="btn-music" class="ib glass" title="Төгөлдөр хуурын ая">🎵</button>
     <button id="btn-snap" class="ib glass" title="Дурсамжийн карт авах">📸</button>
     <button id="btn-edit" class="ib edit-btn" title="Музейгээ засах"><span>✏️</span><span class="lbl">Засах</span></button>
@@ -570,9 +570,9 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">I • Төв Танхим ❄</div>
+        <div class="eyebrow" data-off="I • Төв Танхим ✦">I • Төв Танхим ❄</div>
         <h2 class="serif">Анхны Харц ба Гэрэлт Үдэш</h2>
-        <p>Шинэ жилийн дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.</p>
+        <p data-off="Дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.">Шинэ жилийн дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.</p>
       </div>
       <div class="gallery-grid" id="grid-rotunda"></div>
       <div class="sculpture-showcase glass" id="sculpt-card-0"></div>
@@ -620,9 +620,9 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="steppe-hills"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">IV • Шинэ Жилийн Одот Хүрээлэн 🥂</div>
+        <div class="eyebrow" data-off="IV • Одот Хүрээлэн ✦">IV • Шинэ Жилийн Одот Хүрээлэн 🥂</div>
         <h2 class="serif">Сарны Дэнж</h2>
-        <p>Цас бударсан шинэ жилийн энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.</p>
+        <p data-off="Одтой энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.">Цас бударсан шинэ жилийн энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.</p>
       </div>
       <div class="monument-wrap">
         <div class="eyebrow">✦ Мөнхийн Хайрын Дурсгал ✦</div>
@@ -630,7 +630,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
         <div id="monu-meta" class="monu-meta">2024.12.01 • Хамтдаа 0 өдөр</div>
         <div id="seal-closed">
           <button id="btn-wax-seal" class="wax-seal-btn" title="Захидлыг нээх">♥</button>
-          <p style="font-size:13.5px; color:var(--muted); margin:0;">Улаан лац дээр дарж шинэ жилийн сэтгэлийн захидлаа нээгээрэй</p>
+          <p style="font-size:13.5px; color:var(--muted); margin:0;" data-off="Улаан лац дээр дарж сэтгэлийн захидлаа нээгээрэй">Улаан лац дээр дарж шинэ жилийн сэтгэлийн захидлаа нээгээрэй</p>
         </div>
         <div id="letter-paper" class="letter-paper paper">
           <div id="l-to" class="serif">Хайрт Сараа минь,</div>
@@ -638,26 +638,26 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
           <div id="l-from">— Үүрд чинийх, Бат</div>
           <div id="l-days">Хамтдаа 0 өдөр • Үүрд хамтдаа</div>
         </div>
-        <div class="ny-toast-bar">
+        <div class="ny-toast-bar" data-off="-">
           <button id="btn-ny-celebrate" class="ny-toast-btn">🥂 Шинэ оны баярын салют буудуулах 🎆</button>
         </div>
       </div>
-      <div class="footer-credit">❄ L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей ❄</div>
+      <div class="footer-credit" data-off="✦ L'AMOUR • Хайрын Дурсамжийн 1D Музей ✦">❄ L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей ❄</div>
     </div>
   </section>
 </main>
 
 <!-- Inspect Modal (Lightbox for all 15 Exhibits) -->
-<div id="inspect-modal" class="modal" role="dialog" aria-modal="true">
+<div id="inspect-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="i-title">
   <div class="inspect-card paper">
     <div class="inspect-media" id="i-media"></div>
     <div class="inspect-info">
       <div class="i-top">
         <span id="i-cat">Уран зураг</span>
         <div style="display:flex; gap:6px;">
-          <button class="cb" id="i-prev" title="Өмнөх">‹</button>
-          <button class="cb" id="i-next" title="Дараах">›</button>
-          <button class="cb" id="i-close" title="Хаах">✕</button>
+          <button class="cb" id="i-prev" title="Өмнөх" aria-label="Өмнөх">‹</button>
+          <button class="cb" id="i-next" title="Дараах" aria-label="Дараах">›</button>
+          <button class="cb" id="i-close" title="Хаах" aria-label="Хаах">✕</button>
         </div>
       </div>
       <h2 id="i-title" class="serif">Гарчиг</h2>
@@ -671,11 +671,11 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 </div>
 
 <!-- Keepsake Card Modal -->
-<div id="snap-modal" class="modal" role="dialog" aria-modal="true">
+<div id="snap-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="snap-title">
   <div class="paper" style="width:min(420px,100%); border-radius:24px; padding:20px; text-align:center;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <strong class="serif" style="font-size:24px;">Шинэ жилийн дурсамжийн карт 📸</strong>
-      <button class="cb" id="snap-close">✕</button>
+      <strong id="snap-title" class="serif" style="font-size:24px;" data-off="Дурсамжийн карт 📸">Шинэ жилийн дурсамжийн карт 📸</strong>
+      <button class="cb" id="snap-close" aria-label="Хаах">✕</button>
     </div>
     <div id="snap-preview" style="border-radius:14px; overflow:hidden; margin-bottom:14px; border:1px solid rgba(201,158,107,0.5);"></div>
     <button class="pbtn dark" id="snap-save">⬇ Зургийг хадгалах (PNG)</button>
@@ -690,7 +690,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       <div class="eyebrow" style="color:#9e6a46; font-size:10px; letter-spacing:0.22em;">Кураторын удирдлага</div>
       <h2 class="serif" style="margin:0; font-size:25px;">Музейгээ засах</h2>
     </div>
-    <button class="cb" id="ed-close" style="width:36px; height:36px; background:#f3e6d6;">✕</button>
+    <button class="cb" id="ed-close" style="width:36px; height:36px; background:#f3e6d6;" aria-label="Хаах">✕</button>
   </div>
   <div class="ed-body" id="ed-body"></div>
   <div class="ed-foot">
@@ -714,6 +714,22 @@ try { const raw = DATA_EL ? DATA_EL.textContent.trim() : ''; if (raw) EMBEDDED =
 if (DATA_EL) DATA_EL.textContent = '';
 const DATA_TAG_EMPTY = DATA_EL ? DATA_EL.outerHTML : '';
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+/* New Year decor only in December and January; ?season=ny / ?season=off force it for previews. */
+const NY_SEASON = (() => {
+  const q = new URLSearchParams(location.search).get('season');
+  if (q === 'ny') return true;
+  if (q === 'off') return false;
+  const m = new Date().getMonth();
+  return m === 11 || m === 0;
+})();
+if (!NY_SEASON) {
+  document.title = "L'AMOUR — Хайрын Дурсамжийн Музей (1D)";
+  document.querySelectorAll('[data-off]').forEach(el => {
+    if (el.dataset.off === '-') el.style.display = 'none';
+    else el.textContent = el.dataset.off;
+  });
+}
 
 /* BEGIN LAMOUR HOST */
 const TIERS = ["1d", "2d", "3d"];
@@ -930,7 +946,9 @@ const DEFAULT_SCULPT = [
   { room: 'east', kind: 'ribbon', title: 'Хоёр Зүрхний Уянга', sub: 'Анхны Мөчүүд • Цагаан гантиг', desc: 'Бие бие рүүгээ тэмүүлэх хоёр туузан зам нэгэн зүрхэнд нийлэх нь хоёр сэтгэлийн уян налархай зохицлыг дүрсэлнэ.' },
   { room: 'west', kind: 'astro', title: 'Одод ба Цаг Хугацаа', sub: 'Хамтын Аялал • Алтан гууль ба сувд', desc: 'Бид хоёрын хамтдаа туулах цаг хугацаа, аялал бүрийг орчлонгийн оддын хөдөлгөөнтэй зүйрлэсэн сонгодог астроляб.' }
 ];
-const DEFAULT_LETTER = 'Шинэ жилийн цас бударсан энэ сайхан үдэш бидний хамтдаа өнгөрүүлсэн өдрүүд, инээд хөөр, жижигхэн ч үнэ цэнтэй мөчүүдийг энэхүү музейд нандигнан хадгаллаа.\n\nЧамтай танилцсан өдрөөс хойш миний ертөнц илүү гэрэлтэй, илүү дулаахан болсон. Ирж буй шинэ он болон цаашдын бүх жилүүддээ ч яг ингэж гар хөтлөлцөн алхацгаая. Шинэ оны мэнд хүргэе, хайрт минь!';
+const DEFAULT_LETTER = !NY_SEASON
+  ? 'Бидний хамтдаа өнгөрүүлсэн өдрүүд, инээд хөөр, жижигхэн ч үнэ цэнтэй мөчүүдийг энэхүү музейд нандигнан хадгаллаа.\n\nЧамтай танилцсан өдрөөс хойш миний ертөнц илүү гэрэлтэй, илүү дулаахан болсон. Цаашдын бүх өдрүүддээ ч яг ингэж гар хөтлөлцөн алхацгаая. Хайртай шүү, хайрт минь!'
+  : 'Шинэ жилийн цас бударсан энэ сайхан үдэш бидний хамтдаа өнгөрүүлсэн өдрүүд, инээд хөөр, жижигхэн ч үнэ цэнтэй мөчүүдийг энэхүү музейд нандигнан хадгаллаа.\n\nЧамтай танилцсан өдрөөс хойш миний ертөнц илүү гэрэлтэй, илүү дулаахан болсон. Ирж буй шинэ он болон цаашдын бүх жилүүддээ ч яг ингэж гар хөтлөлцөн алхацгаая. Шинэ оны мэнд хүргэе, хайрт минь!';
 
 function defaultData() {
   return {
@@ -1409,7 +1427,7 @@ function updateNamesAndCounter() {
     $('btn-edit').classList.add('hidden');
     const g = $('cover-gift');
     g.classList.remove('hidden');
-    g.innerHTML = `<b>🎄 Хайрт ${escapeHTML(toName)} минь,</b><br>${escapeHTML(fromName)} чамд зориулж шинэ жилийн дурсамжийн музейг бүтээлээ. 4 танхимаар аялж, Сарны Дэнж дээрх захидлыг заавал нээгээрэй ✨`;
+    g.innerHTML = `<b>${NY_SEASON ? '🎄' : '💌'} Хайрт ${escapeHTML(toName)} минь,</b><br>${escapeHTML(fromName)} чамд зориулж ${NY_SEASON ? 'шинэ жилийн ' : ''}дурсамжийн музейг бүтээлээ. 4 танхимаар аялж, Сарны Дэнж дээрх захидлыг заавал нээгээрэй ✨`;
   }
 }
 
@@ -1649,7 +1667,7 @@ async function generateKeepsake() {
   wrapCanvasText(g, quote, 540, 1015, 820, 40, 3);
 
   g.fillStyle = '#e7c083'; g.font = '600 24px Inter, sans-serif';
-  g.fillText('🥂  Шинэ оны мэнд хүргэе • Үүрд хамтдаа  ♥', 540, 1218);
+  g.fillText(NY_SEASON ? '🥂  Шинэ оны мэнд хүргэе • Үүрд хамтдаа  ♥' : '♥  Үүрд хамтдаа  ♥', 540, 1218);
 
   lastSnapUrl = c.toDataURL('image/png');
   $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Дурсамжийн карт" style="width:100%;display:block;">`;
@@ -1983,7 +2001,7 @@ function initAmbient() {
     particles.push({
       x: Math.random() * AW, y: Math.random() * AH,
       r: rand(2.2, 5.2), vy: rand(0.3, 0.85), ph: rand(0, TAU),
-      crystal: i % 2 === 0
+      crystal: NY_SEASON && i % 2 === 0
     });
   }
 }
@@ -2102,7 +2120,7 @@ function bindEvents() {
   $('snap-modal').addEventListener('click', e => { if (e.target.id === 'snap-modal') $('snap-modal').classList.remove('on'); });
   $('snap-save').addEventListener('click', () => {
     if (!lastSnapUrl) return;
-    const a = document.createElement('a'); a.href = lastSnapUrl; a.download = `LAMOUR-NewYear-card-${Date.now()}.png`; a.click();
+    const a = document.createElement('a'); a.href = lastSnapUrl; a.download = `LAMOUR-${NY_SEASON ? 'NewYear-' : ''}card-${Date.now()}.png`; a.click();
   });
   $('btn-wax-seal').addEventListener('click', () => {
     $('seal-closed').classList.add('hidden');

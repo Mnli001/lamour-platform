@@ -231,7 +231,7 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
 <!-- Title / Character select -->
 <div id="title" class="out">
   <div class="title-card">
-    <div class="eyebrow" id="t-eyebrow">L'AMOUR • Шинэ оны мэнд 2027 ✦</div>
+    <div class="eyebrow" id="t-eyebrow">L'AMOUR • Бидний Дурсамжийн Музей ✦</div>
     <div id="t-names" class="serif">Бат &amp; Сараа</div>
     <div id="t-days" class="serif">Хамтдаа 0 өдөр</div>
     <div id="t-gift" class="paper hidden"></div>
@@ -289,7 +289,7 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
     <div style="display:flex;gap:6px">
       <button class="cb" id="i-prev" title="Өмнөх">‹</button>
       <button class="cb" id="i-next" title="Дараах">›</button>
-      <button class="cb" id="i-close" title="Хаах">✕</button>
+      <button class="cb" id="i-close" title="Хаах" aria-label="Хаах">✕</button>
     </div>
   </div>
   <h2 id="i-title" class="serif">Гарчиг</h2>
@@ -317,7 +317,7 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
 <aside id="editor">
   <div class="ed-head">
     <div><div class="eyebrow" style="color:#9e6a46;letter-spacing:.22em;font-size:10px">Музейн тохиргоо</div><h2 class="serif">Музейгээ засах</h2></div>
-    <button class="cb" id="ed-close" style="width:38px;height:38px;background:#f3e6d6">✕</button>
+    <button class="cb" id="ed-close" style="width:38px;height:38px;background:#f3e6d6" aria-label="Хаах">✕</button>
   </div>
   <div class="ed-body" id="ed-body"></div>
   <div class="ed-foot">
@@ -327,11 +327,11 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
 </aside>
 
 <!-- Camera recorder -->
-<div id="rec-modal" class="modal hidden">
+<div id="rec-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rec-modal-title">
   <div class="mcard paper">
-    <button class="cb mclose" id="rec-close">✕</button>
+    <button class="cb mclose" id="rec-close" aria-label="Хаах">✕</button>
     <div class="eyebrow" style="color:#9e6a46">Амьд дурсамж</div>
-    <h2 class="serif">Камераар бичих</h2>
+    <h2 class="serif" id="rec-modal-title">Камераар бичих</h2>
     <p class="small" style="margin:0 0 10px">20 секунд хүртэлх бичлэг хийгээд жааз дээрээ шууд байрлуулна.</p>
     <video id="rec-video" playsinline muted autoplay></video>
     <div class="rec-row">
@@ -347,11 +347,11 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
 </div>
 
 <!-- Multiplayer -->
-<div id="mp-modal" class="modal hidden">
+<div id="mp-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mp-modal-title">
   <div class="mcard paper">
-    <button class="cb mclose" id="mp-close">✕</button>
+    <button class="cb mclose" id="mp-close" aria-label="Хаах">✕</button>
     <div class="eyebrow" style="color:#9e6a46">Live Multiplayer</div>
-    <h2 class="serif">Хоёулаа хамт орох</h2>
+    <h2 class="serif" id="mp-modal-title">Хоёулаа хамт орох</h2>
     <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 4 оронтой кодоор холбогдоод хамт алхаж, бүжиглэж, бие биедээ үг бичээрэй. (Интернэттэй байх шаардлагатай)</p>
     <div class="box">
       <div class="row" style="align-items:center"><b style="font-size:13px">1. Өрөө үүсгэх</b><button class="pbtn dark" id="mp-create" style="max-width:130px;padding:8px">Код үүсгэх</button></div>
@@ -366,10 +366,10 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
 </div>
 
 <!-- Settings -->
-<div id="set-modal" class="modal hidden">
+<div id="set-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="set-modal-title">
   <div class="mcard paper">
-    <button class="cb mclose" id="set-close">✕</button>
-    <h2 class="serif">Тохиргоо</h2>
+    <button class="cb mclose" id="set-close" aria-label="Хаах">✕</button>
+    <h2 class="serif" id="set-modal-title">Тохиргоо</h2>
     <div class="box">
       <b style="font-size:13px">Дүрсний чанар</b>
       <div class="row" style="margin-top:8px"><button class="pbtn soft" id="q-high" style="margin:0">✦ Өндөр</button><button class="pbtn soft" id="q-low" style="margin:0">⚡ Хэмнэлттэй</button></div>
@@ -394,10 +394,10 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
 </div>
 
 <!-- Photo preview -->
-<div id="photo-modal" class="modal hidden">
+<div id="photo-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
   <div class="mcard paper" style="max-width:560px">
-    <button class="cb mclose" id="ph-close">✕</button>
-    <h2 class="serif">Дурсамжийн зураг 📸</h2>
+    <button class="cb mclose" id="ph-close" aria-label="Хаах">✕</button>
+    <h2 class="serif" id="photo-modal-title">Дурсамжийн зураг 📸</h2>
     <div id="photo-view" style="margin-top:10px"></div>
     <div class="row" style="margin-top:12px"><button class="pbtn dark" id="ph-save">⬇ Зургийг хадгалах</button></div>
   </div>
@@ -681,7 +681,19 @@ function normalizeData(b) {
     return d;
 }
 let data = defaultData();
-const themeOf = () => data.theme || 'newyear';
+/* New Year decor only in December and January; ?season=ny / ?season=off force it for previews. */
+const NY_SEASON = (() => {
+    const q = new URLSearchParams(location.search).get('season');
+    if (q === 'ny') return true;
+    if (q === 'off') return false;
+    const m = new Date().getMonth();
+    return m === 11 || m === 0;
+})();
+/* the year being welcomed: from July on that is next year (December, and previews), in January this year */
+const NY_YEAR = String(new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0));
+/** The theme the couple picked (kept in their data), and the one actually drawn today. */
+const storedTheme = () => data.theme || 'newyear';
+const themeOf = () => { const t = storedTheme(); return t === 'newyear' && !NY_SEASON ? 'classic' : t; };
 const media = [];               // per frame: {type, blob, url, el, w, h, dur}
 const mediaLoadQueue = [];
 const coupleNames = () => `${data.him || '...'} & ${data.her || '...'}`;
@@ -2080,7 +2092,7 @@ function nyBuild() {
         NY.treeLights.push({ x: ox + x, y: oy + y, c: ['255,226,160', '255,120,150', '160,210,255', '255,244,208'][i % 4], ph: i * 0.9 });
     }
     const c = mkCanvas(240, 90), g = c.getContext('2d');
-    g.fillStyle = '#000'; g.font = '900 84px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2027', 120, 48);
+    g.fillStyle = '#000'; g.font = '900 84px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(NY_YEAR, 120, 48);
     const d = g.getImageData(0, 0, 240, 90).data; NY.bulbs = [];
     for (let y = 2; y < 90; y += 7) for (let x = 2; x < 240; x += 7) if (d[(y * 240 + x) * 4 + 3] > 140) NY.bulbs.push([x - 120, y - 45]);
     if (!NY.flakes.length) for (let i = 0; i < 90; i++) NY.flakes.push({ x: Math.random(), y: Math.random() * 900, s: 0.8 + Math.random() * 2.2, v: 18 + Math.random() * 34, ph: Math.random() * TAU });
@@ -2165,7 +2177,7 @@ function nyBanner() {
     ctx.beginPath(); ctx.moveTo(x - 150, y - 20); ctx.quadraticCurveTo(x, y - 8, x + 150, y - 20); ctx.lineTo(x + 168, y + 2); ctx.lineTo(x + 150, y + 24); ctx.quadraticCurveTo(x, y + 36, x - 150, y + 24); ctx.lineTo(x - 168, y + 2); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#f1cf86'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#ffe6b0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = 'italic 700 24px "Cormorant Garamond", Georgia, serif'; ctx.fillText('✦ Шинэ оны мэнд 2027 ✦', x, y + 6, 290);
+    ctx.font = 'italic 700 24px "Cormorant Garamond", Georgia, serif'; ctx.fillText(`✦ Шинэ оны мэнд ${NY_YEAR} ✦`, x, y + 6, 290);
     glow(x, y, 160, '255,160,170', 0.12);
 }
 function nySnowman() {
@@ -2267,13 +2279,15 @@ function nyConfetti(n = 140) {
 }
 function nyCelebrate() {
     if (!Audio.enabled) setSound(true);
-    nyJingle(); NY.flash = 3;
+    const ny = themeOf() === 'newyear';
+    if (ny) nyJingle(); else Audio.chime();
+    NY.flash = 3;
     nyConfetti();
     if (view.R > 8700) nyLaunch(7);
     for (let i = 0; i < 20; i++) spawnHeart(me.x + rand(-80, 80), me.y - 220 + rand(-40, 40), 1.1);
-    bubble(0, 'Шинэ оны мэнд хүргэе, хайраа! ✨');
-    setTimeout(() => bubble(1, '2027 он бидний хамгийн гоё жил болно 💫'), 1400);
-    showToast('🎄 Шинэ оны мэнд хүргэе! Сарны Дэнж дээр салют буудаж байна ✨', 4200);
+    bubble(0, ny ? 'Шинэ оны мэнд хүргэе, хайраа! ✨' : 'Чамтай хамт байгаа мөч бүр баяр ✨');
+    setTimeout(() => bubble(1, ny ? `${NY_YEAR} он бидний хамгийн гоё жил болно 💫` : 'Үүрд хамтдаа 💫'), 1400);
+    showToast(ny ? '🎄 Шинэ оны мэнд хүргэе! Сарны Дэнж дээр салют буудаж байна ✨' : '✨ Сарны Дэнж дээр салют буудаж байна', 4200);
 }
 
 /* =====================================================================
@@ -3667,7 +3681,7 @@ function refreshNames() {
     $('t-days').textContent = `${dateDots()} • Хамтдаа ${daysTogether()} өдөр`;
     const th = themeOf();
     const eb = $('t-eyebrow');
-    if (eb) eb.textContent = th === 'valentine' ? "L'AMOUR • Хайрын Баярын Мэнд 💘" : th === 'classic' ? "L'AMOUR • Бидний Дурсамжийн Музей ✦" : "L'AMOUR • Шинэ оны мэнд 2027 ✦";
+    if (eb) eb.textContent = th === 'valentine' ? "L'AMOUR • Хайрын Баярын Мэнд 💘" : th === 'classic' ? "L'AMOUR • Бидний Дурсамжийн Музей ✦" : `L'AMOUR • Шинэ оны мэнд ${NY_YEAR} ✦`;
     const cr = document.querySelector('#loading .crest');
     if (cr) cr.textContent = th === 'valentine' ? '💘' : th === 'classic' ? '🌹' : '🎄';
     $('pill-days').textContent = `${dateDots()} • Хамтдаа ${daysTogether()} өдөр`;
@@ -3792,7 +3806,7 @@ function closeEditor() {
 }
 const swatches = (cols, cur, key) => `<div class="sw">${cols.map((c, i) => `<button data-look="${key}" data-i="${i}" class="${i === cur ? 'sel' : ''}" style="background:${c}"></button>`).join('')}</div>`;
 function buildEditor() {
-    const L = data.look, b = $('ed-body'), th = themeOf();
+    const L = data.look, b = $('ed-body'), th = storedTheme();
     let h = `
     <div class="sec"><h3>Хос — Дурсгалын самбар</h3>
       <div class="row"><div><label class="fld">🤵 Түүний нэр</label><input class="in" data-k="him" value="${escapeHTML(data.him)}"></div>
@@ -4069,8 +4083,8 @@ function setupUI() {
     $('btn-tour').onclick = () => startTour();
     $('btn-tour-next').onclick = () => tourStep();
     $('btn-tour-stop').onclick = () => stopTour();
-    const syncThBtns = () => { const cur = themeOf(); ['classic', 'newyear', 'valentine'].forEach(t => $('th-' + t).classList.toggle('gold', cur === t)); };
-    const setTh = (th) => { data.theme = th; syncThBtns(); refreshNames(); scheduleSave(); showToast(th === 'valentine' ? '💘 Валентины орчин аслаа!' : th === 'newyear' ? '🎄 Шинэ жилийн орчин аслаа!' : '🌹 Сонгодог ордон аслаа!'); };
+    const syncThBtns = () => { const cur = storedTheme(); ['classic', 'newyear', 'valentine'].forEach(t => $('th-' + t).classList.toggle('gold', cur === t)); };
+    const setTh = (th) => { data.theme = th; syncThBtns(); refreshNames(); scheduleSave(); showToast(th === 'valentine' ? '💘 Валентины орчин аслаа!' : th === 'newyear' ? (NY_SEASON ? '🎄 Шинэ жилийн орчин аслаа!' : '🎄 Шинэ жилийн чимэглэл 12, 1-р сард харагдана. Одоо сонгодог ордноор харагдана.') : '🌹 Сонгодог ордон аслаа!'); };
     ['classic', 'newyear', 'valentine'].forEach(t => $('th-' + t).onclick = () => setTh(t));
     $('btn-settings').onclick = () => { $('set-modal').classList.remove('hidden'); $('q-high').classList.toggle('gold', QUALITY === 'high'); $('q-low').classList.toggle('gold', QUALITY === 'low'); syncThBtns(); };
     $('set-close').onclick = () => $('set-modal').classList.add('hidden');
@@ -4164,7 +4178,7 @@ function tapWorld(cx, cy) {
 function setupInput() {
     const typing = (e) => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
     addEventListener('keydown', e => {
-        if (typing(e)) return;
+        if (typing(e) && e.key !== 'Escape') return;
         const k = e.key.toLowerCase();
         Input.keys.add(k);
         if (k === 'e' || k === 'enter') { if (Insp.on) closeInspect(); else if (Letter.on) closeLetter(); else if (playing()) doInteract(curInter); }
@@ -4172,7 +4186,9 @@ function setupInput() {
         else if (k === 'g' && playing() && !Insp.on && !Letter.on) { stopTour(true); startSkill(); }
         else if (k === 'p' && playing()) requestShot();
         else if (k === 'escape') {
-            if (editorOpen) closeEditor(); else if (Insp.on) closeInspect(); else if (Letter.on) closeLetter();
+            const openModal = [...document.querySelectorAll('.modal:not(.hidden)')].pop();
+            if (openModal && openModal.querySelector('.mclose')) openModal.querySelector('.mclose').click();
+            else if (editorOpen) closeEditor(); else if (Insp.on) closeInspect(); else if (Letter.on) closeLetter();
             else if (Tour.on) stopTour(); else if (Skill.on) stopSkill(); else if (Dance.on) stopDance(); else if (Sit.on) standUp(); else if (Photo.on && Photo.phase === 'walk') endPhoto();
         }
         else if (Insp.on && (k === 'arrowleft' || k === 'arrowright')) inspectStep(k === 'arrowleft' ? -1 : 1);
