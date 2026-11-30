@@ -38,13 +38,20 @@ export async function recentErrors(limit = 40): Promise<{ at: string; where: str
   }
 }
 
-export async function freeDiskBytes(): Promise<number | null> {
+/** Below this, uploads stop and the health check fails: one largest video (35MB) plus room for db.json. */
+export const MIN_FREE_BYTES = 50 * 1024 ** 2;
+
+export async function diskSpace(): Promise<{ free: number; total: number } | null> {
   try {
     const s = await fs.statfs(process.env.LAMOUR_DATA_DIR || process.cwd());
-    return s.bavail * s.bsize;
+    return { free: s.bavail * s.bsize, total: s.blocks * s.bsize };
   } catch {
     return null;
   }
+}
+
+export async function freeDiskBytes(): Promise<number | null> {
+  return (await diskSpace())?.free ?? null;
 }
 
 /**

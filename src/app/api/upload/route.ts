@@ -2,10 +2,9 @@ import { NextResponse } from "next/server";
 import { isAllowedMediaMime, uploadMedia } from "@/lib/r2";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { getMuseumTokenHash, verifyEditToken } from "@/lib/supabase";
-import { freeDiskBytes, logError } from "@/lib/ops";
+import { freeDiskBytes, logError, MIN_FREE_BYTES } from "@/lib/ops";
 
 const MUSEUM_FILE_CAP = 60; // 12 frames, re-uploads included
-const MIN_FREE_BYTES = 2 * 1024 ** 3;
 // shortcut: per-process counter, resets on restart; persist it if one museum should be capped across deploys.
 const perMuseum = new Map<string, number>();
 
@@ -73,7 +72,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Энэ музейд хэт олон файл орууллаа." }, { status: 429 });
     }
     if (await diskFull()) {
-      await logError("Upload refused:", "less than 2GB free on the data disk");
+      await logError("Upload refused:", "less than 50MB free on the data disk");
       return NextResponse.json({ error: "Файл түр хүлээн авах боломжгүй байна. Дараа дахин оролдоно уу." }, { status: 503 });
     }
 

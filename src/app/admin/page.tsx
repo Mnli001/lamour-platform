@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { adminKeySet, isAdmin } from "@/lib/admin";
-import { freeDiskBytes, listBackups, recentErrors } from "@/lib/ops";
+import { diskSpace, listBackups, recentErrors } from "@/lib/ops";
 import { getAdminSnapshot } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +64,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [snap, errors, backups, free] = await Promise.all([getAdminSnapshot(), recentErrors(), listBackups(), freeDiskBytes()]);
+  const [snap, errors, backups, disk] = await Promise.all([getAdminSnapshot(), recentErrors(), listBackups(), diskSpace()]);
   if (!snap) {
     return (
       <Shell>
@@ -82,7 +82,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ["Нийтлээгүй ноорог", String(snap.drafts)],
     ["Төлбөр", String(snap.paidCount)],
     ["Нийт орлого", mnt(snap.revenueMnt)],
-    ["Дискний сул зай", free === null ? "—" : `${(free / 1024 ** 3).toFixed(1)} GB`],
+    ["Диск ашигласан", disk === null ? "—" : `${Math.round((disk.total - disk.free) / 1024 ** 2)} / ${Math.round(disk.total / 1024 ** 2)} MB`],
   ];
 
   return (

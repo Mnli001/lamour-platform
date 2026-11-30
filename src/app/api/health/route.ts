@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { DATA_DIR, freeDiskBytes, logError } from "@/lib/ops";
+import { DATA_DIR, freeDiskBytes, logError, MIN_FREE_BYTES } from "@/lib/ops";
 import { getAdminSnapshot } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET() {
     await fs.writeFile(probe, "ok");
     await fs.unlink(probe);
     const free = await freeDiskBytes();
-    if (free !== null && free < 1024 ** 3) throw new Error("less than 1GB free on the data disk");
+    if (free !== null && free < MIN_FREE_BYTES) throw new Error("less than 50MB free on the data disk");
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     await logError("Health check failed:", err);
