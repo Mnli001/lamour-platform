@@ -1,18 +1,17 @@
 import type { ReactNode } from "react";
-import { Cormorant_Garamond, Inter } from "next/font/google";
+import { Forum, Golos_Text } from "next/font/google";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
+const display = Forum({
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+  weight: "400",
   variable: "--font-display",
   display: "swap",
 });
 
-const inter = Inter({
-  subsets: ["latin", "cyrillic"],
-  weight: ["300", "400", "500", "600"],
+const sans = Golos_Text({
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+  weight: ["400", "500", "600"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -26,8 +25,8 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="mn" className={`${cormorant.variable} ${inter.variable}`}>
-      <body className="bg-[#0c080b] text-[#f4ebe1] font-sans antialiased selection:bg-[#7d243b]/60 selection:text-[#f4ebe1]">
+    <html lang="mn" className={`${display.variable} ${sans.variable}`}>
+      <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/40 selection:text-ivory">
         {children}
       </body>
     </html>

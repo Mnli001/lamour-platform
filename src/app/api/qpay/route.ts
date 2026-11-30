@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PRICES_MNT } from "@/lib/schema";
-import { createQPayInvoiceRecord, confirmQPayPaymentAndPublish, getMuseumById } from "@/lib/supabase";
+import { createQPayInvoiceRecord, confirmQPayPaymentAndPublish, getMuseumById, verifyEditToken } from "@/lib/supabase";
 import { canSimulatePayments, verifyWirePaymentAndPublish, wireFetch, wireKey } from "@/lib/wire";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 
@@ -13,9 +13,13 @@ export async function POST(req: Request) {
     if (action === "create_invoice") {
       if (isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
 
-      const { museumId } = body as { museumId?: string };
+      const { museumId, editToken } = body as { museumId?: string; editToken?: string };
       if (!museumId || typeof museumId !== "string") {
         return NextResponse.json({ error: "Нэхэмжлэх үүсгэх мэдээлэл дутуу байна." }, { status: 400 });
+      }
+      // Only the museum's owner may open an invoice for it (and learn its slug/tier).
+      if (!(await verifyEditToken(museumId, editToken))) {
+        return NextResponse.json({ error: "Музей олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
 
       // Tier and slug come from the saved draft, never from the client request.

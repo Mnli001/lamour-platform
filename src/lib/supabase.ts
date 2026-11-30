@@ -1,5 +1,5 @@
 ﻿import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { MuseumData, Tier } from "./schema";
@@ -333,4 +333,47 @@ export async function confirmQPayPaymentAndPublish(params: {
 
   await saveLocalStore(store);
   return { slug: mus.slug, museumId: mus.id, tier: inv.tier };
+}
+
+/* --------------------------------------------------------------------------
+   Ownership + editing after publication
+-------------------------------------------------------------------------- */
+
+/** true only when the museum exists and `token` is its edit token. */
+export async function verifyEditToken(museumId: string, token: unknown): Promise<boolean> {
+  if (typeof token !== "string" || !token.trim()) return false;
+  const stored = await getMuseumTokenHash(museumId);
+  if (!stored) return false;
+  const given = Buffer.from(hashToken(token));
+  const want = Buffer.from(stored);
+  return given.length === want.length && timingSafeEqual(given, want);
+}
+
+export async function getPublishedInfo(museumId: string): Promise<{ slug: string; tier: Tier } | null> {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from("published_museums").select("slug, tier").eq("museum_id", museumId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? { slug: data.slug, tier: data.tier } : null;
+  }
+  const store = await getLocalStore();
+  const pub = Object.values(store.published).find(p => p.museum_id === museumId);
+  return pub ? { slug: pub.slug, tier: pub.tier } : null;
+}
+
+/** Push an owner's saved edits to the live gift. Caller has checked slug and tier are unchanged. */
+export async function updatePublishedConfig(draft: MuseumData): Promise<void> {
+  const config: MuseumData = { ...draft, giftMode: true };
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from("published_museums").update({ config }).eq("museum_id", draft.id);
+    if (error) throw new Error(error.message);
+    return;
+  }
+  const store = await getLocalStore();
+  const pub = store.published[draft.slug];
+  if (pub && pub.museum_id === draft.id) {
+    pub.config = config;
+    await saveLocalStore(store);
+  }
 }

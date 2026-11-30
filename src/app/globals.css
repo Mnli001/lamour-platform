@@ -1,152 +1,270 @@
 @import "tailwindcss";
 
+/*
+  L'AMOUR design system — "Night gallery".
+  A private viewing after closing time: wine-black velvet walls, gilt frames lit by picture
+  lights, brass plates. The only paper is the gift card itself.
+*/
 @theme {
-  --color-ink: #13090f;
-  --color-velvet: #1b0d16;
-  --color-gold: #e4c08b;
-  --color-champagne: #f4dcb3;
-  --color-rose: #e39bae;
-  --color-crimson: #8f2242;
-  --color-ivory: #fbf4ec;
-  --color-taupe: #baa69f;
-  --font-display: var(--font-display), "Cormorant Garamond", Georgia, serif;
-  --font-serif: var(--font-display), "Cormorant Garamond", Georgia, serif;
-  --font-sans: var(--font-sans), Inter, system-ui, -apple-system, sans-serif;
+  --color-wall: #150810;
+  --color-wall-deep: #0e0509;
+  --color-night: #1d090d;
+  --color-night-2: #2a0e14;
+  --color-ivory: #f4ede1;
+  --color-paper: #fbf7ef;
+  --color-ink: #23090e;
+  --color-gilt: #d9b872;
+  --color-gilt-hi: #ead49b;
+  --color-gilt-lo: #9c7a3c;
+  --color-blush: #e3c2ba;
+  --color-mute: #b39a93;
+
+  --font-display: var(--font-display), "Forum", Georgia, serif;
+  --font-serif: var(--font-display), "Forum", Georgia, serif;
+  --font-sans: var(--font-sans), "Golos Text", system-ui, -apple-system, sans-serif;
+
+  --ease-curtain: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background-color: #13090f;
-  color: #fbf4ec;
+  background-color: var(--color-night);
+  color: var(--color-ivory);
+  scroll-behavior: smooth;
 }
 
-/* Candlelit velvet rose atmosphere — pure static CSS gradients (0ms JS cost) */
-.atelier-hero-bg {
+/* Forum ships one weight; never let the browser fake a bold on display type. */
+.font-display,
+.font-serif {
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: 0.005em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gilt-hi);
+  outline-offset: 3px;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* ---------- Gallery wall ---------- */
+.wall {
+  background-color: var(--color-wall);
   background-image:
-    radial-gradient(62% 52% at 68% 24%, rgba(143, 34, 66, 0.28), transparent 72%),
-    radial-gradient(48% 44% at 16% 18%, rgba(228, 192, 139, 0.13), transparent 68%),
-    radial-gradient(50% 45% at 50% 95%, rgba(190, 70, 108, 0.10), transparent 70%);
+    radial-gradient(60% 55% at 72% 30%, rgba(143, 34, 66, 0.42), transparent 70%),
+    radial-gradient(45% 45% at 12% 10%, rgba(217, 184, 114, 0.14), transparent 70%),
+    radial-gradient(60% 50% at 40% 100%, rgba(107, 21, 36, 0.35), transparent 72%);
+}
+.wall-deep {
+  background-color: var(--color-wall-deep);
+  background-image: radial-gradient(55% 70% at 25% 45%, rgba(143, 34, 66, 0.3), transparent 72%);
 }
 
-.atelier-velvet-band {
-  background-image:
-    radial-gradient(55% 60% at 22% 50%, rgba(143, 34, 66, 0.18), transparent 72%),
-    radial-gradient(50% 60% at 82% 40%, rgba(228, 192, 139, 0.08), transparent 70%);
-}
-
-/* Pure GPU-composited floating golden shimmer motes (0% main-thread CPU) */
-@keyframes floatMote {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.18;
-  }
-  50% {
-    transform: translate3d(8px, -22px, 0) scale(1.25);
-    opacity: 0.55;
-  }
-}
-
-.gold-mote {
+/* Warm halo a picture light throws on the wall behind a frame. */
+.picture-light { position: relative; }
+.picture-light::before {
+  content: "";
   position: absolute;
-  border-radius: 9999px;
+  inset: -12% -8% -6%;
+  background: radial-gradient(50% 50% at 50% 42%, rgba(234, 212, 155, 0.22), rgba(143, 34, 66, 0.18) 45%, transparent 72%);
   pointer-events: none;
-  will-change: transform, opacity;
-  animation: floatMote var(--dur, 9s) ease-in-out infinite;
-  animation-delay: var(--delay, 0s);
 }
 
-/* Luminous Champagne-Gold Luxury Button (Gestalt Refinement) */
-.btn-couture-gold {
-  background: linear-gradient(180deg, #f2dcba 0%, #dfb882 100%);
-  color: #140810;
+/* Brass plate under a picture. */
+.plate {
+  background: linear-gradient(180deg, #f1e0af 0%, #cfa95e 55%, #b08a42 100%);
+  color: var(--color-ink);
+  box-shadow: 0 1px 0 rgba(255, 250, 225, 0.8) inset, 0 -1px 0 rgba(70, 45, 10, 0.5) inset, 0 10px 22px -10px rgba(0, 0, 0, 0.9);
+}
+
+/* Dark form surface with a gilt hairline. */
+.panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(234, 212, 155, 0.32);
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+}
+.field {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 0.8rem 0.9rem;
+  font-size: 1rem;
+  color: var(--color-ivory);
+  outline: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.field::placeholder { color: rgba(227, 194, 186, 0.45); }
+.field:focus { border-color: var(--color-gilt-hi); background: rgba(0, 0, 0, 0.6); }
+
+.text-gilt-grad {
+  background: linear-gradient(180deg, #f6e7bd 0%, #d9b872 60%, #b89048 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Trailer stage: stacked films that cross-fade; the tab under the active one fills as it plays. */
+.stage-film { transition: opacity 0.9s var(--ease-curtain); }
+@keyframes tabFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tab-fill { transform-origin: left; animation: tabFill var(--dwell, 8s) linear forwards; }
+.tab-fill[data-paused="true"] { animation-play-state: paused; }
+
+/* ---------- Gilt picture frame ---------- */
+.frame {
+  position: relative;
+  padding: clamp(10px, 1.6vw, 18px);
+  background:
+    linear-gradient(135deg, #f3e2b0 0%, #c59b4c 22%, #8d6a2c 48%, #d9b872 72%, #f0dca6 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 245, 215, 0.65) inset,
+    0 -1px 0 rgba(60, 35, 5, 0.55) inset,
+    0 30px 60px -18px rgba(20, 3, 6, 0.75),
+    0 4px 10px rgba(20, 3, 6, 0.45);
+}
+.frame::before {
+  /* inner bevel between moulding and canvas */
+  content: "";
+  position: absolute;
+  inset: clamp(6px, 1vw, 11px);
+  border: 1px solid rgba(60, 35, 5, 0.6);
+  box-shadow: 0 0 0 1px rgba(255, 240, 200, 0.45);
+  pointer-events: none;
+}
+.frame > .canvas {
+  position: relative;
+  overflow: hidden;
+  background: #14060a;
+  box-shadow: 0 0 0 1px rgba(20, 6, 10, 0.9), inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Wall label (museum placard) ---------- */
+.placard {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 10px 24px -12px rgba(20, 3, 6, 0.7);
+}
+.placard-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(35, 9, 14, 0.35);
+  padding: 0.5rem 0;
+  font-size: 1rem;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+.placard-input::placeholder { color: rgba(35, 9, 14, 0.42); }
+.placard-input:focus { border-bottom-color: var(--color-wall); box-shadow: 0 1px 0 var(--color-wall); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   font-weight: 600;
-  box-shadow: 0 6px 20px rgba(223, 184, 130, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-curtain), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
-.btn-couture-gold:hover {
-  background: linear-gradient(180deg, #f8e5c8 0%, #e6c18d 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(223, 184, 130, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+.btn-gilt, .btn-couture-gold {
+  background: linear-gradient(180deg, #efdcab 0%, #d3ae63 100%);
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 0 rgba(255, 250, 230, 0.7) inset, 0 8px 18px -8px rgba(20, 3, 6, 0.8);
+  transition: transform 0.14s var(--ease-curtain), filter 0.16s ease, box-shadow 0.16s ease;
 }
+.btn-gilt:hover, .btn-couture-gold:hover { filter: brightness(1.06); box-shadow: 0 1px 0 rgba(255, 250, 230, 0.8) inset, 0 12px 22px -8px rgba(20, 3, 6, 0.85); }
+.btn-gilt:active, .btn-couture-gold:active { transform: translateY(1px); }
 
-.btn-couture-gold:active {
-  transform: translateY(0);
-  box-shadow: 0 4px 12px rgba(223, 184, 130, 0.18);
+.btn-ink {
+  background: var(--color-ink);
+  color: var(--color-ivory);
 }
+.btn-ink:hover { background: #3a1018; }
 
-/* Quiet Luxury Glass Button */
-.btn-couture-glass {
-  background: rgba(255, 255, 255, 0.05);
-  color: #fbf4ec;
-  border: 1px solid rgba(228, 192, 139, 0.24);
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+.btn-line, .btn-couture-glass {
+  background: transparent;
+  color: var(--color-ivory);
+  border: 1px solid rgba(234, 212, 155, 0.45);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease-curtain);
 }
+.btn-line:hover, .btn-couture-glass:hover { background: rgba(234, 212, 155, 0.1); border-color: var(--color-gilt-hi); }
 
-.btn-couture-glass:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(228, 192, 139, 0.55);
-  transform: translateY(-1px);
+.link-quiet {
+  text-decoration: underline;
+  text-decoration-color: rgba(234, 212, 155, 0.45);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.16s ease, color 0.16s ease;
 }
+.link-quiet:hover { text-decoration-color: currentColor; }
 
-.btn-couture-glass:active {
-  transform: translateY(0);
-}
-
-/* Crimson wax-seal emblem */
+/* Wax seal */
 .wax-seal-emblem {
   background: radial-gradient(circle at 32% 28%, #c9385d 0%, #8f2242 58%, #540f24 100%);
-  box-shadow: 0 8px 24px rgba(143, 34, 66, 0.52), inset 0 1px 3px rgba(255, 212, 224, 0.42);
+  box-shadow: 0 6px 16px rgba(20, 3, 6, 0.6), inset 0 1px 3px rgba(255, 212, 224, 0.42);
 }
 
-/* Interactive Demo Dialog */
+/* ---------- Hero: the lights come up once ---------- */
+@keyframes lightsUp {
+  /* Never starts invisible: if the animation is skipped the picture is simply lit. */
+  from { filter: brightness(0.3) saturate(0.6); transform: translateY(10px); }
+  to { filter: none; transform: none; }
+}
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.lights-up { animation: lightsUp 0.9s var(--ease-curtain) 0.1s both; }
+.rise-in { animation: riseIn 0.55s var(--ease-curtain) both; animation-delay: var(--d, 0s); }
+
+/* ---------- Interactive demo dialog ---------- */
 .museum-dialog {
   margin: auto;
   padding: 0;
   width: min(1180px, 96vw);
   height: min(860px, 92dvh);
-  border: 1px solid rgba(228, 192, 139, 0.32);
-  border-radius: 16px;
-  background: #13090f;
-  color: #fbf4ec;
+  border: 1px solid rgba(234, 212, 155, 0.4);
+  background: var(--color-night);
+  color: var(--color-ivory);
   box-shadow: 0 36px 100px rgba(0, 0, 0, 0.88);
   overflow: hidden;
 }
+.museum-dialog::backdrop { background: rgba(20, 4, 8, 0.86); }
+.museum-dialog[open] { display: flex; flex-direction: column; animation: riseIn 0.3s var(--ease-curtain); }
+.museum-dialog iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--color-night); }
+.museum-dialog:fullscreen { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
 
-.museum-dialog::backdrop {
-  background: rgba(12, 5, 9, 0.86);
-}
-
-.museum-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.museum-dialog iframe {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  border: 0;
-  background: #13090f;
-}
-
-.museum-dialog:fullscreen {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-}
-
-/* Smooth CSS accordion */
+/* ---------- Accordion (FAQ) ---------- */
 .faq-accordion-content {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: grid-template-rows 0.28s var(--ease-curtain);
 }
-.faq-accordion[data-open="true"] .faq-accordion-content {
-  grid-template-rows: 1fr;
+.faq-accordion-content > div { overflow: hidden; }
+.faq-accordion[data-open="true"] .faq-accordion-content { grid-template-rows: 1fr; }
+.faq-accordion .faq-mark { transition: transform 0.22s var(--ease-curtain); }
+.faq-accordion[data-open="true"] .faq-mark { transform: rotate(45deg); }
+
+/* ---------- Studio notices ---------- */
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.toast { animation: toastIn 0.2s var(--ease-curtain); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *:not(.tab-fill), *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

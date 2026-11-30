@@ -39,15 +39,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function PendingPayment({ slug }: { slug: string }) {
   return (
-    <main className="min-h-screen bg-[#120d11] text-[#fdf6ee] flex items-center justify-center p-6">
+    <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
       <div className="max-w-md text-center space-y-4">
-        <div className="text-4xl">⏳</div>
-        <h1 className="font-serif text-2xl font-bold">Төлбөрийг баталгаажуулж байна</h1>
-        <p className="text-sm text-[#d2beb5]">
+                <h1 className="font-serif text-3xl">Төлбөрийг баталгаажуулж байна</h1>
+        <p className="text-sm text-[#e3c2ba]">
           Банкнаас баталгаажуулалт ирэхэд хэдэн секунд шаардагдаж магадгүй. Хуудас автоматаар шинэчлэгдэнэ.
         </p>
         <meta httpEquiv="refresh" content="4" />
-        <a href={`/s/${slug}`} className="inline-block text-xs text-[#e8c38e] underline">Одоо шинэчлэх</a>
+        <a href={`/s/${slug}`} className="inline-block text-xs text-[#d9b872] underline">Одоо шинэчлэх</a>
       </div>
     </main>
   );
@@ -74,7 +73,7 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
   const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}`;
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-[#120d11] overflow-hidden select-none">
+    <div className="fixed inset-0 w-full h-full bg-[#1d090d] overflow-hidden select-none">
       <iframe
         src={templateSrc}
         className="w-full h-full border-0 absolute inset-0 z-0"
@@ -88,11 +87,9 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-[#e8c38e]/40 text-[11px] font-medium text-[#e8c38e] hover:bg-black/85 hover:border-[#e8c38e] transition shadow-2xl flex items-center gap-1.5"
+          className="px-3.5 py-2 bg-night/85 border border-gilt/50 text-xs text-gilt-hi hover:border-gilt-hi transition-colors flex items-center gap-1.5"
         >
-          <span>✦</span>
-          <span>Made with L&apos;AMOUR</span>
-          <span className="text-[#d4c0b7] font-normal">· Өөрийнхийгөө бүтээх →</span>
+          <span>L&apos;AMOUR-аар бүтээв. Өөрийнхөө музейг бүтээх</span>
         </a>
       </div>
     </div>

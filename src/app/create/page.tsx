@@ -13,7 +13,7 @@ interface PageProps {
 
 function StudioContent({ searchParams }: PageProps) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#120d11] text-[#e8c38e] flex items-center justify-center font-display italic text-lg">L&apos;AMOUR Студи ачааллаж байна...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#1d090d] text-[#d9b872] flex items-center justify-center font-display italic text-lg">L&apos;AMOUR Студи ачааллаж байна...</div>}>
       <StudioLoader searchParams={searchParams} />
     </Suspense>
   );

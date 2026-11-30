@@ -5,6 +5,14 @@ import type { Tier, Role, MuseumData, Frame, Sculpture, Look } from "@/lib/schem
 import QPayCheckout from "./QPayCheckout";
 import QRGiftCard from "./QRGiftCard";
 import LamourLogo from "./LamourLogo";
+import { clearStoredStudio, editLink, loadStoredStudio, saveStoredStudio } from "@/lib/studio-storage";
+
+function newEditToken(): string {
+  // 10 chars from an unambiguous alphabet (~50 bits), from the CSPRNG.
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+}
 
 const DEFAULT_LOOK: Look = {
   skinHim: 2,
@@ -92,8 +100,8 @@ function ColorSwatchPicker({
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-[11px] font-medium text-[#d8c4b8]">{label}</span>
-        <span className="text-[10px] text-[#e8c38e] truncate">{active?.label}</span>
+        <span className="text-[11px] font-medium text-[#e3c2ba]">{label}</span>
+        <span className="text-[10px] text-[#d9b872] truncate">{active?.label}</span>
       </div>
       <div className="flex flex-wrap gap-2">
         {swatches.map((sw, idx) => {
@@ -107,7 +115,7 @@ function ColorSwatchPicker({
               onClick={() => onChange(idx)}
               className={`group relative w-8 h-8 rounded-full transition-all flex items-center justify-center ${
                 selected
-                  ? "ring-2 ring-[#e8c38e] ring-offset-2 ring-offset-[#120d11] scale-110 shadow-[0_0_12px_rgba(232,195,142,0.45)]"
+                  ? "ring-2 ring-[#d9b872] ring-offset-2 ring-offset-[#1d090d] scale-110 shadow-[0_0_12px_rgba(217,184,114,0.45)]"
                   : "border border-white/25 hover:scale-105 hover:border-white/60"
               }`}
               style={{ backgroundColor: sw.hex }}
@@ -138,7 +146,7 @@ function StyleOptionPicker({
 }) {
   return (
     <div>
-      <div className="text-[11px] font-medium text-[#d8c4b8] mb-2">{label}</div>
+      <div className="text-[11px] font-medium text-[#e3c2ba] mb-2">{label}</div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         {options.map((opt, idx) => {
           const selected = value === idx;
@@ -147,10 +155,10 @@ function StyleOptionPicker({
               key={idx}
               type="button"
               onClick={() => onChange(idx)}
-              className={`px-2 py-2 rounded-xl border text-[11px] font-medium transition-all flex flex-col items-center gap-1 text-center ${
+              className={`px-2 py-2 border text-[11px] font-medium transition-all flex flex-col items-center gap-1 text-center ${
                 selected
-                  ? "border-[#e8c38e] bg-[#e8c38e]/15 text-[#fdf6ee] shadow-[0_0_10px_rgba(232,195,142,0.2)]"
-                  : "border-white/10 bg-white/[0.03] text-[#bfa99f] hover:border-white/25 hover:text-[#fdf6ee]"
+                  ? "border-[#d9b872] bg-[#d9b872]/15 text-[#f4ede1] shadow-[0_0_10px_rgba(217,184,114,0.2)]"
+                  : "border-white/10 bg-white/[0.03] text-[#b39a93] hover:border-white/25 hover:text-[#f4ede1]"
               }`}
             >
               {variant === "brow" ? (
@@ -200,19 +208,19 @@ const DEFAULT_SCULPT: Sculpture[] = [
 
 const LETTER_PRESETS = [
   {
-    label: "💌 Сонгодог гүн хайр",
+    label: "Сонгодог гүн хайр",
     text: "Хайрт минь, чамтай учирсан тэр өдрөөс хойш миний өдөр хоног бүр илүү гэгээлэг, илүү утга учиртай болсон. Энэхүү музей бол бид хоёрын хамтын нандин түүх, чин сэтгэлийн амлалт билээ. Үргэлж дэргэд минь байж, намайг хайрладагт баярлалаа. Үүрд хамтдаа байя, хайртай шүү.",
   },
   {
-    label: "🌸 Тэмдэглэлт ой & Талархал",
+    label: "Тэмдэглэлт ой & Талархал",
     text: "Хамтдаа өнгөрүүлсэн хором мөч бүхэн миний хувьд амьдралын хамгийн нандин бэлэг байлаа. Инээд баясал, сорилт бэрхшээл бүрийг гар гараасаа хөтлөлцөн давсаар өнөөдрийг хүрчээ. Чамдаа баярлалаа, бидний хайр жил бүр улам гүнзгийрнэ гэдэгт итгэлтэй байна.",
   },
   {
-    label: "✈️ Хол зайн хайр",
+    label: "Хол зайн хайр",
     text: "Хоёр бие маань орон зайн хувьд хол байгаа ч сэтгэл зүрх минь үргэлж чиний дэргэд цохилж байна. Энэ дижитал музей бол бид хоёрын хэзээ ч орж болзож болох бидний хувийн орон зай юм. Удахгүй уулзах тэр л жаргалтай өдрийг тэсэн ядан хүлээж байна.",
   },
   {
-    label: "✨ Хөгжилтэй & өхөөрдсөн үгс",
+    label: "Хөгжилтэй & өхөөрдсөн үгс",
     text: "Энэ ертөнц дээрх хамгийн эгдүүтэй, заримдаа жаахан зөрүүд, гэхдээ хамгийн хайр татам хүндээ зориулав! Чи минь байхгүй бол миний өдрүүд ямар уйтгартай байх байсныг төсөөлөхийн ч аргагүй. Үргэлж намайг инээлгэдэгт баярлалаа, чамдаа хязгааргүй хайртай!",
   },
 ];
@@ -230,6 +238,12 @@ const FINE_ART_PRESETS = [
   { title: "Оддын доорх вальс", desc: "Хоёр зүрх нэгэн хэмнэлээр цохилох тэр л ид шидийн агшин." },
   { title: "Сэтгэлийн аялгуу", desc: "Үгээр илэрхийлэмгүй нандин бүхнийг дурсамжийн хананд сийлэв." },
   { title: "Бидний түүх үргэлжилнэ", desc: "Өнгөрсөн бүхэн сайхан байсан бол ирээдүй маань түүнээс ч илүү гайхалтай байх болно." },
+];
+
+const TIER_CARDS: { id: Tier; kind: string; name: string; blurb: string }[] = [
+  { id: "1d", kind: "1D", name: "Дурсамжийн цомог", blurb: "Доош гүйлгэдэг дөрвөн танхим, 12 дурсамж, лацтай захидал." },
+  { id: "2d", kind: "2D", name: "Үлгэрийн музей", blurb: "Та хоёрын дүр хамт алхаж, вальс бүжиглэнэ. Хоёулаа зэрэг орно." },
+  { id: "3d", kind: "3D", name: "Гурван хэмжээст ордон", blurb: "Дотор нь чөлөөтэй алхах бүрэн 3D ордон. Хоёулаа зэрэг орно." },
 ];
 
 function createDefaultFrames(): Frame[] {
@@ -313,13 +327,86 @@ export default function StudioEditor({
   const draftRef = useRef<MuseumData>(draft);
   draftRef.current = draft;
 
-  // Initialize random edit token
+  const [hydrated, setHydrated] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  function notify(kind: "ok" | "error", text: string) {
+    setNotice({ kind, text });
+  }
   useEffect(() => {
-    // 10 chars from an unambiguous alphabet (~50 bits), from the CSPRNG.
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const bytes = crypto.getRandomValues(new Uint8Array(10));
-    setEditToken(Array.from(bytes, (b) => alphabet[b % alphabet.length]).join(""));
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), notice.kind === "error" ? 7000 : 3500);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  // Restore work: from a private edit link (any device), else from this browser, else start fresh.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const linkId = params.get("m");
+      const linkToken = new URLSearchParams(window.location.hash.slice(1)).get("t");
+      // Drop one-shot parameters and the edit token from the address bar; a refresh resumes from this browser's copy.
+      window.history.replaceState(null, "", "/create");
+
+      if (linkId && linkToken) {
+        try {
+          const res = await fetch(`/api/museum?id=${encodeURIComponent(linkId)}`, { headers: { "x-edit-token": linkToken } });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Музейг нээж чадсангүй.");
+          if (cancelled) return;
+          setDraft(data.draft);
+          setEditToken(linkToken);
+          if (data.published) {
+            setIsPublished(true);
+            setPublishedSlug(data.published.slug);
+            setStep(3);
+          }
+          setHydrated(true);
+          return;
+        } catch (err) {
+          if (cancelled) return;
+          notify("error", err instanceof Error ? err.message : "Музейг нээж чадсангүй.");
+        }
+      }
+
+      const stored = params.get("new") ? null : loadStoredStudio();
+
+      if (stored) {
+        setDraft(stored.draft);
+        setEditToken(stored.editToken);
+        setPhone(stored.phone);
+        setEmail(stored.email);
+        setStep(Math.min(5, Math.max(1, stored.step)));
+        if (stored.publishedSlug) {
+          setIsPublished(true);
+          setPublishedSlug(stored.publishedSlug);
+        }
+      } else {
+        setEditToken(newEditToken());
+      }
+      setHydrated(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  // Autosave to this browser so a refresh or closed tab never loses the museum.
+  useEffect(() => {
+    if (!hydrated || !editToken) return;
+    const t = setTimeout(() => {
+      saveStoredStudio({ draft, editToken, phone, email, step, publishedSlug: isPublished ? publishedSlug || draft.slug : null, savedAt: Date.now() });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [hydrated, draft, editToken, phone, email, step, isPublished, publishedSlug]);
+
+  function startOver() {
+    if (!window.confirm("Энэ төхөөрөмж дээрх ноорогийг орхиж, шинэ музей эхлүүлэх үү?")) return;
+    clearStoredStudio();
+    window.location.assign("/create?new=1");
+  }
 
   function postDraft(data: MuseumData) {
     const win = iframeRef.current?.contentWindow;
@@ -433,7 +520,7 @@ export default function StudioEditor({
         return next;
       });
       console.error("Upload error for frame " + index, err);
-      alert(err.message || "Файл хуулахад алдаа гарлаа.");
+      notify("error", `${index + 1}-р жааз: ${err.message || "файл хуулахад алдаа гарлаа."}`);
     } finally {
       setUploadingFrames((prev) => {
         const next = { ...prev };
@@ -522,46 +609,74 @@ export default function StudioEditor({
   }
 
   // Save draft to API
-  // Returns an error message, or null when saved. Background saves ignore the result;
-  // checkout awaits it so the invoice always uses the latest slug/tier/contacts.
-  async function saveDraftBeforeCheckout(): Promise<string | null> {
+  // Saves the draft to the server. For a paid museum whose tier is unchanged, this also updates the live gift.
+  async function saveDraft(): Promise<{ error: string | null; live: boolean }> {
     try {
       const res = await fetch("/api/museum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          draft,
-          editToken,
-          recoveryPhone: phone,
-          recoveryEmail: email,
-        }),
+        body: JSON.stringify({ draft, editToken, recoveryPhone: phone, recoveryEmail: email }),
       });
-      if (res.ok) return null;
       const data = await res.json().catch(() => ({}));
-      return data.error || "Хадгалахад алдаа гарлаа.";
-    } catch (e) {
-      console.warn("Draft auto-save warning", e);
-      return "Сүлжээний алдаа. Интернэт холболтоо шалгана уу.";
+      if (res.ok) return { error: null, live: Boolean(data.live) };
+      return { error: data.error || "Хадгалахад алдаа гарлаа.", live: false };
+    } catch {
+      return { error: "Сүлжээний алдаа. Интернэт холболтоо шалгана уу.", live: false };
     }
   }
 
+  // Background save on the way to checkout; checkout itself awaits a fresh save.
+  function saveDraftBeforeCheckout() {
+    void saveDraft();
+  }
+
+  async function publishChanges() {
+    setSaving(true);
+    const { error, live } = await saveDraft();
+    setSaving(false);
+    if (error) notify("error", error);
+    else if (live) notify("ok", "Өөрчлөлт музейд нийтлэгдлээ.");
+    else notify("ok", "Хадгалагдлаа.");
+  }
+
+  const photoCount = draft.frames.filter((f) => Boolean(f.mediaUrl)).length;
+  const isUploadingAny = Object.keys(uploadingFrames).length > 0;
+  const checklist = [
+    { ok: Boolean(draft.him.trim() && draft.her.trim()), label: "Та хоёрын нэр", fixStep: 2 },
+    { ok: Boolean(draft.start), label: "Танилцсан өдөр", fixStep: 2 },
+    { ok: draft.letter.trim().length >= 20, label: "Захидал", fixStep: 2 },
+    { ok: photoCount > 0, label: `Зураг, бичлэг (${photoCount} / 12)`, fixStep: 3 },
+  ];
+  const readyToPublish = checklist.every((c) => c.ok) && !isUploadingAny;
+
+  function go(target: number) {
+    const next = Math.min(5, Math.max(1, target));
+    if (next === 5 && !isPublished && !readyToPublish) {
+      notify("error", isUploadingAny ? "Файл хуулж дуусахыг хүлээнэ үү." : "Нийтлэхийн өмнө дутуу зүйлээ нөхнө үү.");
+      setStep(4);
+      return;
+    }
+    if (next === 5) saveDraftBeforeCheckout();
+    setStep(next);
+  }
+
   const stepsList = [
-    { num: 1, title: "Загвар сонгох" },
-    { num: 2, title: "Хосын мэдээлэл" },
-    { num: 3, title: "12 Дурсамж & Баримал" },
-    { num: 4, title: "Шууд үзэх" },
-    { num: 5, title: "Линк & QPay" },
+    { num: 1, title: "Загвар" },
+    { num: 2, title: "Та хоёр" },
+    { num: 3, title: "Дурсамж" },
+    { num: 4, title: "Шалгах" },
+    { num: 5, title: isPublished ? "Бэлгийн карт" : "Нийтлэх" },
   ];
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#120d11] text-[#fdf6ee] flex flex-col font-sans">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#1d090d] text-[#f4ede1] flex flex-col font-sans">
       {/* Studio Top Navigation */}
-      <header className="px-4 sm:px-6 py-3 border-b border-[#e4c08b]/20 bg-[#13090f] sticky top-0 z-40 flex items-center justify-between gap-4">
+      <header className="px-4 sm:px-6 py-3 border-b border-[#d9b872]/20 bg-[#1d090d] sticky top-0 z-40 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link href="/" aria-label="Нүүр хуудас">
             <LamourLogo size="sm" />
           </Link>
-          <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#e4c08b]/12 text-[#f4dcb3] border border-[#e4c08b]/30">
+          <span className="hidden sm:inline-block px-2.5 py-0.5 text-[11px] font-medium bg-[#d9b872]/12 text-[#ead49b] border border-[#d9b872]/30">
             Студи
           </span>
         </div>
@@ -572,15 +687,14 @@ export default function StudioEditor({
             <button
               key={s.num}
               onClick={() => {
-                if (s.num === 5) saveDraftBeforeCheckout();
-                setStep(s.num);
+                go(s.num);
               }}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 ${
                 step === s.num
-                  ? "bg-[#e8c38e] text-[#120d11] shadow"
+                  ? "bg-[#d9b872] text-[#1d090d] shadow"
                   : step > s.num
-                  ? "bg-white/10 text-[#e8c38e]"
-                  : "text-[#bfa99f] hover:bg-white/5"
+                  ? "bg-white/10 text-[#d9b872]"
+                  : "text-[#b39a93] hover:bg-white/5"
               }`}
             >
               <span>{s.num}.</span>
@@ -590,44 +704,66 @@ export default function StudioEditor({
         </div>
 
         <div className="flex items-center gap-2">
-          {step > 1 && (
+          <button
+            type="button"
+            onClick={startOver}
+            className="hidden sm:inline-block px-2 py-1.5 text-xs text-mute hover:text-ivory link-quiet cursor-pointer"
+          >
+            Шинээр эхлэх
+          </button>
+          {isPublished ? (
             <button
-              onClick={() => setStep((prev) => Math.max(1, prev - 1))}
-              className="lg:hidden px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 text-[#d8c4b8] hover:text-white transition"
+              type="button"
+              onClick={publishChanges}
+              disabled={saving || isUploadingAny}
+              className="btn btn-gilt px-4 py-2 text-xs sm:text-sm"
             >
-              ← Буцах
+              {saving ? "Нийтэлж байна…" : "Өөрчлөлтөө нийтлэх"}
             </button>
-          )}
-          {step < 5 && (
-            <button
-              onClick={() => {
-                if (step === 4) saveDraftBeforeCheckout();
-                setStep((prev) => Math.min(5, prev + 1));
-              }}
-              className="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-bold bg-[#e8c38e] text-[#120d11] hover:brightness-105 transition"
-            >
-              <span className="sm:hidden">Дараах →</span>
-              <span className="hidden sm:inline">Дараах алхам →</span>
-            </button>
+          ) : (
+            step < 5 && (
+              <button
+                type="button"
+                onClick={() => {
+                  go(step + 1);
+                }}
+                className="btn btn-gilt px-4 py-2 text-xs sm:text-sm"
+              >
+                Дараах алхам
+              </button>
+            )
           )}
         </div>
       </header>
 
+      {/* Notices: upload errors, save results */}
+      <div aria-live="polite" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-20 lg:bottom-6 w-[min(92vw,30rem)] pointer-events-none">
+        {notice && (
+          <div
+            role={notice.kind === "error" ? "alert" : "status"}
+            className={`toast pointer-events-auto px-4 py-3 text-sm shadow-2xl border ${
+              notice.kind === "error" ? "bg-[#3a0d12] border-rose-400/60 text-rose-100" : "bg-paper border-gilt-lo text-ink"
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
+      </div>
+
       {/* Mobile Step Progress Bar */}
-      <nav className="lg:hidden flex items-center gap-1.5 px-3 py-2 border-b border-white/10 bg-[#140c11] overflow-x-auto no-scrollbar shrink-0">
+      <nav className="lg:hidden flex items-center gap-1.5 px-3 py-2 border-b border-white/10 bg-[#1d090d] overflow-x-auto no-scrollbar shrink-0">
         {stepsList.map((s) => (
           <button
             key={s.num}
             onClick={() => {
-              if (s.num === 5) saveDraftBeforeCheckout();
-              setStep(s.num);
+              go(s.num);
             }}
-            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition flex items-center gap-1 ${
+            className={`shrink-0 px-2.5 py-1 text-[11px] font-semibold transition flex items-center gap-1 ${
               step === s.num
-                ? "bg-[#e8c38e] text-[#120d11] shadow"
+                ? "bg-[#d9b872] text-[#1d090d] shadow"
                 : step > s.num
-                ? "bg-white/10 text-[#e8c38e]"
-                : "text-[#bfa99f] bg-white/[0.03]"
+                ? "bg-white/10 text-[#d9b872]"
+                : "text-[#b39a93] bg-white/[0.03]"
             }`}
           >
             <span>{s.num}.</span>
@@ -638,22 +774,22 @@ export default function StudioEditor({
 
       {/* Mobile Tab Switcher when in step 4 */}
       {step === 4 && (
-        <div className="lg:hidden flex border-b border-[#e8c38e]/20 bg-[#160e14]">
+        <div className="lg:hidden flex border-b border-[#d9b872]/20 bg-[#1d090d]">
           <button
             onClick={() => setMobileTab("edit")}
             className={`flex-1 py-2.5 text-xs font-semibold ${
-              mobileTab === "edit" ? "bg-[#e8c38e] text-[#120d11]" : "text-[#bfa99f]"
+              mobileTab === "edit" ? "bg-[#d9b872] text-[#1d090d]" : "text-[#b39a93]"
             }`}
           >
-            ✏️ Мэдээлэл засах
+            Шалгах хуудас
           </button>
           <button
             onClick={() => setMobileTab("preview")}
             className={`flex-1 py-2.5 text-xs font-semibold ${
-              mobileTab === "preview" ? "bg-[#e8c38e] text-[#120d11]" : "text-[#bfa99f]"
+              mobileTab === "preview" ? "bg-[#d9b872] text-[#1d090d]" : "text-[#b39a93]"
             }`}
           >
-            📱 Интерактив үзэх
+            Музейг үзэх
           </button>
         </div>
       )}
@@ -670,98 +806,53 @@ export default function StudioEditor({
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-semibold text-[#e8c38e] tracking-wider uppercase">Алхам 1</span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#fdf6ee] mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#f4ede1] mt-1">
                   Өөрт тохирох музейн загвараа сонгоорой
                 </h2>
-                <p className="text-sm text-[#d2beb5] mt-1">
+                <p className="text-sm text-[#e3c2ba] mt-1">
                   Та хүссэн үедээ мэдээллээ алдахгүйгээр загвараа сольж үзэх боломжтой.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* 1D */}
-                <div
-                  onClick={() => setDraft((p) => ({ ...p, tier: "1d" }))}
-                  className={`p-5 rounded-2xl cursor-pointer transition border flex flex-col justify-between ${
-                    draft.tier === "1d"
-                      ? "bg-[#e8c38e]/10 border-[#e8c38e] shadow-[0_0_25px_rgba(232,195,142,0.2)]"
-                      : "bg-black/30 border-white/10 hover:border-[#e8c38e]/50"
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-[#d4c0b7]">1D Цомог</span>
-                    <h3 className="font-serif text-lg font-bold text-[#fdf6ee]">Дурсамжийн Цомог</h3>
-                    <p className="text-xs text-[#bfa99f] leading-relaxed">
-                      Тансаг гүйлгэдэг харагдац, 12 зураг, сэтгэлийн захидал.
-                    </p>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#e8c38e]">4,900₮</span>
-                    <span className={`text-xs ${draft.tier === "1d" ? "text-[#e8c38e]" : "text-white/40"}`}>
-                      {draft.tier === "1d" ? "✓ Сонгогдсон" : "Сонгох"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 2D */}
-                <div
-                  onClick={() => setDraft((p) => ({ ...p, tier: "2d" }))}
-                  className={`p-5 rounded-2xl cursor-pointer transition border flex flex-col justify-between relative ${
-                    draft.tier === "2d"
-                      ? "bg-[#e8c38e]/10 border-[#e8c38e] shadow-[0_0_25px_rgba(232,195,142,0.2)]"
-                      : "bg-black/30 border-white/10 hover:border-[#e8c38e]/50"
-                  }`}
-                >
-                  <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e8c38e] text-[#120d11]">
-                    Хамгийн эрэлттэй
-                  </span>
-                  <div className="space-y-2">
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-[#d4c0b7]">2D Үлгэр</span>
-                    <h3 className="font-serif text-lg font-bold text-[#fdf6ee]">2D Үлгэрийн Музей</h3>
-                    <p className="text-xs text-[#bfa99f] leading-relaxed">
-                      Хүүхэлдэйн баатрууд шиг хамтдаа алхаж, вальс бүжиглэнэ.
-                    </p>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#e8c38e]">9,900₮</span>
-                    <span className={`text-xs ${draft.tier === "2d" ? "text-[#e8c38e]" : "text-white/40"}`}>
-                      {draft.tier === "2d" ? "✓ Сонгогдсон" : "Сонгох"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3D */}
-                <div
-                  onClick={() => setDraft((p) => ({ ...p, tier: "3d" }))}
-                  className={`p-5 rounded-2xl cursor-pointer transition border flex flex-col justify-between ${
-                    draft.tier === "3d"
-                      ? "bg-[#e8c38e]/10 border-[#e8c38e] shadow-[0_0_25px_rgba(232,195,142,0.2)]"
-                      : "bg-black/30 border-white/10 hover:border-[#e8c38e]/50"
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-[#e8c38e]">3D VIP Ордон</span>
-                    <h3 className="font-serif text-lg font-bold text-[#fdf6ee]">3D Тансаг Ордон</h3>
-                    <p className="text-xs text-[#bfa99f] leading-relaxed">
-                      Three.js тансаг 4 танхим, бодит гэрэлтүүлэг, бүтэн 3D ертөнц.
-                    </p>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#e8c38e]">14,900₮</span>
-                    <span className={`text-xs ${draft.tier === "3d" ? "text-[#e8c38e]" : "text-white/40"}`}>
-                      {draft.tier === "3d" ? "✓ Сонгогдсон" : "Сонгох"}
-                    </span>
-                  </div>
-                </div>
+              {isPublished && (
+                <p className="text-sm text-blush border-l border-gilt/50 pl-4">
+                  Музей тань нийтлэгдсэн тул загвар нь түгжигдсэн. Зураг, захидал, дүр төрхөө чөлөөтэй засаарай.
+                </p>
+              )}
+              <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {TIER_CARDS.map((tc) => {
+                  const selected = draft.tier === tc.id;
+                  return (
+                    <button
+                      key={tc.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={isPublished && !selected}
+                      onClick={() => setDraft((p) => ({ ...p, tier: tc.id }))}
+                      className={`p-5 text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
+                        selected ? "bg-gilt/12 border-gilt" : "bg-black/25 border-white/12 hover:border-gilt/60"
+                      }`}
+                    >
+                      <span className="block space-y-2">
+                        <span className="block text-xs text-blush">{tc.kind}</span>
+                        <span className="block font-serif text-xl text-ivory">{tc.name}</span>
+                        <span className="block text-sm text-mute leading-relaxed">{tc.blurb}</span>
+                      </span>
+                      <span className="mt-4 pt-3 border-t border-white/10 flex items-center justify-end w-full">
+                        <span className={`text-xs ${selected ? "text-gilt-hi" : "text-mute"}`}>{selected ? "Сонгосон" : "Сонгох"}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="pt-4 flex justify-end">
                 <button
                   onClick={() => setStep(2)}
-                  className="btn-couture-gold px-7 py-3.5 rounded-xl text-xs sm:text-sm font-semibold tracking-wide shadow-lg"
+                  className="btn-couture-gold px-7 py-3.5 text-xs sm:text-sm font-semibold tracking-wide shadow-lg"
                 >
-                  Дараах: Мэдээлэл оруулах →
+                  Дараах: Мэдээлэл оруулах
                 </button>
               </div>
             </div>
@@ -771,15 +862,14 @@ export default function StudioEditor({
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-semibold text-[#e8c38e] tracking-wider uppercase">Алхам 2</span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#fdf6ee] mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#f4ede1] mt-1">
                   Хосын мэдээлэл & Дүр төрх
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#fdf6ee] mb-1.5">Түүний нэр (Залуу) *</label>
+                  <label className="block text-xs font-semibold text-[#f4ede1] mb-1.5">Залуугийн нэр</label>
                   <input
                     type="text"
                     value={draft.him}
@@ -797,12 +887,12 @@ export default function StudioEditor({
                         };
                       });
                     }}
-                    className="w-full rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#fdf6ee] focus:border-[#e8c38e] outline-none"
+                    className="w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none"
                     placeholder="Бат"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#fdf6ee] mb-1.5">Түүний нэр (Бүсгүй) *</label>
+                  <label className="block text-xs font-semibold text-[#f4ede1] mb-1.5">Бүсгүйн нэр</label>
                   <input
                     type="text"
                     value={draft.her}
@@ -820,7 +910,7 @@ export default function StudioEditor({
                         };
                       });
                     }}
-                    className="w-full rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#fdf6ee] focus:border-[#e8c38e] outline-none"
+                    className="w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none"
                     placeholder="Сараа"
                   />
                 </div>
@@ -828,85 +918,85 @@ export default function StudioEditor({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#fdf6ee] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#f4ede1] mb-1.5">
                     Дурсамж эхэлсэн огноо *
                   </label>
                   <input
                     type="date"
                     value={draft.start}
                     onChange={(e) => setDraft((p) => ({ ...p, start: e.target.value }))}
-                    className="w-full rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#fdf6ee] focus:border-[#e8c38e] outline-none"
+                    className="w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#fdf6ee] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#f4ede1] mb-1.5">
                     Бэлэглэгч нь хэн бэ?
                   </label>
                   <select
                     value={draft.creatorRole}
                     onChange={(e) => setDraft((p) => ({ ...p, creatorRole: e.target.value as Role }))}
-                    className="w-full rounded-xl bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#fdf6ee] focus:border-[#e8c38e] outline-none"
+                    className="w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none"
                   >
-                    <option value="him">Залуу нь бэлэглэж байна (Him)</option>
-                    <option value="her">Бүсгүй нь бэлэглэж байна (Her)</option>
+                    <option value="him">Залуу нь бэлэглэж байна</option>
+                    <option value="her">Бүсгүй нь бэлэглэж байна</option>
                   </select>
                 </div>
               </div>
 
               {/* Avatar Appearance & Visual Color Swatches */}
-              <div className="p-4 rounded-2xl bg-black/45 border border-white/10 space-y-4">
+              <div className="p-4 bg-black/45 border border-white/10 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold text-[#e8c38e] uppercase tracking-wider">
+                    <div className="text-xs font-semibold text-[#d9b872] ">
                       Хосын дүр төрх &amp; гоёл сонгох
                     </div>
-                    <p className="text-[11px] text-[#bfa99f] mt-0.5">
+                    <p className="text-[11px] text-[#b39a93] mt-0.5">
                       Баруун талд хоёр дүр гар хөтлөлцөн шууд шинэчлэгдэж харагдана
                     </p>
                   </div>
                   {draft.tier !== "1d" && (
-                    <div className="flex items-center gap-1 rounded-full bg-white/5 p-1 border border-white/10">
+                    <div className="flex items-center gap-1 bg-white/5 p-1 border border-white/10">
                       <button
                         type="button"
                         onClick={() => setPreviewZoom("body")}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                        className={`px-2.5 py-1 text-[11px] font-medium transition ${
                           previewZoom === "body"
-                            ? "bg-[#e8c38e] text-[#120d11]"
-                            : "text-[#bfa99f] hover:text-white"
+                            ? "bg-[#d9b872] text-[#1d090d]"
+                            : "text-[#b39a93] hover:text-white"
                         }`}
                       >
-                        👫 Бүтэн бие
+                        Бүтэн бие
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewZoom("face")}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                        className={`px-2.5 py-1 text-[11px] font-medium transition ${
                           previewZoom === "face"
-                            ? "bg-[#e8c38e] text-[#120d11]"
-                            : "text-[#bfa99f] hover:text-white"
+                            ? "bg-[#d9b872] text-[#1d090d]"
+                            : "text-[#b39a93] hover:text-white"
                         }`}
                       >
-                        👤 Царай ойроос
+                        Царай ойроос
                       </button>
                     </div>
                   )}
                 </div>
 
                 {draft.tier === "1d" && (
-                  <div className="p-3 rounded-xl bg-[#e8c38e]/10 border border-[#e8c38e]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#f6e6cf]">
+                  <div className="p-3 bg-[#d9b872]/10 border border-[#d9b872]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#ead49b]">
                     <span>1D Цомог нь сүүдрийн дүрстэй тул нүүр, үс, хувцсыг бодитоор харах бол 2D эсвэл 3D рүү шилжээрэй.</span>
                     <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={() => setDraft((p) => ({ ...p, tier: "2d" }))}
-                        className="px-2.5 py-1 rounded-full bg-[#e8c38e] text-[#120d11] font-semibold text-[11px]"
+                        className="px-2.5 py-1 bg-[#d9b872] text-[#1d090d] font-semibold text-[11px]"
                       >
                         2D харах
                       </button>
                       <button
                         type="button"
                         onClick={() => setDraft((p) => ({ ...p, tier: "3d" }))}
-                        className="px-2.5 py-1 rounded-full bg-white/15 text-[#fdf6ee] font-semibold text-[11px] hover:bg-white/25"
+                        className="px-2.5 py-1 bg-white/15 text-[#f4ede1] font-semibold text-[11px] hover:bg-white/25"
                       >
                         3D харах
                       </button>
@@ -915,36 +1005,36 @@ export default function StudioEditor({
                 )}
 
                 {/* Him / Her Switcher */}
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/50 border border-white/10">
+                <div className="grid grid-cols-2 gap-2 p-1 bg-black/50 border border-white/10">
                   <button
                     type="button"
                     onClick={() => setAvatarTab("him")}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition ${
+                    className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 transition ${
                       avatarTab === "him"
-                        ? "bg-gradient-to-r from-[#e8c38e]/25 to-[#d4a872]/15 text-[#fdf6ee] border border-[#e8c38e]/50"
-                        : "text-[#bfa99f] hover:text-white"
+                        ? "bg-gradient-to-r from-[#d9b872]/25 to-[#d9b872]/15 text-[#f4ede1] border border-[#d9b872]/50"
+                        : "text-[#b39a93] hover:text-white"
                     }`}
                   >
                     <span
                       className="w-3 h-3 rounded-full border border-white/40 shrink-0"
                       style={{ backgroundColor: SUIT_SWATCHES[draft.look.suit]?.hex ?? SUIT_SWATCHES[0].hex }}
                     />
-                    <span className="truncate">{draft.him || "Залуу"} (Him)</span>
+                    <span className="truncate">{draft.him || "Залуу"}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setAvatarTab("her")}
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition ${
+                    className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 transition ${
                       avatarTab === "her"
-                        ? "bg-gradient-to-r from-[#e8a3b4]/25 to-[#e8c38e]/15 text-[#fdf6ee] border border-[#e8c38e]/50"
-                        : "text-[#bfa99f] hover:text-white"
+                        ? "bg-gradient-to-r from-[#e8a3b4]/25 to-[#d9b872]/15 text-[#f4ede1] border border-[#d9b872]/50"
+                        : "text-[#b39a93] hover:text-white"
                     }`}
                   >
                     <span
                       className="w-3 h-3 rounded-full border border-white/40 shrink-0"
                       style={{ backgroundColor: DRESS_SWATCHES[draft.look.dress]?.hex ?? DRESS_SWATCHES[0].hex }}
                     />
-                    <span className="truncate">{draft.her || "Бүсгүй"} (Her)</span>
+                    <span className="truncate">{draft.her || "Бүсгүй"}</span>
                   </button>
                 </div>
 
@@ -1082,19 +1172,19 @@ export default function StudioEditor({
 
               {/* Love Letter */}
               <div>
-                <label className="block text-xs font-semibold text-[#fdf6ee] mb-1.5">
+                <label className="block text-xs font-semibold text-[#f4ede1] mb-1.5">
                   Сэтгэлийн захидал (Музейн төв хэсэгт нээгдэнэ) *
                 </label>
                 <textarea
                   rows={5}
                   value={draft.letter}
                   onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
-                  className="w-full rounded-xl bg-black/50 border border-white/15 p-3.5 text-sm text-[#fdf6ee] focus:border-[#e8c38e] outline-none leading-relaxed"
+                  className="w-full bg-black/50 border border-white/15 p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
                   placeholder="Хайртай хүндээ зориулан чин сэтгэлийн үгээ бичээрэй..."
                 />
                 <div className="mt-3">
-                  <div className="text-[11px] font-semibold text-[#e8c38e] mb-1.5 flex items-center gap-1.5">
-                    <span>💡 Захидлын бэлэн санаанууд (дарж сонгох):</span>
+                  <div className="text-[11px] font-semibold text-[#d9b872] mb-1.5 flex items-center gap-1.5">
+                    <span>Захидлын бэлэн санаанууд (дарж сонгох):</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {LETTER_PRESETS.map((lp, idx) => (
@@ -1102,7 +1192,7 @@ export default function StudioEditor({
                         key={idx}
                         type="button"
                         onClick={() => setDraft((p) => ({ ...p, letter: lp.text }))}
-                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/5 border border-white/10 hover:border-[#e8c38e]/60 hover:bg-[#e8c38e]/12 text-[#d8c4b8] hover:text-[#fdf6ee] transition text-left"
+                        className="px-2.5 py-1.5 text-[11px] font-medium bg-white/5 border border-white/10 hover:border-[#d9b872]/60 hover:bg-[#d9b872]/12 text-[#e3c2ba] hover:text-[#f4ede1] transition text-left"
                       >
                         {lp.label}
                       </button>
@@ -1114,15 +1204,15 @@ export default function StudioEditor({
               <div className="pt-4 flex justify-between">
                 <button
                   onClick={() => setStep(1)}
-                  className="btn-couture-glass px-5 py-3 rounded-xl text-xs sm:text-sm font-medium text-[#d8c4b8] hover:text-white"
+                  className="btn-couture-glass px-5 py-3 text-xs sm:text-sm font-medium text-[#e3c2ba] hover:text-white"
                 >
-                  ← Буцах
+                  Буцах
                 </button>
                 <button
                   onClick={() => setStep(3)}
-                  className="btn-couture-gold px-7 py-3.5 rounded-xl text-xs sm:text-sm font-semibold tracking-wide shadow-lg"
+                  className="btn-couture-gold px-7 py-3.5 text-xs sm:text-sm font-semibold tracking-wide shadow-lg"
                 >
-                  Дараах: 12 Зураг оруулах →
+                  Дараах: 12 Зураг оруулах
                 </button>
               </div>
             </div>
@@ -1132,29 +1222,28 @@ export default function StudioEditor({
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-semibold text-[#e8c38e] tracking-wider uppercase">Алхам 3</span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#fdf6ee] mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#f4ede1] mt-1">
                   12 Дурсамжийн жааз & 3 Баримал
                 </h2>
-                <p className="text-sm text-[#d2beb5] mt-1">
+                <p className="text-sm text-[#e3c2ba] mt-1">
                   Зураг болон 20 секунд хүртэлх бичлэгээ оруулна уу. Зургууд автоматаар WebP өндөр нягтралд шахагдана.
                 </p>
               </div>
 
               {/* Quick Batch Actions: Multi-upload & Fine-Art Auto-Fill */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#e8c38e]/12 via-[#22101b] to-black/40 border border-[#e8c38e]/35 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-lg">
+              <div className="p-4 bg-gradient-to-r from-[#d9b872]/12 via-[#2a0e14] to-black/40 border border-[#d9b872]/35 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-lg">
                 <div className="space-y-1">
-                  <div className="text-xs font-bold text-[#f4dcb3] flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#e8c38e]" />
+                  <div className="text-xs font-bold text-[#ead49b] flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#d9b872]" />
                     <span>Шуурхай бэлтгэх боломж:</span>
                   </div>
-                  <p className="text-[11.5px] text-[#bfa99f] leading-normal">
+                  <p className="text-[11.5px] text-[#b39a93] leading-normal">
                     Олон зураг зэрэг сонгож оруулах эсвэл үлдсэн жаазуудыг тансаг уран зургийн тайлбараар нөхөх боломжтой.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <label className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#e8c38e] text-[#120d11] hover:brightness-105 transition cursor-pointer flex items-center gap-1.5 shadow">
-                    <span>📁 Олон зураг зэрэг сонгох</span>
+                  <label className="px-3.5 py-2 text-xs font-bold bg-[#d9b872] text-[#1d090d] hover:brightness-105 transition cursor-pointer flex items-center gap-1.5 shadow">
+                    <span>Олон зураг зэрэг сонгох</span>
                     <input
                       type="file"
                       multiple
@@ -1169,18 +1258,18 @@ export default function StudioEditor({
                   <button
                     type="button"
                     onClick={applyFineArtPresets}
-                    className="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 text-[#f4dcb3] border border-[#e8c38e]/35 hover:bg-white/15 transition flex items-center gap-1"
+                    className="px-3 py-2 text-xs font-semibold bg-white/10 text-[#ead49b] border border-[#d9b872]/35 hover:bg-white/15 transition flex items-center gap-1"
                     title="Хоосон жаазуудыг сонгодог галерейн тансаг тайлбараар нөхнө"
                   >
-                    <span>✨ Тансаг үгсээр нөхөх</span>
+                    <span>Тансаг үгсээр нөхөх</span>
                   </button>
                 </div>
               </div>
 
               {/* 12 Frames Grid */}
               <div className="space-y-4">
-                <div className="text-xs font-bold text-[#e8c38e] tracking-wider uppercase">
-                  ✦ 12 Дурсамжийн гэрэл зураг / видео
+                <div className="text-xs font-bold text-[#d9b872] ">
+                  12 Дурсамжийн гэрэл зураг / видео
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {draft.frames.map((frame, idx) => {
@@ -1191,18 +1280,18 @@ export default function StudioEditor({
                     const isUploading = typeof pct === "number";
 
                     return (
-                    <div key={idx} className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-3">
+                    <div key={idx} className="p-4 bg-black/40 border border-white/10 space-y-3">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#e8c38e]">Жааз #{idx + 1}</span>
+                        <span className="font-bold text-[#d9b872]">Жааз #{idx + 1}</span>
                         {isUploading ? (
-                          <span className="text-[#e8c38e] font-semibold">Хуулж байна {pct}%</span>
+                          <span className="text-[#d9b872] font-semibold">Хуулж байна {pct}%</span>
                         ) : frame.mediaUrl ? (
-                          <span className="text-emerald-400">✓ Хуулагдсан</span>
+                          <span className="text-emerald-400">Хуулагдсан</span>
                         ) : null}
                       </div>
 
                       {/* Preview Thumbnail */}
-                      <div className="relative h-36 rounded-xl bg-black/60 border border-dashed border-white/20 overflow-hidden flex items-center justify-center">
+                      <div className="relative h-36 bg-black/60 border border-dashed border-white/20 overflow-hidden flex items-center justify-center">
                         {previewSrc ? (
                           previewType === "video" ? (
                             <video src={previewSrc} muted playsInline className="w-full h-full object-cover" />
@@ -1210,15 +1299,15 @@ export default function StudioEditor({
                             <img src={previewSrc} alt={frame.title} className="w-full h-full object-cover" />
                           )
                         ) : (
-                          <div className="text-center p-2 text-[#bfa99f]">
-                            <span className="text-xl">📷</span>
+                          <div className="text-center p-2 text-[#b39a93]">
+                            <span className="text-xl"></span>
                             <div className="text-[11px] mt-1">Зураг эсвэл 20с бичлэг</div>
                           </div>
                         )}
                         {isUploading && (
                           <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/70">
                             <div
-                              className="h-full bg-gradient-to-r from-[#e8c38e] to-[#f4dcb3] transition-all duration-150"
+                              className="h-full bg-gradient-to-r from-[#d9b872] to-[#ead49b] transition-all duration-150"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -1227,12 +1316,12 @@ export default function StudioEditor({
 
                       {/* Always-visible Touch-friendly Upload & Remove Buttons */}
                       <div className="flex items-center gap-2">
-                        <label className={`flex-1 py-2 px-3 rounded-xl text-center text-xs font-semibold cursor-pointer transition ${
+                        <label className={`flex-1 py-2 px-3 text-center text-xs font-semibold cursor-pointer transition ${
                           isUploading
-                            ? "bg-white/10 text-[#bfa99f] pointer-events-none"
-                            : "bg-[#e8c38e]/15 text-[#f4dcb3] border border-[#e8c38e]/35 hover:bg-[#e8c38e]/25 active:scale-[0.98]"
+                            ? "bg-white/10 text-[#b39a93] pointer-events-none"
+                            : "bg-[#d9b872]/15 text-[#ead49b] border border-[#d9b872]/35 hover:bg-[#d9b872]/25 active:scale-[0.98]"
                         }`}>
-                          <span>{isUploading ? `Хуулж байна (${pct}%)...` : previewSrc ? "↻ Файл солих" : "📁 Зураг / бичлэг сонгох"}</span>
+                          <span>{isUploading ? `Хуулж байна (${pct}%)...` : previewSrc ? "Файл солих" : "Зураг / бичлэг сонгох"}</span>
                           <input
                             type="file"
                             accept="image/*,video/*,.mov,.mp4,.webm,.m4v"
@@ -1257,10 +1346,10 @@ export default function StudioEditor({
                                 return { ...p, frames: fs };
                               });
                             }}
-                            className="py-2 px-3 rounded-xl text-xs font-semibold bg-white/5 text-[#bfa99f] border border-white/10 hover:text-rose-300 hover:border-rose-400/30 transition"
+                            className="py-2 px-3 text-xs font-semibold bg-white/5 text-[#b39a93] border border-white/10 hover:text-rose-300 hover:border-rose-400/30 transition"
                             title="Устгах"
                           >
-                            ✕
+                            Устгах
                           </button>
                         )}
                       </div>
@@ -1277,11 +1366,29 @@ export default function StudioEditor({
                           });
                         }}
                         placeholder="Гарчиг"
-                        className="w-full rounded-lg bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-[#fdf6ee]"
+                        aria-label={`${idx + 1}-р жаазны гарчиг`}
+                        className="w-full bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-[#f4ede1]"
+                      />
+
+                      <input
+                        type="date"
+                        value={frame.date}
+                        max="2100-12-31"
+                        aria-label={`${idx + 1}-р жаазны огноо`}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraft((p) => {
+                            const fs = [...p.frames];
+                            fs[idx] = { ...fs[idx], date: val };
+                            return { ...p, frames: fs };
+                          });
+                        }}
+                        className="w-full bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-ivory [color-scheme:dark]"
                       />
 
                       <textarea
                         rows={2}
+                        aria-label={`${idx + 1}-р жаазны тайлбар`}
                         value={frame.desc}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1292,7 +1399,7 @@ export default function StudioEditor({
                           });
                         }}
                         placeholder="Тайлбар"
-                        className="w-full rounded-lg bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-[#d2beb5]"
+                        className="w-full bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-[#e3c2ba]"
                       />
                     </div>
                   );
@@ -1302,13 +1409,13 @@ export default function StudioEditor({
 
               {/* 3 Sculptures */}
               <div className="space-y-4 pt-4 border-t border-white/10">
-                <div className="text-xs font-bold text-[#e8c38e] tracking-wider uppercase">
-                  ✦ Танхимуудын 3 Түүхэн Баримал
+                <div className="text-xs font-bold text-[#d9b872] ">
+                  Танхимуудын 3 Түүхэн Баримал
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {draft.sculpt.map((sculpt, sIdx) => (
-                    <div key={sIdx} className="p-3.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
-                      <div className="text-xs font-bold text-[#e8c38e]">Баримал #{sIdx + 1}</div>
+                    <div key={sIdx} className="p-3.5 bg-black/30 border border-white/10 space-y-2">
+                      <div className="text-xs font-bold text-[#d9b872]">Баримал #{sIdx + 1}</div>
                       <input
                         type="text"
                         value={sculpt.title}
@@ -1320,7 +1427,7 @@ export default function StudioEditor({
                             return { ...p, sculpt: sc };
                           });
                         }}
-                        className="w-full rounded bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#fdf6ee]"
+                        className="w-full bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#f4ede1]"
                         placeholder="Нэр"
                       />
                       <input
@@ -1334,7 +1441,7 @@ export default function StudioEditor({
                             return { ...p, sculpt: sc };
                           });
                         }}
-                        className="w-full rounded bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#d2beb5]"
+                        className="w-full bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#e3c2ba]"
                         placeholder="Тайлбар"
                       />
                     </div>
@@ -1345,15 +1452,15 @@ export default function StudioEditor({
               <div className="pt-4 flex justify-between">
                 <button
                   onClick={() => setStep(2)}
-                  className="btn-couture-glass px-5 py-3 rounded-xl text-xs sm:text-sm font-medium text-[#d8c4b8] hover:text-white"
+                  className="btn-couture-glass px-5 py-3 text-xs sm:text-sm font-medium text-[#e3c2ba] hover:text-white"
                 >
-                  ← Буцах
+                  Буцах
                 </button>
                 <button
                   onClick={() => setStep(4)}
-                  className="btn-couture-gold px-7 py-3.5 rounded-xl text-xs sm:text-sm font-semibold tracking-wide shadow-lg"
+                  className="btn-couture-gold px-7 py-3.5 text-xs sm:text-sm font-semibold tracking-wide shadow-lg"
                 >
-                  Дараах: Шууд урьдчилан үзэх →
+                  Дараах: Шууд урьдчилан үзэх
                 </button>
               </div>
             </div>
@@ -1363,58 +1470,60 @@ export default function StudioEditor({
           {step === 4 && (
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-semibold text-[#e8c38e] tracking-wider uppercase">Алхам 4</span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#fdf6ee] mt-1">
-                  Шууд интерактив урьдчилан үзэх
+                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#f4ede1] mt-1">
+                  Нийтлэхийн өмнө шалгана
                 </h2>
-                <p className="text-sm text-[#d2beb5] mt-1">
-                  Таны оруулсан зураг, мэдээллүүд бодит цаг хугацаанд музей дотор орсон байгааг шалгаарай.
+                <p className="text-sm text-[#e3c2ba] mt-1">
+                  Музейд орж, зураг, захидлаа яг хайртынхаа харах байдлаар үзээрэй.
                 </p>
               </div>
 
-              {/* Summary of entered data */}
-              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-2 text-xs text-[#d2beb5]">
-                <div className="flex justify-between">
-                  <span>Музейн загвар:</span>
-                  <span className="font-bold text-[#e8c38e] uppercase">{draft.tier} загвар</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Хосууд:</span>
-                  <span className="font-semibold text-white">{draft.him} & {draft.her}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Огноо:</span>
-                  <span>{draft.start}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Оруулсан зургийн тоо:</span>
-                  <span>{draft.frames.filter((f) => Boolean(f.mediaUrl)).length} / 12</span>
-                </div>
-              </div>
+              <ul className="border-t border-white/12">
+                {checklist.map((item) => (
+                  <li key={item.label} className="flex items-center justify-between gap-4 py-3 border-b border-white/12 text-sm">
+                    <span className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`w-5 h-5 flex items-center justify-center text-xs ${item.ok ? "bg-gilt text-ink" : "border border-rose-300/70 text-rose-200"}`}
+                      >
+                        {item.ok ? (
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L5 9.5L10 3" stroke="currentColor" strokeWidth="1.8" /></svg>
+                        ) : (
+                          "!"
+                        )}
+                      </span>
+                      <span className={item.ok ? "text-ivory" : "text-rose-100"}>
+                        {item.label}
+                        <span className="sr-only">{item.ok ? " бэлэн" : " дутуу"}</span>
+                      </span>
+                    </span>
+                    <button type="button" onClick={() => setStep(item.fixStep)} className="text-xs text-gilt-hi link-quiet cursor-pointer">
+                      {item.ok ? "Засах" : "Нөхөх"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
 
-              <div className="p-4 rounded-2xl bg-[#e8c38e]/10 border border-[#e8c38e]/30 space-y-2">
-                <div className="text-xs font-bold text-[#e8c38e]">💡 Шалгаж дууссан уу?</div>
-                <p className="text-xs text-[#d2beb5]">
-                  Бүх зүйл сэтгэлд тань нийцсэн бол дараагийн алхамд өөрийн дурын хаяг сонгон QPay-ээр баталгаажуулж, бэлгийн картаа татаж аваарай.
-                </p>
-              </div>
+              <p className="text-sm text-blush leading-relaxed">
+                {isUploadingAny
+                  ? "Файл хуулж дуусахыг хүлээнэ үү."
+                  : readyToPublish
+                    ? isPublished
+                      ? "Бүгд бэлэн. Дээрх «Өөрчлөлтөө нийтлэх» товчоор музейгээ шинэчилнэ."
+                      : "Бүгд бэлэн. Музейд орж үзээд, сэтгэлд хүрвэл нийтлээрэй."
+                    : "Дутуу зүйлээ нөхсөний дараа нийтлэх боломжтой болно."}
+              </p>
 
-              <div className="pt-4 flex justify-between">
-                <button
-                  onClick={() => setStep(3)}
-                  className="btn-couture-glass px-5 py-3 rounded-xl text-xs sm:text-sm font-medium text-[#d8c4b8] hover:text-white"
-                >
-                  ← Зураг засах
+              <div className="pt-2 flex flex-wrap justify-between gap-3">
+                <button onClick={() => setStep(3)} className="btn btn-line px-5 py-3 text-sm">
+                  Дурсамж руу буцах
                 </button>
                 <button
-                  onClick={() => {
-                    saveDraftBeforeCheckout();
-                    setStep(5);
-                  }}
-                  className="btn-couture-gold px-7 py-3.5 rounded-xl text-xs sm:text-sm font-semibold tracking-wide shadow-lg flex items-center gap-2"
+                  disabled={!readyToPublish}
+                  onClick={() => go(5)}
+                  className="btn btn-gilt px-6 py-3 text-sm"
                 >
-                  <span>✨</span>
-                  <span>Бэлгийн холбоос &amp; QR карт авах →</span>
+                  {isPublished ? "Бэлгийн картаа харах" : "Холбоос сонгож нийтлэх"}
                 </button>
               </div>
             </div>
@@ -1423,12 +1532,11 @@ export default function StudioEditor({
           {/* STEP 5: CUSTOM SLUG + QPAY + QR GIFT CARD */}
           {step === 5 && (
             <div className="space-y-6">
-              <div>
-                <span className="text-xs font-semibold text-[#e8c38e] tracking-wider uppercase">Алхам 5</span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#fdf6ee] mt-1">
-                  Линк сонгох, төлбөр & Бэлгийн карт
-                </h2>
-              </div>
+              {!isPublished && (
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#f4ede1] mt-1">Хаягаа сонгоод нийтэлнэ</h2>
+                </div>
+              )}
 
               {!isPublished ? (
                 <QPayCheckout
@@ -1439,7 +1547,7 @@ export default function StudioEditor({
                   phone={phone}
                   email={email}
                   onSlugChange={(s) => setDraft((p) => ({ ...p, slug: s }))}
-                  onSaveDraft={saveDraftBeforeCheckout}
+                  onSaveDraft={async () => (await saveDraft()).error}
                   onPhoneChange={setPhone}
                   onEmailChange={setEmail}
                   onSuccess={(data) => {
@@ -1455,6 +1563,7 @@ export default function StudioEditor({
                   her={draft.her}
                   start={draft.start}
                   tier={draft.tier}
+                  editUrl={typeof window !== "undefined" ? editLink(window.location.origin, draft.id, editToken) : ""}
                 />
               )}
 
@@ -1462,9 +1571,9 @@ export default function StudioEditor({
                 <div className="pt-4">
                   <button
                     onClick={() => setStep(4)}
-                    className="text-xs text-[#bfa99f] hover:underline"
+                    className="text-xs text-[#b39a93] hover:underline"
                   >
-                    ← Урьдчилан үзэх рүү буцах
+                    Урьдчилан үзэх рүү буцах
                   </button>
                 </div>
               )}
@@ -1484,25 +1593,25 @@ export default function StudioEditor({
                 : "hidden lg:flex"
           }`}
         >
-          <div className="px-4 py-2 border-b border-white/10 bg-[#160e14] flex flex-wrap items-center justify-between gap-2 text-xs text-[#bfa99f]">
+          <div className="px-4 py-2 border-b border-white/10 bg-[#1d090d] flex flex-wrap items-center justify-between gap-2 text-xs text-[#b39a93]">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>
                 Шууд урьдчилан харах:{" "}
-                <strong className="text-[#e8c38e] uppercase">{draft.tier}</strong>
+                <strong className="text-[#d9b872] uppercase">{draft.tier}</strong>
               </span>
               {step === 2 && draft.tier === "3d" && previewZoom !== "museum" && (
-                <span className="hidden xl:inline text-[11px] text-[#9b847a]">• Чирээд эргүүлж харна уу</span>
+                <span className="hidden xl:inline text-[11px] text-[#b39a93]">• Чирээд эргүүлж харна уу</span>
               )}
             </div>
             <div className="flex items-center gap-1.5">
               {step === 2 && draft.tier !== "1d" && (
-                <div className="flex items-center gap-1 rounded bg-white/5 p-0.5 border border-white/10">
+                <div className="flex items-center gap-1 bg-white/5 p-0.5 border border-white/10">
                   <button
                     type="button"
                     onClick={() => setPreviewZoom("body")}
-                    className={`px-2 py-0.5 rounded text-[11px] transition ${
-                      previewZoom === "body" ? "bg-[#e8c38e] text-[#120d11] font-semibold" : "text-[#d8c4b8] hover:text-white"
+                    className={`px-2 py-0.5 text-[11px] transition ${
+                      previewZoom === "body" ? "bg-[#d9b872] text-[#1d090d] font-semibold" : "text-[#e3c2ba] hover:text-white"
                     }`}
                   >
                     Бие
@@ -1510,8 +1619,8 @@ export default function StudioEditor({
                   <button
                     type="button"
                     onClick={() => setPreviewZoom("face")}
-                    className={`px-2 py-0.5 rounded text-[11px] transition ${
-                      previewZoom === "face" ? "bg-[#e8c38e] text-[#120d11] font-semibold" : "text-[#d8c4b8] hover:text-white"
+                    className={`px-2 py-0.5 text-[11px] transition ${
+                      previewZoom === "face" ? "bg-[#d9b872] text-[#1d090d] font-semibold" : "text-[#e3c2ba] hover:text-white"
                     }`}
                   >
                     Царай
@@ -1519,8 +1628,8 @@ export default function StudioEditor({
                   <button
                     type="button"
                     onClick={() => setPreviewZoom("museum")}
-                    className={`px-2 py-0.5 rounded text-[11px] transition ${
-                      previewZoom === "museum" ? "bg-[#e8c38e] text-[#120d11] font-semibold" : "text-[#d8c4b8] hover:text-white"
+                    className={`px-2 py-0.5 text-[11px] transition ${
+                      previewZoom === "museum" ? "bg-[#d9b872] text-[#1d090d] font-semibold" : "text-[#e3c2ba] hover:text-white"
                     }`}
                   >
                     Музей
@@ -1533,9 +1642,9 @@ export default function StudioEditor({
                   const el = iframeRef.current;
                   if (el?.requestFullscreen) el.requestFullscreen();
                 }}
-                className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[#fdf6ee] transition"
+                className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-[#f4ede1] transition"
               >
-                ⛶ Бүтэн дэлгэц
+                Бүтэн дэлгэцээр
               </button>
             </div>
           </div>
@@ -1551,22 +1660,22 @@ export default function StudioEditor({
       </main>
 
       {/* Sticky Mobile Bottom Navigation Bar */}
-      <div className="lg:hidden sticky bottom-0 z-40 bg-[#160e14]/95 backdrop-blur-md border-t border-[#e8c38e]/25 px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
+      <div className="lg:hidden sticky bottom-0 z-40 bg-[#1d090d]/95 backdrop-blur-md border-t border-[#d9b872]/25 px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
         <div className="flex items-center gap-2">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((p) => Math.max(1, p - 1))}
-              className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/20 text-[#d8c4b8] hover:text-white"
+              className="px-3.5 py-1.5 text-xs font-semibold border border-white/20 text-[#e3c2ba] hover:text-white"
             >
-              ← Буцах
+              Буцах
             </button>
           ) : (
-            <span className="text-[11px] text-[#bfa99f]">Алхам 1 / 5</span>
+            <span className="text-[11px] text-[#b39a93]">Алхам 1 / 5</span>
           )}
         </div>
         <div className="text-center">
-          <span className="text-[11px] font-semibold text-[#e8c38e]">
+          <span className="text-[11px] font-semibold text-[#d9b872]">
             {stepsList[step - 1]?.title}
           </span>
         </div>
@@ -1575,15 +1684,14 @@ export default function StudioEditor({
             <button
               type="button"
               onClick={() => {
-                if (step === 4) saveDraftBeforeCheckout();
-                setStep((p) => Math.min(5, p + 1));
+                go(step + 1);
               }}
-              className="px-4 py-1.5 rounded-full text-xs font-bold bg-[#e8c38e] text-[#120d11] hover:brightness-105 shadow transition"
+              className="px-4 py-1.5 text-xs font-bold bg-[#d9b872] text-[#1d090d] hover:brightness-105 shadow transition"
             >
-              Дараах →
+              Дараах
             </button>
           ) : (
-            <span className="text-[11px] text-emerald-400 font-semibold">Баталгаажуулах</span>
+            <span className="text-[11px] text-mute">Алхам 5 / 5</span>
           )}
         </div>
       </div>

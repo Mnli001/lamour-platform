@@ -1,19 +1,16 @@
 import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { isMuseumData } from "@/lib/schema";
 import {
   checkSlugAvailable,
   saveMuseumDraft,
   getMuseumById,
   getMuseumTokenHash,
+  getPublishedInfo,
   getPublishedMuseumBySlug,
-  hashToken,
+  updatePublishedConfig,
+  verifyEditToken,
 } from "@/lib/supabase";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
-
-function sameHash(a: string, b: string): boolean {
-  return a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-}
 
 export async function GET(req: Request) {
   try {
@@ -35,16 +32,15 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
     }
 
-    // Drafts are private to whoever holds the edit token.
+    // Drafts are private to whoever holds the edit token (used by the "edit later" link).
     if (id) {
-      const token = req.headers.get("x-edit-token") || "";
-      const storedHash = await getMuseumTokenHash(id);
-      if (!storedHash || !token || !sameHash(storedHash, hashToken(token))) {
-        return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
+      if (isRateLimited(req, "museum-open", 30, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      if (!(await verifyEditToken(id, req.headers.get("x-edit-token")))) {
+        return NextResponse.json({ error: "Ноорог олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
       const draft = await getMuseumById(id);
       if (!draft) return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
-      return NextResponse.json(draft);
+      return NextResponse.json({ draft, published: await getPublishedInfo(id) });
     }
 
     return NextResponse.json({ error: "Хайх параметр дутуу байна." }, { status: 400 });
@@ -70,9 +66,15 @@ export async function POST(req: Request) {
     }
 
     // An existing museum can only be changed with its original edit token.
-    const storedHash = await getMuseumTokenHash(draft.id);
-    if (storedHash !== undefined && !sameHash(storedHash, hashToken(editToken))) {
+    const exists = (await getMuseumTokenHash(draft.id)) !== undefined;
+    if (exists && !(await verifyEditToken(draft.id, editToken))) {
       return NextResponse.json({ error: "Засварлах код буруу байна." }, { status: 403 });
+    }
+
+    // The printed QR card points at the published link, so it can never move.
+    const published = exists ? await getPublishedInfo(draft.id) : null;
+    if (published && draft.slug !== published.slug) {
+      return NextResponse.json({ error: "Нийтлэгдсэн музейн холбоосыг өөрчлөх боломжгүй." }, { status: 409 });
     }
 
     if (draft.slug) {
@@ -89,7 +91,11 @@ export async function POST(req: Request) {
       recoveryEmail: typeof recoveryEmail === "string" ? recoveryEmail.slice(0, 254) : undefined,
     });
 
-    return NextResponse.json({ ok: true, id: saved.id, slug: saved.slug });
+    // Edits to an already-paid museum go live straight away, as long as the paid tier is unchanged.
+    const live = Boolean(published && published.tier === draft.tier);
+    if (live) await updatePublishedConfig(draft);
+
+    return NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live });
   } catch (err: unknown) {
     console.error("Museum API POST error:", err);
     return NextResponse.json({ error: "Хадгалахад алдаа гарлаа." }, { status: 500 });

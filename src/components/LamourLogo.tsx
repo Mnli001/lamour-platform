@@ -94,7 +94,7 @@ export default function LamourLogo({
       <LamourCrest tone={tone} className={`${crestSizes[size]} shrink-0`} />
       <span className="flex flex-col leading-none">
         <span
-          className={`font-display font-semibold bg-gradient-to-r from-[#f8e6c6] via-[#e4c08b] to-[#f4dcb3] bg-clip-text text-transparent ${textSizes[size]}`}
+          className={`font-display font-semibold bg-gradient-to-r from-[#ead49b] via-[#d9b872] to-[#ead49b] bg-clip-text text-transparent ${textSizes[size]}`}
         >
           L&rsquo;AMOUR
         </span>
@@ -102,7 +102,7 @@ export default function LamourLogo({
           <span
             className={`${
               hideSubtitleOnMobile ? "hidden sm:block" : "block"
-            } text-[8.5px] tracking-[0.3em] text-[#bfa79e] mt-1 uppercase whitespace-nowrap`}
+            } text-[8.5px] tracking-[0.3em] text-[#b39a93] mt-1 uppercase whitespace-nowrap`}
           >
             Хайрын Дурсамжийн Музей
           </span>
