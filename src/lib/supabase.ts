@@ -203,6 +203,25 @@ export async function getPublishedMuseumBySlug(slug: string): Promise<MuseumData
   return row && !isExpired(row.published_at) ? row.config : null;
 }
 
+/**
+ * false only when the file belongs to museums that have all closed. Files no museum mentions yet
+ * (just uploaded, draft not saved) stay readable so the studio preview keeps working.
+ */
+export async function isMediaOpen(fileUrl: string): Promise<boolean> {
+  // shortcut: Supabase is not wired in production; add a config->>'frames' lookup before switching to it.
+  if (getSupabase()) return true;
+  // shortcut: scans the whole JSON store per request; fine for hundreds of museums, index it beyond that.
+  const store = await getLocalStore();
+  const closed = new Set(Object.values(store.published).filter(p => isExpired(p.published_at)).map(p => p.museum_id));
+  let usedByClosed = false;
+  for (const m of Object.values(store.museums)) {
+    if (!JSON.stringify(m.draft).includes(fileUrl)) continue;
+    if (!closed.has(m.id)) return true;
+    usedByClosed = true;
+  }
+  return !usedByClosed;
+}
+
 /** When the museum was published, whether or not it has since closed. */
 export async function getPublishedAt(slug: string): Promise<string | null> {
   return (await getPublishedRow(slug))?.published_at ?? null;

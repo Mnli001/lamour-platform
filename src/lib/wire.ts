@@ -9,7 +9,8 @@ export function wireKey(): string {
 
 /** Dev-only "simulate paid" switch. Never on in production unless explicitly enabled. */
 export function canSimulatePayments(): boolean {
-  return process.env.NODE_ENV !== "production" || process.env.LAMOUR_ALLOW_SIMULATE === "1";
+  if (process.env.NODE_ENV !== "production") return true;
+  return process.env.LAMOUR_ALLOW_SIMULATE === "1" && !wireKey().startsWith("sk_live");
 }
 
 export async function wireFetch(path: string, init: RequestInit = {}): Promise<Response> {

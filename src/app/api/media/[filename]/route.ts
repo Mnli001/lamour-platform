@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
+import { isMediaOpen } from "@/lib/supabase";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".webp": "image/webp",
@@ -58,7 +59,7 @@ export async function GET(
   }
 
   const found = await findFile(filename);
-  if (!found) {
+  if (!found || !(await isMediaOpen(`/api/media/${filename}`))) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
@@ -67,7 +68,7 @@ export async function GET(
   const baseHeaders: Record<string, string> = {
     "Content-Type": contentType,
     "Accept-Ranges": "bytes",
-    "Cache-Control": "public, max-age=31536000, immutable",
+    "Cache-Control": "private, max-age=86400",
     "Access-Control-Allow-Origin": "*",
     "Cross-Origin-Resource-Policy": "cross-origin",
   };

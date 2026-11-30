@@ -5,6 +5,7 @@ import type { Tier } from "@/lib/schema";
 export const metadata = {
   title: "L'AMOUR Студи — Өөрийн музейг бүтээх",
   description: "Хосуудад зориулсан 1D, 2D, 3D виртуал интерактив дурсамжийн музейг хялбархан бүтээгээрэй.",
+  robots: { index: false, follow: false },
 };
 
 interface PageProps {

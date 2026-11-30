@@ -1,8 +1,10 @@
 // shortcut: per-instance memory, resets on restart; move to Redis/Upstash when running several instances.
 const hits = new Map<string, number[]>();
 
+// The first X-Forwarded-For entry is whatever the client sent; the last one is added by our own proxy.
+// shortcut: assumes exactly one proxy (Railway). Behind Cloudflare, read cf-connecting-ip instead.
 export function clientIp(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+  return req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || req.headers.get("x-real-ip") || "unknown";
 }
 
 /** true when the caller exceeded `limit` requests in the last `windowMs`. */

@@ -92,6 +92,7 @@ export async function POST(req: Request) {
 
     // 2. CHECK PAYMENT STATUS (verified server-side with Wire.mn)
     if (action === "check_payment") {
+      if (isRateLimited(req, "check-payment", 240, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const { providerInvoiceId } = body;
       if (!providerInvoiceId || typeof providerInvoiceId !== "string") {
         return NextResponse.json({ error: "Нэхэмжлэхийн дугаар олдсонгүй." }, { status: 400 });

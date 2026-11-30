@@ -477,6 +477,8 @@ export default function StudioEditor({
 
       const formData = new FormData();
       formData.append("file", uploadFile);
+      formData.append("museumId", draft.id);
+      formData.append("editToken", editToken);
 
       const data = await new Promise<{ url: string; mediaType: "image" | "video" }>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
