@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublishedAt, getPublishedMuseumBySlug } from "@/lib/supabase";
+import { getPublishedMuseumBySlug, getPublishedStatus } from "@/lib/supabase";
 import { STORAGE_DAYS } from "@/lib/site";
+import { logError } from "@/lib/ops";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
 
 interface Props {
@@ -53,15 +54,19 @@ function PendingPayment({ slug }: { slug: string }) {
   );
 }
 
-function Closed() {
+function Closed({ slug }: { slug: string }) {
   return (
     <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
       <div className="max-w-md text-center space-y-4">
         <h1 className="font-serif text-3xl">Энэ музейн хугацаа дууссан</h1>
         <p className="text-sm text-[#e3c2ba]">
-          Музей нийтлэгдсэнээс хойш {STORAGE_DAYS} хоног нээлттэй байдаг. Энэ бэлгийн хугацаа дуусаж, хаагдсан байна.
+          Музей {STORAGE_DAYS} хоног нээлттэй байдаг. Хугацаа нь дуусаж, түр хаагдсан байна. Сунгавал бүх дурсамж, захидал тань хэвээрээ
+          буцаж нээгдэнэ.
         </p>
-        <a href="/terms" className="inline-block text-xs text-[#d9b872] underline">Хадгалах хугацааны тухай</a>
+        <a href={`/renew/${slug}`} className="btn btn-gilt px-5 py-3 text-sm">
+          Музейг сунгах
+        </a>
+        <a href="/terms#storage" className="block text-xs text-[#d9b872] underline">Хадгалах хугацааны тухай</a>
       </div>
     </main>
   );
@@ -70,23 +75,24 @@ function Closed() {
 export default async function RecipientGiftPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { pi } = await searchParams;
-  let museum = await getPublishedMuseumBySlug(slug);
-
-  // Published once and now past its storage period: say so, rather than "not found" or "pending".
-  if (!museum && (await getPublishedAt(slug))) return <Closed />;
-
-  // Returning from the Wire.mn checkout: verify that payment with Wire before the webhook arrives.
-  if (!museum && pi) {
+  // Returning from the Wire.mn checkout (first payment or a renewal): confirm it with Wire before the
+  // webhook arrives. Idempotent, so an already-confirmed payment changes nothing.
+  let paidJustNow = false;
+  if (pi) {
     try {
       const result = await verifyWirePaymentAndPublish(pi);
-      if (result.paid && result.slug === slug) museum = await getPublishedMuseumBySlug(slug);
+      paidJustNow = result.paid && result.slug === slug;
     } catch (err) {
-      console.error("Return-page payment verification failed:", err);
+      await logError("Return-page payment verification failed:", err);
     }
-    if (!museum) return <PendingPayment slug={slug} />;
   }
 
-  if (!museum) notFound();
+  const museum = await getPublishedMuseumBySlug(slug);
+  const status = await getPublishedStatus(slug);
+  if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} />;
+  // Published once and now past its storage period: say so, rather than "not found".
+  if (!museum && status) return <Closed slug={slug} />;
+  if (!museum || !status) notFound();
 
   const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}`;
 
@@ -100,7 +106,15 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
         allowFullScreen
       />
 
-      <div className="fixed bottom-4 right-4 z-50 pointer-events-auto">
+      <div className="fixed bottom-4 right-4 z-50 pointer-events-auto flex flex-col items-end gap-2">
+        {status.daysLeft <= 5 && (
+          <a
+            href={`/renew/${slug}`}
+            className="px-3.5 py-2 bg-gilt text-ink text-xs font-medium hover:bg-gilt-hi transition-colors"
+          >
+            {status.daysLeft <= 1 ? "Музей маргааш хаагдана" : `Музей ${status.daysLeft} хоногийн дараа хаагдана`}. Сунгах
+          </a>
+        )}
         <a
           href="/"
           target="_blank"

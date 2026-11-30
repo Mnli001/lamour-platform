@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { isAllowedMediaMime, uploadMedia } from "@/lib/r2";
-import { promises as fs } from "node:fs";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { getMuseumTokenHash, verifyEditToken } from "@/lib/supabase";
+import { freeDiskBytes, logError } from "@/lib/ops";
 
 const MUSEUM_FILE_CAP = 60; // 12 frames, re-uploads included
 const MIN_FREE_BYTES = 2 * 1024 ** 3;
@@ -10,12 +10,8 @@ const MIN_FREE_BYTES = 2 * 1024 ** 3;
 const perMuseum = new Map<string, number>();
 
 async function diskFull(): Promise<boolean> {
-  try {
-    const s = await fs.statfs(process.env.LAMOUR_DATA_DIR || process.cwd());
-    return s.bavail * s.bsize < MIN_FREE_BYTES;
-  } catch {
-    return false;
-  }
+  const free = await freeDiskBytes();
+  return free !== null && free < MIN_FREE_BYTES;
 }
 
 const MAX_IMAGE = 15 * 1024 * 1024;
@@ -77,7 +73,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Энэ музейд хэт олон файл орууллаа." }, { status: 429 });
     }
     if (await diskFull()) {
-      console.error("Upload refused: less than 2GB free on the data disk");
+      await logError("Upload refused:", "less than 2GB free on the data disk");
       return NextResponse.json({ error: "Файл түр хүлээн авах боломжгүй байна. Дараа дахин оролдоно уу." }, { status: 503 });
     }
 
@@ -108,7 +104,7 @@ export async function POST(req: Request) {
     perMuseum.set(museumId, (perMuseum.get(museumId) || 0) + 1);
     return NextResponse.json({ url, mediaType: isVideo ? "video" : "image" });
   } catch (err: unknown) {
-    console.error("Upload route error:", err);
+    await logError("Upload route error:", err);
     return NextResponse.json({ error: "Файл хуулахад алдаа гарлаа. Дахин оролдоно уу." }, { status: 500 });
   }
 }

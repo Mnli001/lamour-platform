@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/ops";
 import { isMuseumData } from "@/lib/schema";
 import {
   checkSlugAvailable,
@@ -45,7 +46,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ error: "Хайх параметр дутуу байна." }, { status: 400 });
   } catch (err: unknown) {
-    console.error("Museum API GET error:", err);
+    await logError("Museum API GET error:", err);
     return NextResponse.json({ error: "Серверийн алдаа." }, { status: 500 });
   }
 }
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live });
   } catch (err: unknown) {
-    console.error("Museum API POST error:", err);
+    await logError("Museum API POST error:", err);
     return NextResponse.json({ error: "Хадгалахад алдаа гарлаа." }, { status: 500 });
   }
 }

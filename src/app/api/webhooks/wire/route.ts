@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
+import { logError } from "@/lib/ops";
 
 /**
  * Wire.mn webhook: register https://<your-domain>/api/webhooks/wire?secret=<WIRE_WEBHOOK_SECRET>
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
     for (const id of ids) results.push({ id, ...(await verifyWirePaymentAndPublish(id)) });
     return NextResponse.json({ ok: true, results });
   } catch (err) {
-    console.error("Wire webhook error:", err);
+    await logError("Wire webhook error:", err);
     // 500 lets Wire.mn retry later (e.g. database briefly unavailable).
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }

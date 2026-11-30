@@ -4,7 +4,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { MuseumData, Tier } from "./schema";
 import { isMuseumData, PRICES_MNT } from "./schema";
-import { isExpired } from "./site";
+import { closesAt, extendedUntil, isClosed, RENEW_PRICES_MNT } from "./site";
+import { DATA_DIR, dailyBackup } from "./ops";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 // Server writes need the service role; the anon key is blocked by RLS and would fail silently.
@@ -56,6 +57,8 @@ interface LocalStore {
     tier: Tier;
     amount_mnt: number;
     state: "pending" | "paid" | "cancelled";
+    /** "renew" buys another storage period for an already published museum. */
+    kind?: "renew";
     paid_at?: string;
     created_at: string;
   }>;
@@ -67,25 +70,34 @@ interface LocalStore {
     payment_state: "paid";
     config: MuseumData;
     published_at: string;
+    /** Set by renewals; the museum stays open until then. */
+    paid_until?: string;
   }>;
 }
 
 // LAMOUR_DATA_DIR points at a persistent volume in production (e.g. Railway volume at /data).
-const LOCAL_STORE_DIR = path.join(process.env.LAMOUR_DATA_DIR || process.cwd(), ".lamour-data");
+const LOCAL_STORE_DIR = DATA_DIR;
 const LOCAL_STORE_FILE = path.join(LOCAL_STORE_DIR, "db.json");
 
 async function getLocalStore(): Promise<LocalStore> {
+  let raw: string;
   try {
-    const raw = await fs.readFile(LOCAL_STORE_FILE, "utf-8");
-    return JSON.parse(raw);
-  } catch {
-    return { museums: {}, invoices: {}, published: {} };
+    raw = await fs.readFile(LOCAL_STORE_FILE, "utf-8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { museums: {}, invoices: {}, published: {} };
+    throw err;
   }
+  // A damaged file must stop the request: treating it as empty would let the next save erase every museum.
+  return JSON.parse(raw);
 }
 
 async function saveLocalStore(store: LocalStore): Promise<void> {
   await fs.mkdir(LOCAL_STORE_DIR, { recursive: true });
-  await fs.writeFile(LOCAL_STORE_FILE, JSON.stringify(store, null, 2), "utf-8");
+  // Write a temp file and rename it over the original, so a crash mid-write never leaves half a file.
+  const tmp = `${LOCAL_STORE_FILE}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf-8");
+  await fs.rename(tmp, LOCAL_STORE_FILE);
+  await dailyBackup(LOCAL_STORE_FILE);
 }
 
 /* --------------------------------------------------------------------------
@@ -184,7 +196,7 @@ export async function getMuseumById(id: string): Promise<MuseumData | null> {
   return store.museums[id]?.draft ?? null;
 }
 
-async function getPublishedRow(slug: string): Promise<{ config: MuseumData; published_at: string } | null> {
+async function getPublishedRow(slug: string): Promise<{ config: MuseumData; published_at: string; paid_until?: string } | null> {
   const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.from("published_museums").select("config, published_at").eq("slug", slug).maybeSingle();
@@ -194,13 +206,13 @@ async function getPublishedRow(slug: string): Promise<{ config: MuseumData; publ
 
   const store = await getLocalStore();
   const row = store.published[slug];
-  return row ? { config: row.config, published_at: row.published_at } : null;
+  return row ? { config: row.config, published_at: row.published_at, paid_until: row.paid_until } : null;
 }
 
 /** A published museum that is still within its storage period; closed ones read as missing. */
 export async function getPublishedMuseumBySlug(slug: string): Promise<MuseumData | null> {
   const row = await getPublishedRow(slug);
-  return row && !isExpired(row.published_at) ? row.config : null;
+  return row && !isClosed(row) ? row.config : null;
 }
 
 /**
@@ -212,7 +224,7 @@ export async function isMediaOpen(fileUrl: string): Promise<boolean> {
   if (getSupabase()) return true;
   // shortcut: scans the whole JSON store per request; fine for hundreds of museums, index it beyond that.
   const store = await getLocalStore();
-  const closed = new Set(Object.values(store.published).filter(p => isExpired(p.published_at)).map(p => p.museum_id));
+  const closed = new Set(Object.values(store.published).filter(p => isClosed(p)).map(p => p.museum_id));
   let usedByClosed = false;
   for (const m of Object.values(store.museums)) {
     if (!JSON.stringify(m.draft).includes(fileUrl)) continue;
@@ -222,9 +234,80 @@ export async function isMediaOpen(fileUrl: string): Promise<boolean> {
   return !usedByClosed;
 }
 
-/** When the museum was published, whether or not it has since closed. */
-export async function getPublishedAt(slug: string): Promise<string | null> {
-  return (await getPublishedRow(slug))?.published_at ?? null;
+/** A museum that was ever published, open or closed: when it closes and which tier it is. */
+export async function getPublishedStatus(slug: string): Promise<{ tier: Tier; names: string; closesAt: string; closed: boolean; daysLeft: number } | null> {
+  const row = await getPublishedRow(slug);
+  if (!row) return null;
+  const end = closesAt(row).getTime();
+  return { tier: row.config.tier, names: `${row.config.him} & ${row.config.her}`, closesAt: new Date(end).toISOString(), closed: isClosed(row), daysLeft: Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) };
+}
+
+/** Opens a renewal invoice for an already published museum. Price comes from the published tier only. */
+export async function createRenewalInvoiceRecord(slug: string, providerInvoiceId: string): Promise<{ amountMnt: number }> {
+  // shortcut: renewals are only stored in the local JSON store that production runs on; add a kind column before Supabase.
+  if (getSupabase()) throw new Error("Сунгалт энэ санд хараахан ажиллахгүй байна.");
+  const store = await getLocalStore();
+  const pub = store.published[slug];
+  if (!pub) throw new Error("Музей олдсонгүй.");
+  const amountMnt = RENEW_PRICES_MNT[pub.tier];
+  const id = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  store.invoices[id] = {
+    id,
+    museum_id: pub.museum_id,
+    provider_invoice_id: providerInvoiceId,
+    tier: pub.tier,
+    amount_mnt: amountMnt,
+    state: "pending",
+    kind: "renew",
+    created_at: new Date().toISOString(),
+  };
+  await saveLocalStore(store);
+  return { amountMnt };
+}
+
+export interface AdminSnapshot {
+  drafts: number;
+  published: { slug: string; tier: Tier; publishedAt: string; closesAt: string; closed: boolean; renewals: number }[];
+  paidCount: number;
+  revenueMnt: number;
+  stuck: { slug: string; tier: Tier; createdAt: string; kind: string }[];
+}
+
+/** Everything the admin page shows, from the local store. null when running on Supabase. */
+export async function getAdminSnapshot(): Promise<AdminSnapshot | null> {
+  if (getSupabase()) return null;
+  const store = await getLocalStore();
+  const invoices = Object.values(store.invoices);
+  const paid = invoices.filter(i => i.state === "paid");
+  const slugOf = (museumId: string) => store.museums[museumId]?.slug || museumId;
+  const published = Object.values(store.published)
+    .map(p => ({
+      slug: p.slug,
+      tier: p.tier,
+      publishedAt: p.published_at,
+      closesAt: closesAt(p).toISOString(),
+      closed: isClosed(p),
+      renewals: paid.filter(i => i.kind === "renew" && i.museum_id === p.museum_id).length,
+    }))
+    .sort((a, b) => a.closesAt.localeCompare(b.closesAt));
+  const publishedIds = new Set(Object.values(store.published).map(p => p.museum_id));
+  // Pending for over 15 minutes: either abandoned, or paid at Wire and never confirmed here.
+  const stuck = invoices
+    .filter(i => i.state === "pending" && Date.now() - Date.parse(i.created_at) > 15 * 60_000)
+    .map(i => ({ slug: slugOf(i.museum_id), tier: i.tier, createdAt: i.created_at, kind: i.kind || "publish" }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 50);
+  return {
+    drafts: Object.keys(store.museums).filter(id => !publishedIds.has(id)).length,
+    published,
+    paidCount: paid.length,
+    revenueMnt: paid.reduce((sum, i) => sum + i.amount_mnt, 0),
+    stuck,
+  };
+}
+
+export function localStoreFile(): string {
+  return LOCAL_STORE_FILE;
 }
 
 export async function createQPayInvoiceRecord(params: {
@@ -338,6 +421,23 @@ export async function confirmQPayPaymentAndPublish(params: {
   const inv = Object.values(store.invoices).find(i => i.provider_invoice_id === providerInvoiceId);
   if (!inv) throw new Error("Төлбөрийн нэхэмжлэх олдсонгүй.");
   if (inv.state === "cancelled") throw new Error("Нэхэмжлэх цуцлагдсан байна.");
+
+  if (inv.kind === "renew") {
+    const pub = Object.values(store.published).find(p => p.museum_id === inv.museum_id);
+    if (!pub) throw new Error("Музей олдсонгүй.");
+    // Extend once, on the pending -> paid step; later polls and webhooks for the same payment change nothing.
+    if (inv.state !== "paid") {
+      if (paidAmountMnt !== undefined && paidAmountMnt !== RENEW_PRICES_MNT[inv.tier]) {
+        throw new Error("Төлсөн дүн сунгалтын үнэтэй таарахгүй байна.");
+      }
+      inv.state = "paid";
+      inv.provider_payment_id = providerPaymentId;
+      inv.paid_at = now;
+      pub.paid_until = extendedUntil(pub);
+      await saveLocalStore(store);
+    }
+    return { slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
+  }
 
   if (inv.state === "paid") {
     const pub = Object.values(store.published).find(p => p.invoice_id === inv.id);
