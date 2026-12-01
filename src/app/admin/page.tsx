@@ -65,14 +65,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const [snap, errors, backups, disk] = await Promise.all([getAdminSnapshot(), recentErrors(), listBackups(), diskSpace()]);
-  if (!snap) {
-    return (
-      <Shell>
-        <h1 className="font-display text-4xl">Админ</h1>
-        <p className="text-blush">Supabase горимд энэ хуудас хараахан ажиллахгүй.</p>
-      </Shell>
-    );
-  }
 
   const open = snap.published.filter((p) => !p.closed);
   const closed = snap.published.filter((p) => p.closed);

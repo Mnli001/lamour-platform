@@ -4,6 +4,7 @@ import { isMuseumData } from "@/lib/schema";
 import {
   checkSlugAvailable,
   saveMuseumDraft,
+  SlugTakenError,
   getMuseumById,
   getMuseumTokenHash,
   getPublishedInfo,
@@ -98,6 +99,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live });
   } catch (err: unknown) {
+    // two people claiming the same free link at the same moment: the database keeps only one
+    if (err instanceof SlugTakenError) return NextResponse.json({ error: err.message }, { status: 409 });
     await logError("Museum API POST error:", err);
     return NextResponse.json({ error: "Хадгалахад алдаа гарлаа." }, { status: 500 });
   }
