@@ -51,8 +51,10 @@ test("the generated migrate.sql runs on staging, re-runs, refuses over live data
   };
   const m = buildMigration(store);
   assert.deepEqual(m.errors, []);
-  await sql.unsafe(m.sql).simple();
-  await sql.unsafe(m.sql).simple(); // repeatable
+  const one = await sql.reserve();
+  const exec = text => one.unsafe(text).simple().catch(async e => { await one.unsafe("rollback").catch(() => {}); throw e; });
+  await exec(m.sql);
+  await exec(m.sql); // repeatable
   const [mus] = await sql`select slug, edit_token_hash, recovery_phone, recovery_email, draft, created_at, updated_at from public.museums where id = ${id}`;
   assert.equal(mus.edit_token_hash, hash(id));
   assert.deepEqual(mus.draft, store.museums[id].draft);
@@ -65,10 +67,11 @@ test("the generated migrate.sql runs on staging, re-runs, refuses over live data
 
   // live activity after the copy: both files refuse to touch it
   await sql`update public.museums set draft = jsonb_set(draft, '{letter}', '"edited live"') where id = ${id}`;
-  await assert.rejects(sql.unsafe(m.sql).simple(), /newer than this file/);
-  await assert.rejects(sql.unsafe(m.rollbackSql).simple(), /export it with/);
+  await assert.rejects(exec(m.sql), /newer than this file/);
+  await assert.rejects(exec(m.rollbackSql), /export it with/);
   const [live] = await sql`select draft->>'letter' l from public.museums where id = ${id}`;
   assert.equal(live.l, "edited live", "the live edit survived");
+  one.release();
 });
 
 test("12 independent connections starting one payment share one attempt", { skip }, async () => {

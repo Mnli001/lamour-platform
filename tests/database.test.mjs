@@ -8,6 +8,7 @@ import { buildMigration } from "../scripts/migrate-json-to-postgres.mjs";
 
 const SCHEMA = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
 const MIG003 = readFileSync(new URL("../supabase/migrations/003_payment_attempts.sql", import.meta.url), "utf8");
+const MIG004 = readFileSync(new URL("../supabase/migrations/004_confirm_attach_race.sql", import.meta.url), "utf8");
 const DAY = 86_400_000;
 const hash = t => createHash("sha256").update(t).digest("hex");
 
@@ -16,6 +17,7 @@ async function freshDb() {
   await db.exec("create role anon; create role authenticated; create role service_role;");
   await db.exec(SCHEMA);
   await db.exec(MIG003);
+  await db.exec(MIG004);
   return db;
 }
 
