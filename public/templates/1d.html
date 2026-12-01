@@ -652,7 +652,7 @@ html:not(.sample-folio) .exhibit-card[data-media=art] .memory-excerpt {display:-
 </section>
 
 <!-- Floating Top HUD & 4-Room Navigator -->
-<header id="hud">
+<header id="hud" inert>
   <div class="hud-pill glass">
     <div class="hud-names"><span class="hud-dot"></span><span id="hud-nm">Бат &amp; Сараа</span></div>
     <div id="hud-room">❄ Төв Танхим</div>
@@ -672,7 +672,7 @@ html:not(.sample-folio) .exhibit-card[data-media=art] .memory-excerpt {display:-
 </header>
 
 <!-- Main 4-Room Museum Experience -->
-<main id="museum-main">
+<main id="museum-main" inert>
   <!-- ROOM 1: ROTUNDA -->
   <section id="room-rotunda" class="room-section" data-room="Төв Танхим">
     <div class="fairy-garland"></div>
@@ -791,7 +791,7 @@ html:not(.sample-folio) .exhibit-card[data-media=art] .memory-excerpt {display:-
 
 <!-- Curator Editor Drawer -->
 <div id="ed-back"></div>
-<aside id="editor" aria-label="Музей засварлагч">
+<aside id="editor" inert aria-label="Музей засварлагч">
   <div class="ed-head">
     <div>
       <div class="eyebrow" style="color:#9e6a46; font-size:10px; letter-spacing:0.22em;">Кураторын удирдлага</div>
@@ -2249,6 +2249,7 @@ function paintWinterCover(t) {
     ctx.fillRect(x + z * 0.14, y - z * 0.34, z * 0.18, z * 0.2);
   }
 
+  if (!NY_SEASON) return;
   const tx = w * 0.16, ty = h * 0.86, th = Math.min(h * 0.16, 120);
   ctx.fillStyle = '#14382e';
   for (let k = 0; k < 4; k++) {
@@ -2465,6 +2466,9 @@ function setupScrollSpy() {
 function bindEvents() {
   $('btn-enter').addEventListener('click', () => {
     $('cover').classList.add('out');
+    $('cover').inert = true;
+    $('hud').inert = false;
+    $('museum-main').inert = false;
     document.body.classList.remove('locked');
     document.body.classList.add('entered');
     Piano.setOn(true);
@@ -2488,6 +2492,10 @@ function bindEvents() {
     document.body.classList.add('locked');
     document.body.classList.remove('entered');
     $('cover').classList.remove('out');
+    $('cover').inert = false;
+    $('hud').inert = true;
+    $('museum-main').inert = true;
+    resizeWinter();
     resizeWinter();
     window.scrollTo({top:0, behavior:'instant'});
     $('btn-enter').focus();
@@ -2520,11 +2528,20 @@ function bindEvents() {
     Piano.setDuck(!activeInspectVideo.muted && !activeInspectVideo.paused);
     $('i-sound').textContent = activeInspectVideo.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
   });
-  const openEd = () => { if (host.locked() || data.giftMode) return; buildEditor(); $('editor').classList.add('on'); $('ed-back').classList.add('on'); };
+  const openEd = () => {
+    if (host.locked() || data.giftMode) return;
+    buildEditor();
+    $('editor').inert = false;
+    $('editor').classList.add('on');
+    $('ed-back').classList.add('on');
+    $('ed-close').focus();
+  };
   const closeEd = async () => {
     if (!$('editor').classList.contains('on')) return;
     if (!await saveNow()) showToast('Энэ төхөөрөмжид хадгалж чадсангүй. Бэлгээ HTML файлаар татаарай.');
     $('editor').classList.remove('on');
+    $('editor').inert = true;
+    $('btn-edit').focus();
     $('ed-back').classList.remove('on');
   };
   $('btn-edit').addEventListener('click', openEd);
