@@ -1,0 +1,168 @@
+import { memo, useEffect, useRef, useState } from "react";
+import type { Tier } from "@/lib/schema";
+import { DWELL_MS, EXHIBITS, TIERS } from "./content";
+
+function useOnScreen<T extends Element>(threshold = 0.25, initial = false) {
+  const ref = useRef<T>(null);
+  const [visible, setVisible] = useState(initial);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return setVisible(true);
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, visible] as const;
+}
+
+/**
+ * The hero: all three museums take turns on one screen, 1D then 2D then 3D,
+ * so a visitor sees what they are buying before reading a word.
+ * Memoised: typing names in the hero form does not touch the videos.
+ */
+export const TrailerStage = memo(function TrailerStage({
+  tier,
+  onTier,
+  hold,
+  onOpen,
+}: {
+  tier: Tier;
+  onTier: (t: Tier) => void;
+  hold: boolean;
+  onOpen: (t: Tier) => void;
+}) {
+  const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.3, true); // top of the page: play at once, don't wait for the observer
+  const videos = useRef<Record<Tier, HTMLVideoElement | null>>({ "1d": null, "2d": null, "3d": null });
+  // A film is only fetched once its turn comes, then stays loaded.
+  const [loaded, setLoaded] = useState<Record<Tier, boolean>>({ "1d": false, "2d": false, "3d": false });
+  const running = visible && !hold;
+
+  useEffect(() => {
+    setLoaded((l) => (l[tier] ? l : { ...l, [tier]: true }));
+  }, [tier]);
+
+  useEffect(() => {
+    for (const t of TIERS) {
+      const v = videos.current[t];
+      if (!v) continue;
+      if (t === tier && running) {
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      } else {
+        v.pause();
+      }
+    }
+  }, [tier, running, loaded]);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setTimeout(() => onTier(TIERS[(TIERS.indexOf(tier) + 1) % TIERS.length]), DWELL_MS);
+    return () => clearTimeout(id);
+  }, [tier, running, onTier]);
+
+  return (
+    <div ref={stageRef} className="picture-light">
+      <button
+        type="button"
+        onClick={() => onOpen(tier)}
+        aria-label={`${EXHIBITS[tier].name}: жишээ музейд орох`}
+        className="frame group relative block w-full text-left cursor-pointer"
+      >
+        <span className="canvas block aspect-[16/10]">
+          {TIERS.map((t) => (
+            <video
+              key={t}
+              ref={(el) => {
+                videos.current[t] = el;
+              }}
+              poster={`/videos/poster-${t}.jpg?v=11`}
+              loop
+              muted
+              playsInline
+              preload={loaded[t] ? "auto" : "none"}
+              aria-hidden={t !== tier}
+              className={`stage-film absolute inset-0 w-full h-full object-cover ${t === tier ? "opacity-100" : "opacity-0"}`}
+            >
+              {loaded[t] && <source src={`/videos/trailer-${t}.mp4?v=11`} type="video/mp4" />}
+            </video>
+          ))}
+          <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent">
+            <span>
+              <span className="block font-display text-xl sm:text-2xl text-ivory leading-tight">{EXHIBITS[tier].name}</span>
+              <span className="block text-xs sm:text-sm text-blush">{EXHIBITS[tier].kind}</span>
+            </span>
+            <span className="btn btn-gilt px-3.5 py-2 text-xs sm:text-sm shrink-0">Дотогш орох</span>
+          </span>
+        </span>
+      </button>
+
+      <div role="tablist" aria-label="Музейн загвар" className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+        {TIERS.map((t) => {
+          const active = t === tier;
+          return (
+            <button
+              key={t}
+              role="tab"
+              type="button"
+              aria-selected={active}
+              onClick={() => onTier(t)}
+              className={`relative pt-3 pb-1 text-left cursor-pointer transition-colors ${active ? "text-ivory" : "text-mute hover:text-ivory"}`}
+            >
+              <span className="absolute inset-x-0 top-0 h-px bg-gilt/30" aria-hidden="true" />
+              {active && (
+                <span
+                  key={`${t}-${running}`}
+                  className={`absolute inset-x-0 top-0 h-0.5 bg-gilt-hi ${running ? "tab-fill" : ""}`}
+                  style={{ "--dwell": `${DWELL_MS}ms` } as React.CSSProperties}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="block text-sm sm:text-base font-medium">{EXHIBITS[t].tab}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+
+/** A trailer hung in a gilt frame. Plays while on screen. */
+export const FramedTrailer = memo(function FramedTrailer({ tier, onOpen }: { tier: Tier; onOpen: (t: Tier) => void }) {
+  const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.3);
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (visible) v.play().catch(() => {});
+    else v.pause();
+  }, [visible]);
+
+  return (
+    <div ref={boxRef} className="picture-light">
+      <button
+        type="button"
+        onClick={() => onOpen(tier)}
+        aria-label={`${EXHIBITS[tier].name}: дотогш орж үзэх`}
+        className="frame group relative block w-full text-left cursor-pointer"
+      >
+        <span className="canvas block aspect-[16/10]">
+          <video
+            ref={video}
+            poster={`/videos/poster-${tier}.jpg?v=11`}
+            loop
+            muted
+            playsInline
+            preload="none"
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-[var(--ease-curtain)] group-hover:scale-[1.025]"
+          >
+            <source src={`/videos/trailer-${tier}.mp4?v=11`} type="video/mp4" />
+          </video>
+          <span className="absolute left-3 bottom-3 btn btn-gilt px-3.5 py-2 text-xs opacity-0 translate-y-1 transition duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
+            Дотогш орж үзэх
+          </span>
+        </span>
+      </button>
+    </div>
+  );
+});
