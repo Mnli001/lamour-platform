@@ -54,7 +54,8 @@ function boundsOf(r) {
   const c = isVec3(r.centre_three) ? r.centre_three : toThree(r.centre);
   const [w, d] = r.shape === "round" ? [r.size.diameter, r.size.diameter] : r.size;   // size = [blender x, blender y] = [three x, three z]
   const h = r.open_air || !r.ceiling ? OPEN_AIR_HEIGHT : r.ceiling;
-  return { min: [c[0] - w / 2, c[1], c[2] - d / 2], max: [c[0] + w / 2, c[1] + h, c[2] + d / 2] };
+  const low = Math.min(c[1], r.nav?.floor ?? c[1], ...(r.nav?.raised ?? []).map(a => a.min?.[1] ?? a.height ?? c[1])) - (r.open_air ? 1 : 0);
+  return { min: [c[0] - w / 2, low, c[2] - d / 2], max: [c[0] + w / 2, c[1] + h, c[2] + d / 2] };
 }
 
 /**
@@ -76,7 +77,8 @@ export function fromBlenderWorld(world, opts = {}) {
     doorways: [], spawns: [], anchors: []
   }]));
   const centre = id => { const r = world.rooms.find(q => q.id === id); return r.centre_three ?? toThree(r.centre); };
-  const links = world.links ?? [];
+  const hasExterior = world.rooms.some(r => r.id === "00");
+  const links = [...(world.links ?? [])];
 
   (world.doorways ?? []).forEach((d, i) => {
     const room = rooms.get(d.room);
@@ -94,6 +96,7 @@ export function fromBlenderWorld(world, opts = {}) {
     // spawn 1.5 m inside the opening, facing into the room (yaw 0 faces -Z)
     const sp = [p[0] - out[0] * 1.5, p[1], p[2] - out[2] * 1.5];
     const yaw = Math.round(Math.atan2(out[0], out[2]) * 180 / Math.PI);   // facing -outward
+    if (!best && hasExterior && d.room !== "00") { best = "00"; links.push({ from: d.room, to: "00" }); }
     let id = best ? `to_${best}` : `exterior_${i}`;
     if (room.doorways.some(o => o.id === id)) id += `_${i}`;   // two openings toward the same room (e.g. ballroom -> lake)
     room.spawns.push({ id: `door_${id}`, position: sp, yaw });
@@ -116,7 +119,7 @@ export function fromBlenderWorld(world, opts = {}) {
 
   // room "00" is the exterior (main approach, front stairs): no bounds, its own spawns/anchors
   const exterior = { nav: isRecord(world.exterior_nav) ? world.exterior_nav : null, spawns: [], anchors: [] };
-  const holder = id => id === "00" ? exterior : rooms.get(id);
+  const holder = id => id === "00" && !hasExterior ? exterior : rooms.get(id);
   const slotOf = new Map(MEMORY_SLOT_MAP.map((id, i) => [id, i]));
   (world.anchors ?? []).forEach(a => {
     const room = holder(a.room), pos = a.position_three ?? (a.position && toThree(a.position));
@@ -177,7 +180,7 @@ export function fromBlenderWorld(world, opts = {}) {
     manifest: { version: ENV_MANIFEST_VERSION, units: "metres", up: "+Y", handedness: "right",
       label: "adapted from Blender world_manifest", source: { version: world.version, webBuild: world.web_build },
       ...(isRecord(world.conventions) ? { conventions: world.conventions } : {}),
-      exterior, ...(isRecord(world.exterior_nav) ? { exteriorNav: world.exterior_nav } : {}), corridors, decorativeSlots: decorative, defaultRoom: rooms.has("01") ? "01" : world.rooms[0]?.id, rooms: [...rooms.values()] },
+      ...(hasExterior ? {} : { exterior }), ...(isRecord(world.exterior_nav) ? { exteriorNav: world.exterior_nav } : {}), corridors, decorativeSlots: decorative, defaultRoom: rooms.has("01") ? "01" : world.rooms[0]?.id, rooms: [...rooms.values()] },
     warnings, errors
   };
 }
