@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import type { MuseumData } from "@/lib/schema";
+import { batchTargets, patchFrame } from "./logic";
+import type { Notify } from "./useNotice";
+
+export type LocalPreview = { url: string; type: "image" | "video" };
+
+/** Shrinks a photo to WebP (or whatever the browser can encode) before upload; the original on failure. */
+function compressImageToWebP(file: File, maxDim: number): Promise<File> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width;
+      let h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx?.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            // Safari may ignore "image/webp" and return PNG; keep the real type so server checks pass.
+            const ext = blob.type === "image/webp" ? ".webp" : blob.type === "image/jpeg" ? ".jpg" : ".png";
+            resolve(new File([blob], file.name.replace(/\.[^.]+$/, "") + ext, { type: blob.type || "image/png" }));
+          } else {
+            resolve(file);
+          }
+        },
+        "image/webp",
+        0.84
+      );
+    };
+    img.onerror = () => resolve(file);
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/** Sends the file itself as the body, so the server can stream it instead of buffering a form. */
+function sendFile(file: File, museumId: string, editToken: string, onProgress: (pct: number) => void) {
+  return new Promise<{ url: string; mediaType: "image" | "video" }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/upload");
+    xhr.setRequestHeader("x-museum-id", museumId);
+    xhr.setRequestHeader("x-edit-token", editToken);
+    xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name || ""));
+    if (file.type) xhr.setRequestHeader("content-type", file.type);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) onProgress(Math.min(95, Math.max(8, Math.round((ev.loaded / ev.total) * 95))));
+    };
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300 && parsed.url) resolve(parsed);
+        else reject(new Error(parsed.error || "Хуулахад алдаа гарлаа."));
+      } catch {
+        reject(new Error("Серверийн хариу буруу байна."));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Сүлжээний алдаа гарлаа."));
+    xhr.send(file);
+  });
+}
+
+function without<T>(map: Record<number, T>, index: number): Record<number, T> {
+  const next = { ...map };
+  delete next[index];
+  return next;
+}
+
+/** Upload state per frame (progress, local preview while it uploads) and the actions on it. */
+export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetStateAction<MuseumData>>; editToken: string; notify: Notify }) {
+  const [uploadingFrames, setUploadingFrames] = useState<Record<number, number>>({});
+  const [localPreviews, setLocalPreviews] = useState<Record<number, LocalPreview>>({});
+  const latest = useRef(p);
+  latest.current = p;
+
+  const dropPreview = useCallback((index: number) => {
+    setLocalPreviews((prev) => {
+      if (prev[index]?.url) URL.revokeObjectURL(prev[index].url);
+      return without(prev, index);
+    });
+  }, []);
+
+  const uploadSingleFile = useCallback(async (index: number, file: File) => {
+    const { draft, setDraft, editToken, notify } = latest.current;
+    const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+    const localUrl = URL.createObjectURL(file);
+    setLocalPreviews((prev) => {
+      if (prev[index]?.url) URL.revokeObjectURL(prev[index].url);
+      return { ...prev, [index]: { url: localUrl, type: isVideo ? "video" : "image" } };
+    });
+    setUploadingFrames((prev) => ({ ...prev, [index]: 8 }));
+    try {
+      const uploadFile = !isVideo && file.type.startsWith("image/") ? await compressImageToWebP(file, 1280) : file;
+      const data = await sendFile(uploadFile, draft.id, editToken, (pct) => setUploadingFrames((prev) => ({ ...prev, [index]: pct })));
+      setDraft((prev) => patchFrame(prev, index, { mediaUrl: data.url, mediaType: data.mediaType }));
+    } catch (err) {
+      dropPreview(index);
+      console.error("Upload error for frame " + index, err);
+      notify("error", `${index + 1}-р жааз: ${(err instanceof Error && err.message) || "файл хуулахад алдаа гарлаа."}`);
+    } finally {
+      setUploadingFrames((prev) => without(prev, index));
+    }
+  }, [dropPreview]);
+
+  const uploadBatch = useCallback(async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const list = Array.from(files);
+    const targets = batchTargets(latest.current.draft.frames, list.length);
+    for (let k = 0; k < targets.length; k++) await uploadSingleFile(targets[k], list[k]);
+  }, [uploadSingleFile]);
+
+  const removeMedia = useCallback((index: number) => {
+    dropPreview(index);
+    latest.current.setDraft((d) => patchFrame(d, index, { mediaUrl: "", mediaType: null }));
+  }, [dropPreview]);
+
+  // object URLs are released when the studio closes
+  const previewsRef = useRef(localPreviews);
+  previewsRef.current = localPreviews;
+  useEffect(() => () => Object.values(previewsRef.current).forEach((v) => URL.revokeObjectURL(v.url)), []);
+
+  return { uploadingFrames, localPreviews, uploadSingleFile, uploadBatch, removeMedia, isUploadingAny: Object.keys(uploadingFrames).length > 0 };
+}
