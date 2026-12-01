@@ -1,6 +1,7 @@
 // Runs against a real Supabase STAGING project through supabase-js (PostgREST + RPC), with many
 // independent clients at once. Skipped unless these are set (keep them in a git-ignored env file):
-//   STAGING_SUPABASE_URL, STAGING_SUPABASE_SERVICE_ROLE_KEY, STAGING_SUPABASE_ANON_KEY
+//   STAGING_SUPABASE_URL, STAGING_SUPABASE_SECRET_KEY (sb_secret_…), STAGING_SUPABASE_PUBLISHABLE_KEY (sb_publishable_…)
+//   (the older service_role / anon JWT names STAGING_SUPABASE_SERVICE_ROLE_KEY / _ANON_KEY also work)
 //   node --env-file=.env.staging.local --test tests/staging.test.mjs
 // Never point it at production: it writes and deletes rows whose ids start with "stg_".
 import test from "node:test";
@@ -8,8 +9,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
-const URL_ = process.env.STAGING_SUPABASE_URL, SERVICE = process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY, ANON = process.env.STAGING_SUPABASE_ANON_KEY;
-const skip = !(URL_ && SERVICE && ANON) && "staging credentials not set";
+const E = process.env, URL_ = E.STAGING_SUPABASE_URL;
+const SERVICE = E.STAGING_SUPABASE_SECRET_KEY || E.STAGING_SUPABASE_SERVICE_ROLE_KEY, ANON = E.STAGING_SUPABASE_PUBLISHABLE_KEY || E.STAGING_SUPABASE_ANON_KEY;
+const skip = !(URL_ && SERVICE && ANON && !SERVICE.startsWith("YOUR_")) && "staging credentials not set";
 const client = key => createClient(URL_, key, { auth: { persistSession: false }, global: { headers: { "x-client-info": "lamour-staging-test" } } });
 const run = `stg_${Date.now().toString(36)}`;
 const DAY = 86_400_000;
@@ -102,4 +104,30 @@ test("expired museums lock their media; open ones do not", { skip }, async () =>
   assert.equal(ok(await svc.rpc("media_is_open", { p_url: url, p_storage_days: 30 })), true);
   ok(await svc.from("published_museums").update({ published_at: new Date(Date.now() - 45 * DAY).toISOString() }).eq("museum_id", m.id));
   assert.equal(ok(await svc.rpc("media_is_open", { p_url: url, p_storage_days: 30 })), false);
+});
+
+test("synthetic customer data keeps every field through PostgREST and the rollback export", { skip }, async () => {
+  const { rowsToStore } = await import("../scripts/export-postgres-to-json.mjs");
+  const t = k => new Date(Date.now() - k * DAY).toISOString();
+  const id = `${run}_mig`, slug = `${run.replace(/_/g, "-")}-mig`;
+  const museum = { id, slug, draft: draft(id, slug), edit_token_hash: hash("mig"), recovery_phone: "99001122", recovery_email: "a@b.mn", created_at: t(40), updated_at: t(2) };
+  const invoices = [
+    { id: `${id}_i1`, museum_id: id, provider_invoice_id: `pi_${id}_1`, provider_payment_id: `ch_${id}_1`, tier: "2d", kind: "publish", amount_mnt: 9900, state: "paid", paid_at: t(35), created_at: t(35) },
+    { id: `${id}_i2`, museum_id: id, provider_invoice_id: `pi_${id}_2`, provider_payment_id: null, tier: "2d", kind: "renew", amount_mnt: 4900, state: "pending", paid_at: null, created_at: t(1) },
+  ];
+  const pub = { slug, museum_id: id, invoice_id: `${id}_i1`, tier: "2d", payment_state: "paid", config: { ...draft(id, slug), giftMode: true }, published_at: t(35), paid_until: t(-25) };
+  ok(await svc.from("museums").insert(museum));
+  ok(await svc.from("qpay_invoices").insert(invoices));
+  ok(await svc.from("published_museums").insert(pub));
+  const back = rowsToStore(
+    ok(await svc.from("museums").select("*").eq("id", id)),
+    ok(await svc.from("qpay_invoices").select("*").eq("museum_id", id).order("id")),
+    ok(await svc.from("published_museums").select("*").eq("museum_id", id)),
+  );
+  const m = back.museums[id];
+  assert.deepEqual({ ...m, created_at: undefined, updated_at: undefined }, { ...museum, created_at: undefined, updated_at: undefined });
+  assert.equal(m.created_at, museum.created_at);
+  assert.deepEqual(back.invoices[`${id}_i1`], { ...invoices[0], kind: undefined, ...{} } && { id: `${id}_i1`, museum_id: id, provider_invoice_id: `pi_${id}_1`, provider_payment_id: `ch_${id}_1`, tier: "2d", amount_mnt: 9900, state: "paid", paid_at: invoices[0].paid_at, created_at: invoices[0].created_at });
+  assert.equal(back.invoices[`${id}_i2`].kind, "renew");
+  assert.deepEqual(back.published[slug], pub);
 });
