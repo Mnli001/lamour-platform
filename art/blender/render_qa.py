@@ -3,6 +3,7 @@ QA render of the saved master, one or more cameras per process, without rebuildi
 The low-spec profile is applied in memory only; the .blend on disk keeps the full design.
 
   blender -b out/LAMOUR_GRAND_MUSEUM.blend --gpu-backend opengl --python render_qa.py -- CAM_R1 CAM_G1 [--cycles] [--res 960]
+      [--samples 8] [--crop x0 y0 x1 y1]   (quick light check: --res 480 --samples 8; crop in 0..1 of the frame)
 
 Each output is checked: a frame that is empty (transparent), flat black or flat white counts as failed,
 and is retried once with Cycles on the CPU. Results go to out/qa/<camera>.png and out/qa/report.json.
@@ -12,6 +13,9 @@ import bpy, json, os, sys, time
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 force_cycles = "--cycles" in argv
 res = int(argv[argv.index("--res") + 1]) if "--res" in argv else 960
+samples = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 24      # 8 is enough to judge light
+isolate = float(argv[argv.index("--isolate") + 1]) if "--isolate" in argv else None   # hide objects > N m from camera
+crop = [float(v) for v in argv[argv.index("--crop") + 1:argv.index("--crop") + 5]] if "--crop" in argv else None  # x0 y0 x1 y1, 0..1
 cams = [a for a in argv if a.startswith("CAM_")]
 OUT = os.path.join(os.path.dirname(bpy.data.filepath), "qa"); os.makedirs(OUT, exist_ok=True)
 scene = bpy.context.scene
@@ -23,7 +27,7 @@ def low_spec():
         if o.type == "LIGHT": o.data.use_shadow = o.name.startswith(key)
         if o.get("preview_optional"): o.hide_render = True
     ee = scene.eevee
-    for attr, val in (("taa_render_samples", 24), ("shadow_pool_size", "512"), ("shadow_resolution_scale", 0.5), ("use_volumetric_shadows", False)):
+    for attr, val in (("taa_render_samples", samples), ("shadow_pool_size", "512"), ("shadow_resolution_scale", 0.5), ("use_volumetric_shadows", False)):
         try: setattr(ee, attr, val)
         except Exception: pass
     try:
@@ -42,11 +46,27 @@ def check(path):
     ok = alpha > 0.95 and 0.02 < mean < 0.97 and spread > 0.02
     return ok, {"alpha": round(alpha, 3), "mean": round(mean, 3), "spread": round(spread, 3)}
 
+def isolate_around(cam_obj, radius):
+    """preview only: far geometry is hidden so far fewer shaders compile (a whole-world frame took 15-26 min)"""
+    from mathutils import Vector
+    c = cam_obj.matrix_world.translation; hidden = 0
+    for o in bpy.data.objects:
+        if o.type in ("CAMERA", "LIGHT_PROBE") or o.hide_render: continue
+        if o.type in ("MESH", "CURVE"):
+            p = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8
+        else:
+            p = o.matrix_world.translation
+        if (p - c).length > radius and o.name not in ("Sun",): o.hide_render = True; hidden += 1
+    print("ISOLATE hidden", hidden, flush=True)
+
 def render(cam, engine):
     scene.camera = bpy.data.objects[cam]
+    if isolate: isolate_around(scene.camera, isolate)
     scene.render.engine = engine
     scene.render.resolution_x, scene.render.resolution_y = res, res * 9 // 16
     scene.render.film_transparent = False
+    scene.render.use_border = scene.render.use_crop_to_border = bool(crop)
+    if crop: scene.render.border_min_x, scene.render.border_min_y, scene.render.border_max_x, scene.render.border_max_y = crop
     if engine == "CYCLES":
         scene.cycles.device = "CPU"; scene.cycles.samples = 48; scene.cycles.use_denoising = True
     path = os.path.join(OUT, f"{cam}{'_cycles' if engine == 'CYCLES' else ''}.png")

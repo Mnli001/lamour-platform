@@ -251,12 +251,22 @@ def render(camera, path, w, h, hide=()):
 # stage 2 (architecture detail) adds to the scene and may restyle light; see stage2_architecture.py
 PLAN_HIDE, AERIAL_HIDE, EXTRA_RENDERS = list(DOMES), list(LABELS), []
 HERE = os.path.dirname(os.path.abspath(__file__))
-import json as _json, traceback as _tb
+import json as _json, traceback as _tb, time
 CKPT = os.path.join(OUT, "checkpoints"); os.makedirs(CKPT, exist_ok=True)
 STATUS = {"sections": []}
+bpy.context.preferences.filepaths.save_version = 0      # no .blend1 rotation: a locked backup aborted the 22:15 build
 def checkpoint(label):
-    """a copy of the scene so far; the next run can be inspected or resumed from it without rebuilding"""
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(CKPT, "ck_latest.blend"), copy=True)
+    """a copy of the scene so far; the next run can be inspected or resumed from it without rebuilding.
+    Written to a temporary name and moved into place, so a file held open by another process (antivirus,
+    a QA render) can only make one checkpoint late, never stop the build."""
+    final = os.path.join(CKPT, "ck_latest.blend"); tmp = final + ".tmp.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=tmp, copy=True)
+    for attempt in range(5):
+        try: os.replace(tmp, final); break
+        except OSError as e:
+            print("CHECKPOINT_RETRY", attempt, e, flush=True); time.sleep(2)
+    else:
+        print("CHECKPOINT_KEPT_AS", tmp, flush=True)
     STATUS["last_checkpoint"] = label
     _json.dump(STATUS, open(os.path.join(CKPT, "status.json"), "w"), indent=1)
 for stage in ("stage2_architecture.py", "stage3_luxury.py", "stage4_refine.py"):
@@ -275,6 +285,7 @@ for stage in ("stage2_architecture.py", "stage3_luxury.py", "stage4_refine.py"):
     parts.append(NL.join(cur))
     for part in parts:
         label = part.split(NL, 1)[0][:60]
+        bpy.context.view_layer.update()    # matrix_world of objects made earlier in this run is stale until this
         try:
             exec(part); STATUS["sections"].append({"section": label, "ok": True})
         except Exception as e:
@@ -282,6 +293,11 @@ for stage in ("stage2_architecture.py", "stage3_luxury.py", "stage4_refine.py"):
             print("SECTION_FAILED", label, repr(e), flush=True); _tb.print_exc()
         if "----------------" in label: checkpoint(label)
     checkpoint("stage4 done")
+
+for lookdev in ("rotunda_lookdev.py",):      # per-room look development, also runnable alone on the saved master
+    if os.path.exists(os.path.join(HERE, lookdev)) and "--blockout-only" not in sys.argv:
+        bpy.context.view_layer.update(); exec(open(os.path.join(HERE, lookdev), encoding="utf-8").read(), {"__name__": "lookdev"})
+        checkpoint(lookdev)
 
 MANIFEST = os.path.join(HERE, "export_manifest.py")
 if os.path.exists(MANIFEST): exec(open(MANIFEST, encoding="utf-8").read())

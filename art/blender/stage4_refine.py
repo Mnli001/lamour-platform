@@ -212,7 +212,9 @@ def build_column_into(me, h, r):
 
 # the rotunda's inner colonnade (stage 1 plain cylinders) becomes fluted Corinthian too
 old = [o for o in COL["Columns"].objects if o.name.startswith("Column") and o.data not in [m.data for m in COLUMN_MESHES.values()] and abs(o.dimensions.z - 12) < 0.5]
-spots = [(o.matrix_world.translation.x, o.matrix_world.translation.y) for o in old] or [(13.5 * math.cos(i / 16 * TAU), 13.5 * math.sin(i / 16 * TAU)) for i in range(16)]
+# location, not matrix_world: in a background build the stage-1 matrices were stale (identity), which
+# stacked all 16 columns at the origin, inside the fountain (the "black pillar")
+spots = [(o.location.x, o.location.y) for o in old if o.parent is None and o.location.xy.length > 1.0] or [(13.5 * math.cos(i / 16 * TAU), 13.5 * math.sin(i / 16 * TAU)) for i in range(16)]
 drop_objects(old)
 for x, y in spots:
     linked(column_mesh(12.0, 0.6), "Rotunda_Column", (x, y, 0), 0, "Columns")
@@ -844,6 +846,36 @@ except Exception: pass
 
 # hide the asset library and keep it out of renders (instances still render)
 bpy.context.view_layer.layer_collection.children["ASSET_LIBRARY"].exclude = True
+
+tick('# ---------------- LIGHTING: probes, rotunda cove light')
+# Root causes of the dark interiors (Phase 1 diagnosis): no light probes at all, so sealed rooms got no
+# indirect light; the rotunda's only strong source is the cool oculus, and nothing lit the dome.
+# Fix the cause, not the exposure: one irradiance volume per interior room (baked by bake_lighting.py),
+# a reflection sphere in the rotunda, a warm architectural cove ring on the drum cornice, and the
+# coffered dome in a lit deep blue instead of near-black.
+def probe(kind, name, loc, scale):
+    pd = bpy.data.lightprobes.new(name, kind)
+    o = bpy.data.objects.new(name, pd); COL["07_LIGHTING"].objects.link(o); o.location = loc; o.scale = scale
+    return o
+for rid, nm, shape, ctr, size, height, *_ in ROOMS:
+    if height <= 0: continue                                   # open-air rooms are lit by the world
+    sx, sy = (size, size) if shape == "round" else size
+    gv = probe("VOLUME", f"{rid}_Irradiance", (ctr[0], ctr[1], height / 2), (sx / 2 - WALL, sy / 2 - WALL, height / 2 - 0.05))
+    gv.data.resolution_x, gv.data.resolution_y, gv.data.resolution_z = (max(4, min(12, round(s_ / 2.5))) for s_ in (sx, sy, height))
+probe("SPHERE", "02_Reflection", (0, 0, 2.2), (1, 1, 1)).data.influence_distance = 15.5
+dm = M["dome_inner"]; _, p_d = shader(dm); si(p_d, "Base Color", (0.07, 0.12, 0.34, 1)); si(p_d, "Roughness", 0.45)
+# cove ring between the columns, aimed at the coffers. Height comes from the real cornice: a fixed 12.4 m put
+# every light 6 cm under the 02_Decor ledge, so none of them reached the dome (ray-cast check, Phase 1).
+bpy.context.view_layer.update(); _dg = bpy.context.evaluated_depsgraph_get()
+for i in range(16):
+    a = (i + 0.5) / 16 * TAU; cx_, cy_ = 14.2 * math.cos(a), 14.2 * math.sin(a)
+    ok_, top_, *_r = scene.ray_cast(_dg, Vector((cx_, cy_, 16.5)), Vector((0, 0, -1)), distance=10)
+    z_ = (top_.z + 0.3) if ok_ and top_.z > 9 else 13.2
+    light("SPOT", f"02_Cove_{i:02d}", (cx_, cy_, z_), 650, (1.0, 0.8, 0.58), 0.4,
+          False, (4.0 * math.cos(a), 4.0 * math.sin(a), 17.5), 70, 0.9)
+    if i == 0: print("COVE_HEIGHT", round(z_, 2), "ledge" if ok_ else "fallback", flush=True)
+# blueprint kit, scale figures and labels never belong in a beauty render or an export
+bpy.data.collections["00_BLUEPRINT_REFERENCES"].hide_render = True
 
 # =====================================================================================================
 # QA cameras: three angles per main room, close-ups, exterior; asset sheet
