@@ -5,6 +5,7 @@ import { createWriteStream, promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { EXT_BY_MIME, isAllowedMediaMime, storageMode, storeObject } from "@/lib/r2";
+import { MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 import { imageSize, MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE, newMediaName, ownerCookieHeader, sniffMatches } from "@/lib/media-guard";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { getMuseumTokenHash, hashToken, isReadOnly, READ_ONLY, releaseMedia, reserveMedia } from "@/lib/supabase";
@@ -15,8 +16,6 @@ import { freeDiskBytes, logError, MIN_FREE_BYTES } from "@/lib/ops";
  * headers. The body is streamed to a temp file while it is counted and hashed, so a file is never held
  * in memory and an oversized one is cut off at the limit, whatever its declared size.
  */
-const MAX_IMAGE = 15 * 1024 * 1024;
-const MAX_VIDEO = 35 * 1024 * 1024;
 const HEAD_BYTES = 64 * 1024; // enough for every image header we read
 
 const MIME_BY_EXT: Record<string, string> = {

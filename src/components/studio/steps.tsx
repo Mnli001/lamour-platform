@@ -2,11 +2,18 @@ import type { Dispatch, SetStateAction } from "react";
 import type { MuseumData, Role } from "@/lib/schema";
 import { LETTER_PRESETS, TIER_CARDS } from "./constants";
 import { renameCouple, type CheckItem } from "./logic";
+import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
 
 const input = "w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none";
 const fieldLabel = "block text-xs font-semibold text-[#f4ede1] mb-1.5";
+
+/** "n / max" once a field nears its server limit; silent before that. */
+export function LimitCount({ value, max }: { value: string; max: number }) {
+  if (value.length < max * 0.8) return null;
+  return <span aria-live="polite" className={`block text-right text-[10px] mt-0.5 ${value.length >= max ? "text-rose-200" : "text-mute"}`}>{value.length} / {max}</span>;
+}
 
 export function StepTitle({ title, sub }: { title: string; sub?: string }) {
   return (
@@ -83,11 +90,13 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className={fieldLabel}>Залуугийн нэр</label>
-          <input type="text" value={draft.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} className={input} placeholder="Бат" />
+          <input type="text" value={draft.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} maxLength={TEXT_LIMITS.him} className={input} placeholder="Бат" />
+          <LimitCount value={draft.him} max={TEXT_LIMITS.him} />
         </div>
         <div>
           <label className={fieldLabel}>Бүсгүйн нэр</label>
-          <input type="text" value={draft.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} className={input} placeholder="Сараа" />
+          <input type="text" value={draft.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} maxLength={TEXT_LIMITS.her} className={input} placeholder="Сараа" />
+          <LimitCount value={draft.her} max={TEXT_LIMITS.her} />
         </div>
       </div>
 
@@ -115,10 +124,12 @@ export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: S
       <textarea
         rows={5}
         value={letter}
+        maxLength={TEXT_LIMITS.letter}
         onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
         className="w-full bg-black/50 border border-white/15 p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
         placeholder="Хайртай хүндээ зориулан чин сэтгэлийн үгээ бичээрэй..."
       />
+      <LimitCount value={letter} max={TEXT_LIMITS.letter} />
       <div className="mt-3">
         <div className="text-[11px] font-semibold text-[#d9b872] mb-1.5 flex items-center gap-1.5">
           <span>Захидлын бэлэн санаанууд (дарж сонгох):</span>
@@ -169,7 +180,7 @@ export function ReviewStep({
                 <span className="sr-only">{item.ok ? " бэлэн" : " дутуу"}</span>
               </span>
             </span>
-            <button type="button" onClick={() => setStep(item.fixStep)} className="text-xs text-gilt-hi link-quiet cursor-pointer">
+            <button type="button" onClick={() => setStep(item.fixStep)} className="relative text-xs text-gilt-hi link-quiet cursor-pointer before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']">
               {item.ok ? "Засах" : "Нөхөх"}
             </button>
           </li>

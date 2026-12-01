@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import type { MuseumData } from "@/lib/schema";
 import { batchTargets, patchFrame } from "./logic";
 import type { Notify } from "./useNotice";
+import { MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 
 export type LocalPreview = { url: string; type: "image" | "video" };
 
@@ -71,6 +72,13 @@ function sendFile(file: File, museumId: string, editToken: string, onProgress: (
   });
 }
 
+/** The Mongolian refusal for a file the server would reject for size, or null when it fits. */
+export function sizeError(bytes: number, isVideo: boolean): string | null {
+  const max = isVideo ? MAX_VIDEO : MAX_IMAGE;
+  if (bytes <= max) return null;
+  return `${isVideo ? "Бичлэг" : "Зураг"} хэт том байна (${Math.ceil(bytes / 1048576)} МБ). ${max / 1048576} МБ-аас ихгүй файл сонгоно уу.`;
+}
+
 function without<T>(map: Record<number, T>, index: number): Record<number, T> {
   const next = { ...map };
   delete next[index];
@@ -94,6 +102,9 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   const uploadSingleFile = useCallback(async (index: number, file: File) => {
     const { draft, setDraft, editToken, notify } = latest.current;
     const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+    // photos are shrunk before upload, so only a video can be judged by its original size here
+    const early = isVideo ? sizeError(file.size, true) : null;
+    if (early) return notify("error", `${index + 1}-р жааз: ${early}`);
     const localUrl = URL.createObjectURL(file);
     setLocalPreviews((prev) => {
       if (prev[index]?.url) URL.revokeObjectURL(prev[index].url);
@@ -102,6 +113,8 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     setUploadingFrames((prev) => ({ ...prev, [index]: 8 }));
     try {
       const uploadFile = !isVideo && file.type.startsWith("image/") ? await compressImageToWebP(file, 1280) : file;
+      const tooBig = sizeError(uploadFile.size, isVideo);
+      if (tooBig) throw new Error(tooBig);
       const data = await sendFile(uploadFile, draft.id, editToken, (pct) => setUploadingFrames((prev) => ({ ...prev, [index]: pct })));
       setDraft((prev) => patchFrame(prev, index, { mediaUrl: data.url, mediaType: data.mediaType }));
     } catch (err) {

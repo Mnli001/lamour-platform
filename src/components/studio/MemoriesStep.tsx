@@ -3,7 +3,8 @@ import type { Frame, MuseumData } from "@/lib/schema";
 import { DEFAULT_FRAME_DESC, FINE_ART_PRESETS, MEDIA_ACCEPT } from "./constants";
 import { fillFineArt, patchFrame } from "./logic";
 import type { LocalPreview } from "./useMediaUpload";
-import { StepButtons, StepTitle } from "./steps";
+import { LimitCount, StepButtons, StepTitle } from "./steps";
+import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
 
@@ -93,11 +94,13 @@ const FrameCard = memo(function FrameCard({
       <input
         type="text"
         value={frame.title}
+        maxLength={TEXT_LIMITS.title}
         onChange={(e) => onChange(idx, { title: e.target.value })}
         placeholder="Гарчиг"
         aria-label={`${idx + 1}-р жаазны гарчиг`}
         className="w-full bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-[#f4ede1]"
       />
+      <LimitCount value={frame.title} max={TEXT_LIMITS.title} />
 
       <input
         type="date"
@@ -112,10 +115,12 @@ const FrameCard = memo(function FrameCard({
         rows={2}
         aria-label={`${idx + 1}-р жаазны тайлбар`}
         value={frame.desc}
+        maxLength={TEXT_LIMITS.desc}
         onChange={(e) => onChange(idx, { desc: e.target.value })}
         placeholder="Тайлбар"
         className="w-full bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-[#e3c2ba]"
       />
+      <LimitCount value={frame.desc} max={TEXT_LIMITS.desc} />
     </div>
   );
 });
@@ -218,17 +223,21 @@ export default function MemoriesStep({
                 <input
                   type="text"
                   value={sculpt.title}
+                  maxLength={TEXT_LIMITS.title}
                   onChange={(e) => set({ title: e.target.value })}
                   className="w-full bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#f4ede1]"
                   placeholder="Нэр"
                 />
+                <LimitCount value={sculpt.title} max={TEXT_LIMITS.title} />
                 <input
                   type="text"
                   value={sculpt.desc}
+                  maxLength={TEXT_LIMITS.desc}
                   onChange={(e) => set({ desc: e.target.value })}
                   className="w-full bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#e3c2ba]"
                   placeholder="Тайлбар"
                 />
+                <LimitCount value={sculpt.desc} max={TEXT_LIMITS.desc} />
               </div>
             );
           })}
