@@ -1,0 +1,874 @@
+{
+ "version": "1.0.0",
+ "units": "metres",
+ "up": "+Y",
+ "handedness": "right",
+ "defaultRoom": "01",
+ "label": "FIXTURE - procedural boxes, not final art",
+ "rooms": [
+  {
+   "id": "01",
+   "name": "Grand Entrance (FIXTURE)",
+   "bounds": {
+    "min": [
+     -8,
+     0,
+     24
+    ],
+    "max": [
+     8,
+     7,
+     34
+    ]
+   },
+   "lod": [
+    {
+     "level": 0,
+     "file": "rooms/01.lod0.glb"
+    },
+    {
+     "level": 1,
+     "file": "rooms/01.lod1.glb"
+    }
+   ],
+   "collision": {
+    "file": "collision/COLL_01.glb"
+   },
+   "nav": {
+    "file": "nav/NAV_01.glb"
+   },
+   "lighting": {
+    "preset": "interior"
+   },
+   "doorways": [
+    {
+     "id": "to_02",
+     "to": "02",
+     "position": [
+      0,
+      0,
+      24
+     ],
+     "width": 4.4
+    },
+    {
+     "id": "to_08",
+     "to": "08",
+     "position": [
+      -8,
+      0,
+      29
+     ],
+     "width": 4.4
+    }
+   ],
+   "spawns": [
+    {
+     "id": "SPAWN_01",
+     "position": [
+      0,
+      0,
+      32
+     ],
+     "yaw": 0
+    }
+   ],
+   "anchors": [
+    {
+     "id": "PHOTO_arch",
+     "type": "photo_spot",
+     "approach": {
+      "position": [
+       0,
+       0,
+       27
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       0,
+       0,
+       27
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 2
+     },
+     "sync": "consent",
+     "camera": {
+      "mode": "fixed",
+      "offset": [
+       0,
+       1.6,
+       4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "02",
+   "name": "Grand Rotunda (FIXTURE)",
+   "bounds": {
+    "min": [
+     -16,
+     0,
+     -16
+    ],
+    "max": [
+     16,
+     18,
+     16
+    ]
+   },
+   "lod": [
+    {
+     "level": 0,
+     "file": "rooms/02.lod0.glb"
+    },
+    {
+     "level": 1,
+     "file": "rooms/02.lod1.glb"
+    }
+   ],
+   "collision": {
+    "file": "collision/COLL_02.glb"
+   },
+   "nav": {
+    "file": "nav/NAV_02.glb"
+   },
+   "lighting": {
+    "preset": "interior"
+   },
+   "doorways": [
+    {
+     "id": "to_01",
+     "to": "01",
+     "position": [
+      0,
+      0,
+      16
+     ],
+     "width": 4.4
+    }
+   ],
+   "spawns": [
+    {
+     "id": "SPAWN_02",
+     "position": [
+      0,
+      0,
+      14
+     ],
+     "yaw": 0
+    }
+   ],
+   "anchors": [
+    {
+     "id": "PHOTO_SLOT_FIXTURE_01",
+     "type": "frame",
+     "approach": {
+      "position": [
+       0,
+       0,
+       12.5
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       0,
+       0,
+       12.5
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 0,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_02",
+     "type": "frame",
+     "approach": {
+      "position": [
+       6.25,
+       0,
+       10.83
+      ],
+      "yaw": 30
+     },
+     "character": {
+      "position": [
+       6.25,
+       0,
+       10.83
+      ],
+      "facing": 30
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 1,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_03",
+     "type": "frame",
+     "approach": {
+      "position": [
+       10.83,
+       0,
+       6.25
+      ],
+      "yaw": 60
+     },
+     "character": {
+      "position": [
+       10.83,
+       0,
+       6.25
+      ],
+      "facing": 60
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 2,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_04",
+     "type": "frame",
+     "approach": {
+      "position": [
+       12.5,
+       0,
+       0
+      ],
+      "yaw": 90
+     },
+     "character": {
+      "position": [
+       12.5,
+       0,
+       0
+      ],
+      "facing": 90
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 3,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_05",
+     "type": "frame",
+     "approach": {
+      "position": [
+       10.83,
+       0,
+       -6.25
+      ],
+      "yaw": 120
+     },
+     "character": {
+      "position": [
+       10.83,
+       0,
+       -6.25
+      ],
+      "facing": 120
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 4,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_06",
+     "type": "frame",
+     "approach": {
+      "position": [
+       6.25,
+       0,
+       -10.83
+      ],
+      "yaw": 150
+     },
+     "character": {
+      "position": [
+       6.25,
+       0,
+       -10.83
+      ],
+      "facing": 150
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 5,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_07",
+     "type": "frame",
+     "approach": {
+      "position": [
+       0,
+       0,
+       -12.5
+      ],
+      "yaw": 180
+     },
+     "character": {
+      "position": [
+       0,
+       0,
+       -12.5
+      ],
+      "facing": 180
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 6,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_08",
+     "type": "frame",
+     "approach": {
+      "position": [
+       -6.25,
+       0,
+       -10.83
+      ],
+      "yaw": 210
+     },
+     "character": {
+      "position": [
+       -6.25,
+       0,
+       -10.83
+      ],
+      "facing": 210
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 7,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_09",
+     "type": "frame",
+     "approach": {
+      "position": [
+       -10.83,
+       0,
+       -6.25
+      ],
+      "yaw": 240
+     },
+     "character": {
+      "position": [
+       -10.83,
+       0,
+       -6.25
+      ],
+      "facing": 240
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 8,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_10",
+     "type": "frame",
+     "approach": {
+      "position": [
+       -12.5,
+       0,
+       0
+      ],
+      "yaw": 270
+     },
+     "character": {
+      "position": [
+       -12.5,
+       0,
+       0
+      ],
+      "facing": 270
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 9,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_11",
+     "type": "frame",
+     "approach": {
+      "position": [
+       -10.83,
+       0,
+       6.25
+      ],
+      "yaw": 300
+     },
+     "character": {
+      "position": [
+       -10.83,
+       0,
+       6.25
+      ],
+      "facing": 300
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 10,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "PHOTO_SLOT_FIXTURE_12",
+     "type": "frame",
+     "approach": {
+      "position": [
+       -6.25,
+       0,
+       10.83
+      ],
+      "yaw": 330
+     },
+     "character": {
+      "position": [
+       -6.25,
+       0,
+       10.83
+      ],
+      "facing": 330
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 11,
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "SCULPT_0",
+     "type": "sculpture",
+     "approach": {
+      "position": [
+       0,
+       0,
+       0
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       0,
+       0,
+       0
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 0
+    },
+    {
+     "id": "SCULPT_1",
+     "type": "sculpture",
+     "approach": {
+      "position": [
+       -6,
+       0,
+       -6
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       -6,
+       0,
+       -6
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 1
+    },
+    {
+     "id": "SCULPT_2",
+     "type": "sculpture",
+     "approach": {
+      "position": [
+       6,
+       0,
+       -6
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       6,
+       0,
+       -6
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "slot": 2
+    },
+    {
+     "id": "LETTER",
+     "type": "letter",
+     "approach": {
+      "position": [
+       0,
+       0,
+       -9
+      ],
+      "yaw": 180
+     },
+     "character": {
+      "position": [
+       0,
+       0,
+       -9
+      ],
+      "facing": 180
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local"
+    },
+    {
+     "id": "PIANO_bench",
+     "type": "piano",
+     "approach": {
+      "position": [
+       8,
+       0,
+       4
+      ],
+      "yaw": 90
+     },
+     "character": {
+      "position": [
+       8,
+       0,
+       4
+      ],
+      "facing": 90
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "local",
+     "seat": {
+      "height": 0.48
+     },
+     "animation": {
+      "clip": "play_piano",
+      "loop": true
+     }
+    },
+    {
+     "id": "DANCE_Center",
+     "type": "dance_floor",
+     "approach": {
+      "position": [
+       0,
+       0,
+       6
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       0,
+       0,
+       6
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 2
+     },
+     "sync": "consent",
+     "animation": {
+      "clip": "waltz_lead",
+      "partnerClip": "waltz_follow",
+      "loop": true
+     },
+     "camera": {
+      "mode": "orbit"
+     }
+    },
+    {
+     "id": "KNEEL_spot",
+     "type": "kneel_kiss",
+     "approach": {
+      "position": [
+       3,
+       0,
+       8
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       3,
+       0,
+       8
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 2
+     },
+     "sync": "consent",
+     "hands": {
+      "right": [
+       3,
+       1,
+       7.6
+      ]
+     },
+     "animation": {
+      "clip": "kneel_hand_kiss",
+      "partnerClip": "receive_hand_kiss"
+     }
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "name": "Restaurant (FIXTURE)",
+   "bounds": {
+    "min": [
+     -49,
+     0,
+     21
+    ],
+    "max": [
+     -23,
+     6,
+     39
+    ]
+   },
+   "lod": [
+    {
+     "level": 0,
+     "file": "rooms/08.lod0.glb"
+    }
+   ],
+   "collision": {
+    "file": "collision/COLL_08.glb"
+   },
+   "nav": {
+    "file": "nav/NAV_08.glb"
+   },
+   "lighting": {
+    "preset": "candlelit"
+   },
+   "doorways": [
+    {
+     "id": "to_01",
+     "to": "01",
+     "position": [
+      -23,
+      0,
+      30
+     ],
+     "width": 4.4
+    }
+   ],
+   "spawns": [
+    {
+     "id": "SPAWN_08",
+     "position": [
+      -25,
+      0,
+      30
+     ],
+     "yaw": 90
+    }
+   ],
+   "anchors": [
+    {
+     "id": "TABLE_1_SEAT_1",
+     "type": "dine_seat",
+     "approach": {
+      "position": [
+       -37.1,
+       0,
+       30
+      ],
+      "yaw": 90
+     },
+     "character": [
+      {
+       "role": "him",
+       "position": [
+        -37.1,
+        0,
+        30
+       ],
+       "facing": 90
+      }
+     ],
+     "participants": {
+      "min": 1,
+      "max": 2
+     },
+     "sync": "consent",
+     "seat": {
+      "height": 0.46
+     },
+     "camera": {
+      "mode": "first_person"
+     }
+    },
+    {
+     "id": "TABLE_1_SEAT_2",
+     "type": "dine_seat",
+     "approach": {
+      "position": [
+       -34.9,
+       0,
+       30
+      ],
+      "yaw": -90
+     },
+     "character": [
+      {
+       "role": "her",
+       "position": [
+        -34.9,
+        0,
+        30
+       ],
+       "facing": -90
+      }
+     ],
+     "participants": {
+      "min": 1,
+      "max": 2
+     },
+     "sync": "consent",
+     "seat": {
+      "height": 0.46
+     },
+     "camera": {
+      "mode": "first_person"
+     }
+    },
+    {
+     "id": "WAITER_bar",
+     "type": "waiter_path",
+     "approach": {
+      "position": [
+       -46,
+       0,
+       23
+      ],
+      "yaw": 0
+     },
+     "character": {
+      "position": [
+       -46,
+       0,
+       23
+      ],
+      "facing": 0
+     },
+     "participants": {
+      "min": 1,
+      "max": 1
+     },
+     "sync": "host"
+    }
+   ]
+  }
+ ]
+}

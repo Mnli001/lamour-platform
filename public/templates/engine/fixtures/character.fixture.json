@@ -1,0 +1,142 @@
+{
+ "version": "1.0.0",
+ "units": "metres",
+ "up": "+Y",
+ "handedness": "right",
+ "label": "FIXTURE - unskinned boxes, not final art",
+ "skeletons": {
+  "humanoid_v1": {
+   "boneMap": {
+    "hips": "FIX_hips",
+    "spine": "FIX_spine",
+    "chest": "FIX_chest",
+    "neck": "FIX_neck",
+    "head": "FIX_head",
+    "leftUpperLeg": "FIX_leftUpperLeg",
+    "leftLowerLeg": "FIX_leftLowerLeg",
+    "leftFoot": "FIX_leftFoot",
+    "rightUpperLeg": "FIX_rightUpperLeg",
+    "rightLowerLeg": "FIX_rightLowerLeg",
+    "rightFoot": "FIX_rightFoot",
+    "leftShoulder": "FIX_leftShoulder",
+    "leftUpperArm": "FIX_leftUpperArm",
+    "leftLowerArm": "FIX_leftLowerArm",
+    "leftHand": "FIX_leftHand",
+    "rightShoulder": "FIX_rightShoulder",
+    "rightUpperArm": "FIX_rightUpperArm",
+    "rightLowerArm": "FIX_rightLowerArm",
+    "rightHand": "FIX_rightHand"
+   }
+  }
+ },
+ "bases": {
+  "male": {
+   "id": "m1",
+   "file": "characters/m1.fixture.glb",
+   "skeleton": "humanoid_v1",
+   "morphs": [
+    "height",
+    "build",
+    "head",
+    "faceWidth",
+    "jaw",
+    "cheek",
+    "eyeSize",
+    "eyeTilt",
+    "eyeGap",
+    "noseWidth",
+    "noseLength",
+    "lipFull",
+    "browHeight"
+   ]
+  },
+  "female": {
+   "id": "f1",
+   "file": "characters/f1.fixture.glb",
+   "skeleton": "humanoid_v1",
+   "morphs": [
+    "height",
+    "build",
+    "head",
+    "faceWidth",
+    "jaw",
+    "cheek",
+    "eyeSize",
+    "eyeTilt",
+    "eyeGap",
+    "noseWidth",
+    "noseLength",
+    "lipFull",
+    "browHeight"
+   ]
+  }
+ },
+ "items": [
+  {
+   "id": "fixture_hair",
+   "slot": "hair",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_brows",
+   "slot": "brows",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_facialHair",
+   "slot": "facialHair",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1"
+   ]
+  },
+  {
+   "id": "fixture_clothing",
+   "slot": "clothing",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_shoes",
+   "slot": "shoes",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_accessories",
+   "slot": "accessories",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  }
+ ],
+ "animations": [
+  {
+   "file": "characters/anims.fixture.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "run",
+    "sit_down",
+    "sit_idle",
+    "stand_up"
+   ]
+  }
+ ]
+}
