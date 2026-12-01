@@ -188,3 +188,74 @@ test("app: Supabase staging", { skip: !built && "run npm run build first" }, asy
   await appScenario(t, s);
 });
 
+
+test("storage outage during an upload: a clear error, no orphaned record, quota not used; works again after", { skip: !built && "run npm run build first" }, async () => {
+  const { startMockS3 } = await import("./helpers/mock-s3.mjs");
+  const s3 = await startMockS3();
+  const dir = mkdtempSync(path.join(tmpdir(), "lamour-int-"));
+  const app = await startApp({ LAMOUR_DATA_DIR: dir, LAMOUR_STORAGE: "json", NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "",
+    MEDIA_STORAGE: "", R2_ENDPOINT: s3.url, R2_BUCKET_NAME: s3.bucket, R2_ACCESS_KEY_ID: "test", R2_SECRET_ACCESS_KEY: "test", R2_ACCOUNT_ID: "" });
+  try {
+    const id = `mus_int_${randomUUID().slice(0, 8)}`, tok = "OUTAGE" + randomUUID().replace(/-/g, "").slice(0, 20);
+    const ok = await fetch(app.base + "/api/museum", { method: "POST", headers: { "content-type": "application/json", origin: app.base, "x-real-ip": ip() }, body: JSON.stringify({ draft: draft(id), editToken: tok }) });
+    assert.equal(ok.status, 200);
+    const png = Buffer.concat([Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"), Buffer.from([0, 0, 0, 32, 0, 0, 0, 24]), Buffer.alloc(500)]);
+    const upload = () => fetch(app.base + "/api/upload", { method: "POST", body: png, headers: { "content-type": "image/png", origin: app.base, "x-museum-id": id, "x-edit-token": tok, "x-real-ip": ip() } });
+    const media = () => Object.values(JSON.parse(readFileSync(path.join(dir, ".lamour-data", "db.json"), "utf8")).media || {}).filter(m => m.museum_id === id);
+    s3.failPuts = true;
+    const down = await upload();
+    assert.equal(down.status, 500);
+    assert.doesNotMatch(JSON.stringify(await down.json()), /503|r2|cloudflare|stack/i, "no internals in the answer");
+    assert.equal(media().length, 0, "the reserved record was released");
+    s3.failPuts = false;
+    assert.equal((await upload()).status, 200);
+    assert.equal(media().length, 1);
+  } finally {
+    app.stop();
+    await s3.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("database unreachable: safe fixed answers, no internals, health reports it", { skip: !built && "run npm run build first" }, async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "lamour-int-"));
+  // a closed local port stands in for a Supabase outage
+  const app = await startApp({ LAMOUR_DATA_DIR: dir, LAMOUR_STORAGE: "", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_outage_test_only" });
+  try {
+    const leaks = /127\.0\.0\.1|fetch failed|ECONNREFUSED|supabase|postgrest|stack|sb_secret/i;
+    const gift = await fetch(`${app.base}/api/museum?slug=some-gift`, { headers: { "x-real-ip": ip() } });
+    assert.equal(gift.status, 500);
+    assert.doesNotMatch(await gift.text(), leaks);
+    const save = await fetch(app.base + "/api/museum", { method: "POST", headers: { "content-type": "application/json", origin: app.base, "x-real-ip": ip() }, body: JSON.stringify({ draft: draft(`mus_int_${randomUUID().slice(0, 8)}`), editToken: "OUTAGE-TOKEN-123456" }) });
+    assert.equal(save.status, 500);
+    assert.doesNotMatch(await save.text(), leaks);
+    const health = await fetch(app.base + "/api/health");
+    assert.equal(health.status, 503);
+    assert.deepEqual(await health.json(), { ok: false });
+  } finally {
+    app.stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("database that hangs (accepts, never answers): a save ends with a safe error instead of waiting forever", { skip: !built && "run npm run build first" }, async () => {
+  const sockets = [];
+  const hang = net.createServer(s => sockets.push(s)).listen(0);
+  await new Promise(r => hang.once("listening", r));
+  const dir = mkdtempSync(path.join(tmpdir(), "lamour-int-"));
+  const app = await startApp({ LAMOUR_DATA_DIR: dir, LAMOUR_STORAGE: "", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${hang.address().port}`, SUPABASE_SERVICE_ROLE_KEY: "sb_secret_hang_test_only" });
+  try {
+    const t0 = Date.now();
+    const save = await fetch(app.base + "/api/museum", { method: "POST", headers: { "content-type": "application/json", origin: app.base, "x-real-ip": ip() },
+      body: JSON.stringify({ draft: draft(`mus_int_${randomUUID().slice(0, 8)}`), editToken: "HANG-TOKEN-1234567" }), signal: AbortSignal.timeout(60_000) });
+    const took = Date.now() - t0;
+    assert.ok([500, 503].includes(save.status), `status ${save.status}`);
+    assert.doesNotMatch(await save.text(), /timeout|abort|127\.0\.0\.1|sb_secret/i);
+    assert.ok(took < 30_000, `took ${took} ms`);
+  } finally {
+    app.stop();
+    sockets.forEach(s => s.destroy());
+    hang.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

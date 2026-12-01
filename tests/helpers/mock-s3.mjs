@@ -6,6 +6,7 @@ import http from "node:http";
 export async function startMockS3(bucket = "lamour-test", { corsOrigin = null, port = 0 } = {}) {
   const objects = new Map(); // key -> { body, type, sha256 }
   const requests = [];
+  const self = { failPuts: false };
   const server = http.createServer((req, res) => {
     // like an R2 bucket CORS rule allowing GET/HEAD from one origin
     if (corsOrigin && req.headers.origin === corsOrigin) {
@@ -20,6 +21,8 @@ export async function startMockS3(bucket = "lamour-test", { corsOrigin = null, p
     if (!presigned && !/^AWS4-HMAC-SHA256 Credential=/.test(req.headers.authorization || "")) { res.writeHead(403).end(); return; }
     if (!u.pathname.startsWith(`/${bucket}/`)) { res.writeHead(404).end(); return; }
     const key = decodeURIComponent(u.pathname.slice(bucket.length + 2));
+    // a storage outage, switched on by a test: uploads fail as R2 would when it is down
+    if (req.method === "PUT" && self.failPuts) { req.resume(); res.writeHead(503).end(); return; }
     if (req.method === "PUT") {
       if (!req.headers["content-length"]) { res.writeHead(411).end(); return; }
       const parts = [];
@@ -44,5 +47,6 @@ export async function startMockS3(bucket = "lamour-test", { corsOrigin = null, p
     res.writeHead(200, { ...head, "content-length": obj.body.length }).end(obj.body);
   });
   await new Promise(r => server.listen(port, "127.0.0.1", r));
-  return { url: `http://127.0.0.1:${server.address().port}`, bucket, objects, requests, close: () => new Promise(r => server.close(r)) };
+  self.url = `http://127.0.0.1:${server.address().port}`;
+  return Object.assign(self, { bucket, objects, requests, close: () => new Promise(r => server.close(r)) });
 }

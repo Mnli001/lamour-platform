@@ -9,6 +9,27 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 let clientInstance: SupabaseClient | null = null;
 
+export const DB_TIMEOUT_MS = 8000;
+/*
+ * After the database times out (hangs), calls fail at once for DB_PAUSE_MS instead of each
+ * waiting again: one request makes several calls, and every request in flight would wait too.
+ * shortcut: per instance; fine for one or a few instances.
+ */
+const DB_PAUSE_MS = 10_000;
+let dbDownUntil = 0;
+const timedFetch: typeof fetch = async (input, init) => {
+  if (Date.now() < dbDownUntil) throw new Error("database unavailable (paused after a failure)");
+  const limit = AbortSignal.timeout(DB_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit });
+  } catch (err) {
+    // only our own time limit (a hanging database) pauses calls; a single refused or reset connection
+    // is left to the client's bounded retries, so one network blip never stops everyone for 10 s
+    if (limit.aborted) dbDownUntil = Date.now() + DB_PAUSE_MS;
+    throw err;
+  }
+};
+
 /**
  * The Supabase client, or null when the app runs on the local JSON store.
  * Production never falls back to JSON by accident: it needs Supabase, or LAMOUR_STORAGE=json set on purpose.
@@ -26,6 +47,9 @@ export function getSupabase(): SupabaseClient | null {
   if (!clientInstance) {
     clientInstance = createClient(supabaseUrl, supabaseKey, {
       auth: { persistSession: false },
+      // Every database call ends within DB_TIMEOUT_MS per attempt. Without it, a database that hangs
+      // (no answer, no refusal) holds each request open indefinitely and they pile up on the server.
+      global: { fetch: timedFetch },
     });
   }
   return clientInstance;
