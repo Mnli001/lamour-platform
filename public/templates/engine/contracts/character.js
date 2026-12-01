@@ -6,8 +6,36 @@ import { isRecord, isNonEmptyString, majorOf, issues, fileChecker, idChecker } f
 export const CHARACTER_MANIFEST_VERSION = "1.0.0";
 export const SUPPORTED_MAJOR = 1;
 export const BASES = { male: "m1", female: "f1" };  // = AVATAR_BASES him/her
-export const MORPH_TARGETS = Object.freeze(["height", "build", "head", "faceWidth", "jaw", "cheek", "eyeSize", "eyeTilt", "eyeGap",
+/** Real base files from the character session (lamour-chars 2e1c3cd, art-src/characters/build/), Draco-compressed. */
+export const BASE_FILES = Object.freeze({ m1: "male_m1.glb", f1: "female_f1.glb" });
+
+// Avatar morphs (museum contract AVATAR_MORPHS, 13): `height` is a uniform root scale; the other 12 are signed mesh morphs,
+// each shipped as a pair `<name>` (value > 0) and `<name>_neg` (value < 0).
+export const SCALE_MORPHS = Object.freeze(["height"]);
+export const MESH_MORPHS = Object.freeze(["build", "head", "faceWidth", "jaw", "cheek", "eyeSize", "eyeTilt", "eyeGap",
   "noseWidth", "noseLength", "lipFull", "browHeight"]);
+export const EXTRA_MORPHS = Object.freeze(["lid_mono", "lid_hooded", "smile"]);   // lids follow avatar `lid`; smile is expression
+export const REQUIRED_MORPH_TARGETS = Object.freeze(MESH_MORPHS.flatMap(n => [n, `${n}_neg`]));
+/** Every morph target name a base mesh carries (glTF `extras.targetNames`). */
+export const MORPH_TARGETS = Object.freeze([...REQUIRED_MORPH_TARGETS, ...EXTRA_MORPHS]);
+// shortcut: the character session gave no height range; +-6% at avatar height -1..1 until they specify one
+export const HEIGHT_SCALE_RANGE = 0.06;
+
+/** Avatar morph values (-1..1) -> { morph target name: weight 0..1 } plus the uniform root scale. */
+export function morphWeights(morph = {}) {
+  const weights = Object.fromEntries(MORPH_TARGETS.map(n => [n, 0]));
+  for (const n of MESH_MORPHS) {
+    const v = Math.max(-1, Math.min(1, Number(morph[n]) || 0));
+    if (v > 0) weights[n] = v; else if (v < 0) weights[`${n}_neg`] = -v;
+  }
+  const h = Math.max(-1, Math.min(1, Number(morph.height) || 0));
+  return { weights, rootScale: 1 + h * HEIGHT_SCALE_RANGE };
+}
+
+/** Anchor empties on every base mesh (parent bone in brackets): eyes/lips [head], hand_L/R [wrist], waist [spine03], seat [root]. */
+export const ANCHOR_NODES = Object.freeze(["anchor_eyes", "anchor_lips", "anchor_hand_L", "anchor_hand_R", "anchor_waist", "anchor_seat"]);
+/** Camera eye height: anchor_eyes world Y at rest (scale 1) times the avatar root scale. */
+export const eyeHeight = (anchorEyesY, rootScale = 1) => anchorEyesY * rootScale;
 export const SLOTS = Object.freeze(["hair", "brows", "facialHair", "clothing", "shoes", "accessories"]);
 
 /** Canonical humanoid bones (VRM 1.0 humanoid names). Required ones must be mapped on every base mesh. */
@@ -23,6 +51,22 @@ export const OPTIONAL_BONES = Object.freeze([
     ["Proximal", "Intermediate", "Distal"].map(j => `${s}${f}${j}`)))
 ]);
 export const CANONICAL_BONES = Object.freeze([...REQUIRED_BONES, ...OPTIONAL_BONES]);
+
+/**
+ * MakeHuman default rig (163 bones) -> canonical. Split bones (upperarm01/02, lowerleg01/02...) use the upper
+ * segment (01), which carries the parent joint's rotation. MakeHuman spine runs spine05 (lowest) .. spine01 (top).
+ * Shoulder = clavicle (shoulder01 is a helper between clavicle and upper arm). Thumb = finger1, little = finger5.
+ */
+export const MAKEHUMAN_BONE_MAP = Object.freeze({
+  hips: "root", spine: "spine05", chest: "spine03", upperChest: "spine01", neck: "neck01", head: "head",
+  jaw: "jaw", leftEye: "eye.L", rightEye: "eye.R",
+  ...Object.fromEntries([["left", "L"], ["right", "R"]].flatMap(([s, k]) => [
+    [`${s}UpperLeg`, `upperleg01.${k}`], [`${s}LowerLeg`, `lowerleg01.${k}`], [`${s}Foot`, `foot.${k}`], [`${s}Toes`, `toe1-1.${k}`],
+    [`${s}Shoulder`, `clavicle.${k}`], [`${s}UpperArm`, `upperarm01.${k}`], [`${s}LowerArm`, `lowerarm01.${k}`], [`${s}Hand`, `wrist.${k}`],
+    ...["Thumb", "Index", "Middle", "Ring", "Little"].flatMap((f, fi) =>
+      ["Proximal", "Intermediate", "Distal"].map((j, ji) => [`${s}${f}${j}`, `finger${fi + 1}-${ji + 1}.${k}`]))
+  ]))
+});
 
 /** Clip names gameplay asks for. Missing ones are warnings: gameplay falls back to procedural poses. */
 export const ANIMATION_CLIPS = Object.freeze([
@@ -84,7 +128,7 @@ export function validateCharacterManifest(json, opts = {}) {
     file(p + ".file", b.file);
     if (!(b.skeleton in skeletons)) out.error("INVALID", p + ".skeleton", `unknown skeleton "${b.skeleton}"`);
     const morphs = Array.isArray(b.morphs) ? b.morphs : [];
-    for (const m of MORPH_TARGETS) if (!morphs.includes(m)) out.error("MISSING_MORPH", p + ".morphs", `morph target "${m}" is missing`);
+    for (const m of REQUIRED_MORPH_TARGETS) if (!morphs.includes(m)) out.error("MISSING_MORPH", p + ".morphs", `morph target "${m}" is missing`);
     for (const m of morphs) if (!MORPH_TARGETS.includes(m)) out.warn("UNKNOWN_MORPH", p + ".morphs", `morph "${m}" is not in the avatar contract`);
   }
 
@@ -108,4 +152,57 @@ export function validateCharacterManifest(json, opts = {}) {
   });
   for (const c of ANIMATION_CLIPS) if (!clips.has(c)) out.warn("MISSING_CLIP", "$.animations", `clip "${c}" not provided; gameplay uses its procedural fallback`);
   return out.done();
+}
+
+/** glTF JSON of a .glb (header + first chunk only; no buffers, no Draco decode). Works on ArrayBuffer/Uint8Array/Buffer. */
+export function glbJson(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(16, true) !== 0x4e4f534a) throw new Error("not a GLB with a JSON chunk");
+  return JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + dv.getUint32(12, true))));
+}
+
+/**
+ * Checks a real base mesh's glTF JSON against the contract: skin bones for the bone map, morph target names on
+ * every morphing mesh, anchor empties.
+ * @param {any} gltf  parsed glTF JSON
+ * @param {{ boneMap?: Record<string,string> }} [opts]
+ */
+export function validateCharacterGltf(gltf, { boneMap = MAKEHUMAN_BONE_MAP } = {}) {
+  const out = issues();
+  const nodes = gltf?.nodes ?? [], skin = gltf?.skins?.[0];
+  if (!skin) { out.error("INVALID", "$.skins", "no skin"); return out.done(); }
+  const joints = new Set(skin.joints.map(i => nodes[i]?.name));
+  for (const [canon, bone] of Object.entries(boneMap))
+    if (!joints.has(bone)) out.error(REQUIRED_BONES.includes(canon) ? "MISSING_BONE" : "MISSING_OPTIONAL_BONE", `$.skins[0].${canon}`, `bone "${bone}" (${canon}) not in the skin`);
+  for (const b of REQUIRED_BONES) if (!(b in boneMap)) out.error("MISSING_BONE", "$.boneMap", `required bone "${b}" is not mapped`);
+  const morphing = (gltf.meshes ?? []).filter(m => m.primitives?.some(p => p.targets?.length));
+  if (!morphing.length) out.error("MISSING_MORPH", "$.meshes", "no mesh has morph targets");
+  for (const m of morphing) {
+    const names = m.extras?.targetNames ?? [];
+    if (names.length !== m.primitives[0].targets.length) out.error("INVALID", `$.meshes.${m.name}`, "extras.targetNames does not match the target count");
+    for (const t of REQUIRED_MORPH_TARGETS) if (!names.includes(t)) out.error("MISSING_MORPH", `$.meshes.${m.name}`, `morph target "${t}" missing`);
+    for (const t of names) if (!MORPH_TARGETS.includes(t)) out.warn("UNKNOWN_MORPH", `$.meshes.${m.name}`, `morph target "${t}" not in the contract`);
+    for (const t of SCALE_MORPHS) if (names.includes(t)) out.warn("SCALE_AS_MORPH", `$.meshes.${m.name}`, `"${t}" should be a root scale, not a morph`);
+  }
+  const names = new Set(nodes.map(n => n.name));
+  for (const a of ANCHOR_NODES) if (!names.has(a)) out.error("MISSING_ANCHOR", "$.nodes", `anchor empty "${a}" missing`);
+  return out.done();
+}
+
+/** World-space rest position (three space, scale 1) of a named node, composing TRS up the parent chain. */
+export function restPosition(gltf, name) {
+  const nodes = gltf.nodes, parent = new Map();
+  nodes.forEach((n, i) => (n.children ?? []).forEach(c => parent.set(c, i)));
+  let i = nodes.findIndex(n => n.name === name);
+  if (i < 0) return null;
+  let p = [0, 0, 0];
+  for (; i !== undefined; i = parent.get(i)) {
+    const n = nodes[i], s = n.scale ?? [1, 1, 1], [x, y, z, w] = n.rotation ?? [0, 0, 0, 1], t = n.translation ?? [0, 0, 0];
+    const v = [p[0] * s[0], p[1] * s[1], p[2] * s[2]];
+    // v' = v + w*u + q x u, u = 2 (q x v)
+    const u = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])];
+    p = [v[0] + w * u[0] + (y * u[2] - z * u[1]) + t[0], v[1] + w * u[1] + (z * u[0] - x * u[2]) + t[1], v[2] + w * u[2] + (x * u[1] - y * u[0]) + t[2]];
+  }
+  return p;
 }

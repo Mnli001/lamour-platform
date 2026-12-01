@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { validateManifest, validateCharacterManifest, fromBlenderWorld, validateBlenderWorld, MEMORY_SLOT_MAP, MORPH_TARGETS, BASES, neighbours, ANCHOR_TYPES }
+import { validateManifest, validateCharacterManifest, fromBlenderWorld, validateBlenderWorld, MEMORY_SLOT_MAP, MORPH_TARGETS, BASES, neighbours, ANCHOR_TYPES,
+  SCALE_MORPHS, MESH_MORPHS, REQUIRED_MORPH_TARGETS, HEIGHT_SCALE_RANGE, morphWeights, eyeHeight, MAKEHUMAN_BONE_MAP, glbJson, validateCharacterGltf, restPosition }
   from "../public/templates/engine/contracts/index.js";
 import { createAssetManager, pickLod, disposeGltf } from "../public/templates/engine/assets/asset-manager.js";
 import { createEnvironmentLoader } from "../public/templates/engine/assets/environment-loader.js";
@@ -93,19 +94,50 @@ test("memory slot map: 12 stable, unique PHOTO_SLOT ids; adapter places frames f
 });
 
 test("character manifest: fixture validates; morphs and bases mirror the avatar contract", () => {
-  assert.deepEqual(MORPH_TARGETS, AVATAR_MORPHS);
+  // 13 avatar morphs = 12 signed mesh morphs (pos/_neg pairs) + height as a root scale
+  assert.deepEqual([...SCALE_MORPHS, ...MESH_MORPHS].sort(), [...AVATAR_MORPHS].sort());
+  assert.equal(REQUIRED_MORPH_TARGETS.length, 24);
+  assert.deepEqual(MORPH_TARGETS.slice(-3), ["lid_mono", "lid_hooded", "smile"]);
   assert.deepEqual([BASES.male, BASES.female], [AVATAR_BASES.him, AVATAR_BASES.her]);
   const c = json("character.fixture.json");
   const r = validateCharacterManifest(c, { exists });
   assert.deepEqual(r.errors, []);
   assert.ok(r.warnings.some(w => w.code === "MISSING_CLIP"));
   const bad = clone(c);
-  delete bad.skeletons.humanoid_v1.boneMap.head;
+  delete bad.skeletons.makehuman_default.boneMap.head;
   bad.bases.female.morphs = [];
   bad.version = "1.4";
   assert.deepEqual([...new Set(codes(validateCharacterManifest(bad)))].sort(), ["MISSING_BONE", "MISSING_MORPH"]);
   assert.ok(codes(validateCharacterManifest(c, { exists: () => false })).includes("MISSING_FILE"));
   assert.deepEqual(codes(validateCharacterManifest({ ...c, version: 2 })), ["UNSUPPORTED_VERSION"]);
+});
+
+test("morphWeights: signed avatar value picks <name> or <name>_neg; height is the root scale", () => {
+  const { weights, rootScale } = morphWeights({ jaw: 0.4, cheek: -0.7, height: 1, build: 2 });
+  assert.equal(weights.jaw, 0.4); assert.equal(weights.jaw_neg, 0);
+  assert.equal(weights.cheek, 0); assert.equal(weights.cheek_neg, 0.7);
+  assert.equal(weights.build, 1, "clamped");
+  assert.equal(rootScale, 1 + HEIGHT_SCALE_RANGE);
+  assert.ok(!("height" in weights));
+  assert.equal(eyeHeight(1.6, rootScale), 1.6 * rootScale);
+});
+
+// real base meshes from the character session: glTF JSON chunk of each GLB, frozen in fixtures (no Draco decode).
+// Set LAMOUR_CHARS to a lamour-chars checkout to also read the live .glb files.
+for (const [id, f] of [["m1", "male_m1"], ["female", "female_f1"]]) test(`real character ${f}: MakeHuman bones, 24+3 morphs, anchors`, () => {
+  const live = process.env.LAMOUR_CHARS && `${process.env.LAMOUR_CHARS}/art-src/characters/build/${f}.glb`;
+  const g = live && existsSync(live) ? glbJson(readFileSync(live)) : json(`characters/${f}.gltf-json.json`);
+  assert.ok(g.extensionsUsed.includes("KHR_draco_mesh_compression"));
+  assert.equal(g.skins[0].joints.length, 163);
+  const r = validateCharacterGltf(g);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+  const body = g.meshes.find(m => m.name === "Body");
+  assert.deepEqual([...body.extras.targetNames].sort(), [...MORPH_TARGETS].sort());
+  const eyes = restPosition(g, "anchor_eyes");
+  assert.ok(eyes[1] > 1.2 && eyes[1] < 1.8, `eye height ${eyes[1]}`);
+  // a broken map is caught
+  assert.ok(codes(validateCharacterGltf(g, { boneMap: { ...MAKEHUMAN_BONE_MAP, hips: "pelvis" } })).includes("MISSING_BONE"));
 });
 
 // ---- fake three-like objects -------------------------------------------------------------

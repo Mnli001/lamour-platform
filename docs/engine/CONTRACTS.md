@@ -158,17 +158,32 @@ Earlier versions:
 ```
 
 - **Bases** must be `m1`/`f1` (`AVATAR_BASES`).
-- **Morph targets** must include all 13 `AVATAR_MORPHS`:
-  - `height`, `build`, `head`, `faceWidth`, `jaw`, `cheek`
-  - `eyeSize`, `eyeTilt`, `eyeGap`
-  - `noseWidth`, `noseLength`, `lipFull`, `browHeight`
+- **Real bases** (character session, lamour-chars `2e1c3cd`): `male_m1.glb` and `female_f1.glb`. They are Draco-compressed and use the MakeHuman default rig (163 bones). `glbJson()` and `validateCharacterGltf()` check a base from the JSON chunk alone, with no Draco decode. Frozen JSON chunks are in `fixtures/characters/*.gltf-json.json`.
+- **Morphs:** the 13 `AVATAR_MORPHS` split into two kinds:
+  - `height` is a uniform **root scale**, not a morph.
+  - The other 12 (`MESH_MORPHS`) ship as pairs `<name>` and `<name>_neg`. `morphWeights(morph)` sends v > 0 to `<name>` and v < 0 to `<name>_neg`, both clamped to 0..1.
+  - Extra targets: `lid_mono`, `lid_hooded`, `smile`.
+  - Required targets: 24. All targets: 27 (`MORPH_TARGETS`).
+- **Height scale:** `rootScale = 1 + height * HEIGHT_SCALE_RANGE`, with the range at **0.06**. This is a placeholder until the character session gives a range.
+- **Anchor empties** (`ANCHOR_NODES`), with their parent bone:
+  - `anchor_eyes` and `anchor_lips` [head]
+  - `anchor_hand_L` and `anchor_hand_R` [wrist]
+  - `anchor_waist` [spine03]
+  - `anchor_seat` [root]
 
-  The test keeps them equal to `src/lib/museum-contract.mjs`.
+  Camera eye height is `eyeHeight(anchor_eyes rest Y, rootScale)`. `restPosition(gltf, name)` composes node TRS up the parent chain. At rest the eyes are at 1.624 m for m1 and 1.348 m for f1.
+- **Facing:** the bases face **+Z**, which is the glTF front. Engine yaw 0 faces -Z, so the character root needs a 180° yaw offset.
 - **Slots:** `hair`, `brows`, `facialHair`, `clothing`, `shoes`, `accessories`.
 - **Bone map:** canonical names are the VRM 1.0 humanoid names.
   - Required: `hips spine chest neck head`, then `left/right` + `UpperLeg LowerLeg Foot Shoulder UpperArm LowerArm Hand`.
   - Optional: `upperChest jaw left/rightEye left/rightToes`, and the finger joints `<side><Thumb|Index|Middle|Ring|Little><Proximal|Intermediate|Distal>`.
   - Two canonical bones may not share one GLB bone.
+  - `MAKEHUMAN_BONE_MAP` maps the MakeHuman rig onto these names. Split bones map to the upper segment (01).
+    - Trunk and head: hips `root`, spine `spine05`, chest `spine03`, upperChest `spine01`, neck `neck01`, head `head`, jaw `jaw`, eyes `eye.L/R`.
+    - Legs: upperLeg `upperleg01`, lowerLeg `lowerleg01`, foot `foot`, toes `toe1-1`.
+    - Arms: shoulder `clavicle`, upperArm `upperarm01`, lowerArm `lowerarm01`, hand `wrist`.
+    - Fingers: thumb through little are `finger1..5-1..3`.
+    - Bones left unmapped: `shoulder01`, the `metacarpal*` bones, the 02 segments, `pelvis.*`, `breast.*`, and the face bones.
 - **Clips (`ANIMATION_CLIPS`):** idle, walk, run, turns, sit_down/sit_idle/stand_up, hold_hand_walk, waltz/twirl/dip lead and follow, kneel_hand_kiss/receive_hand_kiss, tiptoe_kiss/receive_kiss, selfie_hold, pose_peace, pose_heart, wave, cheers, eat, drink, play_piano, release_lantern, make_wish, talk.
   - A missing clip is a warning. Gameplay keeps its procedural pose.
 

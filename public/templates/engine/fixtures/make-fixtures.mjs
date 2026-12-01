@@ -5,6 +5,8 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { MAKEHUMAN_BONE_MAP, MORPH_TARGETS } from "../contracts/character.js";
+
 const OUT = dirname(fileURLToPath(import.meta.url));
 
 /** Minimal glTF 2.0 binary: one mesh (POSITION + NORMAL + indices) per named node. */
@@ -106,16 +108,12 @@ export function fixtureManifest() {
 }
 
 export function fixtureCharacterManifest() {
-  const boneMap = Object.fromEntries(["hips", "spine", "chest", "neck", "head",
-    "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg", "rightLowerLeg", "rightFoot",
-    "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand", "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand"]
-    .map(b => [b, "FIX_" + b]));
-  const morphs = ["height", "build", "head", "faceWidth", "jaw", "cheek", "eyeSize", "eyeTilt", "eyeGap", "noseWidth", "noseLength", "lipFull", "browHeight"];
+  // bone map and morph names follow the real MakeHuman bases (contracts/character.js); files stay FIXTURE boxes
   return {
     version: "1.0.0", units: "metres", up: "+Y", handedness: "right", label: "FIXTURE - unskinned boxes, not final art",
-    skeletons: { humanoid_v1: { boneMap } },
-    bases: { male: { id: "m1", file: "characters/m1.fixture.glb", skeleton: "humanoid_v1", morphs },
-             female: { id: "f1", file: "characters/f1.fixture.glb", skeleton: "humanoid_v1", morphs } },
+    skeletons: { makehuman_default: { boneMap: { ...MAKEHUMAN_BONE_MAP } } },
+    bases: { male: { id: "m1", file: "characters/m1.fixture.glb", skeleton: "makehuman_default", morphs: [...MORPH_TARGETS] },
+             female: { id: "f1", file: "characters/f1.fixture.glb", skeleton: "makehuman_default", morphs: [...MORPH_TARGETS] } },
     items: ["hair", "brows", "facialHair", "clothing", "shoes", "accessories"].map(slot => ({
       id: `fixture_${slot}`, slot, file: "characters/item.fixture.glb", bases: slot === "facialHair" ? ["m1"] : ["m1", "f1"] })),
     animations: [{ file: "characters/anims.fixture.glb", clips: ["idle", "walk", "run", "sit_down", "sit_idle", "stand_up"] }]
