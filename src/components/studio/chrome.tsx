@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { RefObject, Dispatch, SetStateAction } from "react";
+import { useEffect, useState, type RefObject, type Dispatch, type SetStateAction } from "react";
 import type { Tier } from "@/lib/schema";
 import LamourLogo from "../LamourLogo";
 import type { PreviewZoom } from "./constants";
@@ -112,7 +112,23 @@ export function MobileReviewTabs({ tab, setTab }: { tab: "edit" | "preview"; set
   );
 }
 
+/** True while a phone's on-screen keyboard shrinks the visual viewport. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const check = () => setOpen(window.innerHeight - vv.height > 150);
+    vv.addEventListener("resize", check);
+    return () => vv.removeEventListener("resize", check);
+  }, []);
+  return open;
+}
+
 export function MobileBottomBar({ steps, step, setStep, go }: { steps: StepItem[]; step: number; setStep: Dispatch<SetStateAction<number>>; go: (n: number) => void }) {
+  const keyboardOpen = useKeyboardOpen();
+  // The sticky bar would sit over the focused field while the keyboard is up.
+  if (keyboardOpen) return null;
   return (
     <div className="lg:hidden sticky bottom-0 z-40 bg-[#1d090d]/95 backdrop-blur-md border-t border-[#d9b872]/25 px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
       <div className="flex items-center gap-2">

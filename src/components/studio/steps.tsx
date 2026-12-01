@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { MuseumData, Role } from "@/lib/schema";
+import { TEXT_LIMITS, type MuseumData, type Role } from "@/lib/schema";
 import { LETTER_PRESETS, TIER_CARDS } from "./constants";
 import { renameCouple, type CheckItem } from "./logic";
 
@@ -83,11 +83,11 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className={fieldLabel}>Залуугийн нэр</label>
-          <input type="text" value={draft.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} className={input} placeholder="Бат" />
+          <input type="text" value={draft.him} maxLength={TEXT_LIMITS.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} className={input} placeholder="Бат" />
         </div>
         <div>
           <label className={fieldLabel}>Бүсгүйн нэр</label>
-          <input type="text" value={draft.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} className={input} placeholder="Сараа" />
+          <input type="text" value={draft.her} maxLength={TEXT_LIMITS.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} className={input} placeholder="Сараа" />
         </div>
       </div>
 
@@ -115,10 +115,12 @@ export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: S
       <textarea
         rows={5}
         value={letter}
+        maxLength={TEXT_LIMITS.letter}
         onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
         className="w-full bg-black/50 border border-white/15 p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
         placeholder="Хайртай хүндээ зориулан чин сэтгэлийн үгээ бичээрэй..."
       />
+      <div className={`text-right text-[10px] ${letter.length > TEXT_LIMITS.letter * 0.9 ? "text-[#ff8a8a]" : "text-[#b39a93]"}`}>{letter.length} / {TEXT_LIMITS.letter}</div>
       <div className="mt-3">
         <div className="text-[11px] font-semibold text-[#d9b872] mb-1.5 flex items-center gap-1.5">
           <span>Захидлын бэлэн санаанууд (дарж сонгох):</span>

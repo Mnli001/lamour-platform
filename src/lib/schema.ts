@@ -1,5 +1,5 @@
 import { matchesMuseumContract } from "./museum-contract.mjs";
-export { PRICES_MNT, isGiftSlug, LOOK_LIMITS, OPTIONAL_LOOK_LIMITS } from "./museum-contract.mjs";
+export { PRICES_MNT, isGiftSlug, LOOK_LIMITS, OPTIONAL_LOOK_LIMITS, TEXT_LIMITS } from "./museum-contract.mjs";
 
 export type Tier = "1d" | "2d" | "3d";
 export type Role = "him" | "her";

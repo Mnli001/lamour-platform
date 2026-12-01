@@ -1,5 +1,5 @@
 import { memo, useCallback, type Dispatch, type SetStateAction } from "react";
-import type { Frame, MuseumData } from "@/lib/schema";
+import { TEXT_LIMITS, type Frame, type MuseumData } from "@/lib/schema";
 import { DEFAULT_FRAME_DESC, FINE_ART_PRESETS, MEDIA_ACCEPT } from "./constants";
 import { fillFineArt, patchFrame } from "./logic";
 import type { LocalPreview } from "./useMediaUpload";
@@ -93,6 +93,7 @@ const FrameCard = memo(function FrameCard({
       <input
         type="text"
         value={frame.title}
+        maxLength={TEXT_LIMITS.title}
         onChange={(e) => onChange(idx, { title: e.target.value })}
         placeholder="Гарчиг"
         aria-label={`${idx + 1}-р жаазны гарчиг`}
@@ -102,6 +103,7 @@ const FrameCard = memo(function FrameCard({
       <input
         type="date"
         value={frame.date}
+        maxLength={TEXT_LIMITS.date}
         max="2100-12-31"
         aria-label={`${idx + 1}-р жаазны огноо`}
         onChange={(e) => onChange(idx, { date: e.target.value })}
@@ -112,6 +114,7 @@ const FrameCard = memo(function FrameCard({
         rows={2}
         aria-label={`${idx + 1}-р жаазны тайлбар`}
         value={frame.desc}
+        maxLength={TEXT_LIMITS.desc}
         onChange={(e) => onChange(idx, { desc: e.target.value })}
         placeholder="Тайлбар"
         className="w-full bg-black/50 border border-white/10 px-2.5 py-1.5 text-xs text-[#e3c2ba]"
@@ -218,6 +221,7 @@ export default function MemoriesStep({
                 <input
                   type="text"
                   value={sculpt.title}
+                  maxLength={TEXT_LIMITS.title}
                   onChange={(e) => set({ title: e.target.value })}
                   className="w-full bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#f4ede1]"
                   placeholder="Нэр"
@@ -225,6 +229,7 @@ export default function MemoriesStep({
                 <input
                   type="text"
                   value={sculpt.desc}
+                  maxLength={TEXT_LIMITS.desc}
                   onChange={(e) => set({ desc: e.target.value })}
                   className="w-full bg-black/50 border border-white/10 px-2 py-1 text-xs text-[#e3c2ba]"
                   placeholder="Тайлбар"

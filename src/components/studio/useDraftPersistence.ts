@@ -1,5 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import type { MuseumData } from "@/lib/schema";
+import { TEXT_LIMITS, type MuseumData } from "@/lib/schema";
 import { loadStoredStudio, saveStoredStudio } from "@/lib/studio-storage";
 import { newEditToken } from "./logic";
 import type { Notify } from "./useNotice";
@@ -90,6 +90,21 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
   }, [hydrated, draft, editToken, phone, email, step, isPublished, publishedSlug]);
 }
 
+const FIELD_NAMES: Record<string, string> = { him: "Залуугийн нэр", her: "Бүсгүйн нэр", letter: "Захидал", title: "Гарчиг", date: "Огноо", desc: "Тайлбар", sub: "Дэд гарчиг" };
+
+/** The server only says "invalid"; name the first text field over its limit so the user can fix it. */
+export function overLimitMessage(d: MuseumData): string | null {
+  const over = (o: object, where: string) => {
+    for (const [k, v] of Object.entries(o)) {
+      const max = (TEXT_LIMITS as Record<string, number>)[k];
+      if (max && FIELD_NAMES[k] && typeof v === "string" && v.length > max) return `${where}${FIELD_NAMES[k]} хэт урт байна (${v.length}/${max} тэмдэгт).`;
+    }
+    return null;
+  };
+  return over(d, "") ?? d.frames.reduce<string | null>((m, f, i) => m ?? over(f, `${i + 1}-р жааз: `), null)
+    ?? d.sculpt.reduce<string | null>((m, s, i) => m ?? over(s, `Баримал #${i + 1}: `), null);
+}
+
 /** Saves the draft to the server. For a paid museum whose tier is unchanged, this also updates the live gift. */
 export async function saveDraftToServer(p: { draft: MuseumData; editToken: string; phone: string; email: string }): Promise<{ error: string | null; live: boolean }> {
   try {
@@ -100,7 +115,7 @@ export async function saveDraftToServer(p: { draft: MuseumData; editToken: strin
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return { error: null, live: Boolean(data.live) };
-    return { error: data.error || "Хадгалахад алдаа гарлаа.", live: false };
+    return { error: (res.status === 400 && overLimitMessage(p.draft)) || data.error || "Хадгалахад алдаа гарлаа.", live: false };
   } catch {
     return { error: "Сүлжээний алдаа. Интернэт холболтоо шалгана уу.", live: false };
   }
