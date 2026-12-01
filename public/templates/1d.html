@@ -1137,6 +1137,7 @@ const IDB = {
 };
 
 let saveTimer = null;
+let pendingSave = Promise.resolve();
 const dirtyMedia = new Set();
 function scheduleSave(mIdx) {
   if (mIdx !== undefined) dirtyMedia.add(mIdx);
@@ -1149,14 +1150,27 @@ async function saveNow() {
   data.updatedAt = Date.now();
   const list = [...dirtyMedia];
   dirtyMedia.clear();
-  const saved = await IDB.op('readwrite', store => {
-    store.put(data, 'museum');
-    for (const i of list) {
-      const m = media[i];
-      if (m?.blob) store.put({type:m.type, blob:m.blob}, 'media:' + i);
-      else store.delete('media:' + i);
+  const draft = structuredClone(data);
+  const changes = list.map(i => [i, media[i]]);
+  // Queue snapshots in edit order. Some WebKit profiles can persist bytes but reject Blobs.
+  const save = pendingSave.then(async () => {
+    const records = [];
+    for (const [i, item] of changes) {
+      const rec = item?.blob ? {
+        type:item.type, mime:item.blob.type, bytes:await item.blob.arrayBuffer()
+      } : null;
+      records.push([i, rec]);
     }
-  });
+    return IDB.op('readwrite', store => {
+      store.put(draft, 'museum');
+      for (const [i, rec] of records) {
+        if (rec) store.put(rec, 'media:' + i);
+        else store.delete('media:' + i);
+      }
+    });
+  }).catch(() => false);
+  pendingSave = save;
+  const saved = await save;
   if (!saved) list.forEach(i => dirtyMedia.add(i));
   return Boolean(saved);
 }
@@ -1179,6 +1193,7 @@ async function loadStoredData() {
       try { rec = { type: EMBEDDED.media[i].type, blob: dataURLtoBlob(EMBEDDED.media[i].data) }; } catch (e) {}
     } else if (!fromEmb) {
       rec = await IDB.get('media:' + i);
+      if (rec?.bytes) rec.blob = new Blob([rec.bytes], {type:rec.mime});
     }
     if (!rec && data.frames[i].mediaType) media[i] = { type: data.frames[i].mediaType, url: data.frames[i].mediaUrl };
     if (rec && rec.blob) {
@@ -2101,12 +2116,12 @@ function buildEditor() {
     for (let i = 0; i < 12; i++) {
       if (media[i] && media[i].url) URL.revokeObjectURL(media[i].url);
       media[i] = null;
-      await IDB.del('media:' + i);
+      dirtyMedia.add(i);
     }
-    await IDB.del('museum');
+    const resetSaved = saveNow();
     renderMuseum();
     buildEditor();
-    showToast('Анхны төлөвт орлоо');
+    showToast(await resetSaved ? 'Анхны төлөвт орлоо' : 'Шинэ төлөвийг төхөөрөмжид хадгалж чадсангүй.');
   });
 }
 
