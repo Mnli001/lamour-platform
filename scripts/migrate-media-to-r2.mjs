@@ -6,6 +6,12 @@
  *   node scripts/migrate-media-to-r2.mjs --apply         copies, verifies each object, records it in the manifest
  *   node scripts/migrate-media-to-r2.mjs --verify        re-checks every object the manifest lists
  *   node scripts/migrate-media-to-r2.mjs --rollback      removes from R2 only the objects this tool copied
+ *   node scripts/migrate-media-to-r2.mjs --pull          copies back to the volume every recorded file that is
+ *                                                        only in R2 (files uploaded after the switch), verified
+ *                                                        by checksum; nothing in R2 or on the volume is removed
+ *
+ * Going back to the volume entirely: --pull, then --pull again (must report 0 to copy), then set
+ * MEDIA_STORAGE=local, unset MEDIA_SERVE_FROM and the R2_* variables, and redeploy.
  *
  * Needs R2_ACCOUNT_ID (or R2_ENDPOINT), R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, LAMOUR_DATA_DIR.
  * Resumable: the manifest (LAMOUR_DATA_DIR/media-migration.json, or --manifest <file>) records each
@@ -52,6 +58,11 @@ function client(cfg) {
       const r = await call("PUT", name, { "content-type": MIME[ext], "content-length": String(bytes), "x-amz-meta-sha256": sha256 }, Readable.toWeb(createReadStream(file)));
       if (!r.ok) throw new Error(`PUT ${name}: ${r.status}`);
     },
+    async get(name) {
+      const r = await call("GET", name);
+      if (!r.ok) throw new Error(`GET ${name}: ${r.status}`);
+      return r;
+    },
     async remove(name) {
       const r = await call("DELETE", name);
       if (!r.ok && r.status !== 404) throw new Error(`DELETE ${name}: ${r.status}`);
@@ -69,11 +80,40 @@ async function writeManifest(file, m) {
 }
 
 /** Runs one mode; returns a summary. Exported for the tests. */
-export async function run({ mode, dataDir, manifestFile, cfg, log = console.log }) {
+export async function run({ mode, dataDir, manifestFile, cfg, names = [], log = console.log }) {
   const dir = path.join(dataDir, "uploads");
   const manifest = await readManifest(manifestFile);
   const s3 = client(cfg);
   const summary = { mode, files: 0, bytes: 0, copied: 0, alreadyThere: 0, skipped: 0, verified: 0, mismatched: [], removed: 0 };
+
+  if (mode === "pull" || mode === "pull-dry-run") {
+    const { Writable } = await import("node:stream");
+    await fs.mkdir(dir, { recursive: true });
+    summary.pulled = 0; summary.alreadyLocal = 0; summary.notInBucket = [];
+    for (const name of names) {
+      if (!NAME.test(name)) { summary.skipped++; continue; }
+      const local = path.join(dir, name);
+      if (await fs.stat(local).then(s => s.isFile(), () => false)) { summary.alreadyLocal++; continue; }
+      const h = await s3.head(name);
+      if (!h) { summary.notInBucket.push(name); continue; }
+      summary.files++; summary.bytes += h.bytes;
+      if (mode === "pull-dry-run") { log(`would pull ${name} (${h.bytes} bytes)`); continue; }
+      // download to a temp file, check size and checksum, then move into place (never over an existing file)
+      const tmp = `${local}.pull-${process.pid}.tmp`;
+      const res = await s3.get(name);
+      const hash = createHash("sha256");
+      const out = (await import("node:fs")).createWriteStream(tmp, { flags: "wx" });
+      await res.body.pipeTo(Writable.toWeb(out), {}).catch(async e => { await fs.rm(tmp, { force: true }); throw e; });
+      for await (const c of createReadStream(tmp)) hash.update(c);
+      const sha = hash.digest("hex"), size = (await fs.stat(tmp)).size;
+      if (size !== h.bytes || (h.sha256 && h.sha256 !== sha)) { await fs.rm(tmp, { force: true }); throw new Error(`${name}: checksum mismatch, not pulled`); }
+      await fs.link(tmp, local).catch(async e => { await fs.rm(tmp, { force: true }); throw e; });
+      await fs.rm(tmp, { force: true });
+      summary.pulled++;
+      log(`pulled ${name}`);
+    }
+    return summary;
+  }
 
   if (mode === "verify" || mode === "rollback") {
     for (const [name, entry] of Object.entries(manifest.copied)) {
@@ -92,9 +132,9 @@ export async function run({ mode, dataDir, manifestFile, cfg, log = console.log 
     return summary;
   }
 
-  let names;
-  try { names = (await fs.readdir(dir)).sort(); } catch (e) { if (e.code === "ENOENT") names = []; else throw e; }
-  for (const name of names) {
+  let files;
+  try { files = (await fs.readdir(dir)).sort(); } catch (e) { if (e.code === "ENOENT") files = []; else throw e; }
+  for (const name of files) {
     const file = path.join(dir, name);
     const st = await fs.stat(file);
     if (!st.isFile() || !NAME.test(name)) { summary.skipped++; continue; }
@@ -121,14 +161,33 @@ export async function run({ mode, dataDir, manifestFile, cfg, log = console.log 
   return summary;
 }
 
+/** Every file the app has a record of (the media table, or the JSON store's media map). */
+async function recordedNames(dataDir) {
+  const E = process.env;
+  if (E.NEXT_PUBLIC_SUPABASE_URL && E.SUPABASE_SERVICE_ROLE_KEY) {
+    const { createClient } = await import("@supabase/supabase-js");
+    const sb = createClient(E.NEXT_PUBLIC_SUPABASE_URL, E.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const names = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from("media").select("name").order("name").range(from, from + 999);
+      if (error) throw new Error(error.message);
+      names.push(...data.map(r => r.name));
+      if (data.length < 1000) return names;
+    }
+  }
+  const store = JSON.parse(await fs.readFile(path.join(dataDir, ".lamour-data", "db.json"), "utf8"));
+  return Object.keys(store.media || {});
+}
+
 if (process.argv[1]?.endsWith("migrate-media-to-r2.mjs")) {
   const args = process.argv.slice(2);
-  const mode = args.includes("--apply") ? "apply" : args.includes("--verify") ? "verify" : args.includes("--rollback") ? "rollback" : "dry-run";
+  const pull = args.includes("--pull");
+  const mode = pull ? (args.includes("--dry-run") ? "pull-dry-run" : "pull") : args.includes("--apply") ? "apply" : args.includes("--verify") ? "verify" : args.includes("--rollback") ? "rollback" : "dry-run";
   const dataDir = process.env.LAMOUR_DATA_DIR || process.cwd();
   const mi = args.indexOf("--manifest");
   const manifestFile = mi >= 0 ? args[mi + 1] : path.join(dataDir, "media-migration.json");
   try {
-    const summary = await run({ mode, dataDir, manifestFile, cfg: r2Config() });
+    const summary = await run({ mode, dataDir, manifestFile, cfg: r2Config(), names: pull ? await recordedNames(dataDir) : [] });
     console.log(JSON.stringify(summary, null, 2));
     if (summary.mismatched.length) process.exitCode = 1;
   } catch (err) {

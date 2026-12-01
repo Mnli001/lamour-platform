@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refuseCrossSite } from "@/lib/csrf";
 import { PRICES_MNT } from "@/lib/schema";
 import {
   confirmQPayPaymentAndPublish,
@@ -7,9 +8,11 @@ import {
   verifyEditToken,
   isReadOnly,
   READ_ONLY,
+  PaymentRefusal,
 } from "@/lib/supabase";
 import { canSimulatePayments, startPaymentAttempt, verifyWirePaymentAndPublish, WireError } from "@/lib/wire";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
+import { BodyError, bodyErrorResponse, readJson } from "@/lib/http";
 import { RENEW_PRICES_MNT } from "@/lib/site";
 import { logError } from "@/lib/ops";
 
@@ -22,15 +25,17 @@ function providerFailure(err: WireError) {
 }
 
 export async function POST(req: Request) {
+  const csrf = await refuseCrossSite(req);
+  if (csrf) return csrf;
   try {
-    const body = await req.json().catch(() => ({}));
+    const body = (await readJson(req, 16 * 1024).catch(e => { if (e instanceof BodyError && e.status === 413) throw e; return {}; })) as Record<string, unknown>;
     const { action } = body as { action?: string };
 
     if ((action === "create_invoice" || action === "create_renewal") && isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
 
     // 1. PAY FOR A MUSEUM. Tier, slug and price come from the saved draft, never from the request.
     if (action === "create_invoice") {
-      if (isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      if (await isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const { museumId, editToken } = body as { museumId?: string; editToken?: string };
       if (!museumId || typeof museumId !== "string") {
         return NextResponse.json({ error: "Нэхэмжлэх үүсгэх мэдээлэл дутуу байна." }, { status: 400 });
@@ -57,7 +62,7 @@ export async function POST(req: Request) {
 
     // 2. RENEW a published museum (open or closed). Anyone with the gift link may pay; it only extends.
     if (action === "create_renewal") {
-      if (isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      if (await isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const slug = typeof body.slug === "string" ? body.slug : "";
       const status = slug ? await getPublishedStatus(slug) : null;
       if (!status) return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
@@ -71,7 +76,7 @@ export async function POST(req: Request) {
 
     // 3. PAYMENT STATUS — always asked of Wire.mn by the server.
     if (action === "check_payment") {
-      if (isRateLimited(req, "check-payment", 240, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      if (await isRateLimited(req, "check-payment", 240, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const { providerInvoiceId } = body as { providerInvoiceId?: unknown };
       if (!providerInvoiceId || typeof providerInvoiceId !== "string") {
         return NextResponse.json({ error: "Нэхэмжлэхийн дугаар олдсонгүй." }, { status: 400 });
@@ -93,7 +98,10 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     await logError("QPay / Wire API error:", err);
     if (err instanceof WireError) return providerFailure(err);
-    const message = err instanceof Error ? err.message : "Төлбөрийн алдаа гарлаа.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (err instanceof PaymentRefusal) return NextResponse.json({ error: err.message }, { status: 500 });
+    const bad = bodyErrorResponse(err);
+    if (bad) return bad;
+    // details stay in the log; customers get a fixed message
+    return NextResponse.json({ error: "Төлбөрийн алдаа гарлаа. Дахин оролдоно уу." }, { status: 500 });
   }
 }

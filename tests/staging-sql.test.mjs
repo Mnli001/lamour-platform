@@ -38,7 +38,7 @@ test("migration 003 is applied (payment attempts)", { skip }, async () => {
   assert.equal(n, 2, "run: node --env-file=.env.staging.local scripts/apply-sql.mjs supabase/migrations/003_payment_attempts.sql");
 });
 
-test("the generated migrate.sql runs on staging, re-runs, refuses over live data, and rolls back", { skip }, async () => {
+test("the generated migrate.sql runs on staging, re-runs, refuses over live data, and rolls back", { skip }, async t => {
   const at = k => new Date(Date.now() - k * 86_400_000).toISOString();
   const id = `${run}_m`, slug = `${run.replace(/_/g, "-")}-m`;
   const store = {
@@ -53,6 +53,8 @@ test("the generated migrate.sql runs on staging, re-runs, refuses over live data
   const m = buildMigration(store);
   assert.deepEqual(m.errors, []);
   const one = await sql.reserve();
+  // the reserved connection is released whatever happens, so a failure cannot hang the suite
+  t.after(() => one.release());
   const exec = text => one.unsafe(text).simple().catch(async e => { await one.unsafe("rollback").catch(() => {}); throw e; });
   await exec(m.sql);
   await exec(m.sql); // repeatable
@@ -72,7 +74,6 @@ test("the generated migrate.sql runs on staging, re-runs, refuses over live data
   await assert.rejects(exec(m.rollbackSql), /export it with/);
   const [live] = await sql`select draft->>'letter' l from public.museums where id = ${id}`;
   assert.equal(live.l, "edited live", "the live edit survived");
-  one.release();
 });
 
 test("12 independent connections starting one payment share one attempt", { skip }, async () => {

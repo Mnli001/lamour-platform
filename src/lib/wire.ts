@@ -3,6 +3,7 @@ import {
   beginPaymentAttempt,
   cancelPaymentAttempt,
   confirmQPayPaymentAndPublish,
+  PaymentRefusal,
 } from "./supabase";
 import type { Tier } from "./schema";
 
@@ -109,9 +110,9 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
   if (pi.status !== "succeeded") return { paid: false, state: "pending" };
 
   if (typeof pi.amount !== "number" || !Number.isInteger(pi.amount) || pi.amount <= 0) {
-    throw new Error("Wire.mn-ээс ирсэн төлбөрийн дүн буруу байна.");
+    throw new PaymentRefusal("Wire.mn-ээс ирсэн төлбөрийн дүн буруу байна.");
   }
-  if (pi.currency !== "MNT") throw new Error("Wire.mn-ээс ирсэн валют буруу байна.");
+  if (pi.currency !== "MNT") throw new PaymentRefusal("Wire.mn-ээс ирсэн валют буруу байна.");
 
   const result = await confirmQPayPaymentAndPublish({
     providerInvoiceId: pi.id,

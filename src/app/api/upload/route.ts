@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refuseCrossSite } from "@/lib/csrf";
 import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream, promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,10 +27,12 @@ const MIME_BY_EXT: Record<string, string> = {
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 export async function POST(req: Request) {
+  const csrf = await refuseCrossSite(req);
+  if (csrf) return csrf;
   if (isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
   let tmp = "";
   try {
-    if (isRateLimited(req, "upload", 60, 10 * 60_000) || isRateLimited(req, "upload-day", 200, 24 * 3_600_000)) {
+    if (await isRateLimited(req, "upload", 60, 10 * 60_000) || await isRateLimited(req, "upload-day", 200, 24 * 3_600_000)) {
       return NextResponse.json(TOO_MANY, { status: 429 });
     }
     const museumId = req.headers.get("x-museum-id") || "";

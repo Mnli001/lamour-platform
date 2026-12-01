@@ -5,7 +5,7 @@ import path from "node:path";
 import type { MuseumData, Tier } from "./schema";
 import { isMuseumData, PRICES_MNT } from "./schema";
 import { closesAt, extendedUntil, isClosed, RENEW_PRICES_MNT, STORAGE_DAYS } from "./site";
-import { DATA_DIR, dailyBackup } from "./ops";
+import { DATA_DIR, dailyBackup, logError } from "./ops";
 import { mediaNamesIn } from "./media-guard";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -109,6 +109,8 @@ interface LocalStore {
   }>;
   /** Phase 3: every stored file, its museum and size (absent in stores written before it). */
   media?: Record<string, MediaRow>;
+  /** Phase 4: admin sessions by token hash. */
+  adminSessions?: Record<string, { created_at: string; expires_at: string; revoked_at?: string | null }>;
 }
 
 // LAMOUR_DATA_DIR points at a persistent volume in production (e.g. Railway volume at /data).
@@ -120,11 +122,20 @@ async function getLocalStore(): Promise<LocalStore> {
   try {
     raw = await fs.readFile(LOCAL_STORE_FILE, "utf-8");
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { museums: {}, invoices: {}, published: {} };
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { museums: Object.create(null), invoices: Object.create(null), published: Object.create(null) };
     throw err;
   }
   // A damaged file must stop the request: treating it as empty would let the next save erase every museum.
-  return JSON.parse(raw);
+  const store = JSON.parse(raw) as LocalStore;
+  // Maps keyed by customer-chosen ids and links have no prototype, so a key like "constructor" or
+  // "__proto__" is just a missing entry, never a built-in property.
+  const bare = <T,>(o: Record<string, T> | undefined) => Object.assign(Object.create(null) as Record<string, T>, o || {});
+  store.museums = bare(store.museums);
+  store.invoices = bare(store.invoices);
+  store.published = bare(store.published);
+  if (store.media) store.media = bare(store.media);
+  if (store.adminSessions) store.adminSessions = bare(store.adminSessions);
+  return store;
 }
 
 async function saveLocalStore(store: LocalStore): Promise<void> {
@@ -165,6 +176,10 @@ function mutateStore<T>(fn: (store: LocalStore) => Promise<T> | T): Promise<T> {
    Database Abstraction Methods
 -------------------------------------------------------------------------- */
 
+/** Days an unpaid draft keeps its gift link without being saved again; then another museum may take it. */
+export const SLUG_HOLD_DAYS = 3;
+const holdCutoff = () => new Date(Date.now() - SLUG_HOLD_DAYS * 86_400_000).toISOString();
+
 export async function checkSlugAvailable(slug: string, currentMuseumId?: string): Promise<boolean> {
   if (!slug) return false;
   const sb = getSupabase();
@@ -172,16 +187,18 @@ export async function checkSlugAvailable(slug: string, currentMuseumId?: string)
     const { data: pub, error: pubErr } = await sb.from("published_museums").select("museum_id").eq("slug", slug).maybeSingle();
     if (pubErr) dbError(pubErr);
     if (pub && pub.museum_id !== currentMuseumId) return false;
-    const { data: drafts, error } = await sb.from("museums").select("id").eq("slug", slug);
+    // a published museum holds its link for good (checked above); an unpaid draft only while recent
+    const { data: drafts, error } = await sb.from("museums").select("id, updated_at").eq("slug", slug);
     if (error) dbError(error);
-    return !drafts || drafts.every(d => d.id === currentMuseumId);
+    return !drafts || drafts.every(d => d.id === currentMuseumId || d.updated_at < holdCutoff());
   }
 
   // Local fallback
   const store = await getLocalStore();
   if (store.published[slug] && store.published[slug].museum_id !== currentMuseumId) return false;
+  const publishedIds = new Set(Object.values(store.published).map(p => p.museum_id));
   for (const m of Object.values(store.museums)) {
-    if (m.slug === slug && m.id !== currentMuseumId) return false;
+    if (m.slug === slug && m.id !== currentMuseumId && (publishedIds.has(m.id) || m.updated_at >= holdCutoff())) return false;
   }
   return true;
 }
@@ -198,6 +215,11 @@ export async function saveMuseumDraft(params: {
 
   const sb = getSupabase();
   if (sb) {
+    if (draft.slug) {
+      const { error: relErr } = await sb.rpc("release_stale_slug", { p_slug: draft.slug, p_museum_id: draft.id, p_hold_days: SLUG_HOLD_DAYS });
+      // without migration 006 a stale hold simply stays (the unique link still protects everyone)
+      if (relErr) await logError("Stale link release unavailable:", relErr.message);
+    }
     // Recovery contacts are only written when given, so a later save without them keeps the old ones.
     const { error } = await sb.from("museums").upsert({
       id: draft.id,
@@ -215,8 +237,15 @@ export async function saveMuseumDraft(params: {
   // Local fallback
   return mutateStore(async store => {
     // checked again under the lock: the route's earlier check can race with another save
-    if (draft.slug && (Object.values(store.museums).some(m => m.slug === draft.slug && m.id !== draft.id)
-      || (store.published[draft.slug] && store.published[draft.slug].museum_id !== draft.id))) throw new SlugTakenError();
+    if (draft.slug) {
+      if (store.published[draft.slug] && store.published[draft.slug].museum_id !== draft.id) throw new SlugTakenError();
+      const publishedIds = new Set(Object.values(store.published).map(p => p.museum_id));
+      for (const m of Object.values(store.museums)) {
+        if (m.slug !== draft.slug || m.id === draft.id) continue;
+        if (publishedIds.has(m.id) || m.updated_at >= holdCutoff()) throw new SlugTakenError();
+        m.slug = ""; m.draft = { ...m.draft, slug: "" }; // a stale unpaid draft gives the link up
+      }
+    }
     const existing = store.museums[draft.id];
     store.museums[draft.id] = {
       id: draft.id,
@@ -389,7 +418,7 @@ export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kin
     return { id: row.id, providerInvoiceId: row.provider_invoice_id ?? null, checkoutUrl: row.checkout_url ?? null, reused: row.reused };
   }
   return mutateStore(async store => {
-    if (!store.museums[p.museumId]) throw new Error("Музей олдсонгүй.");
+    if (!store.museums[p.museumId]) throw new PaymentRefusal(CONFIRM_ERRORS.museum_not_found);
     const since = Date.now() - p.reuseMinutes * 60_000;
     const open = Object.values(store.invoices)
       .filter(i => i.museum_id === p.museumId && (i.kind ?? "publish") === p.kind && i.tier === p.tier && i.amount_mnt === p.amountMnt
@@ -447,11 +476,14 @@ export async function cancelPaymentAttempt(p: { providerInvoiceId: string; invoi
 
 function assertPublishable(params: { invTier: Tier; draft: MuseumData | undefined; slug: string | null | undefined }) {
   const { invTier, draft, slug } = params;
-  if (!draft || !slug) throw new Error("Музейн тохиргоо олдсонгүй.");
+  if (!draft || !slug) throw new PaymentRefusal(CONFIRM_ERRORS.museum_not_ready);
   if (draft.tier !== invTier) {
-    throw new Error("Төлбөр төлсний дараа багц өөрчлөгдсөн байна. Дэмжлэгтэй холбогдоно уу.");
+    throw new PaymentRefusal("Төлбөр төлсний дараа багц өөрчлөгдсөн байна. Дэмжлэгтэй холбогдоно уу.");
   }
 }
+
+/** A payment the rules refuse (wrong amount, other invoice...): its message is safe to show the customer. */
+export class PaymentRefusal extends Error {}
 
 /** Messages for the reasons confirm_payment() refuses, same wording as the JSON path. */
 const CONFIRM_ERRORS: Record<string, string> = {
@@ -487,7 +519,7 @@ export async function confirmQPayPaymentAndPublish(params: {
       p_storage_days: STORAGE_DAYS,
       p_invoice_id: invoiceId ?? null,
     });
-    if (error) throw new Error(CONFIRM_ERRORS[error.message] || error.message);
+    if (error) throw CONFIRM_ERRORS[error.message] ? new PaymentRefusal(CONFIRM_ERRORS[error.message]) : new Error(error.message);
     const row = Array.isArray(data) ? data[0] : data;
     return { slug: row.slug, museumId: row.museum_id, tier: row.tier };
   }
@@ -500,17 +532,17 @@ export async function confirmQPayPaymentAndPublish(params: {
       inv = store.invoices[invoiceId];
       inv.provider_invoice_id = providerInvoiceId;
     }
-    if (!inv) throw new Error("Төлбөрийн нэхэмжлэх олдсонгүй.");
-    if (invoiceId && inv.id !== invoiceId) throw new Error(CONFIRM_ERRORS.invoice_mismatch);
-    if (inv.state === "cancelled") throw new Error("Нэхэмжлэх цуцлагдсан байна.");
-    if (paidAmountMnt === undefined && !providerInvoiceId.startsWith("local_")) throw new Error(CONFIRM_ERRORS.amount_missing);
+    if (!inv) throw new PaymentRefusal(CONFIRM_ERRORS.invoice_not_found);
+    if (invoiceId && inv.id !== invoiceId) throw new PaymentRefusal(CONFIRM_ERRORS.invoice_mismatch);
+    if (inv.state === "cancelled") throw new PaymentRefusal(CONFIRM_ERRORS.invoice_cancelled);
+    if (paidAmountMnt === undefined && !providerInvoiceId.startsWith("local_")) throw new PaymentRefusal(CONFIRM_ERRORS.amount_missing);
 
     if (inv.kind === "renew") {
       const pub = Object.values(store.published).find(p => p.museum_id === inv.museum_id);
-      if (!pub) throw new Error("Музей олдсонгүй.");
+      if (!pub) throw new PaymentRefusal(CONFIRM_ERRORS.museum_not_found);
       // Extend once, on the pending -> paid step; later polls and webhooks for the same payment change nothing.
       if (inv.state !== "paid") {
-        if (paidAmountMnt !== undefined && paidAmountMnt !== inv.amount_mnt) throw new Error(CONFIRM_ERRORS.amount_mismatch);
+        if (paidAmountMnt !== undefined && paidAmountMnt !== inv.amount_mnt) throw new PaymentRefusal(CONFIRM_ERRORS.amount_mismatch);
         inv.state = "paid";
         inv.provider_payment_id = providerPaymentId;
         inv.paid_at = now;
@@ -526,7 +558,7 @@ export async function confirmQPayPaymentAndPublish(params: {
     }
 
     const mus = store.museums[inv.museum_id];
-    if (paidAmountMnt !== undefined && paidAmountMnt !== inv.amount_mnt) throw new Error(CONFIRM_ERRORS.amount_mismatch);
+    if (paidAmountMnt !== undefined && paidAmountMnt !== inv.amount_mnt) throw new PaymentRefusal(CONFIRM_ERRORS.amount_mismatch);
     assertPublishable({ invTier: inv.tier, draft: mus?.draft, slug: mus?.slug });
 
     if (inv.state !== "paid") {
@@ -632,7 +664,7 @@ export async function reserveMedia(row: Omit<MediaRow, "created_at" | "deleted_a
     if (museum && museum.edit_token_hash !== row.owner_token_hash) return "not_owner";
     const live = Object.values(store.media || {}).filter(m => m.museum_id === row.museum_id && !m.deleted_at);
     if (live.length + 1 > MEDIA_MAX_FILES || live.reduce((n, m) => n + m.bytes, 0) + row.bytes > MEDIA_MAX_BYTES) return "quota";
-    (store.media ||= {})[row.name] = { ...row, created_at: new Date().toISOString(), deleted_at: null };
+    (store.media ||= Object.create(null) as Record<string, MediaRow>)[row.name] = { ...row, created_at: new Date().toISOString(), deleted_at: null };
     await saveLocalStore(store);
     return "ok";
   });
@@ -718,7 +750,7 @@ export async function claimMedia(museumId: string, tokenHash: string, names: str
   const known = (await getLocalStore()).media || {};
   for (const n of names) if (!known[n]) infos.set(n, await adopt(n));
   return mutateStore(async store => {
-    const media = (store.media ||= {});
+    const media = (store.media ||= Object.create(null) as Record<string, MediaRow>);
     let changed = false;
     for (const [name, info] of infos) {
       if (info && !media[name]) {
@@ -817,4 +849,54 @@ export async function applyMediaCleanup(plan: MediaCleanupPlan, removeObject: (n
     removed.push(name);
   }
   return { removed };
+}
+
+/* --------------------------------------------------------------------------
+   Admin sessions (Phase 4): random token in the cookie, its hash here
+-------------------------------------------------------------------------- */
+export async function createAdminSession(idHash: string, expiresAt: Date): Promise<void> {
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from("admin_sessions").insert({ id_hash: idHash, expires_at: expiresAt.toISOString() });
+    if (error) dbError(error);
+    return;
+  }
+  await mutateStore(async store => {
+    const now = Date.now();
+    const sessions = (store.adminSessions ||= Object.create(null) as NonNullable<LocalStore["adminSessions"]>);
+    for (const [k, v] of Object.entries(sessions)) if (Date.parse(v.expires_at) < now) delete sessions[k];
+    sessions[idHash] = { created_at: new Date(now).toISOString(), expires_at: expiresAt.toISOString(), revoked_at: null };
+    await saveLocalStore(store);
+  });
+}
+
+/** true for a session that exists, has not expired and was not revoked. */
+export async function adminSessionValid(idHash: string): Promise<boolean> {
+  const sb = getSupabase();
+  let row: { expires_at: string; revoked_at?: string | null } | null | undefined;
+  if (sb) {
+    const { data, error } = await sb.from("admin_sessions").select("expires_at, revoked_at").eq("id_hash", idHash).maybeSingle();
+    if (error) dbError(error);
+    row = data;
+  } else {
+    row = (await getLocalStore()).adminSessions?.[idHash];
+  }
+  return Boolean(row) && !row!.revoked_at && Date.parse(row!.expires_at) > Date.now();
+}
+
+/** Revokes one session, or every session when `idHash` is omitted. */
+export async function revokeAdminSessions(idHash?: string): Promise<void> {
+  const at = new Date().toISOString();
+  const sb = getSupabase();
+  if (sb) {
+    let q = sb.from("admin_sessions").update({ revoked_at: at }).is("revoked_at", null);
+    if (idHash) q = q.eq("id_hash", idHash);
+    const { error } = await q;
+    if (error) dbError(error);
+    return;
+  }
+  await mutateStore(async store => {
+    for (const [k, v] of Object.entries(store.adminSessions || {})) if ((!idHash || k === idHash) && !v.revoked_at) v.revoked_at = at;
+    await saveLocalStore(store);
+  });
 }

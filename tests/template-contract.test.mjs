@@ -56,7 +56,9 @@ for (const tier of tiers) {
       if (m[2].trim() && !m[1].includes("application/json")) new vm.Script(m[2]);
     }
     if (tier !== "1d") {
-      assert.equal(html.split("'lamour-museum-" + tier + "-' + code").length - 1, 2);
+      // one room id per gift: host and guest both build it from the gift link and the 8-digit code
+      assert.ok(html.includes("return 'lamour-" + tier + "-' + k + '-' + code;"));
+      assert.ok(html.includes("new Peer(mpRoom(code)") && html.includes(".connect(mpRoom(code)"));
       assert.ok(!html.includes("'lamour-museum-' + code"));
     }
   });

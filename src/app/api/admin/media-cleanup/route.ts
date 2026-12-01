@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { refuseCrossSite } from "@/lib/csrf";
 import { isAdmin } from "@/lib/admin";
+import { readJson } from "@/lib/http";
 import { logError } from "@/lib/ops";
 import { deleteObject } from "@/lib/r2";
 import { applyMediaCleanup, isReadOnly, planMediaCleanup, READ_ONLY } from "@/lib/supabase";
@@ -14,8 +16,10 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const csrf = await refuseCrossSite(req);
+  if (csrf) return csrf;
   if (!(await isAdmin())) return NextResponse.json({ error: "Нэвтрэх шаардлагатай." }, { status: 401 });
-  const body = await req.json().catch(() => ({}));
+  const body = (await readJson(req, 1024).catch(() => ({}))) as { apply?: unknown };
   const plan = await planMediaCleanup();
   if (body?.apply !== true) return NextResponse.json({ dryRun: true, ...plan });
   if (isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });

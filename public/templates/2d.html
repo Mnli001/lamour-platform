@@ -354,14 +354,14 @@ body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));paddin
     <button class="cb mclose" id="mp-close" aria-label="Хаах">✕</button>
     <div class="eyebrow" style="color:#9e6a46">Live Multiplayer</div>
     <h2 class="serif" id="mp-modal-title">Хоёулаа хамт орох</h2>
-    <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 4 оронтой кодоор холбогдоод хамт алхаж, бүжиглэж, бие биедээ үг бичээрэй. (Интернэттэй байх шаардлагатай)</p>
+    <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 8 оронтой кодоор холбогдоод хамт алхаж, бүжиглэж, бие биедээ үг бичээрэй. (Интернэттэй байх шаардлагатай)</p>
     <div class="box">
       <div class="row" style="align-items:center"><b style="font-size:13px">1. Өрөө үүсгэх</b><button class="pbtn dark" id="mp-create" style="max-width:130px;padding:8px">Код үүсгэх</button></div>
       <div id="mp-created" class="hidden" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><div><div class="small" style="margin:0">Таны код:</div><div id="mp-code" style="font-size:28px;font-weight:800;letter-spacing:.25em;color:#9e3b55">----</div></div><span id="mp-wait" class="chip">Хүлээж байна...</span></div>
     </div>
     <div class="box">
       <b style="font-size:13px">2. Хайртынхаа өрөөнд орох</b>
-      <div class="row" style="margin-top:8px"><input class="in" id="mp-join-code" maxlength="4" inputmode="numeric" placeholder="4 оронтой код" style="text-align:center;letter-spacing:.3em;font-weight:700"><button class="pbtn gold" id="mp-join" style="max-width:100px">Нэгдэх</button></div>
+      <div class="row" style="margin-top:8px"><input class="in" id="mp-join-code" maxlength="9" inputmode="numeric" placeholder="8 оронтой код" style="text-align:center;letter-spacing:.3em;font-weight:700"><button class="pbtn gold" id="mp-join" style="max-width:100px">Нэгдэх</button></div>
     </div>
     <div id="mp-dis-wrap" class="hidden" style="text-align:center;margin-top:12px"><button class="chip alt" id="mp-dis">Холболтыг салгах</button></div>
   </div>
@@ -447,12 +447,15 @@ function record(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// Generous caps, far above what the studio produces; they bound what one request can store.
+const TEXT_LIMITS = { id: 64, slug: 64, him: 80, her: 80, start: 10, letter: 20000, title: 200, date: 40, desc: 4000, sub: 200 };
 function textFields(value, keys) {
-  return record(value) && keys.every(key => typeof value[key] === "string");
+  return record(value) && keys.every(key => typeof value[key] === "string" && value[key].length <= (TEXT_LIMITS[key] ?? 4000));
 }
 
 function isMediaURL(value) {
-  if (typeof value !== "string" || !value || /[\s\\<>"\x00-\x1f]/.test(value)) return false;
+  // quotes and parentheses are refused too, so a URL can never break out of a CSS url(...)
+  if (typeof value !== "string" || !value || value.length > 2048 || /[\s\\<>"'()\x00-\x1f]/.test(value)) return false;
   if (value.startsWith("/")) return !value.startsWith("//");
   try {
     const url = new URL(value);
@@ -472,7 +475,7 @@ function isFrame(frame) {
 
 function matchesMuseumContract(data) {
   if (!textFields(data, ["id", "slug", "him", "her", "start", "letter"])) return false;
-  if (data.v !== 2 || !data.id || !TIERS.includes(data.tier)) return false;
+  if (data.v !== 2 || !/^[\w-]{1,64}$/.test(data.id) || ["__proto__", "constructor", "prototype"].includes(data.id) || !TIERS.includes(data.tier)) return false;
   if (data.slug !== "" && !isGiftSlug(data.slug)) return false;
   if (!["him", "her"].includes(data.creatorRole) || typeof data.giftMode !== "boolean") return false;
   if (!record(data.look) || !Object.entries(LOOK_LIMITS).every(([key, limit]) =>
@@ -3902,7 +3905,7 @@ function refreshFrameCard(i) {
     const th = $('th-' + i); if (!th) return;
     const m = media[i];
     th.innerHTML = ''; th.style.backgroundImage = '';
-    if (m && m.type === 'image') th.style.backgroundImage = `url(${m.url})`;
+    if (m && m.type === 'image') th.style.backgroundImage = `url(${JSON.stringify(m.url)})`;
     else if (m && m.type === 'video') {
         const v = document.createElement('video'); v.src = m.url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
         v.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
@@ -4018,7 +4021,18 @@ function closeRecorder() {
 }
 
 /* ---------- multiplayer (PeerJS) ---------- */
-const MP = { peer: null, conn: null, open: false, state: null, host: false, last: 0 };
+const MP = { peer: null, conn: null, open: false, state: null, host: false, last: 0, hello: false };
+// Room ids: the gift's own link plus an 8-digit code from crypto, so a room cannot be found by trying codes.
+function mpRoom(code) { const k = String(new URLSearchParams(location.search).get('slug') || data.slug || data.id || 'local').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40); return 'lamour-2d-' + k + '-' + code; }
+function mpCode() { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(10000000 + (a[0] % 90000000)); }
+// A partner's messages are checked before use: known type, bounded size, finite numbers only.
+function mpValid(d) {
+    if (!d || typeof d !== 'object' || typeof d.t !== 'string' || d.t.length > 16) return false;
+    let json; try { json = JSON.stringify(d); } catch (e) { return false; }
+    if (!json || json.length > 20000) return false;
+    for (const v of Object.values(d)) { if (typeof v === 'number' && !Number.isFinite(v)) return false; if (v && typeof v === 'object') return false; }
+    return true;
+}
 MP.send = (o) => { try { if (MP.conn && MP.open) MP.conn.send(o); } catch (e) { } };
 function mpAttach(conn) {
     MP.conn = conn;
@@ -4031,8 +4045,8 @@ function mpAttach(conn) {
         showToast('💞 Хайрт чинь орж ирлээ!');
     });
     conn.on('data', d => {
-        if (!d || !d.t) return;
-        if (d.t === 'hello') { const mine = me === HIM ? 'him' : 'her'; if (d.role === mine && !MP.host) { [me, partner] = [partner, me]; me.y = WALK_Y; partner.y = BACK_Y; Cam.snap = true; refreshSkillBtn(); showToast(`Та ${me === HIM ? data.him : data.her}-ийн дүрээр орлоо`); } }
+        if (!mpValid(d)) return;
+        if (d.t === 'hello') { if (MP.hello) return; MP.hello = true; const mine = me === HIM ? 'him' : 'her'; if (d.role === mine && !MP.host) { [me, partner] = [partner, me]; me.y = WALK_Y; partner.y = BACK_Y; Cam.snap = true; refreshSkillBtn(); showToast(`Та ${me === HIM ? data.him : data.her}-ийн дүрээр орлоо`); } }
         else if (d.t === 'st') MP.state = d;
         else if (d.t === 'chat') bubble(1, String(d.text).slice(0, 60));
         else if (d.t === 'dance') { if (d.on) beginDance(d.c0, true); else stopDance(true); }
@@ -4044,7 +4058,7 @@ function mpAttach(conn) {
 }
 function mpReset() {
     const was = MP.open;
-    MP.open = false; MP.conn = null; MP.state = null;
+    MP.open = false; MP.conn = null; MP.state = null; MP.hello = false;
     $('mp-pill').classList.add('hidden'); $('chat-bar').classList.add('hidden'); $('mp-dis-wrap').classList.add('hidden'); $('btn-mp').classList.remove('on');
     if (was) showToast('Хайрт чинь гарлаа');
 }
@@ -4053,23 +4067,24 @@ function setupMP() {
     $('mp-close').onclick = () => $('mp-modal').classList.add('hidden');
     $('mp-create').onclick = () => {
         if (typeof Peer === 'undefined') { showToast('Multiplayer сан ачаалагдаагүй (интернэтээ шалгана уу)'); return; }
-        const code = String(Math.floor(1000 + Math.random() * 9000));
+        const code = mpCode();
         if (MP.peer) MP.peer.destroy();
         MP.host = true;
-        MP.peer = new Peer('lamour-museum-2d-' + code);
+        MP.peer = new Peer(mpRoom(code));
         $('mp-created').classList.remove('hidden'); $('mp-code').textContent = code; $('mp-wait').textContent = 'Хүлээж байна...';
         MP.peer.on('open', () => showToast('Өрөө үүслээ! Код: ' + code));
-        MP.peer.on('connection', c => { $('mp-wait').textContent = 'Холбогдлоо!'; mpAttach(c); });
+        // one partner per room: a second connection is refused, never swapped in
+        MP.peer.on('connection', c => { if (MP.conn) { try { c.close(); } catch (e) { } return; } $('mp-wait').textContent = 'Холбогдлоо!'; mpAttach(c); });
         MP.peer.on('error', () => showToast('Холболтын алдаа гарлаа. Дахин оролдоно уу.'));
     };
     $('mp-join').onclick = () => {
-        const code = $('mp-join-code').value.trim();
-        if (!/^\d{4}$/.test(code)) { showToast('4 оронтой кодоо оруулна уу'); return; }
+        const code = $('mp-join-code').value.replace(/\D/g, '');
+        if (!/^\d{8}$/.test(code)) { showToast('8 оронтой кодоо оруулна уу'); return; }
         if (typeof Peer === 'undefined') { showToast('Multiplayer сан ачаалагдаагүй'); return; }
         if (MP.peer) MP.peer.destroy();
         MP.host = false;
         MP.peer = new Peer();
-        MP.peer.on('open', () => mpAttach(MP.peer.connect('lamour-museum-2d-' + code, { reliable: true })));
+        MP.peer.on('open', () => mpAttach(MP.peer.connect(mpRoom(code), { reliable: true })));
         MP.peer.on('error', () => showToast('Өрөө олдсонгүй'));
     };
     $('mp-dis').onclick = () => { if (MP.conn) MP.conn.close(); if (MP.peer) MP.peer.destroy(); mpReset(); $('mp-modal').classList.add('hidden'); };

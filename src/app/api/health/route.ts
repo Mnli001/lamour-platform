@@ -2,21 +2,28 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { DATA_DIR, freeDiskBytes, logError, MIN_FREE_BYTES } from "@/lib/ops";
-import { getAdminSnapshot } from "@/lib/supabase";
-import { storageMode } from "@/lib/r2";
-import { ownerCookieValue } from "@/lib/media-guard";
+import { getSupabase, localStoreFile } from "@/lib/supabase";
+import { productionConfigProblems } from "@/lib/config-check";
 
 export const dynamic = "force-dynamic";
 
 /**
- * For an uptime monitor: 200 when the data can be read, the disk can be written and has room;
- * 503 otherwise. Says nothing about the business, only whether it works.
+ * For an uptime monitor: 200 when the database answers, the disk can be written and has room, and
+ * production has every critical setting; 503 otherwise. The body is only {ok}: which check failed is in
+ * the server log, so the endpoint tells outsiders nothing about the setup. Cheap: one tiny query.
  */
 export async function GET() {
   try {
-    await getAdminSnapshot(); // throws if db.json is unreadable or damaged
-    storageMode(); // throws when production has neither R2 nor MEDIA_STORAGE=local
-    ownerCookieValue("health"); // throws when production has no MEDIA_SIGNING_SECRET
+    const missing = productionConfigProblems().filter(p => p.level === "critical");
+    if (missing.length) throw new Error(`configuration incomplete: ${missing.map(p => p.key).join(", ")}`);
+    const sb = getSupabase();
+    if (sb) {
+      const { error } = await sb.from("museums").select("id", { head: true, count: "exact" }).limit(1);
+      if (error) throw new Error(`database: ${error.message}`);
+    } else {
+      // throws if db.json is damaged; a missing file is a new, empty store
+      await fs.readFile(localStoreFile(), "utf8").then(t => JSON.parse(t), e => { if (e.code !== "ENOENT") throw e; });
+    }
     const probe = path.join(DATA_DIR, `.health-${process.pid}`);
     await fs.mkdir(DATA_DIR, { recursive: true });
     await fs.writeFile(probe, "ok");

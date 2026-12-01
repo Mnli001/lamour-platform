@@ -8,7 +8,7 @@
 // Every file here is generated; no real photo or video is used.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -329,6 +329,12 @@ async function supabaseAdapter() {
 }
 
 /** writes a frame straight into a museum's stored draft, as a pre-Phase 3 save would have left it */
+/** the deploy step that records owners of pre-Phase 3 files (JSON store) */
+function backfill(dir) {
+  const r = spawnSync(process.execPath, [path.join(ROOT, "scripts/backfill-media-owners.mjs"), "--apply"], { env: { ...process.env, LAMOUR_DATA_DIR: dir, NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+}
+
 function preexisting(dir, id, url) {
   const file = path.join(dir, ".lamour-data", "db.json");
   const st = JSON.parse(readFileSync(file, "utf8"));
@@ -497,7 +503,7 @@ async function scenario(t, { store: given, mode, bucket }) {
     });
 
     if (store.name === "json" && !s3) {
-      await t.test("files from before Phase 3: adopted only by the museum whose saved draft already shows them", async () => {
+      await t.test("files from before Phase 3: owners come only from the one-off backfill, never from a request", async () => {
         const legacy = "1690000000000-00000000deadbeef.webp";
         mkdirSync(path.join(dir, "uploads"), { recursive: true });
         writeFileSync(path.join(dir, "uploads", legacy), webpX());
@@ -509,9 +515,20 @@ async function scenario(t, { store: given, mode, bucket }) {
         assert.equal(await store.media(legacy), null, "a name from request content is never adopted");
         assert.equal((await c.get(`/api/media/${legacy}`, { cookie: D.cookie })).status, 404);
         assert.equal((await C.save([{ url: `/api/media/${legacy}` }])).status, 200);
-        assert.equal((await store.media(legacy)).museum_id, C.id);
+        assert.equal((await D.save([{ url: `/api/media/${legacy}` }])).status, 200);
+        assert.equal(await store.media(legacy), null, "saving twice adopts nothing either");
+        backfill(dir);
+        assert.equal((await store.media(legacy)).museum_id, C.id, "the museum that had it first");
         assert.equal((await c.get(`/api/media/${legacy}`, { cookie: C.cookie })).status, 200);
         assert.equal((await D.save([{ url: `/api/media/${legacy}` }])).status, 403, "now recorded for C");
+      });
+
+      await t.test("a video over 10 MB arrives whole (nothing in front of the route buffers or cuts bodies)", async () => {
+        const V = await c.newMuseum();
+        const big = mp4(12 * 1024 * 1024);
+        const r = await c.upload(V, big, "video/mp4");
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.ok((await stored(r.body.url.split("/").pop())).equals(big));
       });
 
       await t.test("quota: a museum stops at its file limit", async () => {
@@ -597,7 +614,7 @@ test("app: MEDIA_SERVE_FROM=r2 reads migrated files from the bucket although the
     const c = client(app.base);
     const C = await c.newMuseum();
     preexisting(dir, C.id, `/api/media/${legacy}`);
-    assert.equal((await C.save([{ url: `/api/media/${legacy}` }])).status, 200);
+    backfill(dir);
     const first = await c.get(`/api/media/${legacy}`, { cookie: C.cookie });
     assert.equal(first.status, 302, "served from the bucket");
     const r = await c.read(`/api/media/${legacy}`, { cookie: C.cookie });
@@ -625,4 +642,50 @@ test("app: production refuses to run media without a bucket or an explicit local
     app.stop();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/* ---------- going back to the volume: files uploaded after the switch to R2 are pulled back ---------- */
+async function pullScenario(bucket, cfg) {
+  const src = mkdtempSync(path.join(tmpdir(), "lamour-pull-src-")), dst = mkdtempSync(path.join(tmpdir(), "lamour-pull-dst-"));
+  try {
+    mkdirSync(path.join(src, "uploads"));
+    const files = { [guard.newMediaName(".png")]: png(), [guard.newMediaName(".mp4")]: mp4(200_000) };
+    for (const [n, b] of Object.entries(files)) { writeFileSync(path.join(src, "uploads", n), b); bucket.track?.(n); }
+    // the bucket holds them (as after uploads in R2 mode); the volume being returned to does not
+    await migrateMedia({ mode: "apply", dataDir: src, manifestFile: path.join(src, "m.json"), cfg, log: () => {} });
+    const names = Object.keys(files);
+    const pull = mode => migrateMedia({ mode, dataDir: dst, manifestFile: path.join(dst, "m.json"), cfg, names: [...names, "../evil.png"], log: () => {} });
+    const dry = await pull("pull-dry-run");
+    assert.equal(dry.files, 2); assert.equal(existsSync(path.join(dst, "uploads", names[0])), false, "dry run writes nothing");
+    const first = await pull("pull");
+    assert.equal(first.pulled, 2); assert.equal(first.skipped, 1, "unsafe name refused");
+    for (const [n, b] of Object.entries(files)) assert.ok(readFileSync(path.join(dst, "uploads", n)).equals(b), "same bytes on the volume");
+    const again = await pull("pull");
+    assert.equal(again.pulled, 0); assert.equal(again.alreadyLocal, 2, "a second pull finds nothing left: safe to switch back");
+    for (const n of names) assert.ok(await bucket.head(n), "nothing removed from the bucket");
+  } finally {
+    rmSync(src, { recursive: true, force: true }); rmSync(dst, { recursive: true, force: true });
+  }
+}
+
+test("storage rollback (stand-in bucket): --pull brings R2-only files back to the volume, checksum-verified", async () => {
+  const s3 = await startMockS3();
+  try {
+    await pullScenario({ head: async n => s3.objects.get(`uploads/${n}`) || null }, { endpoint: s3.url, bucket: s3.bucket, accessKeyId: "k", secretAccessKey: "s", region: "auto" });
+    // a damaged object is refused, and nothing is written
+    const dst = mkdtempSync(path.join(tmpdir(), "lamour-pull-bad-"));
+    const n = guard.newMediaName(".png");
+    s3.objects.set(`uploads/${n}`, { body: Buffer.from("tampered"), type: "image/png", sha256: sha(png()) });
+    await assert.rejects(migrateMedia({ mode: "pull", dataDir: dst, manifestFile: path.join(dst, "m.json"), cfg: { endpoint: s3.url, bucket: s3.bucket, accessKeyId: "k", secretAccessKey: "s", region: "auto" }, names: [n], log: () => {} }), /checksum mismatch/);
+    assert.equal(existsSync(path.join(dst, "uploads", n)), false);
+    rmSync(dst, { recursive: true, force: true });
+  } finally {
+    await s3.close();
+  }
+});
+
+test("storage rollback (REAL R2): --pull brings R2-only files back to the volume", async t => {
+  const r2 = realR2();
+  if (r2.skip) return t.skip(r2.skip);
+  try { await pullScenario(r2, r2.cfg); } finally { await r2.close(); }
 });

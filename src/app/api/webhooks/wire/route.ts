@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { bodyErrorResponse, readBytes } from "@/lib/http";
 import { verifyWirePaymentAndPublish, wireSignatureValid } from "@/lib/wire";
 import { logError } from "@/lib/ops";
 
@@ -23,7 +24,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
   }
 
-  const raw = await req.text();
+  let raw: string;
+  try {
+    raw = (await readBytes(req, 64 * 1024)).toString("utf8"); // Wire events are a few KB
+  } catch (err) {
+    return bodyErrorResponse(err) ?? NextResponse.json({ error: "Bad request" }, { status: 400 });
+  }
   if (!wireSignatureValid(req.headers.get("wirepayment-signature"), raw, secret)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }

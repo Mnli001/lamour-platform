@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refuseCrossSite } from "@/lib/csrf";
 import { logError } from "@/lib/ops";
 import { isMuseumData } from "@/lib/schema";
 import {
@@ -17,7 +18,9 @@ import {
   hashToken,
 } from "@/lib/supabase";
 import { mediaNamesIn, ownerCookieHeader, signMediaUrl } from "@/lib/media-guard";
-import { describeLocalFile } from "@/lib/r2";
+// Files uploaded before Phase 3 are given their owners once, by scripts/backfill-media-owners.mjs, from
+// the data as it was before any new save; a request can never claim an unrecorded file.
+const NO_ADOPTION = async () => null;
 import type { MuseumData } from "@/lib/schema";
 
 /**
@@ -37,6 +40,7 @@ function withSignedMedia(m: MuseumData): MuseumData {
   return { ...m, frames: m.frames.map(f => (f.mediaUrl ? { ...f, mediaUrl: signMediaUrl(f.mediaUrl) } : f)) } as MuseumData;
 }
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
+import { bodyErrorResponse, readJson } from "@/lib/http";
 
 export async function GET(req: Request) {
   try {
@@ -47,12 +51,14 @@ export async function GET(req: Request) {
     const id = searchParams.get("id");
 
     if (checkSlug) {
+      if (await isRateLimited(req, "slug-check", 60, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const available = await checkSlugAvailable(checkSlug, museumId || undefined);
       return NextResponse.json({ available, slug: checkSlug });
     }
 
     // Recipients only ever see paid, published snapshots.
     if (slug) {
+      if (await isRateLimited(req, "gift-open", 120, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const published = await getPublishedMuseumBySlug(slug);
       if (published) return NextResponse.json(withSignedMedia(published), { headers: { "Cache-Control": "private, no-store" } });
       return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
@@ -60,14 +66,14 @@ export async function GET(req: Request) {
 
     // Drafts are private to whoever holds the edit token (used by the "edit later" link).
     if (id) {
-      if (isRateLimited(req, "museum-open", 30, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      if (await isRateLimited(req, "museum-open", 30, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       if (!(await verifyEditToken(id, req.headers.get("x-edit-token")))) {
         return NextResponse.json({ error: "Ноорог олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
       const draft = await getMuseumById(id);
       if (!draft) return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
       // files uploaded before Phase 3 are recorded for this museum on first open, so the preview can show them
-      await claimMedia(id, hashToken(req.headers.get("x-edit-token")!), mediaNamesIn(draft), describeLocalFile);
+      await claimMedia(id, hashToken(req.headers.get("x-edit-token")!), mediaNamesIn(draft), NO_ADOPTION);
       const res = NextResponse.json({ draft, published: await getPublishedInfo(id) }, { headers: { "Cache-Control": "private, no-store" } });
       await setOwnerCookie(res, id);
       return res;
@@ -81,11 +87,13 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const csrf = await refuseCrossSite(req);
+  if (csrf) return csrf;
   if (isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
   try {
-    if (isRateLimited(req, "museum-save", 120, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+    if (await isRateLimited(req, "museum-save", 120, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
 
-    const body = await req.json();
+    const body = (await readJson(req, 256 * 1024)) as Record<string, unknown>;
     const { draft, editToken, recoveryPhone, recoveryEmail } = body;
 
     if (!draft || !isMuseumData(draft)) {
@@ -116,11 +124,7 @@ export async function POST(req: Request) {
     }
 
     // every file the draft shows must be this museum's own upload
-    // only files the museum's already-saved draft shows may be adopted (pre-Phase 3 files have no owner record)
-    const saved0 = exists ? await getMuseumById(draft.id) : null;
-    const prior = new Set(saved0 ? mediaNamesIn(saved0) : []);
-    const adopt = (name: string) => (prior.has(name) ? describeLocalFile(name) : Promise.resolve(null));
-    if ((await claimMedia(draft.id, hashToken(editToken), mediaNamesIn(draft), adopt)).length) {
+    if ((await claimMedia(draft.id, hashToken(editToken), mediaNamesIn(draft), NO_ADOPTION)).length) {
       return NextResponse.json({ error: "Зарим зураг энэ музейд хамаарахгүй байна. Тухайн зургийг дахин оруулна уу." }, { status: 403 });
     }
 
@@ -141,6 +145,8 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     // two people claiming the same free link at the same moment: the database keeps only one
     if (err instanceof SlugTakenError) return NextResponse.json({ error: err.message }, { status: 409 });
+    const bad = bodyErrorResponse(err);
+    if (bad) return bad;
     await logError("Museum API POST error:", err);
     return NextResponse.json({ error: "Хадгалахад алдаа гарлаа." }, { status: 500 });
   }

@@ -753,12 +753,15 @@ function record(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// Generous caps, far above what the studio produces; they bound what one request can store.
+const TEXT_LIMITS = { id: 64, slug: 64, him: 80, her: 80, start: 10, letter: 20000, title: 200, date: 40, desc: 4000, sub: 200 };
 function textFields(value, keys) {
-  return record(value) && keys.every(key => typeof value[key] === "string");
+  return record(value) && keys.every(key => typeof value[key] === "string" && value[key].length <= (TEXT_LIMITS[key] ?? 4000));
 }
 
 function isMediaURL(value) {
-  if (typeof value !== "string" || !value || /[\s\\<>"\x00-\x1f]/.test(value)) return false;
+  // quotes and parentheses are refused too, so a URL can never break out of a CSS url(...)
+  if (typeof value !== "string" || !value || value.length > 2048 || /[\s\\<>"'()\x00-\x1f]/.test(value)) return false;
   if (value.startsWith("/")) return !value.startsWith("//");
   try {
     const url = new URL(value);
@@ -778,7 +781,7 @@ function isFrame(frame) {
 
 function matchesMuseumContract(data) {
   if (!textFields(data, ["id", "slug", "him", "her", "start", "letter"])) return false;
-  if (data.v !== 2 || !data.id || !TIERS.includes(data.tier)) return false;
+  if (data.v !== 2 || !/^[\w-]{1,64}$/.test(data.id) || ["__proto__", "constructor", "prototype"].includes(data.id) || !TIERS.includes(data.tier)) return false;
   if (data.slug !== "" && !isGiftSlug(data.slug)) return false;
   if (!["him", "her"].includes(data.creatorRole) || typeof data.giftMode !== "boolean") return false;
   if (!record(data.look) || !Object.entries(LOOK_LIMITS).every(([key, limit]) =>

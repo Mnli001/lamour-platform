@@ -8,9 +8,10 @@ import LamourLogo from "./LamourLogo";
 import { clearStoredStudio, editLink, loadStoredStudio, saveStoredStudio } from "@/lib/studio-storage";
 
 function newEditToken(): string {
-  // 10 chars from an unambiguous alphabet (~50 bits), from the CSPRNG.
+  // 26 chars from an unambiguous 32-letter alphabet (130 bits), from the CSPRNG. Tokens made earlier
+  // (10 chars, ~50 bits) keep working.
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const bytes = crypto.getRandomValues(new Uint8Array(26));
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
@@ -442,7 +443,7 @@ export default function StudioEditor({
   // PostMessage bridge with iframe (mounted once)
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
-      if (event.origin !== window.location.origin) return;
+      if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
       if (event.data?.type === "lamour-ready") {
         postDraft(draftRef.current);
         const s = studioStateRef.current;
