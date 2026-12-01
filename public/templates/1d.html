@@ -8,9 +8,6 @@
 <!-- iOS Safari ignores the standard tag and there is no web manifest, so the apple one stays for home-screen launch -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>L'AMOUR — Шинэ Жилийн Хайрын Дурсамжийн Музей (1D)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --ink: #0b151e;
@@ -511,6 +508,107 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
 @media (max-width: 860px) { .lamour-demo-link { bottom: max(56px, calc(env(safe-area-inset-bottom) + 52px)); } }
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+/* A bound personal folio. All surfaces travel with the exported HTML. */
+#cover {background:#f5eddd;color:#35251f;padding:clamp(18px,4vw,64px);display:block}
+.folio {max-width:1180px;margin:auto;min-height:calc(100svh - clamp(36px,8vw,128px));display:flex;flex-direction:column}
+.imprint,.folio-foot,.bookplate figcaption {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.imprint {border-bottom:1px solid #a2937f;padding-bottom:13px}
+.imprint b {font:normal clamp(26px,3vw,42px)/1 Georgia,serif;letter-spacing:-.07em}
+.imprint span,.folio-foot,.bookplate figcaption span {font:600 10px/1.6 system-ui;letter-spacing:.14em;text-transform:uppercase}
+.spread {flex:1;display:grid;grid-template-columns:1fr .84fr;align-items:center;gap:8%;padding:4vh 3%}
+.cover-card {min-width:0;text-align:left;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;border-radius:0}
+.winter-badge {padding:0;border:0;border-radius:0;background:none;color:#80413f;font-size:11px}
+#cover-names {font:normal clamp(48px,6.4vw,94px)/.98 Georgia,serif;letter-spacing:-.055em;color:#412728;-webkit-text-fill-color:currentColor;background:none;text-shadow:none;overflow-wrap:anywhere;margin:12px 0 20px}
+#cover-names span {display:block}
+#cover-names span:nth-child(2) {font-style:italic;font-size:.52em;color:#986453;margin:4px 0}
+#cover-since {color:#68534a;font-size:17px}
+.counter-grid {display:flex;gap:clamp(14px,2vw,32px);margin:14px 0 22px;border-block:1px solid #cbbfac;padding:12px 0;width:max-content;max-width:100%}
+.c-box {padding:0;background:none;border:0;text-align:left}
+.c-num {color:#512e2e;font:normal clamp(22px,3vw,38px)/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.c-lbl {color:#67574e;font-size:9px}
+#cover-gift {padding:0 0 0 12px;margin:0 0 15px;border:0;border-left:2px solid #af7770;border-radius:0;background:none;box-shadow:none;font-size:15px}
+.cta-enter {box-shadow:none;border-radius:2px;background:#632e38;color:#fff7e9;padding:14px 22px}
+.cta-enter span {margin-left:22px}.cta-enter:hover {background:#49232b;box-shadow:none}
+.bookplate {position:relative;transform:rotate(2deg);background:#602f37;color:#f6e2ba;margin:12px 4%;padding:8% 8% 5% 10%;box-shadow:3px 4px 0 #ddcdb2,5px 7px 0 #74494a,10px 20px 25px #39231226;border-left:6px double #a97770}
+.bookplate::before {content:"";position:absolute;inset:10px;border:1px solid #d9b18280;pointer-events:none}
+.plate-art {position:relative;aspect-ratio:4/4.6;border-radius:48% 48% 0 0;overflow:hidden;border:1px solid #cfac81;background:#24363d}
+#winter-view,#cover-photo {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.bookplate figcaption {margin-top:16px}.bookplate figcaption i {font:italic clamp(18px,3vw,42px) Georgia}
+.folio-foot {padding-top:12px;border-top:1px solid #a2937f;color:#67554f}
+.folio-foot i {font:24px Georgia}
+#scroll-progress {background:#a45661;box-shadow:none}
+#hud .glass {background:#332a2c;color:#fff5e7;box-shadow:0 2px 8px #33232c24;border:1px solid #9f8680;border-radius:4px}
+.r-tab,.r-tab.active {border-radius:2px}
+.r-tab.active {background:#68424b}
+.hud-dot {width:5px;height:5px;background:#e2aaa2;box-shadow:none}
+#hud-nm {overflow:hidden;text-overflow:ellipsis}
+#hud-room {color:#ebc9a5}
+.inspect-card .cb {width:40px;height:40px}
+.sculpt-info,.inspect-info,.monu-names,#cover-gift {min-width:0;overflow-wrap:anywhere}
+.ed-foot .pbtn,.pbtn {border-radius:3px}
+#room-rotunda,#room-east,#room-west {background:#f6f0e4;color:#372b29;--muted:#675955;--gold:#834755}
+#room-east {background:#e7e7de}#room-west {background:#eee0d9}
+.room-section::before,.spot-lamp,.fairy-garland,.arch-divider {display:none}
+.room-section {padding:100px max(6vw,20px) 65px}
+.room-header {text-align:left;border-bottom:1px solid #a3897970;padding:0 0 25px}
+.room-header h2 {font-weight:500;letter-spacing:-.045em;text-shadow:none}
+.room-header p {margin-left:0}
+.gallery-grid {grid-template-columns:minmax(0,1.35fr) minmax(0,.86fr);align-items:center;gap:42px 9%}
+.gold-frame,.exhibit-card:hover .gold-frame {box-shadow:0 5px 12px #37292224;border:1px solid #bfb09e;background:#fff9ee;padding:6px;border-radius:0}
+.frame-mat {padding:2px;background:none;box-shadow:none}
+.exhibit-card[data-composition=portrait] .frame-viewport {aspect-ratio:4/5}
+.exhibit-card[data-composition=square] .frame-viewport {aspect-ratio:1}
+.placard {width:100%;max-width:100%;min-width:0;margin-top:10px;padding:0 0 10px;border:0;border-bottom:1px solid #b5a296;border-radius:0;background:none;text-align:left;box-shadow:none;overflow-wrap:anywhere}
+.exhibit-card .memory-excerpt {display:none}
+html:not(.sample-folio) .exhibit-card[data-media=art] .gold-frame {display:none}
+html:not(.sample-folio) .exhibit-card[data-media=art] .memory-excerpt {display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font:italic clamp(17px,2vw,26px)/1.44 Georgia,serif;color:#68524e;margin:1em 0 .3em}
+.seal-caption {margin:0;font:14px/1.5 Georgia,serif}
+.end-actions {display:none;gap:16px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+.monument-wrap:has(.letter-paper.open) .end-actions {display:flex}
+.end-actions button {padding:10px 12px;border-bottom:1px solid #c39b8a;font-size:13px}
+#loading {background:#472c32}#load-bar {background:#e4c4a5}
+.crest {border-radius:1px;box-shadow:none;animation:none;font:italic 36px Georgia,serif}
+.sculpture-showcase {max-width:none;border-radius:0;background:#413638;color:#fff5df;--muted:#e4d7ca;--gold:#e5cbb0;box-shadow:none}
+.monument-wrap {background:#402c32;border-radius:2px;box-shadow:none}
+#room-north {background:#30272c}
+.moon-sky-deco {width:52px;height:52px;top:44px;right:8%;background:#ddc8ac;box-shadow:0 0 46px #efd7ae25}
+.steppe-hills {opacity:.18}
+#seal-closed {position:relative;isolation:isolate;max-width:370px;margin:24px auto 0;background:#ead9bf;padding:42px 18px 17px;color:#57383d;box-shadow:0 7px 18px #20171d55}
+#seal-closed::before {content:"";position:absolute;inset:0 0 26%;z-index:-1;background:#f5e6cf;clip-path:polygon(0 0,100% 0,50% 100%)}
+#seal-closed p {color:#5d4340!important}
+.wax-seal-btn {animation:none;font:italic bold 32px Georgia;border:5px double #bd6865;border-radius:47% 53% 45% 51%;height:64px;width:66px}
+.letter-paper {border-radius:1px;overflow-wrap:anywhere;transform-origin:50% 0}
+.letter-paper.open {animation:paperOpen .7s ease-out both}
+@keyframes paperOpen {from {opacity:0;transform:perspective(700px) rotateX(-24deg) translateY(10px)}}
+.inspect-card {border-radius:3px}.inspect-info {overflow-wrap:anywhere}
+#snap-modal>.paper {max-height:90dvh;overflow:auto}
+#snap-preview img {max-height:58dvh;object-fit:contain}
+:focus-visible {outline:3px solid #be795a;outline-offset:3px}
+@media(max-width:720px) {
+ .spread {grid-template-columns:minmax(0,1fr) 32%;gap:4%;padding:30px 0}
+ #cover-names {font-size:clamp(38px,9vw,60px)}
+ .bookplate {margin:0;padding:12% 8% 8% 11%;align-self:start;margin-top:38px}
+ .bookplate figcaption {display:block;margin-top:8px}.bookplate figcaption span {display:block;font-size:8px}
+ .bookplate::before {inset:4px}.bookplate figcaption i {font-size:16px}
+ .counter-grid {gap:10px}.gallery-grid {grid-template-columns:1fr;gap:34px}
+ .exhibit-card[data-composition=portrait] {width:84%;justify-self:center}
+ .room-header {margin-bottom:24px}.room-section {padding-top:88px}
+ .moon-sky-deco {width:26px;height:26px;top:66px;right:22px}
+ .inspect-media {min-height:120px}
+ .inspect-media img,.inspect-media video,.inspect-media canvas {max-height:42dvh}
+ .spread {grid-template-columns:minmax(0,1fr) minmax(96px,39%);align-content:center;gap:0 6%;padding:32px 0}
+ .cover-card {display:contents}
+ .winter-badge {grid-area:1/1/2/2}
+ #cover-names {grid-area:2/1/3/2}
+ .bookplate {grid-area:1/2/3/3;align-self:center;margin:0}
+ #cover-since,.counter-grid,#cover-gift,.cta-enter {grid-column:1/-1;justify-self:start}
+ #cover-since {margin:16px 0 0}
+ .counter-grid {gap:clamp(16px,6vw,30px)}
+}
+@media(prefers-reduced-motion:reduce) {
+ html {scroll-behavior:auto!important}
+ *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body class="locked">
@@ -519,8 +617,8 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 
 <!-- Loading Overlay -->
 <div id="loading">
-  <div class="crest" data-off="♥">🎄</div>
-  <div class="eyebrow" data-off="L'AMOUR • Хайрын Дурсамжийн Музей">L'AMOUR • Шинэ Жилийн Хайрын Музей</div>
+  <div class="crest" aria-hidden="true">L</div>
+  <div class="eyebrow">L’AMOUR</div>
   <div id="load-names" class="serif">Бат &amp; Сараа</div>
   <div id="load-status" data-off="Дурсамжийн гэрлийг асааж байна...">Шинэ жилийн гэрлэн чимэглэлийг асааж байна...</div>
   <div class="load-bar-wrap"><div id="load-bar"></div></div>
@@ -528,9 +626,11 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 
 <!-- Grand New Year Winter Cover -->
 <section id="cover" aria-label="Нүүр хуудас">
-  <canvas id="winter-view" aria-hidden="true"></canvas>
+  <div class="folio">
+  <header class="imprint"><b>L’AMOUR</b><span>Дурсамжийн ном</span></header>
+  <div class="spread">
   <div class="cover-card">
-    <div class="winter-badge" data-off="✦ L’AMOUR · Хайрын Үдэш ✦">❄ L’AMOUR · Шинэ Жилийн Үдэш ❄</div>
+    <div class="winter-badge" id="dedication">Чамдаа зориулав</div>
     <h1 id="cover-names" class="serif">Бат &amp; Сараа</h1>
     <div id="cover-since" class="serif">2024.12.01 — Хамтдаа 0 өдөр</div>
     <div class="counter-grid" aria-label="Хамтдаа өнгөрүүлсэн хугацаа">
@@ -540,8 +640,14 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       <div class="c-box"><div class="c-num" id="c-s">00</div><div class="c-lbl">Секунд</div></div>
     </div>
     <div id="cover-gift" class="paper hidden"></div>
-    <button id="btn-enter" class="cta-enter">Дурсамжаараа аялах ✦</button>
-    <div class="cover-hint">🎧 Дуутайгаар үзэхэд хамгийн гоё • 4 Танхим • 15 Үзмэр • 🎆 Баярын Салют</div>
+    <button id="btn-enter" class="cta-enter">Номоо нээх <span aria-hidden="true">⟶</span></button>
+  </div>
+  <figure class="bookplate" aria-hidden="true">
+    <div class="plate-art"><canvas id="winter-view"></canvas><img id="cover-photo" class="hidden" alt=""></div>
+    <figcaption><i>L’Amour</i><span id="plate-date"></span></figcaption>
+  </figure>
+  </div>
+  <footer class="folio-foot"><span>Хосын хувийн цуглуулга</span><i>✧</i><span>Дөрвөн бүлэг</span></footer>
   </div>
 </section>
 
@@ -572,9 +678,8 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow" data-off="I • Төв Танхим ✦">I • Төв Танхим ❄</div>
-        <h2 class="serif">Анхны Харц ба Гэрэлт Үдэш</h2>
-        <p data-off="Дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.">Шинэ жилийн дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.</p>
+        <div class="eyebrow">Төв танхим</div>
+        <h2 class="serif">Бидний эхлэл</h2>
       </div>
       <div class="gallery-grid" id="grid-rotunda"></div>
       <div class="sculpture-showcase glass" id="sculpt-card-0"></div>
@@ -588,9 +693,8 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">II • Зүүн Жигүүр 🌲</div>
+        <div class="eyebrow">Зүүн жигүүр</div>
         <h2 class="serif">Анхны Мөчүүд</h2>
-        <p>Халуун кофе, хаврын интоор, намрын алхалт — өдөр бүрийн дулаан дурсамжууд.</p>
       </div>
       <div class="gallery-grid" id="grid-east"></div>
       <div class="sculpture-showcase glass" id="sculpt-card-1"></div>
@@ -604,9 +708,8 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">III • Баруун Жигүүр ✨</div>
+        <div class="eyebrow">Баруун жигүүр</div>
         <h2 class="serif">Хамтын Аялал</h2>
-        <p>Тэнгэрийн дэнлүү, одтой нуур, тал нутгийн сүүн зам дорх мөнхийн аяллууд.</p>
       </div>
       <div class="gallery-grid" id="grid-west"></div>
       <div class="sculpture-showcase glass" id="sculpt-card-2"></div>
@@ -622,19 +725,17 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="steppe-hills"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow" data-off="IV • Одот Хүрээлэн ✦">IV • Шинэ Жилийн Одот Хүрээлэн 🥂</div>
-        <h2 class="serif">Сарны Дэнж</h2>
-        <p data-off="Одтой энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.">Цас бударсан шинэ жилийн энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.</p>
+        <div class="eyebrow">Сарны дэнж</div>
+        <h2 class="serif">Чамд бичсэн захидал</h2>
       </div>
       <div class="monument-wrap">
-        <div class="eyebrow">✦ Мөнхийн Хайрын Дурсгал ✦</div>
         <div id="monu-names" class="serif monu-names">Бат &amp; Сараа</div>
         <div id="monu-meta" class="monu-meta">2024.12.01 • Хамтдаа 0 өдөр</div>
         <div id="seal-closed">
-          <button id="btn-wax-seal" class="wax-seal-btn" title="Захидлыг нээх">♥</button>
-          <p style="font-size:13.5px; color:var(--muted); margin:0;" data-off="Улаан лац дээр дарж сэтгэлийн захидлаа нээгээрэй">Улаан лац дээр дарж шинэ жилийн сэтгэлийн захидлаа нээгээрэй</p>
+          <button id="btn-wax-seal" class="wax-seal-btn" aria-label="Захидлыг нээх">L</button>
+          <p class="seal-caption">Лацыг дарж захидлаа нээгээрэй.</p>
         </div>
-        <div id="letter-paper" class="letter-paper paper">
+        <div id="letter-paper" tabindex="-1" class="letter-paper paper">
           <div id="l-to" class="serif">Хайрт Сараа минь,</div>
           <div id="l-body"></div>
           <div id="l-from">— Үүрд чинийх, Бат</div>
@@ -642,6 +743,10 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
         </div>
         <div class="ny-toast-bar" data-off="-">
           <button id="btn-ny-celebrate" class="ny-toast-btn">🥂 Шинэ оны баярын салют буудуулах 🎆</button>
+        </div>
+        <div class="end-actions">
+          <button id="letter-save">Дурсамжийн карт авах</button>
+          <button id="read-again">Эхнээс нь унших ↺</button>
         </div>
       </div>
       <div class="footer-credit" data-off="✦ L'AMOUR • Хайрын Дурсамжийн 1D Музей ✦">❄ L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей ❄</div>
@@ -975,7 +1080,7 @@ function defaultData() {
 function normalizeData(b) {
   const d = defaultData();
   if (!b || typeof b !== 'object') return d;
-  ['id', 'slug', 'him', 'her', 'start', 'letter', 'creatorRole'].forEach(k => { if (typeof b[k] === 'string' && b[k]) d[k] = b[k]; });
+  ['id', 'slug', 'him', 'her', 'start', 'letter', 'creatorRole'].forEach(k => { if (typeof b[k] === 'string') d[k] = b[k]; });
   d.updatedAt = b.updatedAt || 0;
   d.giftMode = !!b.giftMode;
   if (b.look && typeof b.look === 'object') Object.assign(d.look, b.look);
@@ -992,9 +1097,10 @@ function normalizeData(b) {
 let data = defaultData();
 const media = new Array(12).fill(null); // { type:'image'|'video', blob?, url }
 const coupleNames = () => `${data.him || '...'} & ${data.her || '...'}`;
-const dateDots = () => (data.start || '2024-12-01').replace(/-/g, '.');
+const dateDots = () => (data.start || '').replace(/-/g, '.');
 function daysTogether() {
-  const s = new Date((data.start || '2024-12-01') + 'T00:00:00');
+  if (!data.start) return 0;
+  const s = new Date(data.start + 'T00:00:00');
   return isNaN(s.getTime()) ? 0 : Math.max(0, Math.floor((Date.now() - s.getTime()) / 86400000));
 }
 
@@ -1021,6 +1127,7 @@ const IDB = {
         const q = fn(tx.objectStore('kv'));
         tx.oncomplete = () => res(q && q.result !== undefined ? q.result : true);
         tx.onerror = () => res(null);
+          tx.onabort = () => res(null);
       } catch (e) { res(null); }
     });
   },
@@ -1037,16 +1144,21 @@ function scheduleSave(mIdx) {
   saveTimer = setTimeout(saveNow, 650);
 }
 async function saveNow() {
-  if (host.isolated || !IDB.db) return;
+  if (host.isolated || !IDB.db) return false;
+  clearTimeout(saveTimer);
   data.updatedAt = Date.now();
-  await IDB.set('museum', JSON.parse(JSON.stringify(data)));
   const list = [...dirtyMedia];
   dirtyMedia.clear();
-  for (const i of list) {
-    const m = media[i];
-    if (m && m.blob) await IDB.set('media:' + i, { type: m.type, blob: m.blob });
-    else await IDB.del('media:' + i);
-  }
+  const saved = await IDB.op('readwrite', store => {
+    store.put(data, 'museum');
+    for (const i of list) {
+      const m = media[i];
+      if (m?.blob) store.put({type:m.type, blob:m.blob}, 'media:' + i);
+      else store.delete('media:' + i);
+    }
+  });
+  if (!saved) list.forEach(i => dirtyMedia.add(i));
+  return Boolean(saved);
 }
 async function loadStoredData() {
   const incoming = await host.initial();
@@ -1106,6 +1218,7 @@ function drawCoupleSil(ctx, x, y, s, col = '#1a1018', umbrella = false) {
 
 /* Sample paintings only on the public demo; a couple's own museum shows a quiet panel in empty frames. */
 const SAMPLE_ART = new URLSearchParams(location.search).get('demo') === '1';
+document.documentElement.classList.toggle('sample-folio', SAMPLE_ART);
 function paintEmptyFrame(ctx, w, h) {
   const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
   g.addColorStop(0, '#4a1622'); g.addColorStop(1, '#1e070d');
@@ -1405,7 +1518,7 @@ document.addEventListener('visibilitychange', () => Piano.updateGain());
 /* =====================================================================
    6. RENDERING THE 4 ROOMS, 12 ARTWORKS & 3 SCULPTURES
    ===================================================================== */
-const liveArtCanvases = [];    // { canvas, theme, frameIdx }
+const liveArtCanvases = [];    // { canvas, theme }
 const sculptCanvases = [];     // { canvas, kind }
 const EXHIBITS = [];           // 15 items in walking order
 let letterTimer = null;
@@ -1419,24 +1532,110 @@ function buildExhibitOrder() {
 }
 
 const revealObs = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('show'); });
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add('show');
+    revealObs.unobserve(entry.target);
+  }
 }, { threshold: 0.12 });
+
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const visibleMedia = new Set();
+const galleryVideos = new Set();
+let galleryAvailable = false;
+const mediaObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.isIntersecting && entry.intersectionRatio > 0) visibleMedia.add(entry.target);
+    else visibleMedia.delete(entry.target);
+  }
+  syncGalleryPlayback();
+}, {threshold: [0, 0.01]});
+
+function syncGalleryPlayback() {
+  galleryAvailable = !document.hidden && document.body.classList.contains('entered')
+    && !document.querySelector('#inspect-modal.on, #snap-modal.on, #editor.on');
+  for (const video of galleryVideos) {
+    const visible = galleryAvailable && visibleMedia.has(video);
+    if (visible && !video.hasAttribute('src')) video.src = video.dataset.src;
+    if (visible && !motionPreference.matches) {
+      if (video.paused) video.play().catch(() => {});
+    } else video.pause();
+  }
+}
+
+function trackComposition(el, container) {
+  const video = el.tagName === 'VIDEO';
+  el.addEventListener(video ? 'loadedmetadata' : 'load', () => {
+    if (!container.contains(el)) return;
+    const width = video ? el.videoWidth : el.naturalWidth;
+    const height = video ? el.videoHeight : el.naturalHeight;
+    if (!width || !height) return;
+    const ratio = width / height;
+    container.dataset.composition = ratio < 0.87 ? 'portrait' : ratio > 1.15 ? 'landscape' : 'square';
+  });
+  el.addEventListener('error', () => {
+    if (!el.parentElement) return;
+    const fallback = document.createElement('canvas');
+    fallback.width = 512;
+    fallback.height = 384;
+    fallback.setAttribute('role', 'img');
+    fallback.setAttribute('aria-label', 'Медиа ачаалж чадсангүй');
+    paintEmptyFrame(fallback.getContext('2d'), 512, 384);
+    el.replaceWith(fallback);
+    mediaObserver.unobserve(el);
+    galleryVideos.delete(el);
+    visibleMedia.delete(el);
+    if (activeInspectVideo === el) {
+      activeInspectVideo = null;
+      $('i-sound').classList.add('hidden');
+      Piano.setDuck(false);
+    }
+  }, {once:true});
+}
+
+function bindExhibit(card, exIndex, labelId) {
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-haspopup', 'dialog');
+  card.setAttribute('aria-labelledby', labelId);
+  card.onclick = () => openInspect(exIndex, card);
+  card.onkeydown = e => {
+    if (e.repeat) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    openInspect(exIndex, card);
+  };
+}
 
 function updateNamesAndCounter() {
   host.lock(data.giftMode);
   const names = coupleNames(), days = daysTogether(), dots = dateDots();
   $('load-names').textContent = names;
-  $('cover-names').textContent = names;
-  $('cover-since').textContent = `${dots} — Хамтдаа ${days.toLocaleString()} өдөр`;
+  const namePlate = $('cover-names');
+  namePlate.replaceChildren();
+  [data.him, ' & ', data.her].forEach(part => {
+    const line = document.createElement('span');
+    line.textContent = part;
+    namePlate.append(line);
+  });
+  $('plate-date').textContent = dots;
+  const photo = $('cover-photo');
+  const lead = media.find(item => item?.type === 'image');
+  photo.onerror = () => photo.classList.add('hidden');
+  if (lead && photo.getAttribute('src') !== lead.url) photo.src = lead.url;
+  if (!lead) photo.removeAttribute('src');
+  photo.classList.toggle('hidden', !lead);
+  $('cover-since').textContent = dots ? dots + ' · Хамтдаа өнгөрүүлсэн хугацаа' : '';
+  document.querySelector('.counter-grid').classList.toggle('hidden', !dots);
   $('hud-nm').textContent = names;
   $('monu-names').textContent = names;
-  $('monu-meta').textContent = `${dots} • Хамтдаа ${days.toLocaleString()} өдөр`;
+  $('monu-meta').textContent = dots ? `${dots} • Хамтдаа ${days.toLocaleString()} өдөр` : '';
   document.title = `L'AMOUR — ${names}`;
   const fromName = data.creatorRole === 'her' ? data.her : data.him;
   const toName = data.creatorRole === 'her' ? data.him : data.her;
   $('l-to').textContent = `Хайрт ${toName} минь,`;
   $('l-from').textContent = `— Үүрд чинийх, ${fromName}`;
-  $('l-days').textContent = `${dots} • Хамтдаа ${days.toLocaleString()} өдөр • Үүрд хамтдаа`;
+  $('l-days').textContent = dots ? `${dots} • Хамтдаа ${days.toLocaleString()} өдөр` : '';
   if ($('letter-paper').classList.contains('open')) {
     clearInterval(letterTimer);
     $('l-body').textContent = data.letter || '';
@@ -1445,7 +1644,7 @@ function updateNamesAndCounter() {
     $('btn-edit').classList.add('hidden');
     const g = $('cover-gift');
     g.classList.remove('hidden');
-    g.innerHTML = `<b>${NY_SEASON ? '🎄' : '💌'} Хайрт ${escapeHTML(toName)} минь,</b><br>${escapeHTML(fromName)} чамд зориулж ${NY_SEASON ? 'шинэ жилийн ' : ''}дурсамжийн музейг бүтээлээ. 4 танхимаар аялж, Сарны Дэнж дээрх захидлыг заавал нээгээрэй ✨`;
+    g.textContent = `Хайрт ${toName} минь, энэ номыг чамдаа зориулав. — ${fromName}`;
   }
 }
 
@@ -1460,6 +1659,11 @@ function tickCounter() {
 
 function renderMuseum() {
   updateNamesAndCounter();
+  for (const video of galleryVideos) video.pause();
+  revealObs.disconnect();
+  mediaObserver.disconnect();
+  visibleMedia.clear();
+  galleryVideos.clear();
   liveArtCanvases.length = 0;
   sculptCanvases.length = 0;
   const grids = { rotunda: $('grid-rotunda'), east: $('grid-east'), west: $('grid-west') };
@@ -1470,6 +1674,8 @@ function renderMuseum() {
     const exIndex = EXHIBITS.findIndex(e => e.kind === 'frame' && e.idx === idx);
     const card = document.createElement('article');
     card.className = 'exhibit-card';
+    card.dataset.media = m?.type || 'art';
+    card.dataset.composition = 'landscape';
     card.id = `ex-card-${idx}`;
     card.innerHTML = `
       <div class="spot-lamp"></div>
@@ -1481,28 +1687,34 @@ function renderMuseum() {
       <div class="placard">
         <div class="placard-title" id="pl-title-${idx}">${escapeHTML(f.title)}</div>
         <div class="placard-date" id="pl-date-${idx}">${escapeHTML(f.date)}</div>
+        <p class="memory-excerpt">${escapeHTML(f.desc)}</p>
       </div>
     `;
-    card.addEventListener('click', () => openInspect(exIndex));
+    bindExhibit(card, exIndex, 'pl-title-' + idx);
     grids[def.room].appendChild(card);
     revealObs.observe(card);
     const vp = card.querySelector(`#vp-${idx}`);
     if (m && m.type === 'image') {
       const img = document.createElement('img');
-      img.src = m.url; img.alt = f.title; img.loading = 'lazy';
+      trackComposition(img, card);
+      img.loading = 'lazy'; img.decoding = 'async'; img.alt = f.title; img.src = m.url;
       vp.appendChild(img);
     } else if (m && m.type === 'video') {
       const v = document.createElement('video');
-      v.src = m.url; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+      trackComposition(v, card);
+      v.dataset.src = m.url; v.preload = 'metadata'; v.muted = true; v.loop = true; v.playsInline = true;
       v.addEventListener('timeupdate', () => { if (v.currentTime > 20) v.currentTime = 0; });
       vp.appendChild(v);
+      galleryVideos.add(v);
+      mediaObserver.observe(v);
       vp.insertAdjacentHTML('beforeend', '<span class="live-pill">🎬 Бичлэг</span>');
     } else {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 384;
       if (SAMPLE_ART && def.theme.endsWith('_live')) {
         paintLivingTheme(c.getContext('2d'), def.theme, 512, 384, 0);
-        liveArtCanvases.push({ canvas: c, theme: def.theme, frameIdx: idx });
+        liveArtCanvases.push({ canvas: c, theme: def.theme });
+        mediaObserver.observe(c);
         vp.appendChild(c);
         vp.insertAdjacentHTML('beforeend', '<span class="live-pill">✦ Амьд дурсамж</span>');
       } else {
@@ -1525,8 +1737,11 @@ function renderMuseum() {
         <div class="sculpt-cta">Дарж дэлгэрэнгүй үзэх →</div>
       </div>
     `;
-    box.onclick = () => openInspect(exIndex);
-    sculptCanvases.push({ canvas: box.querySelector(`#sc-cv-${idx}`), kind: def.kind });
+    bindExhibit(box, exIndex, 'sc-title-' + idx);
+    const canvas = $('sc-cv-' + idx);
+    drawSculptureCanvas(canvas.getContext('2d'), def.kind, 200, 220, 0);
+    sculptCanvases.push({canvas, kind: def.kind});
+    mediaObserver.observe(canvas);
   });
 }
 
@@ -1536,10 +1751,38 @@ function renderMuseum() {
 let curInspect = -1;
 let activeInspectVideo = null;
 let activeInspectAnim = null;
+let inspectTrigger = null;
+let inspectVisible = false;
+let startInspectVideo = false;
+const inspectObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.target !== activeInspectVideo && entry.target !== activeInspectAnim?.canvas) continue;
+    inspectVisible = entry.isIntersecting && entry.intersectionRatio > 0;
+    if (!activeInspectVideo) {
+      syncMotion();
+      continue;
+    }
+    const video = activeInspectVideo;
+    if (!inspectVisible || document.hidden) {
+      video.pause();
+    } else if (startInspectVideo && !motionPreference.matches) {
+      startInspectVideo = false;
+      video.play().catch(error => {
+        if (error.name !== 'NotAllowedError' || activeInspectVideo !== video || !inspectVisible || document.hidden || motionPreference.matches) return;
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    }
+  }
+}, {threshold:[0, 0.01]});
 
-function openInspect(exIdx) {
+function openInspect(exIdx, trigger) {
   if (exIdx < 0 || exIdx >= EXHIBITS.length) return;
+  if (trigger) inspectTrigger = trigger;
+  const opening = curInspect < 0;
   curInspect = exIdx;
+  inspectObserver.disconnect();
+  inspectVisible = false;
   if (activeInspectVideo) { activeInspectVideo.pause(); activeInspectVideo = null; }
   activeInspectAnim = null;
   Piano.setDuck(false);
@@ -1548,6 +1791,7 @@ function openInspect(exIdx) {
   const mediaBox = $('i-media');
   const sndBtn = $('i-sound');
   mediaBox.innerHTML = '';
+  mediaBox.dataset.composition = ex.kind === 'sculpt' ? 'portrait' : 'landscape';
   sndBtn.classList.add('hidden');
 
   if (ex.kind === 'frame') {
@@ -1557,25 +1801,25 @@ function openInspect(exIdx) {
     $('i-date').textContent = f.date;
     $('i-desc').textContent = f.desc;
     if (m && m.type === 'image') {
-      const img = document.createElement('img'); img.src = m.url; img.alt = f.title;
+      const img = document.createElement('img');
+      trackComposition(img, mediaBox);
+      img.src = m.url; img.alt = f.title;
       mediaBox.appendChild(img);
     } else if (m && m.type === 'video') {
       const v = document.createElement('video');
-      v.src = m.url; v.loop = true; v.muted = false; v.autoplay = true; v.playsInline = true; v.controls = true;
+      trackComposition(v, mediaBox);
+      v.src = m.url; v.preload = 'metadata'; v.loop = true; v.muted = false; v.playsInline = true; v.controls = true;
       v.addEventListener('timeupdate', () => { if (v.currentTime > 20) v.currentTime = 0; });
-      v.play().then(() => {
-        Piano.setDuck(!v.muted);
-      }).catch(() => {
-        v.muted = true;
-        Piano.setDuck(false);
-        v.play().catch(() => {});
-      });
-      v.addEventListener('volumechange', () => {
+      const syncSound = () => {
+        if (activeInspectVideo !== v) return;
         Piano.setDuck(!v.muted && !v.paused);
         sndBtn.textContent = v.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
-      });
+      };
+      for (const event of ['volumechange', 'playing', 'pause']) v.addEventListener(event, syncSound);
       mediaBox.appendChild(v);
       activeInspectVideo = v;
+      startInspectVideo = !motionPreference.matches;
+      inspectObserver.observe(v);
       sndBtn.classList.remove('hidden');
       sndBtn.textContent = v.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
     } else {
@@ -1601,15 +1845,22 @@ function openInspect(exIdx) {
     mediaBox.appendChild(c);
   }
   $('inspect-modal').classList.add('on');
+  if (activeInspectAnim) inspectObserver.observe(activeInspectAnim.canvas);
+  if (opening) $('i-close').focus({preventScroll:true});
   Piano.chime();
 }
 
 function closeInspect() {
+  if (curInspect < 0) return;
+  inspectObserver.disconnect();
   if (activeInspectVideo) { activeInspectVideo.pause(); activeInspectVideo = null; }
   activeInspectAnim = null;
   Piano.setDuck(false);
   $('inspect-modal').classList.remove('on');
+  $('i-media').replaceChildren();
   curInspect = -1;
+  if (inspectTrigger?.isConnected) inspectTrigger.focus({preventScroll:true});
+  inspectTrigger = null;
 }
 
 /* =====================================================================
@@ -1617,80 +1868,108 @@ function closeInspect() {
    ===================================================================== */
 let lastSnapUrl = '';
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
-  const words = text.replace(/\n+/g, ' ').split(' ').filter(Boolean);
-  let line = '', lines = [];
-  for (let n = 0; n < words.length; n++) {
-    const testLine = line ? line + ' ' + words[n] : words[n];
-    if (ctx.measureText(testLine).width > maxWidth && line) {
-      lines.push(line);
-      line = words[n];
-      if (lines.length >= maxLines - 1) break;
-    } else {
-      line = testLine;
+  const words = text.trim().split(/\s+/u);
+  const lines = [''];
+  for (const word of words) {
+    const index = lines.length - 1;
+    const next = lines[index] ? lines[index] + ' ' + word : word;
+    if (ctx.measureText(next).width <= maxWidth) {
+      lines[index] = next;
+      continue;
     }
+    if (lines[index]) lines.push('');
+    for (const char of word) {
+      if (lines.length > maxLines) break;
+      if (ctx.measureText(lines.at(-1) + char).width > maxWidth) lines.push('');
+      lines[lines.length - 1] += char;
+    }
+    if (lines.length > maxLines) break;
   }
-  if (line && lines.length < maxLines) lines.push(line);
-  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineHeight));
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    const end = Array.from(lines.at(-1));
+    while (end.length && ctx.measureText(end.join('') + '…').width > maxWidth) end.pop();
+    lines[maxLines - 1] = end.join('') + '…';
+  }
+  lines.forEach((line, i) => ctx.fillText(line, x, y + i * lineHeight));
 }
 
 async function generateKeepsake() {
-  const c = document.createElement('canvas');
-  c.width = 1080; c.height = 1350;
-  const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 0, 1350);
-  bg.addColorStop(0, '#102532'); bg.addColorStop(0.5, '#171b2e'); bg.addColorStop(1, '#0c101a');
-  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+  const button = $('btn-snap');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const photoIndex = media.findIndex(m => m?.type === 'image' && m.url);
+    // Preview edits can arrive while the photograph is decoding.
+    const names = coupleNames();
+    const start = data.start ? dateDots() : '';
+    const days = daysTogether();
+    const letter = data.letter || '';
+    const caption = data.frames[photoIndex]?.title || '';
+    const photo = photoIndex < 0 ? null : await new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
+      const timer = setTimeout(() => resolve(null), 4000);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = media[photoIndex].url;
+    });
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1350;
+    const g = c.getContext('2d');
+    const ink = '#4a1929', gold = '#ac855c';
+    const paper = g.createLinearGradient(0, 0, c.width, c.height);
+    paper.addColorStop(0, '#fffcf4'); paper.addColorStop(1, '#efe0cf');
+    g.fillStyle = paper; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = ink; g.fillRect(0, 0, 22, c.height);
+    g.fillStyle = gold; g.fillRect(28, 0, 2, c.height);
+    g.fillRect(94, 118, 892, 2); g.fillRect(94, 1238, 892, 2);
+    g.fillStyle = ink; g.font = '28px Georgia, serif';
+    g.fillText('L’AMOUR', 94, 94);
+    g.textAlign = 'right'; g.font = '23px Georgia, serif';
+    if (start) g.fillText(start, 986, 94);
 
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = `rgba(255,244,218,${0.15 + (i % 5) * 0.08})`;
-    g.beginPath(); g.arc((i * 173) % 1080, (i * 229) % 1350, 1.5 + (i % 3), 0, TAU); g.fill();
+    g.textAlign = 'center'; g.font = 'italic 74px Georgia, serif';
+    if (g.measureText(names).width > 884) g.font = 'italic 44px Georgia, serif';
+    wrapCanvasText(g, names, 540, 223, 884, 48, 2);
+    g.font = '24px Georgia, serif';
+    if (start) g.fillText(`Хамтдаа ${days.toLocaleString('mn-MN')} өдөр`, 540, 323);
+
+    const ratio = photo ? Math.min(836 / photo.naturalWidth, 512 / photo.naturalHeight) : 1;
+    const w = photo ? Math.max(1, Math.round(photo.naturalWidth * ratio)) : 724;
+    const h = photo ? Math.max(1, Math.round(photo.naturalHeight * ratio)) : 512;
+    const left = (1080 - w) / 2, top = 628 - h / 2;
+    g.save();
+    g.shadowColor = 'rgba(65,32,28,.23)'; g.shadowBlur = 24; g.shadowOffsetY = 9;
+    g.fillStyle = '#fffaf0'; g.fillRect(left - 14, top - 14, w + 28, h + 28);
+    g.restore();
+    if (photo) g.drawImage(photo, left, top, w, h);
+    else {
+      g.save(); g.translate(left, top);
+      paintStaticTheme(g, 'sunset', w, h);
+      g.restore();
+    }
+    g.fillStyle = ink; g.textAlign = 'center'; g.font = 'italic 27px Georgia, serif';
+    if (photo) wrapCanvasText(g, caption, 540, 951, 830, 34, 1);
+    g.fillStyle = gold; g.fillRect(487, 991, 106, 2);
+    g.fillStyle = ink; g.font = 'italic 36px Georgia, serif';
+    wrapCanvasText(g, letter.trim(), 540, 1065, 856, 46, 3);
+    g.font = '24px Georgia, serif';
+    g.fillText(NY_SEASON ? 'Шинэ оны мэнд, хайрт минь' : 'Үүрд хамтдаа', 540, 1294);
+
+    lastSnapUrl = c.toDataURL('image/png');
+    const preview = new Image();
+    preview.src = lastSnapUrl; preview.alt = 'Дурсамжийн карт';
+    preview.style.cssText = 'width:100%;display:block';
+    $('snap-preview').replaceChildren(preview);
+    $('snap-modal').classList.add('on');
+    Piano.chime(true);
+  } catch {
+    showToast('Дурсамжийн карт үүсгэж чадсангүй. Дахин оролдоно уу.');
+  } finally {
+    button.disabled = false;
   }
-
-  g.strokeStyle = '#e7c083'; g.lineWidth = 4; g.strokeRect(42, 42, 996, 1266);
-  g.lineWidth = 1.5; g.strokeRect(58, 58, 964, 1234);
-
-  g.textAlign = 'center'; g.fillStyle = '#e7c083'; g.font = '600 22px Inter, sans-serif';
-  g.fillText("❄  L'AMOUR  •  ШИНЭ ЖИЛИЙН ДУРСАМЖИЙН МУЗЕЙ  ❄", 540, 130);
-  g.fillStyle = '#fdf6ee'; g.font = '700 82px "Cormorant Garamond", Georgia, serif';
-  g.fillText(coupleNames(), 540, 224);
-  g.fillStyle = '#fbe5be'; g.font = 'italic 600 35px "Cormorant Garamond", Georgia, serif';
-  g.fillText(`${dateDots()}  •  Хамтдаа ${daysTogether().toLocaleString()} өдөр`, 540, 286);
-
-  g.fillStyle = '#e7c083'; g.fillRect(144, 334, 792, 602);
-  g.fillStyle = '#fbf4e9'; g.fillRect(154, 344, 772, 582);
-
-  const firstImgMedia = media.find(m => m && m.type === 'image');
-  let drewUserImg = false;
-  if (firstImgMedia && firstImgMedia.url) {
-    try {
-      const img = await new Promise((res, rej) => {
-        const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = firstImgMedia.url;
-      });
-      const tw = 760, th = 570, tx = 160, ty = 350;
-      const sc = Math.max(tw / img.width, th / img.height);
-      const sw = tw / sc, sh = th / sc;
-      const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
-      g.drawImage(img, sx, sy, sw, sh, tx, ty, tw, th);
-      drewUserImg = true;
-    } catch (e) {}
-  }
-  if (!drewUserImg) {
-    const art = document.createElement('canvas'); art.width = 760; art.height = 570;
-    paintStaticTheme(art.getContext('2d'), 'sunset', 760, 570);
-    g.drawImage(art, 160, 350, 760, 570);
-  }
-
-  g.fillStyle = '#d8eef8'; g.font = 'italic 500 30px "Cormorant Garamond", Georgia, serif';
-  const quote = `“${(data.letter || '').trim()}”`;
-  wrapCanvasText(g, quote, 540, 1015, 820, 40, 3);
-
-  g.fillStyle = '#e7c083'; g.font = '600 24px Inter, sans-serif';
-  g.fillText(NY_SEASON ? '🥂  Шинэ оны мэнд хүргэе • Үүрд хамтдаа  ♥' : '♥  Үүрд хамтдаа  ♥', 540, 1218);
-
-  lastSnapUrl = c.toDataURL('image/png');
-  $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Дурсамжийн карт" style="width:100%;display:block;">`;
-  $('snap-modal').classList.add('on');
-  Piano.chime(true);
 }
 
 /* =====================================================================
@@ -1716,8 +1995,9 @@ function buildEditor() {
       </div>
     </div>
     <div class="sec-box">
-      <h3>💌 Сэтгэлийн Захидал (Сарны Дэнж)</h3>
-      <textarea class="in" rows="6" data-k="letter">${escapeHTML(data.letter)}</textarea>
+      <h3><label for="edit-letter">Сэтгэлийн захидал</label></h3>
+      <p>Хамт байсан нэг мөчөө санаарай. Тэр өдрөөс юу нь сэтгэлд чинь үлдсэн бэ?</p>
+      <textarea class="in" id="edit-letter" rows="6" data-k="letter">${escapeHTML(data.letter)}</textarea>
     </div>
     <div class="sec-box">
       <h3>🖼 12 Жааз — Зураг &amp; 20 сек Бичлэг</h3>
@@ -1774,6 +2054,7 @@ function buildEditor() {
     data.frames[idx][fk] = el.value;
     if (fk === 'title') { const tEl = $('pl-title-' + idx); if (tEl) tEl.textContent = el.value; }
     if (fk === 'date') { const dEl = $('pl-date-' + idx); if (dEl) dEl.textContent = el.value; }
+    if (fk === 'desc') $('ex-card-' + idx).querySelector('.memory-excerpt').textContent = el.value;
     scheduleSave();
   }));
   b.querySelectorAll('[data-s]').forEach(el => el.addEventListener('input', () => {
@@ -1832,28 +2113,60 @@ function buildEditor() {
 async function exportGift() {
   if (host.locked() || data.giftMode) return;
   const btn = $('ed-gift');
+  if (btn.disabled) return;
+  const originalLabel = btn.textContent;
   btn.disabled = true; btn.textContent = '⏳ Бэлтгэж байна...';
+  let frameNumber = 0;
   try {
-    await saveNow();
     const out = JSON.parse(JSON.stringify(data));
+    const album = media.slice();
     out.giftMode = true;
     out.updatedAt = Date.now();
     out.media = [];
-    for (let i = 0; i < 12; i++) {
-      out.media[i] = (media[i] && media[i].blob) ? { type: media[i].type, data: await blobToDataURL(media[i].blob) } : null;
+    await saveNow();
+    for (const [index, item] of album.entries()) {
+      out.media[index] = null;
+      if (!item) continue;
+      frameNumber = index + 1;
+      btn.textContent = `Дурсамж ${frameNumber} / ${album.length}`;
+      let blob = item.blob;
+      if (!blob) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 30000);
+        try {
+          const response = await fetch(item.url, {
+            signal: controller.signal, credentials: 'same-origin', referrerPolicy: 'no-referrer'
+          });
+          if (!response.ok) throw new Error('Media unavailable');
+          blob = await response.blob();
+          if (!blob.size || (!blob.type.startsWith(item.type + '/') && blob.type !== 'application/octet-stream')) {
+            throw new Error('Invalid media response');
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      out.media[index] = { type: item.type, data: await blobToDataURL(blob) };
+      // The embedded copy is sufficient. Never ship the original storage URL.
+      out.frames[index].mediaUrl = '';
+      out.frames[index].mediaType = null;
     }
+    frameNumber = 0;
     const json = JSON.stringify(out).replace(/</g, '\\u003c');
     const html = PRISTINE.replace(DATA_TAG_EMPTY, () => '<script type="application/json" id="lamour-data">' + json + '<\/script>');
     const blob = new Blob([html], { type: 'text/html' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `LAMOUR-NewYear-${(data.him + '-' + data.her).replace(/[^a-zA-Z0-9а-яА-ЯөүёӨҮЁ]+/g, '-')}-beleg.html`;
+    a.download = `LAMOUR-${NY_SEASON ? 'NewYear-' : ''}${(out.him + '-' + out.her).replace(/[^a-zA-Z0-9а-яА-ЯөүёӨҮЁ]+/g, '-').slice(0, 90)}-beleg.html`;
+    document.body.append(a);
     a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     showToast(`🎁 Бэлэг файл бэлэн боллоо (${(blob.size / 1048576).toFixed(1)} MB)`);
   } catch (e) {
-    showToast('Бэлэг үүсгэхэд алдаа гарлаа');
+    showToast(frameNumber ? `№${frameNumber} дурсамжийг файлд хадгалж чадсангүй. Холболтоо шалгаад дахин оролдоно уу.` : 'Бэлэг үүсгэхэд алдаа гарлаа');
   } finally {
-    btn.disabled = false; btn.textContent = '🎁 Бэлэг болгон татах';
+    btn.disabled = false; btn.textContent = originalLabel;
   }
 }
 
@@ -1868,6 +2181,7 @@ function resizeWinter() {
   WH = winterCv.clientHeight || window.innerHeight;
   winterCv.width = WW * d; winterCv.height = WH * d;
   winterCtx.setTransform(d, 0, 0, d, 0, 0);
+  paintWinterCover(0);
 }
 
 function paintWinterCover(t) {
@@ -1971,6 +2285,7 @@ const fireworks = [];
 function resizeAmb() { AW = ambCv.width = window.innerWidth; AH = ambCv.height = window.innerHeight; }
 
 function spawnHeartBurst(n = 28) {
+  if (motionPreference.matches || document.hidden) return;
   for (let i = 0; i < n; i++) {
     burstHearts.push({
       x: AW / 2 + rand(-120, 120), y: AH * 0.62 + rand(-30, 30),
@@ -1980,9 +2295,11 @@ function spawnHeartBurst(n = 28) {
 }
 
 function launchFireworks(salvos = 5) {
+  if (motionPreference.matches || document.hidden) return;
   const palette = ['#ffe08a', '#ff6b94', '#7ce8ff', '#ffd166', '#c8a6ff', '#ffffff'];
   for (let s = 0; s < salvos; s++) {
     setTimeout(() => {
+      if (motionPreference.matches || document.hidden || !galleryAvailable) return;
       const cx = AW * rand(0.18, 0.82), cy = AH * rand(0.14, 0.48);
       const col1 = palette[(Math.random() * palette.length) | 0];
       const col2 = palette[(Math.random() * palette.length) | 0];
@@ -2015,20 +2332,45 @@ function initAmbient() {
   resizeAmb();
   resizeWinter();
   window.addEventListener('resize', () => { resizeAmb(); resizeWinter(); });
-  for (let i = 0; i < 44; i++) {
+  const count = window.innerWidth < 700 ? 12 : 24;
+  for (let i = 0; i < count; i++) {
     particles.push({
       x: Math.random() * AW, y: Math.random() * AH,
       r: rand(2.2, 5.2), vy: rand(0.3, 0.85), ph: rand(0, TAU),
       crystal: NY_SEASON && i % 2 === 0
     });
   }
+  // Cover, gallery and overlays share a viewport. Only its front layer should play.
+  const layers = new MutationObserver(syncMotion);
+  for (const node of [document.body, $('inspect-modal'), $('snap-modal'), $('editor')]) {
+    layers.observe(node, {attributes: true, attributeFilter: ['class']});
+  }
+  new IntersectionObserver(([entry]) => {
+    sceneVisible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncMotion();
+  }).observe(ambCv);
+  document.addEventListener('visibilitychange', syncMotion);
+  motionPreference.addEventListener('change', syncMotion);
+  syncMotion();
 }
 
-let lastLiveDraw = 0;
-function animLoop(now) {
-  requestAnimationFrame(animLoop);
-  const t = now / 1000;
+let animationFrame = 0;
+let sceneVisible = false;
+let lastPaint = 0;
 
+function syncMotion() {
+  syncGalleryPlayback();
+  if (document.hidden || motionPreference.matches || !sceneVisible) activeInspectVideo?.pause();
+  cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+  ambCtx.clearRect(0, 0, AW, AH);
+  if (!document.hidden && sceneVisible && !motionPreference.matches &&
+      (galleryAvailable || (activeInspectAnim && inspectVisible))) {
+    animationFrame = requestAnimationFrame(animLoop);
+  }
+}
+
+function paintAmbient() {
   ambCtx.clearRect(0, 0, AW, AH);
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i];
@@ -2068,23 +2410,28 @@ function animLoop(now) {
     ambCtx.fillText('♥', h.x, h.y);
   }
   ambCtx.globalAlpha = 1;
+}
 
-  if (now - lastLiveDraw > 40) {
-    lastLiveDraw = now;
-    paintWinterCover(t);
+function animLoop(now) {
+  animationFrame = requestAnimationFrame(animLoop);
+  if (now - lastPaint < 40) return;
+  lastPaint = now;
+  const t = now / 1000;
+  if (curInspect < 0) paintAmbient();
+  if (galleryAvailable) {
     liveArtCanvases.forEach(item => {
-      if (!media[item.frameIdx]) paintLivingTheme(item.canvas.getContext('2d'), item.theme, 512, 384, t);
+      if (visibleMedia.has(item.canvas)) paintLivingTheme(item.canvas.getContext('2d'), item.theme, 512, 384, t);
     });
     sculptCanvases.forEach(sc => {
-      drawSculptureCanvas(sc.canvas.getContext('2d'), sc.kind, 200, 220, t);
+      if (visibleMedia.has(sc.canvas)) drawSculptureCanvas(sc.canvas.getContext('2d'), sc.kind, 200, 220, t);
     });
-    if (activeInspectAnim) {
-      const ctx = activeInspectAnim.canvas.getContext('2d');
-      if (activeInspectAnim.type === 'live') {
-        paintLivingTheme(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
-      } else {
-        drawSculptureCanvas(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
-      }
+  }
+  if (activeInspectAnim && inspectVisible) {
+    const ctx = activeInspectAnim.canvas.getContext('2d');
+    if (activeInspectAnim.type === 'live') {
+      paintLivingTheme(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
+    } else {
+      drawSculptureCanvas(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
     }
   }
 }
@@ -2098,7 +2445,7 @@ function setupScrollSpy() {
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
       const target = $(tab.dataset.target);
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      if (target) target.scrollIntoView({ behavior: motionPreference.matches ? 'instant' : 'smooth' });
     });
   });
   window.addEventListener('scroll', () => {
@@ -2110,7 +2457,7 @@ function setupScrollSpy() {
       if (sec.offsetTop <= mid) activeId = sec.id;
     }
     const secEl = $(activeId);
-    if (secEl) $('hud-room').textContent = '❄ ' + secEl.dataset.room;
+    if (secEl) $('hud-room').textContent = secEl.dataset.room;
     tabs.forEach(t => t.classList.toggle('active', t.dataset.target === activeId));
   }, { passive: true });
 }
@@ -2134,6 +2481,17 @@ function bindEvents() {
   });
   $('btn-music').addEventListener('click', () => Piano.setOn(!Piano.on));
   $('btn-snap').addEventListener('click', generateKeepsake);
+  $('letter-save').addEventListener('click', generateKeepsake);
+  $('read-again').addEventListener('click', () => {
+    $('seal-closed').classList.remove('hidden');
+    $('letter-paper').classList.remove('open');
+    document.body.classList.add('locked');
+    document.body.classList.remove('entered');
+    $('cover').classList.remove('out');
+    resizeWinter();
+    window.scrollTo({top:0, behavior:'instant'});
+    $('btn-enter').focus();
+  });
   $('snap-close').addEventListener('click', () => $('snap-modal').classList.remove('on'));
   $('snap-modal').addEventListener('click', e => { if (e.target.id === 'snap-modal') $('snap-modal').classList.remove('on'); });
   $('snap-save').addEventListener('click', () => {
@@ -2147,14 +2505,9 @@ function bindEvents() {
     spawnHeartBurst(34);
     launchFireworks(5);
     const txt = data.letter || '', out = $('l-body');
-    out.textContent = '';
-    let i = 0;
     clearInterval(letterTimer);
-    letterTimer = setInterval(() => {
-      i += 2;
-      out.textContent = txt.slice(0, i);
-      if (i >= txt.length) clearInterval(letterTimer);
-    }, 24);
+    out.textContent = txt;
+    $('letter-paper').focus({ preventScroll: true });
   });
   $('i-close').addEventListener('click', closeInspect);
   $('i-back').addEventListener('click', closeInspect);
@@ -2164,11 +2517,16 @@ function bindEvents() {
   $('i-sound').addEventListener('click', () => {
     if (!activeInspectVideo) return;
     activeInspectVideo.muted = !activeInspectVideo.muted;
-    Piano.setDuck(!activeInspectVideo.muted);
+    Piano.setDuck(!activeInspectVideo.muted && !activeInspectVideo.paused);
     $('i-sound').textContent = activeInspectVideo.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
   });
   const openEd = () => { if (host.locked() || data.giftMode) return; buildEditor(); $('editor').classList.add('on'); $('ed-back').classList.add('on'); };
-  const closeEd = () => { $('editor').classList.remove('on'); $('ed-back').classList.remove('on'); saveNow(); };
+  const closeEd = async () => {
+    if (!$('editor').classList.contains('on')) return;
+    if (!await saveNow()) showToast('Энэ төхөөрөмжид хадгалж чадсангүй. Бэлгээ HTML файлаар татаарай.');
+    $('editor').classList.remove('on');
+    $('ed-back').classList.remove('on');
+  };
   $('btn-edit').addEventListener('click', openEd);
   $('ed-close').addEventListener('click', closeEd);
   $('ed-done').addEventListener('click', closeEd);
@@ -2177,8 +2535,16 @@ function bindEvents() {
 
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeInspect(); closeEd(); $('snap-modal').classList.remove('on'); }
-    if (curInspect >= 0 && e.key === 'ArrowLeft') openInspect((curInspect - 1 + EXHIBITS.length) % EXHIBITS.length);
-    if (curInspect >= 0 && e.key === 'ArrowRight') openInspect((curInspect + 1) % EXHIBITS.length);
+    if (curInspect < 0) return;
+    if (e.key === 'Tab') {
+      const controls = $('inspect-modal').querySelectorAll('video[controls], button:not(.hidden)');
+      const first = controls[0], last = controls[controls.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    if (e.target === activeInspectVideo) return;
+    if (e.key === 'ArrowLeft') openInspect((curInspect - 1 + EXHIBITS.length) % EXHIBITS.length);
+    if (e.key === 'ArrowRight') openInspect((curInspect + 1) % EXHIBITS.length);
   });
 }
 
@@ -2201,6 +2567,7 @@ function refreshPreview(next) {
     document.querySelectorAll('.exhibit-card').forEach((card, i) => {
       card.querySelector('.placard-title').textContent = data.frames[i].title;
       card.querySelector('.placard-date').textContent = data.frames[i].date;
+      card.querySelector('.memory-excerpt').textContent = data.frames[i].desc;
       const img = card.querySelector('img');
       if (img) img.alt = data.frames[i].title;
     });
@@ -2230,7 +2597,7 @@ window.onload = async function () {
   syncAlbumMedia();
   buildExhibitOrder();
   $('load-bar').style.width = '65%';
-  $('load-status').textContent = '4 танхимын шинэ жилийн гэрэлтүүлгийг бэлтгэж байна...';
+  $('load-status').textContent = 'Дурсамжийн номыг нээж байна…';
   renderMuseum();
   tickCounter();
   setInterval(tickCounter, 1000);
@@ -2238,7 +2605,6 @@ window.onload = async function () {
   setupScrollSpy();
   bindEvents();
   host.listen(refreshPreview);
-  requestAnimationFrame(animLoop);
   $('load-bar').style.width = '100%';
   $('load-status').textContent = 'Бэлэн боллоо ❄';
   setTimeout(() => $('loading').classList.add('out'), 420);
