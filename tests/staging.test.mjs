@@ -35,7 +35,7 @@ async function museumWithInvoice(n, tier = "2d") {
   ok(await svc.from("qpay_invoices").insert({ id: `${id}_inv`, museum_id: id, provider_invoice_id: `pi_${id}`, tier, kind: "publish", amount_mnt: 9900 }));
   return { id, slug, pi: `pi_${id}` };
 }
-const confirmWith = (c, pi, amount = null) => c.rpc("confirm_payment", { p_provider_invoice_id: pi, p_provider_payment_id: `ch_${pi}`, p_paid_amount: amount, p_storage_days: 30 });
+const confirmWith = (c, pi, amount = 9900) => c.rpc("confirm_payment", { p_provider_invoice_id: pi, p_provider_payment_id: `ch_${pi}`, p_paid_amount: amount, p_storage_days: 30 });
 const clients = n => Array.from({ length: n }, () => client(SERVICE));
 
 test.before(() => { if (!skip) svc = client(SERVICE); });
