@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { RefObject, Dispatch, SetStateAction } from "react";
+import { useEffect, useState, type RefObject, type Dispatch, type SetStateAction } from "react";
 import type { Tier } from "@/lib/schema";
 import LamourLogo from "../LamourLogo";
 import type { PreviewZoom } from "./constants";
@@ -19,10 +19,10 @@ function StepPills({ steps, step, go, mobile }: { steps: StepItem[]; step: numbe
           onClick={() => go(s.num)}
           className={
             mobile
-              ? `shrink-0 px-2.5 py-1 text-[11px] font-semibold transition flex items-center gap-1 ${
+              ? `relative before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] shrink-0 px-2.5 py-1 text-[11px] font-semibold transition flex items-center gap-1 ${
                   step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#b39a93] bg-white/[0.03]"
                 }`
-              : `px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 ${
+              : `relative before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 ${
                   step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#b39a93] hover:bg-white/5"
                 }`
           }
@@ -112,7 +112,30 @@ export function MobileReviewTabs({ tab, setTab }: { tab: "edit" | "preview"; set
   );
 }
 
+/** True while a text field has focus on a phone, i.e. while the on-screen keyboard is up. */
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isText = (el: EventTarget | null) =>
+      el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["file", "checkbox", "radio", "button", "submit"].includes(el.type));
+    const onIn = (e: FocusEvent) => {
+      if (!isText(e.target) || !matchMedia("(max-width: 1023px)").matches) return;
+      setTyping(true);
+      const el = e.target as HTMLElement;
+      // the keyboard takes a moment to open; scroll once it has
+      setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
+    };
+    const onOut = (e: FocusEvent) => { if (!isText(e.relatedTarget)) setTyping(false); };
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
+  }, []);
+  return typing;
+}
+
 export function MobileBottomBar({ steps, step, setStep, go }: { steps: StepItem[]; step: number; setStep: Dispatch<SetStateAction<number>>; go: (n: number) => void }) {
+  const typing = useTyping();
+  if (typing) return null;
   return (
     <div className="lg:hidden sticky bottom-0 z-40 bg-[#1d090d]/95 backdrop-blur-md border-t border-[#d9b872]/25 px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
       <div className="flex items-center gap-2">
