@@ -30,7 +30,11 @@ export const ANCHOR_TYPES = Object.freeze([
   "portrait_date",
   "tour_stop",      // guided tour waypoint, `order`
   "inspect",        // generic look-at
-  "door"            // explicit doorway trigger (doorways are listed on the room too)
+  "door",           // explicit doorway trigger (doorways are listed on the room too)
+  // Blender world v1.2 kinds
+  "dine_table",     // table surface (surfaceHeight)
+  "portrait_easel", "portrait_model", "portrait_painter",
+  "gift", "telescope", "stairs", "letter_reader"
 ]);
 export const CAMERA_MODES = ["follow", "orbit", "fixed", "first_person", "over_shoulder"];
 export const SYNC_MODES = ["local", "host", "consent"];  // consent = both players accept (Vote) before it starts
@@ -42,7 +46,8 @@ export const SYNC_MODES = ["local", "host", "consent"];  // consent = both playe
  * @typedef {{ id: string, to: string, toDoorway?: string, position: Vec3, width?: number }} Doorway
  * @typedef {{ id: string, position: Vec3, yaw: number }} Spawn
  * @typedef {{ min: Vec3, max: Vec3, kind?: string, obb?: { center: Vec3, half_extents: Vec3, yaw: number } }} CollisionBox   obb yaw in radians (Blender)
- * @typedef {{ shape: "box", min: Vec3, max: Vec3, height: number } | { shape: "circle", center_three: Vec3, radius: number, height: number }} RaisedArea
+ * @typedef {{ shape: "box", min: Vec3, max: Vec3, height: number } | { shape: "circle", center_three: Vec3, radius: number, height: number }
+ *   | { shape: "obb", center: Vec3, half_extents: Vec3, yaw: number, height: number }} RaisedArea   obb yaw: radians about +Y
  * @typedef {{ floor: number, raised: RaisedArea[] }} NavHeights       yaw in degrees, 0 faces -Z
  * @typedef {{ preset: string, envMap?: string, lightmap?: string, probes?: string }} Lighting
  * @typedef {{
@@ -97,7 +102,7 @@ function checkAnchor(a, path, room, out, anchorId) {
     out.error("INVALID", path + ".animation", "animation needs a clip name");
   if (a.participants?.max === 2 && a.sync === "local") out.warn("SYNC", path + ".sync", "two-person anchor with local sync will not reach the partner");
 
-  if (!isRecord(room.bounds) || !isVec3(room.bounds.min) || !isVec3(room.bounds.max)) return;
+  if (!isRecord(room.bounds) || !isVec3(room.bounds?.min) || !isVec3(room.bounds.max)) return;
   const pts = [[".approach.position", a.approach?.position], ...chars.map((c, i) => [`.character${Array.isArray(a.character) ? `[${i}]` : ""}.position`, c?.position])];
   for (const [p, v] of pts) if (isVec3(v) && !inBounds(v, room.bounds))
     out.error("ANCHOR_OUT_OF_BOUNDS", path + p, `anchor "${a.id}" point ${JSON.stringify(v)} is outside room "${room.id}" bounds`);
@@ -150,8 +155,10 @@ export function validateManifest(json, opts = {}) {
     else file(p + ".collision.file", r.collision.file);
     if (!isRecord(r.nav)) out.error("INVALID", p + ".nav", "nav is required: { file } or { floor, raised }");
     else if (Number.isFinite(r.nav.floor)) (Array.isArray(r.nav.raised) ? r.nav.raised : []).forEach((a, ai) => {
-      const ok = a?.shape === "box" ? isVec3(a.min) && isVec3(a.max) : a?.shape === "circle" && isVec3(a.center_three) && a.radius > 0;
-      if (!ok || !Number.isFinite(a.height)) out.error("INVALID", `${p}.nav.raised[${ai}]`, "raised area must be a box {min,max,height} or circle {center_three,radius,height}");
+      const ok = a?.shape === "box" ? isVec3(a.min) && isVec3(a.max)
+        : a?.shape === "circle" ? isVec3(a.center_three) && a.radius > 0
+        : a?.shape === "obb" && isVec3(a.center) && isVec3(a.half_extents) && Number.isFinite(a.yaw);
+      if (!ok || !Number.isFinite(a.height)) out.error("INVALID", `${p}.nav.raised[${ai}]`, "raised area must be a box {min,max,height}, circle {center_three,radius,height} or obb {center,half_extents,yaw,height}");
     });
     else file(p + ".nav.file", r.nav.file);
     if (!isRecord(r.lighting) || !isNonEmptyString(r.lighting.preset)) out.error("INVALID", p + ".lighting", "lighting.preset is required");
@@ -195,6 +202,21 @@ export function validateManifest(json, opts = {}) {
       else m.set(a.slot, ap);
     });
   });
+
+  // corridors (Blender v1.2): link two known rooms, carry bounds + collision boxes + nav floor
+  (Array.isArray(json.corridors) ? json.corridors : []).forEach((c, ci) => {
+    const p = `$.corridors[${ci}]`;
+    if (!ids.has(c?.from) || !ids.has(c?.to)) out.error("BAD_DOORWAY", p, `corridor links unknown room(s) ${c?.from}-${c?.to}`);
+    if (!isRecord(c?.bounds) || !isVec3(c.bounds.min) || !isVec3(c.bounds.max)) out.error("INVALID", p + ".bounds", "corridor needs bounds");
+    if (!Array.isArray(c?.collision?.boxes) || !c.collision.boxes.every(b => isVec3(b?.min) && isVec3(b?.max) && b.min.every((v, i) => v <= b.max[i])))
+      out.error("INVALID", p + ".collision", "corridor collision boxes need min <= max");
+  });
+  // exterior (room "00"): anchors and spawns without bounds
+  if (isRecord(json.exterior)) {
+    const ext = { id: "00", bounds: null };
+    (json.exterior.anchors ?? []).forEach((a, ai) => checkAnchor(a, `$.exterior.anchors[${ai}]`, ext, out, anchorId));
+    (json.exterior.spawns ?? []).forEach((s, si) => { if (!isVec3(s?.position) || !Number.isFinite(s?.yaw)) out.error("INVALID", `$.exterior.spawns[${si}]`, "spawn needs position and yaw"); });
+  }
 
   if (json.defaultRoom !== undefined && !ids.has(json.defaultRoom)) out.error("INVALID", "$.defaultRoom", `unknown room "${json.defaultRoom}"`);
   if (slots.frame.size !== MEMORY_SLOTS) out.warn("SLOTS", "$", `${slots.frame.size}/${MEMORY_SLOTS} memory frame slots placed`);

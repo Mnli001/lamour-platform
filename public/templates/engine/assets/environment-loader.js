@@ -21,7 +21,8 @@ export function createEnvironmentLoader({ assets, manifest, baseUrl = "", onErro
       // collision is a GLB or inline boxes (Blender world v1.1); inline boxes need no fetch
       const urls = [url(assets.pickLod(r.lod).file), ...(r.collision.file ? [url(r.collision.file)] : [])];
       e = { urls, promise: null };
-      e.promise = Promise.all(urls.map(u => assets.load(u))).then(([scene, collision = r.collision]) => ({ id, room: r, scene, collision }), err => {
+      e.promise = Promise.all(urls.map(u => assets.load(u))).then(([scene, collision = r.collision]) => ({ id, room: r, scene, collision, lighting: r.lighting,
+        corridors: (manifest.corridors ?? []).filter(c => c.from === id || c.to === id) }), err => {
         // give back what did load, so a retry starts clean
         if (loaded.get(id) === e) { loaded.delete(id); urls.forEach(u => assets.release(u)); }
         throw err;
@@ -57,6 +58,22 @@ export function createEnvironmentLoader({ assets, manifest, baseUrl = "", onErro
     return best;
   }
 
+  /** Corridor containing the point (its nav area obb, else bounds), or null. Rooms take priority: call roomAt first. */
+  function corridorAt([x, y, z]) {
+    for (const c of manifest.corridors ?? []) {
+      if (!c.bounds) continue;
+      const { min, max } = c.bounds;
+      if (y < min[1] - 0.5 || y > max[1]) continue;
+      const a = c.area;
+      if (a && Array.isArray(a.center)) {
+        // obb yaw: radians about three +Y (local +X -> (cos, 0, -sin))
+        const dx = x - a.center[0], dz = z - a.center[2], co = Math.cos(a.yaw ?? 0), si = Math.sin(a.yaw ?? 0);
+        if (Math.abs(dx * co - dz * si) <= a.half_extents[0] && Math.abs(dx * si + dz * co) <= a.half_extents[2]) return c;
+      } else if (x >= min[0] && x <= max[0] && z >= min[2] && z <= max[2]) return c;
+    }
+    return null;
+  }
+
   /** Keeps `id` and its neighbours, unloads everything else. */
   function enterRoom(id) {
     const keep = new Set([id, ...neighbours(manifest, id)]);
@@ -64,5 +81,5 @@ export function createEnvironmentLoader({ assets, manifest, baseUrl = "", onErro
     return loadRoom(id);
   }
 
-  return { loadRoom, preload, unloadRoom, roomAt, enterRoom, neighbours: id => neighbours(manifest, id), loaded: () => [...loaded.keys()] };
+  return { loadRoom, preload, unloadRoom, roomAt, corridorAt, enterRoom, neighbours: id => neighbours(manifest, id), loaded: () => [...loaded.keys()] };
 }

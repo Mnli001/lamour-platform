@@ -75,7 +75,22 @@ Warnings:
 
 ### Blender adapter (`contracts/blender-world.js`)
 
-`fromBlenderWorld(world, {files?})` returns `{manifest, warnings}`. It reads world v1 and v1.1 (the test input is the v1.1 preview):
+`fromBlenderWorld(world, {files?})` returns `{manifest, warnings, errors}`. It reads world v1, v1.1 and v1.2. The test inputs are the v1.1 preview and a frozen copy of v1.2 (`fixtures/blender-world.v1.2.json`).
+
+`errors` lists breaks on the Blender side. `validateBlenderWorld(world, validateManifest)` runs the adapter and the validator together. Adapter errors come back with the code `BLENDER_CONTRACT`.
+
+v1.2 conventions:
+- **Direction and yaw:** `facing_three` is a unit vector in three coords. It is preferred over `yaw`, which is radians about +Y measured from +X, so facing = (cos, 0, -sin). Both become engine yaw in degrees, where 0 faces -Z.
+- **Contact:** the fields in `contact` (`hips_three`, `hands_three`, `surface_height`) are read. A single `hands_three` point is used for both hands.
+- **Exterior:** room `"00"` is the exterior. Its spawns and anchors (`SPAWN_Main_Approach`, `STAIRS_*`) go to `manifest.exterior`, which has no bounds.
+- **Kinds:** `ANCHOR_KIND` maps each Blender kind to an engine type. These were added: `dine_table`, `portrait_easel`, `portrait_model`, `portrait_painter`, `gift`, `telescope`, `stairs`, `letter_reader`. `doorway` maps to `door`, and a `seat` whose id contains "dine" maps to `dine_seat`. An unknown kind is an adapter error.
+- **Sculptures:** `SCULPTURE_01..03` map to sculpture slots 0..2. Any other sculpture id is an error.
+- **Photo slots:** each must be `PHOTO_SLOT_<room>_01..10` with `<room>` equal to its room. The old global names (`04_11..20`) are rejected, and each of the 12 mapped slots must be present.
+- **Corridors:** `corridors[]` become `manifest.corridors` with `{id, from, to, start, end, bounds, area, collision:{boxes}, nav:{floor}}`. That is the same shape as a room, so `manifestCollisionToWorld(corridor, world)` adds the side walls and the floor. The loader's `corridorAt(pos)` tests the nav area obb. `roomAt` still returns null in corridors.
+- **Lighting:** `rooms[].lighting` (preset, description, up to 4 `dynamic_lights_web`) passes through unchanged. `loadRoom()` returns it as `lighting`, along with the room's `corridors`.
+- **Raised nav:** `obb` raised areas (the cinema tiers) are accepted. They go into collision as their AABB.
+
+Earlier versions:
 - **Collision and nav (v1.1):** per-room `collision` AABBs (three space, walls split at doors, round rooms as 48 chord boxes; `obb` yaw is in radians) and `nav {floor, raised}` are carried inline. Top-level `exterior_nav` becomes `manifest.exteriorNav`.
 - **Web build files:** `room_<id>_lod0.glb` and `room_<id>_lod1.glb`, plus the `deps` entry `props_shared.glb`, all relative to `web_build.dir`.
 - **Anchor fields (v1.1):** `facing_three` (a direction vector, or a number in radians) becomes yaw in degrees. `approach_three` becomes `approach.position`, `hips_three` becomes `seat`, and `hands_three` becomes `hands`. `surface_height` becomes `surfaceHeight`.
@@ -84,13 +99,13 @@ Warnings:
   - Openings with no partner (the main entrance) become exterior spawns only.
   - Open-air rooms (10, 11) get the reverse doorway clamped onto their bounds.
 - **Files:** default to the planned web build: `rooms/<id>.glb`, `collision/COLL_<id>.glb`, `nav/NAV_<id>.glb`.
-- **Anchors:** kinds `spawn`, `dance`, `dine_table`, `seat`, `portrait`, `gift`, `telescope` and `piano` are mapped. Others are reported as warnings.
+- **Anchors:** see `ANCHOR_KIND` (v1.2 list above).
 - **Memory slots:** `MEMORY_SLOT_MAP` maps memory index `i` to a slot id:
   - indices 0-5 → `PHOTO_SLOT_03_01..06`
   - indices 6-11 → `PHOTO_SLOT_04_01..06`
   - slots 07-10 of each gallery stay decorative
 
-  This mapping is stable once shipped. Changing it moves people's photos. It is a proposal until the full manifest confirms the numbering.
+  This mapping is stable once shipped. Changing it moves people's photos. Blender confirmed it for v1.2: 01-05 are on the north wall (west to east) and 06-10 on the south wall.
 
 ## Anchor spec
 

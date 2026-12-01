@@ -23,6 +23,11 @@ export function manifestCollisionToWorld(room, world) {
   for (const a of nav.raised ?? []) {
     if (a.shape === "box") {
       world.addBox({ x: a.min[0], y: Math.min(a.min[1], a.height), z: a.min[2] }, { x: a.max[0], y: a.height, z: a.max[2] }); ground++;
+    } else if (a.shape === "obb") {
+      // shortcut: rotated tiers (cinema) go in as their AABB, so a tier's top reaches slightly past its edge; triangles if it shows
+      const [cx, , cz] = a.center, [hx, , hz] = a.half_extents, co = Math.abs(Math.cos(a.yaw)), si = Math.abs(Math.sin(a.yaw));
+      const ex = co * hx + si * hz, ez = si * hx + co * hz;
+      world.addBox({ x: cx - ex, y: Math.min(nav.floor, a.height) - FLOOR_THICKNESS, z: cz - ez }, { x: cx + ex, y: a.height, z: cz + ez }); ground++;
     } else if (a.shape === "circle") {
       const [cx, , cz] = a.center_three, r = a.radius, base = Math.min(nav.floor, a.height) - FLOOR_THICKNESS;
       for (let i = 0; i < CIRCLE_STRIPS; i++) {

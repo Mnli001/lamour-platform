@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { validateManifest, validateCharacterManifest, fromBlenderWorld, MEMORY_SLOT_MAP, MORPH_TARGETS, BASES, neighbours }
+import { validateManifest, validateCharacterManifest, fromBlenderWorld, validateBlenderWorld, MEMORY_SLOT_MAP, MORPH_TARGETS, BASES, neighbours, ANCHOR_TYPES }
   from "../public/templates/engine/contracts/index.js";
 import { createAssetManager, pickLod, disposeGltf } from "../public/templates/engine/assets/asset-manager.js";
 import { createEnvironmentLoader } from "../public/templates/engine/assets/environment-loader.js";
@@ -223,4 +223,57 @@ test("manifestCollisionToWorld feeds walls, floor and raised areas as boxes", as
   assert.equal(top(dais.center_three[0], dais.center_three[2]), dais.height);
   assert.equal(top(dais.center_three[0] + dais.radius + 1, dais.center_three[2]), studio.nav.floor);
   assert.deepEqual(manifestCollisionToWorld({ bounds: { min: [0, 0, 0], max: [1, 1, 1] }, collision: { file: "x.glb" }, nav: { file: "n.glb" } }, world), { walls: 0, ground: 0 });
+});
+
+// ---- Blender world v1.2 (real build output, frozen copy) ---------------------------------------
+test("Blender world v1.2: slots, sculptures, letters, corridors, lighting; only Blender-side errors remain", () => {
+  const world = json("blender-world.v1.2.json");
+  assert.equal(world.version, "1.2");
+  const r = validateBlenderWorld(world, validateManifest);
+  // every remaining error is a Blender contract break (22 seats exported with room ""); the engine side validates clean
+  assert.ok(r.errors.length > 0 && r.errors.every(e => e.code === "BLENDER_CONTRACT" && /^anchor SEAT_.*unknown room ""/.test(e.message)), JSON.stringify(r.errors.slice(0, 3)));
+  const m = r.manifest, anchors = m.rooms.flatMap(x => x.anchors);
+  assert.ok(anchors.every(a => ANCHOR_TYPES.includes(a.type)));
+  const frames = anchors.filter(a => a.type === "frame");
+  assert.deepEqual(frames.map(f => f.slot).sort((a, b) => a - b), [...Array(12).keys()]);
+  assert.deepEqual(frames.map(f => f.id).sort(), [...MEMORY_SLOT_MAP].sort());
+  assert.equal(m.decorativeSlots.length, 8);
+  // frames face into the gallery: standing point is on the room side of the wall
+  for (const f of frames) assert.ok(m.rooms.find(x => x.id === f.id.slice(11, 13)).bounds.min[2] < f.approach.position[2]);
+  assert.deepEqual(anchors.filter(a => a.type === "sculpture").map(a => [a.id, a.slot]).sort(), [["SCULPTURE_01", 0], ["SCULPTURE_02", 1], ["SCULPTURE_03", 2]]);
+  assert.ok(m.rooms.find(x => x.id === "09").anchors.some(a => a.id === "LOVE_LETTER" && a.type === "letter"));
+  assert.ok(m.rooms.find(x => x.id === "09").anchors.some(a => a.id === "LOVE_LETTER_Reader" && a.type === "letter_reader"));
+  assert.equal(m.corridors.length, 11);
+  assert.ok(m.corridors.every(c => c.collision.boxes.length >= 2 && c.bounds));
+  assert.ok(m.rooms.every(x => x.lighting.preset && (x.lighting.dynamic_lights_web ?? []).length <= 4));
+  assert.ok(m.exterior.spawns.some(s => s.id === "SPAWN_Main_Approach" && s.yaw === 0), "faces north = -Z = yaw 0");
+  assert.ok(m.conventions);
+});
+
+test("Blender world v1.2: legacy global photo slot names (04_11..20) are rejected", () => {
+  const world = json("blender-world.v1.2.json");
+  world.photo_slots.find(s => s.id === "PHOTO_SLOT_04_01").id = "PHOTO_SLOT_04_11";
+  const r = validateBlenderWorld(world, validateManifest);
+  assert.ok(r.errors.some(e => /PHOTO_SLOT_04_11: must be/.test(e.message)));
+  assert.ok(r.errors.some(e => /memory slot PHOTO_SLOT_04_01 missing/.test(e.message)));
+});
+
+test("Blender world v1.2: corridors block at the walls and give ground; loader exposes lighting and corridorAt", async () => {
+  const { manifestCollisionToWorld } = await import("../public/templates/engine/assets/collision-adapter.js");
+  const { manifest } = fromBlenderWorld(json("blender-world.v1.2.json"));
+  const env = createEnvironmentLoader({ assets: createAssetManager({ GLTFLoader: fakeLoaderClass([]) }), manifest });
+  const c = manifest.corridors.find(x => x.from === "02" && x.to === "01");
+  assert.equal(env.roomAt([0, 1, 20]), null);
+  assert.equal(env.corridorAt([0, 1, 20]).id, c.id);
+  assert.equal(env.corridorAt([10, 1, 20]), null);
+  const boxes = [], world = { addBox: (min, max) => boxes.push({ min, max }) };
+  const n = manifestCollisionToWorld(c, world);
+  assert.equal(n.walls, c.collision.boxes.length);
+  const hit = (x, y, z) => boxes.some(b => x >= b.min.x && x <= b.max.x && y >= b.min.y && y <= b.max.y && z >= b.min.z && z <= b.max.z);
+  assert.ok(hit(2.8, 1.5, 20) && hit(-2.8, 1.5, 20), "side walls");
+  assert.ok(!hit(0, 1.5, 20), "walkway is open");
+  assert.ok(hit(0, c.nav.floor, 20), "floor under the walkway");
+  const room = await env.loadRoom("02", { preloadNeighbours: false });
+  assert.equal(room.lighting.preset, manifest.rooms.find(x => x.id === "02").lighting.preset);
+  assert.ok(room.corridors.length >= 6);
 });
