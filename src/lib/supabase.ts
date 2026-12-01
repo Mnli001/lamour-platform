@@ -35,6 +35,15 @@ export function getSupabase(): SupabaseClient | null {
   return clientInstance;
 }
 
+/**
+ * LAMOUR_READ_ONLY=1 during a storage cutover: new drafts, uploads and invoices wait, while payments
+ * already started can still be confirmed, so the final copy of the data misses nothing.
+ */
+export const READ_ONLY = { error: "Сайтад засвар хийгдэж байна. Хэдэн минутын дараа дахин оролдоно уу." };
+export function isReadOnly(): boolean {
+  return process.env.LAMOUR_READ_ONLY === "1";
+}
+
 export function hashToken(token: string): string {
   return createHash("sha256").update(token.trim()).digest("hex");
 }
@@ -53,7 +62,7 @@ function contractOnly(d: MuseumData): MuseumData {
 }
 
 function dbError(error: { message: string; code?: string } | null): never {
-  if (error?.code === "23505" && /slug|pkey/.test(error.message)) throw new SlugTakenError();
+  if (error?.code === "23505" && /museums_slug_key|published_museums_pkey/.test(error.message)) throw new SlugTakenError();
   throw new Error(error?.message || "Өгөгдлийн сангийн алдаа.");
 }
 

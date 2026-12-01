@@ -5,6 +5,8 @@ import {
   checkSlugAvailable,
   saveMuseumDraft,
   SlugTakenError,
+  isReadOnly,
+  READ_ONLY,
   getMuseumById,
   getMuseumTokenHash,
   getPublishedInfo,
@@ -53,6 +55,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
   try {
     if (isRateLimited(req, "museum-save", 120, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
 

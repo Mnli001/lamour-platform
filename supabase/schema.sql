@@ -112,7 +112,8 @@ create table public.published_museums (
 create function public.touch_museum() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  new.updated_at := now();
+  -- the JSON migration restores recorded history (set local lamour.migrating = 'on'); everything else is stamped now
+  if current_setting('lamour.migrating', true) is distinct from 'on' then new.updated_at := now(); end if;
   return new;
 end;
 $$;

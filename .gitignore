@@ -8,3 +8,10 @@ uploads/
 .claude/
 .playwright-mcp/
 instagram/
+
+# customer data: database copies, migration and export output — never commit
+db.json
+db-*.json
+*.dump
+/migration*/
+/export*/

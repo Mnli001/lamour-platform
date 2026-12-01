@@ -86,7 +86,7 @@ test("migration aborts as a whole when the database already holds different data
   const m = buildMigration(fixtureStore());
   const db = await freshDb();
   await db.exec(`insert into public.museums (id, slug, draft, edit_token_hash) values ('mus_b', null, '${JSON.stringify(draft("mus_b", "", "1d")).replace(/'/g, "''")}', '${hash("someone-else")}')`);
-  await assert.rejects(db.exec(m.sql), /museums differ/);
+  await assert.rejects(db.exec(m.sql), /museums differ|newer than this file/);
   await db.exec("rollback"); // what psql / the SQL editor does after an error inside a transaction
   assert.equal(await count(db, "museums"), 1, "nothing from the failed run is left behind");
 });
@@ -162,4 +162,93 @@ test("constraints and access: bad rows are refused, anonymous roles read nothing
   await db.exec("set role anon");
   await assert.rejects(db.query("select * from public.published_museums"), /permission denied/);
   await assert.rejects(db.query("select public.media_is_open('x', 30)"), /permission denied/);
+});
+
+/* ---------- Phase 1.5 ---------- */
+import { rowsToStore } from "../scripts/export-postgres-to-json.mjs";
+
+const exportDb = async db => rowsToStore(
+  (await db.query("select * from public.museums order by id")).rows,
+  (await db.query("select * from public.qpay_invoices order by id")).rows,
+  (await db.query("select * from public.published_museums order by slug")).rows,
+);
+/** what the migration is expected to keep: everything, minus draft keys outside the contract */
+const KEYS = ["v", "id", "tier", "slug", "him", "her", "start", "letter", "creatorRole", "giftMode", "look", "frames", "sculpt"];
+const expected = store => {
+  const s = structuredClone(store);
+  for (const m of Object.values(s.museums)) m.draft = Object.fromEntries(KEYS.map(k => [k, m.draft[k]]));
+  return s;
+};
+
+test("every field survives JSON -> Postgres -> JSON", async () => {
+  const store = fixtureStore();
+  const db = await freshDb();
+  await db.exec(buildMigration(store).sql);
+  assert.deepEqual(await exportDb(db), expected(store));
+});
+
+test("a final copy taken during the freeze brings the database up to date", async () => {
+  const store = fixtureStore();
+  const db = await freshDb();
+  await db.exec(buildMigration(store).sql);
+  // after the first copy, the old site kept working: a payment landed, a draft was edited, a museum renewed
+  const later = new Date(Date.now() + 1000).toISOString();
+  Object.assign(store.invoices.inv_3, { state: "paid", provider_payment_id: "ch_three", paid_at: later });
+  Object.assign(store.museums.mus_b, { updated_at: later });
+  store.museums.mus_b.draft.letter = "edited during the freeze";
+  store.published["bat-saraa"].paid_until = new Date(Date.now() + 55 * DAY).toISOString();
+  await db.exec(buildMigration(store).sql);
+  assert.deepEqual(await exportDb(db), expected(store));
+});
+
+test("once the database has live activity, re-running the migration or its rollback is refused", async () => {
+  const store = fixtureStore();
+  const m = buildMigration(store);
+  const db = await freshDb();
+  await db.exec(m.sql);
+  await new Promise(r => setTimeout(r, 20));
+  await db.exec("insert into public.qpay_invoices (museum_id, provider_invoice_id, tier, amount_mnt) values ('mus_b', 'pi_live', '1d', 4900)");
+  await assert.rejects(db.exec(m.sql), /newer than this file/);
+  await db.exec("rollback");
+  await assert.rejects(db.exec(m.rollbackSql), /export it with/);
+  await db.exec("rollback");
+  assert.equal(await count(db, "qpay_invoices"), 4, "live data untouched");
+  // the supported rollback: export everything, including the new invoice
+  const out = await exportDb(db);
+  assert.ok(Object.values(out.invoices).some(i => i.provider_invoice_id === "pi_live"));
+  assert.deepEqual(buildMigration(out).errors, [], "the export is itself a valid store");
+});
+
+test("payment confirmation is all-or-nothing: a failure while publishing leaves the invoice pending", async () => {
+  const db = await freshDb();
+  await seedForPayment(db);
+  await db.exec(`create function public.boom() returns trigger language plpgsql as $$ begin raise exception 'disk full'; end $$;
+    create trigger boom before insert on public.published_museums for each row execute function public.boom();`);
+  await assert.rejects(confirm(db, "pi_pay", 9900), /disk full/);
+  assert.equal((await db.query("select state from public.qpay_invoices")).rows[0].state, "pending");
+  assert.equal(await count(db, "published_museums"), 0);
+  await db.exec("drop trigger boom on public.published_museums");
+  await confirm(db, "pi_pay", 9900); // the retry (poll / webhook) then succeeds
+  assert.equal(await count(db, "published_museums"), 1);
+});
+
+test("one provider payment cannot pay two invoices", async () => {
+  const db = await freshDb();
+  await seedForPayment(db);
+  await confirm(db, "pi_pay");
+  await db.exec("insert into public.qpay_invoices (id, museum_id, provider_invoice_id, tier, kind, amount_mnt) values ('inv_r2', 'mus_p', 'pi_r2', '2d', 'renew', 4900)");
+  await assert.rejects(db.query("select * from public.confirm_payment('pi_r2', 'ch_pi_pay', 4900, 30)"), /duplicate key/);
+  assert.equal((await db.query("select state from public.qpay_invoices where id = 'inv_r2'")).rows[0].state, "pending");
+  assert.equal((await db.query("select paid_until from public.published_museums")).rows[0].paid_until, null);
+});
+
+test("renewing a museum that already closed counts the new period from today", async () => {
+  const db = await freshDb();
+  await seedForPayment(db);
+  await confirm(db, "pi_pay");
+  await db.exec("update public.published_museums set published_at = now() - interval '45 days'");
+  await db.exec("insert into public.qpay_invoices (id, museum_id, provider_invoice_id, tier, kind, amount_mnt) values ('inv_r', 'mus_p', 'pi_renew', '2d', 'renew', 4900)");
+  await confirm(db, "pi_renew", 4900);
+  const until = (await db.query("select paid_until from public.published_museums")).rows[0].paid_until;
+  assert.ok(Math.abs(until.getTime() - (Date.now() + 30 * DAY)) < 60_000);
 });

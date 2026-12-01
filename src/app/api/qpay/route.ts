@@ -7,6 +7,8 @@ import {
   getMuseumById,
   getPublishedStatus,
   verifyEditToken,
+  isReadOnly,
+  READ_ONLY,
 } from "@/lib/supabase";
 import { canSimulatePayments, verifyWirePaymentAndPublish, wireFetch, wireKey } from "@/lib/wire";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
@@ -62,6 +64,8 @@ export async function POST(req: Request) {
     const { action } = body;
 
     // 1. CREATE INVOICE (via Wire.mn / QPay)
+    if ((action === "create_invoice" || action === "create_renewal") && isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
+
     if (action === "create_invoice") {
       if (isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
 

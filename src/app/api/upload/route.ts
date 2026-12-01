@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAllowedMediaMime, uploadMedia } from "@/lib/r2";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
-import { getMuseumTokenHash, verifyEditToken } from "@/lib/supabase";
+import { getMuseumTokenHash, verifyEditToken, isReadOnly, READ_ONLY } from "@/lib/supabase";
 import { freeDiskBytes, logError, MIN_FREE_BYTES } from "@/lib/ops";
 
 const MUSEUM_FILE_CAP = 60; // 12 frames, re-uploads included
@@ -47,6 +47,7 @@ function sniffMatches(buf: Buffer, mime: string): boolean {
 }
 
 export async function POST(req: Request) {
+  if (isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
   try {
     if (isRateLimited(req, "upload", 60, 10 * 60_000) || isRateLimited(req, "upload-day", 200, 24 * 3_600_000)) {
       return NextResponse.json(TOO_MANY, { status: 429 });
