@@ -158,7 +158,7 @@ export async function getMuseumById(id: string): Promise<MuseumData | null> {
   return store.museums[id]?.draft ?? null;
 }
 
-async function getPublishedRow(slug: string): Promise<{ config: MuseumData; published_at: string; paid_until?: string } | null> {
+export async function getPublishedRow(slug: string): Promise<{ config: MuseumData; published_at: string; paid_until?: string } | null> {
   const sb = getSupabase();
   if (sb) {
     const { data, error } = await sb.from("published_museums").select("config, published_at, paid_until").eq("slug", slug).maybeSingle();

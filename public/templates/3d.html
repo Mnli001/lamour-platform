@@ -55643,6 +55643,59 @@ const OPTIONAL_LOOK_LIMITS = {
   lipHer: 4
 };
 
+/* Character config v1. Integer fields index the template's palettes and styles; morphs are -1..1 offsets
+   from the base mesh. Fields shared with `look` must mirror it, so 1D/2D and older readers stay correct. */
+const AVATAR_VERSION = 1;
+const AVATAR_BASES = { him: "m1", her: "f1" };
+const AVATAR_LIMITS = { preset: 12, skin: 5, hairStyle: 4, hairColor: 5, eye: 5, lid: 3, brow: 4, lip: 4, beard: 4, blush: 4 };
+const OUTFIT_LIMITS = { him: 6, her: 8 };
+const AVATAR_MORPHS = ["height", "build", "head", "faceWidth", "jaw", "cheek", "eyeSize", "eyeTilt", "eyeGap",
+  "noseWidth", "noseLength", "lipFull", "browHeight"];
+const AVATAR_KEYS = ["base", "asset", ...Object.keys(AVATAR_LIMITS), "outfit", "morph"];
+// avatar field <- look field, per character
+const MIRROR = {
+  him: { skin: "skinHim", hairColor: "hairHim", hairStyle: "hairStyleHim", eye: "eyeHim", brow: "browHim", outfit: "suit" },
+  her: { skin: "skinHer", hairColor: "hairHer", hairStyle: "hairStyleHer", eye: "eyeHer", brow: "browHer", lip: "lipHer", outfit: "dress" }
+};
+
+/** The avatar `look` describes (old gifts have no avatar), or `avatar` with its look-mirrored fields taken from `look`. */
+function avatarWithLook(look, avatar) {
+  const out = { v: AVATAR_VERSION };
+  for (const role of ["him", "her"]) {
+    const prev = avatar?.[role];
+    const c = { base: AVATAR_BASES[role], asset: 1, preset: 0, skin: 0, hairStyle: 0, hairColor: 0, eye: 0,
+      lid: 1, brow: 0, lip: 0, beard: 0, blush: 0, outfit: 0, ...prev,
+      morph: Object.fromEntries(AVATAR_MORPHS.map(k => [k, prev?.morph?.[k] ?? 0])) };
+    for (const [a, l] of Object.entries(MIRROR[role])) c[a] = look[l] ?? 0;
+    out[role] = c;
+  }
+  return out;
+}
+
+/** Everything that decides how the two characters look, in a fixed key order: equal strings mean equal appearance. */
+function appearanceKey(data) {
+  const av = data.avatar ?? avatarWithLook(data.look);
+  return JSON.stringify(["him", "her"].map(role =>
+    [...AVATAR_KEYS.slice(0, -1).map(k => av[role][k]), AVATAR_MORPHS.map(k => av[role].morph[k])]));
+}
+
+function isCharacter(c, role, look) {
+  if (!record(c) || Object.keys(c).length !== AVATAR_KEYS.length || !AVATAR_KEYS.every(k => k in c)) return false;
+  if (c.base !== AVATAR_BASES[role] || c.asset !== 1) return false;
+  const limits = { ...AVATAR_LIMITS, outfit: OUTFIT_LIMITS[role] };
+  if (!Object.entries(limits).every(([k, lim]) => Number.isInteger(c[k]) && c[k] >= 0 && c[k] < lim)) return false;
+  if (role === "her" && c.beard !== 0) return false;
+  if (!Object.entries(MIRROR[role]).every(([a, l]) => c[a] === (look[l] ?? 0))) return false;
+  const m = c.morph;
+  return record(m) && Object.keys(m).length === AVATAR_MORPHS.length &&
+    AVATAR_MORPHS.every(k => typeof m[k] === "number" && m[k] >= -1 && m[k] <= 1);
+}
+
+function isAvatar(av, look) {
+  return record(av) && Object.keys(av).length === 3 && av.v === AVATAR_VERSION &&
+    isCharacter(av.him, "him", look) && isCharacter(av.her, "her", look);
+}
+
 function isGiftSlug(value) {
   return typeof value === "string" && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
@@ -55686,6 +55739,7 @@ function matchesMuseumContract(data) {
     Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit)) return false;
   if (!Object.entries(OPTIONAL_LOOK_LIMITS).every(([key, limit]) =>
     data.look[key] === undefined || (Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit))) return false;
+  if (data.avatar !== undefined && !isAvatar(data.avatar, data.look)) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");
@@ -58786,18 +58840,29 @@ function buildAvatar(sex) {
 }
 
 function applyLook() {
-    const L = data.look;
-    const set = (A, skinI, hairI, eyeI, browStyle, hairStyle, lipI) => {
-        A.mats.skin.color.set(SKIN_TONES[skinI % SKIN_TONES.length]);
+    const L = data.look, AV = data.avatar ?? avatarWithLook(L);
+    const set = (A, c) => {
+        const skin = SKIN_TONES[c.skin % SKIN_TONES.length], hair = HAIR_COLS[c.hairColor % HAIR_COLS.length], m = c.morph;
+        A.mats.skin.color.set(skin);
         A.mats.skin.emissive.copy(A.mats.skin.color).multiplyScalar(0.07);
-        A.mats.hair.color.set(HAIR_COLS[hairI % HAIR_COLS.length]).multiplyScalar(1.1);
-        repaintFace(A, SKIN_TONES[skinI % SKIN_TONES.length], HAIR_COLS[hairI % HAIR_COLS.length], eyeI, browStyle, lipI);
-        setHairStyle(A, hairStyle);
+        A.mats.hair.color.set(hair).multiplyScalar(1.1);
+        repaintFace(A, skin, hair, { eye: c.eye, browStyle: c.brow, lip: c.lip, lid: c.lid, beard: c.beard, blush: c.blush, morph: m });
+        setHairStyle(A, c.hairStyle);
         repaintOutfit(A);
         if (A.mats.skinSk) { A.mats.skinSk.color.copy(A.mats.skin.color); A.mats.skinSk.emissive.copy(A.mats.skin.emissive); }
+        // head geometry morphs: rebuilt only when they change, the old geometry freed
+        const shape = [m.faceWidth, m.jaw, m.cheek, m.noseWidth, m.noseLength].join();
+        if (A.face && A.face.shape !== shape) {
+            A.face.shape = shape; A.face.mesh.geometry.dispose();
+            A.face.mesh.geometry = sculptHead(A.headR, A.fem, A.face.seg, m);
+        }
+        // body proportions: small ranges so seats, hand-holds and IK reach stay valid
+        A.root.scale.setScalar(1 + 0.04 * m.height);
+        A.chest.scale.set(1 + 0.07 * m.build, 1, 1 + 0.05 * m.build);
+        A.head.scale.setScalar(1 + 0.06 * m.head);
     };
-    set(HIM, L.skinHim, L.hairHim, L.eyeHim ?? 0, L.browHim ?? 0, L.hairStyleHim ?? 0, 0);
-    set(HER, L.skinHer, L.hairHer, L.eyeHer ?? 0, L.browHer ?? 0, L.hairStyleHer ?? 0, L.lipHer ?? 0);
+    set(HIM, AV.him);
+    set(HER, AV.her);
     HER.mats.main.color.set(DRESS_COLS[L.dress % DRESS_COLS.length]);
     const suit = SUIT_COLS[L.suit % SUIT_COLS.length];
     HIM.mats.main.color.set(suit);
@@ -59051,21 +59116,22 @@ function secondary(A, dt, t) {
 const FACE_W = 1024, FACE_H = 512, PXR = FACE_W / TAU;
 const fx = (lon) => FACE_W * (0.25 + lon / TAU);          // longitude (rad, + = character's left side of texture)
 const fy = (lat) => FACE_H * (0.5 - lat / Math.PI);      // latitude (rad, + = up)
-function sculptHead(R, fem, seg = 1) {
+function sculptHead(R, fem, seg = 1, m = {}) {
+    const fw = m.faceWidth || 0, jaw = m.jaw || 0, cheek = m.cheek || 0, nw = m.noseWidth || 0, nl = m.noseLength || 0;
     const g = new THREE.SphereGeometry(R, Math.round(96 * seg), Math.round(64 * seg));
     const p = g.attributes.position, v = new V3();
     for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).divideScalar(R);
         let { x, y, z } = v;
         const low = smooth(0.0, -0.9, y);                       // 0 above the cheekbones → 1 at the chin
-        let sx = fem ? 0.82 : 0.86, sy = 1.0, sz = 0.94;
-        sx *= 1 - (fem ? 0.3 : 0.24) * low * low;                 // jaw tapers to a soft chin
+        let sx = (fem ? 0.82 : 0.86) * (1 + 0.06 * fw), sy = 1.0, sz = 0.94;
+        sx *= 1 - (fem ? 0.3 : 0.24) * (1 - 0.6 * jaw) * low * low; // jaw morph: + squarer, - narrower                 // jaw tapers to a soft chin
         if (z > 0) z += (fem ? 0.05 : 0.07) * low * z;            // chin slightly forward
         if (z < 0 && y > -0.3) z *= 1.04;                         // rounded back of the head
         const ck = Math.exp(-(((y + 0.22) / 0.25) ** 2)) * smooth(0.2, 0.7, z);
-        sx *= 1 + 0.035 * ck;                                     // soft cheeks
+        sx *= 1 + (0.035 + 0.05 * cheek) * ck;                                     // soft cheeks
         // button nose (smooth, wide falloff so it never looks spiky)
-        const nd = (x / 0.15) ** 2 + ((y + 0.1) / 0.17) ** 2;
+        const nd = (x / (0.15 * (1 + 0.3 * nw))) ** 2 + ((y + 0.1 + 0.05 * nl) / (0.17 * (1 + 0.2 * nl))) ** 2;
         const bridge=Math.exp(-((x/.12)**2)-(((y-.035)/.31)**2));
         const nb = ((fem ? .085 : .11)*Math.exp(-nd)+.032*bridge)*smooth(.55,.95,z);
         // gentle brow
@@ -59174,22 +59240,23 @@ function paintFace(c, skin, hair, fem, closed, opts = {}) {
     const browStyle = (opts.browStyle ?? 0) % 4;
     const lipCol = LIP_COLS[(opts.lip ?? 0) % LIP_COLS.length];
     const ex_ = opts.expr || '';
+    const m = opts.morph || {}, lid = opts.lid ?? 1, eS = 1 + 0.15 * (m.eyeSize || 0);
     const g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = skin; g.fillRect(0, 0, FACE_W, FACE_H);
     const sh = shadeHex(skin, -0.15), dk = shadeHex(skin, -0.30);
-    const ex = 0.348, ey = 0.035, sX = 1 / (fem ? 0.82 : 0.86);
+    const ex = 0.348 + 0.03 * (m.eyeGap || 0), ey = 0.035, sX = 1 / (fem ? 0.82 : 0.86);
     const rad = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
     const skc = new THREE.Color(sh), shRGB = `rgba(${skc.r * 255 | 0},${skc.g * 255 | 0},${skc.b * 255 | 0},A)`;
     [-1, 1].forEach(s => rad(fx(s * ex), fy(ey + 0.01), 32, shRGB, 0.3));
     rad(fx(0), fy(-0.18), 18, shRGB, 0.35);
     rad(fx(0), fy(-0.50), 15, shRGB, 0.25);
-    const blush = ex_ === 'shy' ? 0.62 : ex_ === 'laugh' || ex_ === 'kiss' ? 0.4 : fem ? 0.28 : 0.12;
+    const blush = ex_ === 'shy' ? 0.62 : ex_ === 'laugh' || ex_ === 'kiss' ? 0.4 : (fem ? 0.28 : 0.12) * [1, 0.35, 1.7, 2.4][opts.blush ?? 0];
     [-1, 1].forEach(s => rad(fx(s * 0.40), fy(-0.20), ex_ === 'shy' ? 40 : 34, 'rgba(235,120,130,A)', blush));
     if (ex_ === 'shy') [-1, 1].forEach(s => { g.strokeStyle = 'rgba(214,80,96,0.55)'; g.lineWidth = 2.2; g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const x0 = fx(s * 0.40) - 12 + k * 9; g.beginPath(); g.moveTo(x0, fy(-0.16)); g.lineTo(x0 - 5, fy(-0.26)); g.stroke(); } });
     [-1, 1].forEach(s => {
-        const cx = fx(s * ex), cy = fy(ey), rx = fem ? 21 : 20, ry = fem ? 12.5 : 11;
-        g.save(); g.translate(cx, cy); g.scale(sX * 0.92, 1);
+        const cx = fx(s * ex), cy = fy(ey), rx = (fem ? 21 : 20) * eS, ry = (fem ? 12.5 : 11) * eS * (lid === 0 ? 0.86 : 1);
+        g.save(); g.translate(cx, cy); g.rotate(-s * 0.18 * (m.eyeTilt || 0)); g.scale(sX * 0.92, 1);
         const happyEye = !closed && (ex_ === 'laugh' || ex_ === 'shy' || (ex_ === 'wink' && s === 1));
         if (happyEye) {
             // smiling eye: an upward arc ^
@@ -59212,8 +59279,13 @@ function paintFace(c, skin, hair, fem, closed, opts = {}) {
             g.beginPath(); g.arc(-4.5, 5, 1.8, 0, TAU); g.fill();
             g.strokeStyle = '#22120e'; g.lineCap = 'round'; g.lineWidth = fem ? 4.4 : 3.2;
             g.beginPath(); g.ellipse(0, 0, rx + 0.5, ry + 0.5, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
-            g.strokeStyle = 'rgba(70,38,30,0.28)'; g.lineWidth = 1.6;
-            g.beginPath(); g.ellipse(0, -4, rx + 1, ry + 3, 0, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
+            // lid: 0 monolid (no crease, a soft fold shadow), 1 double eyelid crease, 2 hooded (low, heavy crease)
+            if (lid === 0) {
+                g.fillStyle = 'rgba(90,50,40,0.13)'; g.beginPath(); g.ellipse(0, -ry * 0.55, rx + 2, ry * 0.75, 0, Math.PI, TAU); g.fill();
+            } else {
+                g.strokeStyle = lid === 2 ? 'rgba(70,38,30,0.4)' : 'rgba(70,38,30,0.28)'; g.lineWidth = lid === 2 ? 2.4 : 1.6;
+                g.beginPath(); g.ellipse(0, lid === 2 ? -2 : -4, rx + 1, ry + (lid === 2 ? 1.5 : 3), 0, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
+            }
             if (ex_ === 'angry') {
                 // a lowered upper lid slanting down toward the nose
                 g.fillStyle = skin; const ix = -s * (rx + 3);
@@ -59230,7 +59302,7 @@ function paintFace(c, skin, hair, fem, closed, opts = {}) {
             }
         }
         g.restore();
-        const by = fy(ey + (fem ? 0.21 : 0.19));
+        const by = fy(ey + (fem ? 0.21 : 0.19)) - 8 * (m.browHeight || 0);
         g.strokeStyle = shadeHex(hair, fem ? 0.06 : -0.02); g.lineCap = 'round';
         g.lineWidth = browStyle === 2 ? (fem ? 7.2 : 9.6) : browStyle === 3 ? (fem ? 3.8 : 5.6) : (fem ? 4.4 : 6.4);
         let bMid = browStyle === 1 ? -1.0 : browStyle === 3 ? -16.5 : -7.0;
@@ -59248,6 +59320,7 @@ function paintFace(c, skin, hair, fem, closed, opts = {}) {
     });
     const my = fy(-0.41);
     const mouthOpen = opts.mouthOpen || 0;
+    g.save(); g.translate(0, my); g.scale(1, 1 + 0.3 * (m.lipFull || 0)); g.translate(0, -my);
     const lipTone = fem ? lipCol : '#a85e57';
     if (ex_ === 'laugh') {
         // big open laugh: flat top, deep round bottom, teeth and tongue
@@ -59305,9 +59378,27 @@ function paintFace(c, skin, hair, fem, closed, opts = {}) {
         g.strokeStyle = 'rgba(120,60,55,0.28)'; g.lineWidth = 1.8;
         g.beginPath(); g.moveTo(fx(-0.05), my + 7); g.quadraticCurveTo(fx(0), my + 9, fx(0.05), my + 7); g.stroke();
     }
+    g.restore();
+    paintBeard(g, hair, opts.beard || 0, my);
     g.fillStyle = dk; g.globalAlpha = 0.28;
     [-1, 1].forEach(s => { g.beginPath(); g.ellipse(fx(s * 0.04), fy(-0.19), 2.5, 1.6, 0, 0, TAU); g.fill(); });
     g.globalAlpha = 1;
+}
+/* facial hair painted over the skin: 1 stubble, 2 moustache, 3 short beard */
+function paintBeard(g, hair, kind, my) {
+    if (!kind) return;
+    const c = new THREE.Color(hair), rgb = a => `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},${a})`;
+    if (kind === 1 || kind === 3) {
+        g.fillStyle = rgb(kind === 3 ? 0.55 : 0.16);
+        g.beginPath(); g.moveTo(fx(-0.46), my - 22); g.quadraticCurveTo(fx(-0.44), my + 46, fx(0), my + 58);
+        g.quadraticCurveTo(fx(0.44), my + 46, fx(0.46), my - 22); g.quadraticCurveTo(fx(0.3), my + 16, fx(0), my + 18);
+        g.quadraticCurveTo(fx(-0.3), my + 16, fx(-0.46), my - 22); g.fill();
+    }
+    if (kind >= 2) {
+        g.fillStyle = rgb(0.85);
+        g.beginPath(); g.moveTo(fx(-0.25), my + 2); g.quadraticCurveTo(fx(-0.12), my - 16, fx(0), my - 10);
+        g.quadraticCurveTo(fx(0.12), my - 16, fx(0.25), my + 2); g.quadraticCurveTo(fx(0), my - 5, fx(-0.25), my + 2); g.fill();
+    }
 }
 function setHairStyle(A, style = 0) {
     if (!A || !A.head) return;
@@ -59369,7 +59460,8 @@ function buildHead(A, head, R, fem, M) {
     M.face = std({ map: tO, roughness: 0.52, envMapIntensity: 0.35, emissive: new THREE.Color(skin).multiplyScalar(0.07) });
     const lowQ = QUALITY !== 'high';
     const hm = addM(head, sculptHead(R, fem, lowQ ? 0.6 : 1), M.face, 0, 0.005, 0);
-    A.face = { cO, cC, cT1, cT2, tO, tC, tT1, tT2, closed: false, talkLevel: 0, mesh: hm, skin, hair, eyeI, browStyle, lipI };
+    // morphs, lids and beard are applied by applyLook right after the build
+    A.face = { cO, cC, cT1, cT2, tO, tC, tT1, tT2, closed: false, talkLevel: 0, mesh: hm, skin, hair, opts: faceOpts, key: '', shape: '', seg: lowQ ? 0.6 : 1 };
     A.talkUntil = 0; A.talkAmp = 0;
     // ears (only visible on him; her earrings peek cleanly beneath)
     if (!fem) [-1, 1].forEach(s => { const e = addM(head, new THREE.SphereGeometry(R * 0.2, 16, 12), M.skin, s * R * 0.8, -R * 0.06, -R * 0.06, 0.4, 0.95, 0.72, false); e.rotation.y = s * 0.3; });
@@ -59388,7 +59480,7 @@ function setExpr(A, id, force) {
     if (A.expr === id && !force) return;
     if (!A.face.cX) { A.face.cX = mkCanvas(FACE_W, FACE_H); A.face.tX = new THREE.CanvasTexture(A.face.cX); A.face.tX.anisotropy = ANISO; A.face.tX.colorSpace = THREE.SRGBColorSpace; }
     const F = A.face;
-    paintFace(F.cX, F.skin, F.hair, A.fem, false, { eye: F.eyeI, browStyle: F.browStyle, lip: F.lipI, expr: id });
+    paintFace(F.cX, F.skin, F.hair, A.fem, false, { ...F.opts, expr: id });
     F.tX.needsUpdate = true;
     A.expr = id;
     A.mats.face.map = F.tX;
@@ -59405,10 +59497,10 @@ function setFaceTalk(A, level) {
     A.face.talkLevel = level;
     if (!A.face.closed) A.mats.face.map = level === 2 ? A.face.tT2 : level === 1 ? A.face.tT1 : A.face.tO;
 }
-function repaintFace(A, skin, hair, eyeI = 0, browStyle = 0, lipI = 0) {
-    if (!A.face || (A.face.skin === skin && A.face.hair === hair && A.face.eyeI === eyeI && A.face.browStyle === browStyle && A.face.lipI === lipI)) return;
-    A.face.skin = skin; A.face.hair = hair; A.face.eyeI = eyeI; A.face.browStyle = browStyle; A.face.lipI = lipI;
-    const opts = { eye: eyeI, browStyle, lip: lipI };
+function repaintFace(A, skin, hair, opts) {
+    const key = JSON.stringify([skin, hair, opts]);
+    if (!A.face || A.face.key === key) return;
+    A.face.key = key; A.face.skin = skin; A.face.hair = hair; A.face.opts = opts;
     paintFace(A.face.cO, skin, hair, A.fem, false, opts); paintFace(A.face.cC, skin, hair, A.fem, true, opts);
     paintFace(A.face.cT1, skin, hair, A.fem, false, { ...opts, mouthOpen: 0.5 });
     paintFace(A.face.cT2, skin, hair, A.fem, false, { ...opts, mouthOpen: 1.0 });
@@ -61200,7 +61292,9 @@ function buildEditor() {
     b.querySelectorAll('[data-creator]').forEach(el => el.addEventListener('click', () => { data.creatorRole = el.dataset.creator; scheduleSave(); buildEditor(); }));
     b.querySelectorAll('[data-theme]').forEach(el => el.addEventListener('click', () => { if (data.theme === el.dataset.theme) return; data.theme = el.dataset.theme; saveNow().then(() => location.reload()); }));
     b.querySelectorAll('[data-look]').forEach(el => el.addEventListener('click', () => {
-        data.look[el.dataset.look] = +el.dataset.i; applyLook(); scheduleSave();
+        data.look[el.dataset.look] = +el.dataset.i;
+        if (data.avatar) data.avatar = avatarWithLook(data.look, data.avatar);
+        applyLook(); scheduleSave();
         el.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === el));
     }));
     b.querySelectorAll('[data-f]').forEach(el => el.addEventListener('input', () => {
@@ -61659,7 +61753,7 @@ const Dine = {
     ensureWaiter() {
         if (this.W) return;
         const W = this.W = buildAvatar('m');
-        repaintFace(W, SKIN_TONES[1], HAIR_COLS[2], 1, 1, 0);
+        repaintFace(W, SKIN_TONES[1], HAIR_COLS[2], { eye: 1, browStyle: 1, lip: 0 });
         W.mats.skin.color.set(SKIN_TONES[1]); W.mats.skin.emissive.copy(W.mats.skin.color).multiplyScalar(0.07);
         if (W.mats.skinSk) { W.mats.skinSk.color.copy(W.mats.skin.color); W.mats.skinSk.emissive.copy(W.mats.skin.emissive); }
         W.mats.hair.color.set(HAIR_COLS[2]); setHairStyle(W, 0);
@@ -63030,7 +63124,7 @@ function refreshPreview(next) {
     data = next;
     host.lock(data.giftMode);
     if (!$('title').classList.contains('out')) showTitle(); else refreshNames();
-    if (Object.keys(data.look).some(key => data.look[key] !== previous.look[key])) applyLook();
+    if (appearanceKey(data) !== appearanceKey(previous)) applyLook();
     if (data.him !== previous.him || data.her !== previous.her || data.start !== previous.start) refreshNameTextures();
     syncFrameMedia(previous);
     data.frames.forEach((f, i) => {

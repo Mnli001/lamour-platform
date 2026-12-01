@@ -1,10 +1,17 @@
 import { matchesMuseumContract } from "./museum-contract.mjs";
-export { PRICES_MNT, isGiftSlug, LOOK_LIMITS, OPTIONAL_LOOK_LIMITS } from "./museum-contract.mjs";
+export { PRICES_MNT, isGiftSlug, LOOK_LIMITS, OPTIONAL_LOOK_LIMITS, AVATAR_LIMITS, OUTFIT_LIMITS, AVATAR_MORPHS, avatarWithLook, appearanceKey } from "./museum-contract.mjs";
 
 export type Tier = "1d" | "2d" | "3d";
 export type Role = "him" | "her";
 export type Look = Record<"skinHim" | "skinHer" | "hairHim" | "hairHer" | "dress" | "suit", number> &
   Partial<Record<"eyeHim" | "eyeHer" | "browHim" | "browHer" | "hairStyleHim" | "hairStyleHer" | "lipHer", number>>;
+export type Morph = "height" | "build" | "head" | "faceWidth" | "jaw" | "cheek" | "eyeSize" | "eyeTilt" | "eyeGap" |
+  "noseWidth" | "noseLength" | "lipFull" | "browHeight";
+export interface Character {
+  base: "m1" | "f1"; asset: 1; preset: number; skin: number; hairStyle: number; hairColor: number; eye: number;
+  lid: number; brow: number; lip: number; beard: number; blush: number; outfit: number; morph: Record<Morph, number>;
+}
+export interface Avatar { v: 1; him: Character; her: Character }
 export type Frame = { title: string; date: string; desc: string } & (
   | { mediaType: null; mediaUrl: "" | null }
   | { mediaType: "image" | "video"; mediaUrl: string }
@@ -22,6 +29,7 @@ export interface MuseumData {
   creatorRole: Role;
   giftMode: boolean;
   look: Look;
+  avatar?: Avatar;
   frames: Frame[];
   sculpt: Sculpture[];
 }

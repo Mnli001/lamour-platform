@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { refuseCrossSite } from "@/lib/csrf";
 import { logError } from "@/lib/ops";
-import { isMuseumData } from "@/lib/schema";
+import { appearanceKey, isMuseumData } from "@/lib/schema";
 import {
   checkSlugAvailable,
   saveMuseumDraft,
@@ -13,6 +13,7 @@ import {
   getMuseumRecord,
   getPublishedInfo,
   getPublishedMuseumBySlug,
+  getPublishedRow,
   tokenMatches,
   claimMedia,
   hashToken,
@@ -112,6 +113,12 @@ export async function POST(req: Request) {
     const [record, published] = await Promise.all([getMuseumRecord(draft.id), getPublishedInfo(draft.id)]);
     if (record && !tokenMatches(record.tokenHash, editToken)) {
       return NextResponse.json({ error: "Засварлах код буруу байна." }, { status: 403 });
+    }
+
+    // The characters were chosen before purchase; a paid gift keeps them (migration 008 enforces it too).
+    const bought = published ? await getPublishedRow(published.slug) : null;
+    if (bought && appearanceKey(bought.config) !== appearanceKey(draft)) {
+      return NextResponse.json({ error: "Нийтлэгдсэн бэлгийн дүрийн гадаад төрхийг өөрчлөх боломжгүй." }, { status: 409 });
     }
 
     // every file the draft shows must be this museum's own upload

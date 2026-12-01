@@ -5,6 +5,7 @@ import {
   type PreviewZoom,
 } from "./constants";
 import { ColorSwatchPicker, Segmented, StyleOptionPicker } from "./Pickers";
+import CharacterCreator, { withLook } from "../CharacterCreator";
 
 /** Skin, hair, eyes, brows, lips and outfit of the couple; each choice turns the preview to where it shows. */
 export default function CharacterCustomizer({
@@ -14,6 +15,7 @@ export default function CharacterCustomizer({
   setPreviewZoom,
   avatarTab,
   setAvatarTab,
+  locked,
 }: {
   draft: MuseumData;
   setDraft: Dispatch<SetStateAction<MuseumData>>;
@@ -22,11 +24,13 @@ export default function CharacterCustomizer({
   /** kept by the studio so the chosen person stays selected across steps */
   avatarTab: "him" | "her";
   setAvatarTab: (t: "him" | "her") => void;
+  /** a paid gift keeps its characters */
+  locked: boolean;
 }) {
   const look = draft.look;
   /** sets one look field and moves the preview: "keep" leaves it unless it shows the museum */
   const pick = (key: keyof Look, zoom: "face" | "body" | "keep") => (idx: number) => {
-    setDraft((p) => ({ ...p, look: { ...p.look, [key]: idx } }));
+    setDraft((p) => withLook(p, { ...p.look, [key]: idx }));
     if (zoom !== "keep") setPreviewZoom(zoom);
     else if (previewZoom === "museum") setPreviewZoom("body");
   };
@@ -118,6 +122,7 @@ export default function CharacterCustomizer({
             <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHim ?? 0} variant="brow" onChange={pick("browHim", "face")} />
           </div>
           <ColorSwatchPicker label="Костюмны өнгө" swatches={SUIT_SWATCHES} value={look.suit} onChange={pick("suit", "body")} />
+          <CharacterCreator role="him" draft={draft} setDraft={setDraft} locked={locked} onFocus={setPreviewZoom} />
         </div>
       ) : (
         <div className="space-y-4 pt-1">
@@ -130,6 +135,7 @@ export default function CharacterCustomizer({
           </div>
           <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHer ?? 0} variant="brow" onChange={pick("browHer", "face")} />
           <ColorSwatchPicker label="Даашинзны өнгө" swatches={DRESS_SWATCHES} value={look.dress} onChange={pick("dress", "body")} />
+          <CharacterCreator role="her" draft={draft} setDraft={setDraft} locked={locked} onFocus={setPreviewZoom} />
         </div>
       )}
     </div>

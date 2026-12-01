@@ -745,6 +745,59 @@ const OPTIONAL_LOOK_LIMITS = {
   lipHer: 4
 };
 
+/* Character config v1. Integer fields index the template's palettes and styles; morphs are -1..1 offsets
+   from the base mesh. Fields shared with `look` must mirror it, so 1D/2D and older readers stay correct. */
+const AVATAR_VERSION = 1;
+const AVATAR_BASES = { him: "m1", her: "f1" };
+const AVATAR_LIMITS = { preset: 12, skin: 5, hairStyle: 4, hairColor: 5, eye: 5, lid: 3, brow: 4, lip: 4, beard: 4, blush: 4 };
+const OUTFIT_LIMITS = { him: 6, her: 8 };
+const AVATAR_MORPHS = ["height", "build", "head", "faceWidth", "jaw", "cheek", "eyeSize", "eyeTilt", "eyeGap",
+  "noseWidth", "noseLength", "lipFull", "browHeight"];
+const AVATAR_KEYS = ["base", "asset", ...Object.keys(AVATAR_LIMITS), "outfit", "morph"];
+// avatar field <- look field, per character
+const MIRROR = {
+  him: { skin: "skinHim", hairColor: "hairHim", hairStyle: "hairStyleHim", eye: "eyeHim", brow: "browHim", outfit: "suit" },
+  her: { skin: "skinHer", hairColor: "hairHer", hairStyle: "hairStyleHer", eye: "eyeHer", brow: "browHer", lip: "lipHer", outfit: "dress" }
+};
+
+/** The avatar `look` describes (old gifts have no avatar), or `avatar` with its look-mirrored fields taken from `look`. */
+function avatarWithLook(look, avatar) {
+  const out = { v: AVATAR_VERSION };
+  for (const role of ["him", "her"]) {
+    const prev = avatar?.[role];
+    const c = { base: AVATAR_BASES[role], asset: 1, preset: 0, skin: 0, hairStyle: 0, hairColor: 0, eye: 0,
+      lid: 1, brow: 0, lip: 0, beard: 0, blush: 0, outfit: 0, ...prev,
+      morph: Object.fromEntries(AVATAR_MORPHS.map(k => [k, prev?.morph?.[k] ?? 0])) };
+    for (const [a, l] of Object.entries(MIRROR[role])) c[a] = look[l] ?? 0;
+    out[role] = c;
+  }
+  return out;
+}
+
+/** Everything that decides how the two characters look, in a fixed key order: equal strings mean equal appearance. */
+function appearanceKey(data) {
+  const av = data.avatar ?? avatarWithLook(data.look);
+  return JSON.stringify(["him", "her"].map(role =>
+    [...AVATAR_KEYS.slice(0, -1).map(k => av[role][k]), AVATAR_MORPHS.map(k => av[role].morph[k])]));
+}
+
+function isCharacter(c, role, look) {
+  if (!record(c) || Object.keys(c).length !== AVATAR_KEYS.length || !AVATAR_KEYS.every(k => k in c)) return false;
+  if (c.base !== AVATAR_BASES[role] || c.asset !== 1) return false;
+  const limits = { ...AVATAR_LIMITS, outfit: OUTFIT_LIMITS[role] };
+  if (!Object.entries(limits).every(([k, lim]) => Number.isInteger(c[k]) && c[k] >= 0 && c[k] < lim)) return false;
+  if (role === "her" && c.beard !== 0) return false;
+  if (!Object.entries(MIRROR[role]).every(([a, l]) => c[a] === (look[l] ?? 0))) return false;
+  const m = c.morph;
+  return record(m) && Object.keys(m).length === AVATAR_MORPHS.length &&
+    AVATAR_MORPHS.every(k => typeof m[k] === "number" && m[k] >= -1 && m[k] <= 1);
+}
+
+function isAvatar(av, look) {
+  return record(av) && Object.keys(av).length === 3 && av.v === AVATAR_VERSION &&
+    isCharacter(av.him, "him", look) && isCharacter(av.her, "her", look);
+}
+
 function isGiftSlug(value) {
   return typeof value === "string" && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
@@ -788,6 +841,7 @@ function matchesMuseumContract(data) {
     Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit)) return false;
   if (!Object.entries(OPTIONAL_LOOK_LIMITS).every(([key, limit]) =>
     data.look[key] === undefined || (Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit))) return false;
+  if (data.avatar !== undefined && !isAvatar(data.avatar, data.look)) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");
