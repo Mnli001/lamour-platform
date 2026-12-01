@@ -1,0 +1,206 @@
+{
+ "version": "1.0.0",
+ "units": "metres",
+ "up": "+Y",
+ "handedness": "right",
+ "label": "FIXTURE - unskinned boxes, not final art",
+ "skeletons": {
+  "makehuman_default": {
+   "boneMap": {
+    "hips": "root",
+    "spine": "spine05",
+    "chest": "spine03",
+    "upperChest": "spine01",
+    "neck": "neck01",
+    "head": "head",
+    "jaw": "jaw",
+    "leftEye": "eye.L",
+    "rightEye": "eye.R",
+    "leftUpperLeg": "upperleg01.L",
+    "leftLowerLeg": "lowerleg01.L",
+    "leftFoot": "foot.L",
+    "leftToes": "toe1-1.L",
+    "leftShoulder": "clavicle.L",
+    "leftUpperArm": "upperarm01.L",
+    "leftLowerArm": "lowerarm01.L",
+    "leftHand": "wrist.L",
+    "leftThumbProximal": "finger1-1.L",
+    "leftThumbIntermediate": "finger1-2.L",
+    "leftThumbDistal": "finger1-3.L",
+    "leftIndexProximal": "finger2-1.L",
+    "leftIndexIntermediate": "finger2-2.L",
+    "leftIndexDistal": "finger2-3.L",
+    "leftMiddleProximal": "finger3-1.L",
+    "leftMiddleIntermediate": "finger3-2.L",
+    "leftMiddleDistal": "finger3-3.L",
+    "leftRingProximal": "finger4-1.L",
+    "leftRingIntermediate": "finger4-2.L",
+    "leftRingDistal": "finger4-3.L",
+    "leftLittleProximal": "finger5-1.L",
+    "leftLittleIntermediate": "finger5-2.L",
+    "leftLittleDistal": "finger5-3.L",
+    "rightUpperLeg": "upperleg01.R",
+    "rightLowerLeg": "lowerleg01.R",
+    "rightFoot": "foot.R",
+    "rightToes": "toe1-1.R",
+    "rightShoulder": "clavicle.R",
+    "rightUpperArm": "upperarm01.R",
+    "rightLowerArm": "lowerarm01.R",
+    "rightHand": "wrist.R",
+    "rightThumbProximal": "finger1-1.R",
+    "rightThumbIntermediate": "finger1-2.R",
+    "rightThumbDistal": "finger1-3.R",
+    "rightIndexProximal": "finger2-1.R",
+    "rightIndexIntermediate": "finger2-2.R",
+    "rightIndexDistal": "finger2-3.R",
+    "rightMiddleProximal": "finger3-1.R",
+    "rightMiddleIntermediate": "finger3-2.R",
+    "rightMiddleDistal": "finger3-3.R",
+    "rightRingProximal": "finger4-1.R",
+    "rightRingIntermediate": "finger4-2.R",
+    "rightRingDistal": "finger4-3.R",
+    "rightLittleProximal": "finger5-1.R",
+    "rightLittleIntermediate": "finger5-2.R",
+    "rightLittleDistal": "finger5-3.R"
+   }
+  }
+ },
+ "bases": {
+  "male": {
+   "id": "m1",
+   "file": "characters/m1.fixture.glb",
+   "skeleton": "makehuman_default",
+   "morphs": [
+    "build",
+    "build_neg",
+    "head",
+    "head_neg",
+    "faceWidth",
+    "faceWidth_neg",
+    "jaw",
+    "jaw_neg",
+    "cheek",
+    "cheek_neg",
+    "eyeSize",
+    "eyeSize_neg",
+    "eyeTilt",
+    "eyeTilt_neg",
+    "eyeGap",
+    "eyeGap_neg",
+    "noseWidth",
+    "noseWidth_neg",
+    "noseLength",
+    "noseLength_neg",
+    "lipFull",
+    "lipFull_neg",
+    "browHeight",
+    "browHeight_neg",
+    "lid_mono",
+    "lid_hooded",
+    "smile"
+   ]
+  },
+  "female": {
+   "id": "f1",
+   "file": "characters/f1.fixture.glb",
+   "skeleton": "makehuman_default",
+   "morphs": [
+    "build",
+    "build_neg",
+    "head",
+    "head_neg",
+    "faceWidth",
+    "faceWidth_neg",
+    "jaw",
+    "jaw_neg",
+    "cheek",
+    "cheek_neg",
+    "eyeSize",
+    "eyeSize_neg",
+    "eyeTilt",
+    "eyeTilt_neg",
+    "eyeGap",
+    "eyeGap_neg",
+    "noseWidth",
+    "noseWidth_neg",
+    "noseLength",
+    "noseLength_neg",
+    "lipFull",
+    "lipFull_neg",
+    "browHeight",
+    "browHeight_neg",
+    "lid_mono",
+    "lid_hooded",
+    "smile"
+   ]
+  }
+ },
+ "items": [
+  {
+   "id": "fixture_hair",
+   "slot": "hair",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_brows",
+   "slot": "brows",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_facialHair",
+   "slot": "facialHair",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1"
+   ]
+  },
+  {
+   "id": "fixture_clothing",
+   "slot": "clothing",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_shoes",
+   "slot": "shoes",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  },
+  {
+   "id": "fixture_accessories",
+   "slot": "accessories",
+   "file": "characters/item.fixture.glb",
+   "bases": [
+    "m1",
+    "f1"
+   ]
+  }
+ ],
+ "animations": [
+  {
+   "file": "characters/anims.fixture.glb",
+   "clips": [
+    "idle",
+    "walk",
+    "run",
+    "sit_down",
+    "sit_idle",
+    "stand_up"
+   ]
+  }
+ ]
+}
