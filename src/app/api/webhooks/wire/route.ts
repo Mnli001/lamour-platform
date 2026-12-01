@@ -1,54 +1,52 @@
 import { NextResponse } from "next/server";
-import { createHash, timingSafeEqual } from "node:crypto";
-import { verifyWirePaymentAndPublish } from "@/lib/wire";
+import { verifyWirePaymentAndPublish, wireSignatureValid } from "@/lib/wire";
 import { logError } from "@/lib/ops";
 
 /**
- * Wire.mn webhook: register https://<your-domain>/api/webhooks/wire?secret=<WIRE_WEBHOOK_SECRET>
- * in the Wire.mn dashboard.
+ * Wire.mn webhook (https://docs.wire.mn/docs/guides/webhooks). Register https://<domain>/api/webhooks/wire
+ * in the Wire dashboard and put the endpoint secret (whsec_…) in WIRE_WEBHOOK_SECRET.
  *
- * The body is never trusted on its own: we only take the payment intent id from it and
- * re-fetch that payment from Wire.mn with our secret key before publishing anything.
+ * Every delivery carries  WirePayment-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, t + "." + raw body)>.
+ * Unsigned, wrongly signed or stale (more than 5 minutes) deliveries are refused with 400, which Wire does
+ * not retry. Without a secret the endpoint is closed (503, which Wire retries until it is configured).
+ *
+ * Even a correctly signed event is only a hint: the payment is fetched from Wire with our secret key and
+ * confirmed in one database transaction, so duplicated, replayed, delayed or out-of-order events change
+ * nothing beyond the first confirmation.
  */
-
-function secretMatches(req: Request): boolean {
-  const expected = process.env.WIRE_WEBHOOK_SECRET;
-  if (!expected) return true; // Safe without it too: every payment is re-verified with Wire.mn.
-  const given = new URL(req.url).searchParams.get("secret") || req.headers.get("x-webhook-secret") || "";
-  const a = createHash("sha256").update(given).digest();
-  const b = createHash("sha256").update(expected).digest();
-  return timingSafeEqual(a, b);
-}
-
-function paymentIntentIds(body: unknown): string[] {
-  const b = (body ?? {}) as Record<string, any>;
-  const obj = b.data?.object ?? b.data ?? b;
-  const candidates = [obj?.id, obj?.payment_intent, obj?.payment_intent_id, b.payment_intent, b.id];
-  return [...new Set(candidates.filter((v): v is string => typeof v === "string" && v.startsWith("pi_")))];
-}
+const PAYMENT_EVENTS = new Set(["payment_intent.succeeded", "payment_intent.payment_failed", "payment_intent.canceled"]);
 
 export async function POST(req: Request) {
-  if (!secretMatches(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const secret = process.env.WIRE_WEBHOOK_SECRET;
+  if (!secret) {
+    await logError("Wire webhook refused:", "WIRE_WEBHOOK_SECRET is not set");
+    return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
   }
 
-  let body: unknown;
+  const raw = await req.text();
+  if (!wireSignatureValid(req.headers.get("wirepayment-signature"), raw, secret)) {
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  let event: { id?: unknown; type?: unknown; data?: { id?: unknown } };
   try {
-    body = await req.json();
+    event = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const ids = paymentIntentIds(body);
-  if (ids.length === 0) return NextResponse.json({ ok: true, ignored: true });
+  // endpoint.verification pings, refunds and anything else: acknowledged, nothing to do
+  const id = event.data?.id;
+  if (typeof event.type !== "string" || !PAYMENT_EVENTS.has(event.type) || typeof id !== "string" || !id.startsWith("pi_")) {
+    return NextResponse.json({ ok: true, ignored: true });
+  }
 
   try {
-    const results = [];
-    for (const id of ids) results.push({ id, ...(await verifyWirePaymentAndPublish(id)) });
-    return NextResponse.json({ ok: true, results });
+    const result = await verifyWirePaymentAndPublish(id);
+    return NextResponse.json({ ok: true, state: result.state });
   } catch (err) {
     await logError("Wire webhook error:", err);
-    // 500 lets Wire.mn retry later (e.g. database briefly unavailable).
+    // 500: Wire retries later (e.g. database briefly unavailable); the polling path also recovers it.
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

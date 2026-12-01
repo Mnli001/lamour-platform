@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import type { Tier } from "@/lib/schema";
 import { STORAGE_DAYS } from "@/lib/site";
+import { loadPending, savePending, usePaymentPoll } from "@/lib/use-payment-poll";
 
 interface QPayCheckoutProps {
   tier: Tier;
@@ -82,43 +83,39 @@ export default function QPayCheckout({
     };
   }, [slug, museumId]);
 
-  // Once an invoice exists: draw its QR and ask the server every 3s (and on tab focus) whether it is paid.
+  // A payment opened before a refresh: pick it up again (the server would also hand back the same one).
   useEffect(() => {
-    if (!invoice) return;
+    const p = loadPending(museumId);
+    if (p) setInvoice({ ...p, amountMnt: 0, slug });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [museumId]);
+
+  // Draw the QR of the open payment.
+  useEffect(() => {
+    if (!invoice?.qrText) return;
     let stopped = false;
-    if (invoice.qrText) {
-      QRCode.toDataURL(invoice.qrText, { width: 260, margin: 1, color: { dark: "#23090e", light: "#fbf7ef" } })
-        .then((url) => !stopped && setQrDataUrl(url))
-        .catch(console.error);
-    }
+    QRCode.toDataURL(invoice.qrText, { width: 260, margin: 1, color: { dark: "#23090e", light: "#fbf7ef" } })
+      .then((url) => !stopped && setQrDataUrl(url))
+      .catch(console.error);
+    return () => { stopped = true; };
+  }, [invoice?.qrText]);
 
-    async function check() {
-      try {
-        const res = await fetch("/api/qpay", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "check_payment", providerInvoiceId: invoice!.providerInvoiceId }),
-        });
-        const data = await res.json();
-        if (!stopped && data.paid) {
-          stopped = true;
-          clearInterval(timer);
-          onSuccessRef.current({ slug: data.slug, museumId, tier: data.tier });
-        }
-      } catch {
-        // offline for a moment: the next tick tries again
-      }
-    }
-    const timer = setInterval(check, 3000);
-    window.addEventListener("focus", check);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-      window.removeEventListener("focus", check);
-    };
-  }, [invoice, museumId]);
+  const poll = usePaymentPoll(invoice?.providerInvoiceId ?? null, (r) => {
+    savePending(museumId, null);
+    onSuccessRef.current({ slug: r.slug, museumId, tier: (r.tier as Tier) || tier });
+  });
+  useEffect(() => {
+    if (poll.status !== "cancelled") return;
+    savePending(museumId, null);
+    setInvoice(null);
+    setError("Төлбөрийн хугацаа дууссан тул нэхэмжлэх цуцлагдлаа. Доорх товчоор шинээр төлнө үү.");
+  }, [poll.status, museumId]);
 
+  const submitting = useRef(false);
   async function createInvoice() {
+    // one payment at a time, however fast the button is pressed
+    if (submitting.current) return;
+    submitting.current = true;
     setError("");
     setLoading(true);
     try {
@@ -132,11 +129,14 @@ export default function QPayCheckout({
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || "Нэхэмжлэх үүсгэж чадсангүй.");
+      if (data.alreadyPaid) return onSuccess({ slug: data.slug, museumId, tier: data.tier });
+      savePending(museumId, { providerInvoiceId: data.providerInvoiceId, checkoutUrl: data.checkoutUrl, qrText: data.qrText, canSimulate: data.canSimulate, at: Date.now() });
       setInvoice(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Алдаа гарлаа. Дахин оролдоно уу.");
+      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.");
     } finally {
       setLoading(false);
+      submitting.current = false;
     }
   }
 
@@ -151,7 +151,7 @@ export default function QPayCheckout({
         body: JSON.stringify({ action: "simulate_paid", providerInvoiceId: invoice.providerInvoiceId }),
       });
       const data = await res.json();
-      if (data.ok && data.paid) onSuccess({ slug: data.slug, museumId, tier: data.tier });
+      if (data.ok && data.paid) { savePending(museumId, null); onSuccess({ slug: data.slug, museumId, tier: data.tier }); }
       else setError(data.error || "Туршилтын төлбөр амжилтгүй.");
     } catch {
       setError("Сүлжээний алдаа.");
@@ -261,10 +261,18 @@ export default function QPayCheckout({
             </div>
           )}
 
-          <p role="status" className="flex items-center gap-2.5 text-sm text-mute">
-            <span className="w-2 h-2 rounded-full bg-gilt animate-pulse" aria-hidden="true" />
-            Төлбөрийг хүлээж байна…
-          </p>
+          {poll.status === "slow" ? (
+            <p role="status" className="text-sm text-mute">
+              Төлбөр хараахан баталгаажаагүй байна. Төлсөн бол{" "}
+              <button type="button" onClick={poll.retry} className="text-gilt-hi underline underline-offset-2 cursor-pointer">дахин шалгах</button>
+              {" "}товчийг дарна уу. Төлбөр хийгдсэн бол музей тань автоматаар нийтлэгдэнэ.
+            </p>
+          ) : (
+            <p role="status" className="flex items-center gap-2.5 text-sm text-mute">
+              <span className="w-2 h-2 rounded-full bg-gilt animate-pulse" aria-hidden="true" />
+              Төлбөрийг хүлээж байна…
+            </p>
+          )}
 
           {error && (
             <p role="alert" className="text-sm text-rose-100 border-l-2 border-rose-400 pl-3">
@@ -280,7 +288,7 @@ export default function QPayCheckout({
             </div>
           )}
 
-          <button type="button" onClick={() => setInvoice(null)} className="text-sm text-mute link-quiet cursor-pointer">
+          <button type="button" onClick={() => { savePending(museumId, null); setInvoice(null); }} className="text-sm text-mute link-quiet cursor-pointer">
             Хаягаа өөрчлөх
           </button>
         </div>

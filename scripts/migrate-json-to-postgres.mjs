@@ -75,15 +75,17 @@ export function buildMigration(store) {
     const expected = (kind === "renew" ? RENEW_PRICES_MNT : PRICES_MNT)[i.tier];
     const amount = Number.isInteger(i.amount_mnt) && i.amount_mnt > 0 ? i.amount_mnt : expected;
     if (amount !== i.amount_mnt) warnings.push(`${where}: amount_mnt missing, using the ${kind} price ${expected}`);
-    if (!i.provider_invoice_id) errors.push(`${where}: provider_invoice_id missing`);
-    else if (seenProvider.has(i.provider_invoice_id)) errors.push(`${where}: provider_invoice_id repeated`);
-    seenProvider.add(i.provider_invoice_id);
+    // an attempt still being opened at Wire has no provider id yet; a paid one always has
+    if (!i.provider_invoice_id && i.state === "paid") errors.push(`${where}: paid without provider_invoice_id`);
+    if (i.provider_invoice_id && seenProvider.has(i.provider_invoice_id)) errors.push(`${where}: provider_invoice_id repeated`);
+    if (i.provider_invoice_id) seenProvider.add(i.provider_invoice_id);
+    if (i.checkout_url != null && !String(i.checkout_url).startsWith("https://")) errors.push(`${where}: checkout_url is not https`);
     if (i.provider_payment_id) {
       if (seenPayment.has(i.provider_payment_id)) errors.push(`${where}: provider_payment_id repeated`);
       seenPayment.add(i.provider_payment_id);
     }
     if (i.state === "paid" && (!iso(i.paid_at) || !i.provider_payment_id)) errors.push(`${where}: paid without paid_at or provider_payment_id`);
-    I.push({ id: i.id, museum: i.museum_id, provider: i.provider_invoice_id, payment: i.provider_payment_id || null, tier: i.tier, kind, amount,
+    I.push({ id: i.id, museum: i.museum_id, provider: i.provider_invoice_id || null, checkout: i.checkout_url || null, payment: i.provider_payment_id || null, tier: i.tier, kind, amount,
       state: i.state, paid: i.state === "paid" ? i.paid_at : null, created: iso(i.created_at) ? i.created_at : null });
   }
   const invoiceById = new Map(I.map(i => [i.id, i]));
@@ -137,7 +139,7 @@ export function buildMigration(store) {
     "set local lamour.migrating = 'on';",
     guard("the database has activity newer than this file: do not overwrite it"),
     ...M.map(m => `insert into public.museums (id, slug, draft, edit_token_hash, recovery_phone, recovery_email, created_at, updated_at) values (${lit(m.id)}, ${lit(m.slug)}, ${lit(m.draft)}::jsonb, ${lit(m.hash)}, ${lit(m.phone)}, ${lit(m.email)}, ${ts(m.created)}, ${ts(m.updated)}) on conflict (id) do update set slug = excluded.slug, draft = excluded.draft, edit_token_hash = excluded.edit_token_hash, recovery_phone = excluded.recovery_phone, recovery_email = excluded.recovery_email, created_at = excluded.created_at, updated_at = excluded.updated_at;`),
-    ...I.map(i => `insert into public.qpay_invoices (id, museum_id, provider_invoice_id, provider_payment_id, tier, kind, amount_mnt, state, paid_at, created_at) values (${lit(i.id)}, ${lit(i.museum)}, ${lit(i.provider)}, ${lit(i.payment)}, ${lit(i.tier)}, ${lit(i.kind)}, ${i.amount}, ${lit(i.state)}, ${i.paid ? ts(i.paid) : "null"}, ${ts(i.created)}) on conflict (id) do update set provider_payment_id = excluded.provider_payment_id, amount_mnt = excluded.amount_mnt, state = excluded.state, paid_at = excluded.paid_at;`),
+    ...I.map(i => `insert into public.qpay_invoices (id, museum_id, provider_invoice_id, checkout_url, provider_payment_id, tier, kind, amount_mnt, state, paid_at, created_at) values (${lit(i.id)}, ${lit(i.museum)}, ${lit(i.provider)}, ${lit(i.checkout)}, ${lit(i.payment)}, ${lit(i.tier)}, ${lit(i.kind)}, ${i.amount}, ${lit(i.state)}, ${i.paid ? ts(i.paid) : "null"}, ${ts(i.created)}) on conflict (id) do update set provider_invoice_id = excluded.provider_invoice_id, checkout_url = excluded.checkout_url, provider_payment_id = excluded.provider_payment_id, amount_mnt = excluded.amount_mnt, state = excluded.state, paid_at = excluded.paid_at;`),
     ...P.map(p => `insert into public.published_museums (slug, museum_id, invoice_id, tier, payment_state, config, published_at, paid_until) values (${lit(p.slug)}, ${lit(p.museum)}, ${lit(p.invoice)}, ${lit(p.tier)}, 'paid', ${lit(p.config)}::jsonb, ${ts(p.published)}, ${p.until ? ts(p.until) : "null"}) on conflict (slug) do update set invoice_id = excluded.invoice_id, tier = excluded.tier, config = excluded.config, published_at = excluded.published_at, paid_until = excluded.paid_until;`),
     "do $check$ begin",
     M.length ? `  if (select count(*) from public.museums m join (values ${M.map(m => `(${lit(m.id)}, ${lit(m.hash)})`).join(", ")}) v(id, h) on m.id = v.id and m.edit_token_hash = v.h) <> ${M.length} then raise exception 'museums differ from the JSON file'; end if;` : "",

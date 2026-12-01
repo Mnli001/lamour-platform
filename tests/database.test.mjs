@@ -7,6 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { buildMigration } from "../scripts/migrate-json-to-postgres.mjs";
 
 const SCHEMA = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
+const MIG003 = readFileSync(new URL("../supabase/migrations/003_payment_attempts.sql", import.meta.url), "utf8");
 const DAY = 86_400_000;
 const hash = t => createHash("sha256").update(t).digest("hex");
 
@@ -14,6 +15,7 @@ async function freshDb() {
   const db = new PGlite();
   await db.exec("create role anon; create role authenticated; create role service_role;");
   await db.exec(SCHEMA);
+  await db.exec(MIG003);
   return db;
 }
 
@@ -108,7 +110,7 @@ async function seedForPayment(db, tier = "2d") {
     published: {},
   }).sql);
 }
-const confirm = (db, pi, amount = null) => db.query("select * from public.confirm_payment($1, $2, $3, 30)", [pi, "ch_" + pi, amount]);
+const confirm = (db, pi, amount = 9900) => db.query("select * from public.confirm_payment($1, $2, $3, 30)", [pi, "ch_" + pi, amount]);
 
 test("confirm_payment publishes once; repeated and interleaved calls change nothing", async () => {
   const db = await freshDb();
@@ -251,4 +253,54 @@ test("renewing a museum that already closed counts the new period from today", a
   await confirm(db, "pi_renew", 4900);
   const until = (await db.query("select paid_until from public.published_museums")).rows[0].paid_until;
   assert.ok(Math.abs(until.getTime() - (Date.now() + 30 * DAY)) < 60_000);
+});
+
+/* ---------- Phase 2: payment attempts ---------- */
+const begin = (db, museum = "mus_p", tier = "2d", kind = "publish", amount = 9900, mins = 50) =>
+  db.query("select * from public.begin_payment_attempt($1, $2, $3, $4, $5)", [museum, tier, kind, amount, mins]).then(r => r.rows[0]);
+
+test("payment attempts: repeated and interleaved starts share one attempt; a paid or old one is not reused", async () => {
+  const db = await freshDb();
+  await seedForPayment(db);
+  await db.exec("delete from public.qpay_invoices"); // start without the seeded invoice
+  const rows = await Promise.all(Array.from({ length: 8 }, () => begin(db)));
+  assert.equal(new Set(rows.map(r => r.id)).size, 1);
+  assert.deepEqual(rows.map(r => r.reused).filter(Boolean).length, 7);
+  // a different tier or kind is a different purchase
+  assert.notEqual((await begin(db, "mus_p", "3d", "publish", 14900)).id, rows[0].id);
+  // once paid, the next purchase opens a new attempt
+  await db.query("update public.qpay_invoices set provider_invoice_id = 'pi_a', state = 'paid', provider_payment_id = 'ch_a', paid_at = now() where id = $1", [rows[0].id]);
+  assert.notEqual((await begin(db)).id, rows[0].id);
+  // older than the reuse window: new attempt
+  await db.exec("update public.qpay_invoices set created_at = now() - interval '2 hours' where state = 'pending'");
+  const fresh = await begin(db);
+  assert.equal(fresh.reused, false);
+  await assert.rejects(begin(db, "nope"), /museum_not_found/);
+});
+
+test("a Wire payment whose provider id was never saved is matched by its invoice id and confirmed once", async () => {
+  const db = await freshDb();
+  await seedForPayment(db);
+  await db.exec("delete from public.qpay_invoices");
+  const a = await begin(db);
+  assert.equal(a.provider_invoice_id, null);
+  const run = () => db.query("select * from public.confirm_payment('pi_orphan', 'ch_orphan', 9900, 30, $1)", [a.id]);
+  await Promise.all([run(), run(), run()]);
+  const inv = (await db.query("select provider_invoice_id, state from public.qpay_invoices")).rows;
+  assert.deepEqual(inv, [{ provider_invoice_id: "pi_orphan", state: "paid" }]);
+  assert.equal(await count(db, "published_museums"), 1);
+});
+
+test("confirmation refuses a missing amount, a payment opened for another invoice, and a cancelled invoice", async () => {
+  const db = await freshDb();
+  await seedForPayment(db);
+  await assert.rejects(db.query("select * from public.confirm_payment('pi_pay', 'ch', null, 30)"), /amount_missing/);
+  await assert.rejects(db.query("select * from public.confirm_payment('pi_pay', 'ch', 9900, 30, 'some-other-invoice')"), /invoice_mismatch/);
+  await db.exec("update public.qpay_invoices set state = 'cancelled'");
+  await assert.rejects(confirm(db, "pi_pay"), /invoice_cancelled/);
+  assert.equal(await count(db, "published_museums"), 0);
+  // the development simulator (local_ ids) may confirm without an amount
+  await db.exec("insert into public.qpay_invoices (id, museum_id, provider_invoice_id, tier, amount_mnt) values ('inv_s', 'mus_p', 'local_sim', '2d', 9900)");
+  await db.query("select * from public.confirm_payment('local_sim', 'SIM', null, 30)");
+  assert.equal(await count(db, "published_museums"), 1);
 });

@@ -29,7 +29,9 @@ export function rowsToStore(museums, invoices, published) {
   }
   for (const i of invoices) {
     store.invoices[i.id] = {
-      id: i.id, museum_id: i.museum_id, provider_invoice_id: i.provider_invoice_id,
+      id: i.id, museum_id: i.museum_id,
+      ...(i.provider_invoice_id ? { provider_invoice_id: i.provider_invoice_id } : {}),
+      ...(i.checkout_url ? { checkout_url: i.checkout_url } : {}),
       ...(i.provider_payment_id ? { provider_payment_id: i.provider_payment_id } : {}),
       tier: i.tier, amount_mnt: i.amount_mnt, state: i.state,
       ...(i.kind === "renew" ? { kind: "renew" } : {}),

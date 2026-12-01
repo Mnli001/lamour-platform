@@ -1,5 +1,5 @@
 ﻿import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { MuseumData, Tier } from "./schema";
@@ -83,8 +83,10 @@ interface LocalStore {
   invoices: Record<string, {
     id: string;
     museum_id: string;
-    provider_invoice_id: string;
+    /** absent while the attempt is being opened at Wire */
+    provider_invoice_id?: string;
     provider_payment_id?: string;
+    checkout_url?: string | null;
     tier: Tier;
     amount_mnt: number;
     state: "pending" | "paid" | "cancelled";
@@ -296,45 +298,11 @@ export async function isMediaOpen(fileUrl: string): Promise<boolean> {
 }
 
 /** A museum that was ever published, open or closed: when it closes and which tier it is. */
-export async function getPublishedStatus(slug: string): Promise<{ tier: Tier; names: string; closesAt: string; closed: boolean; daysLeft: number } | null> {
+export async function getPublishedStatus(slug: string): Promise<{ museumId: string; tier: Tier; names: string; closesAt: string; closed: boolean; daysLeft: number } | null> {
   const row = await getPublishedRow(slug);
   if (!row) return null;
   const end = closesAt(row).getTime();
-  return { tier: row.config.tier, names: `${row.config.him} & ${row.config.her}`, closesAt: new Date(end).toISOString(), closed: isClosed(row), daysLeft: Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) };
-}
-
-/** Opens a renewal invoice for an already published museum. Price comes from the published tier only. */
-export async function createRenewalInvoiceRecord(slug: string, providerInvoiceId: string): Promise<{ amountMnt: number }> {
-  const sb = getSupabase();
-  if (sb) {
-    const { data: pub, error } = await sb.from("published_museums").select("museum_id, tier").eq("slug", slug).maybeSingle();
-    if (error) dbError(error);
-    if (!pub) throw new Error("Музей олдсонгүй.");
-    const amountMnt = RENEW_PRICES_MNT[pub.tier as Tier];
-    const { error: insErr } = await sb.from("qpay_invoices").insert({
-      museum_id: pub.museum_id, provider_invoice_id: providerInvoiceId, tier: pub.tier, kind: "renew", amount_mnt: amountMnt, state: "pending",
-    });
-    if (insErr) dbError(insErr);
-    return { amountMnt };
-  }
-  return mutateStore(async store => {
-    const pub = store.published[slug];
-    if (!pub) throw new Error("Музей олдсонгүй.");
-    const amountMnt = RENEW_PRICES_MNT[pub.tier];
-    const id = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    store.invoices[id] = {
-      id,
-      museum_id: pub.museum_id,
-      provider_invoice_id: providerInvoiceId,
-      tier: pub.tier,
-      amount_mnt: amountMnt,
-      state: "pending",
-      kind: "renew",
-      created_at: new Date().toISOString(),
-    };
-    await saveLocalStore(store);
-    return { amountMnt };
-  });
+  return { museumId: row.config.id, tier: row.config.tier, names: `${row.config.him} & ${row.config.her}`, closesAt: new Date(end).toISOString(), closed: isClosed(row), daysLeft: Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) };
 }
 
 export interface AdminSnapshot {
@@ -402,51 +370,80 @@ export function localStoreFile(): string {
   return LOCAL_STORE_FILE;
 }
 
-export async function createQPayInvoiceRecord(params: {
-  museumId: string;
-  tier: Tier;
-  providerInvoiceId: string;
-}): Promise<{ invoiceId: string; amountMnt: number }> {
-  const { museumId, tier, providerInvoiceId } = params;
-  const amountMnt = PRICES_MNT[tier];
-  const now = new Date().toISOString();
-
+/**
+ * The open payment attempt for this museum, tier and kind, or a new one. Concurrent calls for one
+ * museum get the same attempt (row lock in Postgres, the store queue in JSON).
+ */
+export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; reuseMinutes: number }):
+  Promise<{ id: string; providerInvoiceId: string | null; checkoutUrl: string | null; reused: boolean }> {
   const sb = getSupabase();
   if (sb) {
-    const { data, error } = await sb.from("qpay_invoices").insert({
-      museum_id: museumId,
-      tier,
-      kind: "publish",
-      amount_mnt: amountMnt,
-      provider_invoice_id: providerInvoiceId,
-      state: "pending",
-      created_at: now,
-    }).select("id").single();
-    if (error || !data) dbError(error);
-    return { invoiceId: data.id, amountMnt };
+    const { data, error } = await sb.rpc("begin_payment_attempt", {
+      p_museum_id: p.museumId, p_tier: p.tier, p_kind: p.kind, p_amount: p.amountMnt, p_reuse_minutes: p.reuseMinutes,
+    });
+    if (error) dbError(error);
+    const row = Array.isArray(data) ? data[0] : data;
+    return { id: row.id, providerInvoiceId: row.provider_invoice_id ?? null, checkoutUrl: row.checkout_url ?? null, reused: row.reused };
   }
-
   return mutateStore(async store => {
-    const invoiceId = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    store.invoices[invoiceId] = {
-      id: invoiceId,
-      museum_id: museumId,
-      provider_invoice_id: providerInvoiceId,
-      tier,
-      amount_mnt: amountMnt,
-      state: "pending",
-      created_at: now,
+    if (!store.museums[p.museumId]) throw new Error("Музей олдсонгүй.");
+    const since = Date.now() - p.reuseMinutes * 60_000;
+    const open = Object.values(store.invoices)
+      .filter(i => i.museum_id === p.museumId && (i.kind ?? "publish") === p.kind && i.tier === p.tier && i.amount_mnt === p.amountMnt
+        && i.state === "pending" && Date.parse(i.created_at) > since)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    if (open) return { id: open.id, providerInvoiceId: open.provider_invoice_id ?? null, checkoutUrl: open.checkout_url ?? null, reused: true };
+    const id = randomUUID();
+    store.invoices[id] = {
+      id, museum_id: p.museumId, tier: p.tier, amount_mnt: p.amountMnt, state: "pending",
+      ...(p.kind === "renew" ? { kind: "renew" as const } : {}), created_at: new Date().toISOString(),
     };
     await saveLocalStore(store);
-    return { invoiceId, amountMnt };
+    return { id, providerInvoiceId: null, checkoutUrl: null, reused: false };
   });
 }
 
-function assertPublishable(params: { invTier: Tier; draft: MuseumData | undefined; slug: string | null | undefined; paidAmountMnt?: number }) {
-  const { invTier, draft, slug, paidAmountMnt } = params;
-  if (paidAmountMnt !== undefined && paidAmountMnt !== PRICES_MNT[invTier]) {
-    throw new Error("Төлсөн дүн багцын үнэтэй таарахгүй байна.");
+/** Records what Wire returned for an attempt. Never moves an attempt to a different Wire payment. */
+export async function attachProviderToAttempt(p: { invoiceId: string; providerInvoiceId: string; checkoutUrl: string | null }): Promise<void> {
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from("qpay_invoices")
+      .update({ provider_invoice_id: p.providerInvoiceId, checkout_url: p.checkoutUrl })
+      .eq("id", p.invoiceId)
+      .or(`provider_invoice_id.is.null,provider_invoice_id.eq.${p.providerInvoiceId}`);
+    if (error) dbError(error);
+    return;
   }
+  await mutateStore(async store => {
+    const inv = store.invoices[p.invoiceId];
+    if (!inv || (inv.provider_invoice_id && inv.provider_invoice_id !== p.providerInvoiceId)) return;
+    inv.provider_invoice_id = p.providerInvoiceId;
+    inv.checkout_url = p.checkoutUrl;
+    await saveLocalStore(store);
+  });
+}
+
+/** Wire cancelled the payment (expired unpaid): close the attempt so the next purchase opens a new one. */
+export async function cancelPaymentAttempt(p: { providerInvoiceId: string; invoiceId?: string }): Promise<void> {
+  const sb = getSupabase();
+  if (sb) {
+    const q = sb.from("qpay_invoices").update({ state: "cancelled" }).eq("state", "pending");
+    const { error } = p.invoiceId
+      ? await q.eq("id", p.invoiceId).or(`provider_invoice_id.is.null,provider_invoice_id.eq.${p.providerInvoiceId}`)
+      : await q.eq("provider_invoice_id", p.providerInvoiceId);
+    if (error) dbError(error);
+    return;
+  }
+  await mutateStore(async store => {
+    const inv = (p.invoiceId && store.invoices[p.invoiceId]) || Object.values(store.invoices).find(i => i.provider_invoice_id === p.providerInvoiceId);
+    if (!inv || inv.state !== "pending" || (inv.provider_invoice_id && inv.provider_invoice_id !== p.providerInvoiceId)) return;
+    inv.state = "cancelled";
+    await saveLocalStore(store);
+  });
+}
+
+function assertPublishable(params: { invTier: Tier; draft: MuseumData | undefined; slug: string | null | undefined }) {
+  const { invTier, draft, slug } = params;
   if (!draft || !slug) throw new Error("Музейн тохиргоо олдсонгүй.");
   if (draft.tier !== invTier) {
     throw new Error("Төлбөр төлсний дараа багц өөрчлөгдсөн байна. Дэмжлэгтэй холбогдоно уу.");
@@ -460,6 +457,8 @@ const CONFIRM_ERRORS: Record<string, string> = {
   museum_not_found: "Музей олдсонгүй.",
   museum_not_ready: "Музейн тохиргоо олдсонгүй.",
   amount_mismatch: "Төлсөн дүн багцын үнэтэй таарахгүй байна.",
+  amount_missing: "Төлбөрийн дүн ирээгүй байна.",
+  invoice_mismatch: "Төлбөр өөр нэхэмжлэхэд зориулагдсан байна.",
   tier_changed: "Төлбөр төлсний дараа багц өөрчлөгдсөн байна. Дэмжлэгтэй холбогдоно уу.",
   slug_taken: "Энэ холбоос өмнө нь ашиглагдсан байна.",
 };
@@ -467,10 +466,12 @@ const CONFIRM_ERRORS: Record<string, string> = {
 export async function confirmQPayPaymentAndPublish(params: {
   providerInvoiceId: string;
   providerPaymentId: string;
-  /** Amount reported by the payment provider; checked against the invoice. */
+  /** Amount reported by the payment provider; checked against the invoice. Required unless simulated (local_…). */
   paidAmountMnt?: number;
+  /** The invoice the provider payment was opened for (Wire metadata.invoice_id). */
+  invoiceId?: string;
 }): Promise<{ slug: string; museumId: string; tier: Tier }> {
-  const { providerInvoiceId, providerPaymentId, paidAmountMnt } = params;
+  const { providerInvoiceId, providerPaymentId, paidAmountMnt, invoiceId } = params;
   const now = new Date().toISOString();
 
   const sb = getSupabase();
@@ -481,6 +482,7 @@ export async function confirmQPayPaymentAndPublish(params: {
       p_provider_payment_id: providerPaymentId,
       p_paid_amount: paidAmountMnt ?? null,
       p_storage_days: STORAGE_DAYS,
+      p_invoice_id: invoiceId ?? null,
     });
     if (error) throw new Error(CONFIRM_ERRORS[error.message] || error.message);
     const row = Array.isArray(data) ? data[0] : data;
@@ -489,18 +491,23 @@ export async function confirmQPayPaymentAndPublish(params: {
 
   // Local fallback
   return mutateStore(async store => {
-    const inv = Object.values(store.invoices).find(i => i.provider_invoice_id === providerInvoiceId);
+    let inv = Object.values(store.invoices).find(i => i.provider_invoice_id === providerInvoiceId);
+    // a Wire payment whose provider id was never saved: match it by the invoice it was opened for
+    if (!inv && invoiceId && store.invoices[invoiceId] && !store.invoices[invoiceId].provider_invoice_id) {
+      inv = store.invoices[invoiceId];
+      inv.provider_invoice_id = providerInvoiceId;
+    }
     if (!inv) throw new Error("Төлбөрийн нэхэмжлэх олдсонгүй.");
+    if (invoiceId && inv.id !== invoiceId) throw new Error(CONFIRM_ERRORS.invoice_mismatch);
     if (inv.state === "cancelled") throw new Error("Нэхэмжлэх цуцлагдсан байна.");
+    if (paidAmountMnt === undefined && !providerInvoiceId.startsWith("local_")) throw new Error(CONFIRM_ERRORS.amount_missing);
 
     if (inv.kind === "renew") {
       const pub = Object.values(store.published).find(p => p.museum_id === inv.museum_id);
       if (!pub) throw new Error("Музей олдсонгүй.");
       // Extend once, on the pending -> paid step; later polls and webhooks for the same payment change nothing.
       if (inv.state !== "paid") {
-        if (paidAmountMnt !== undefined && paidAmountMnt !== RENEW_PRICES_MNT[inv.tier]) {
-          throw new Error("Төлсөн дүн сунгалтын үнэтэй таарахгүй байна.");
-        }
+        if (paidAmountMnt !== undefined && paidAmountMnt !== inv.amount_mnt) throw new Error(CONFIRM_ERRORS.amount_mismatch);
         inv.state = "paid";
         inv.provider_payment_id = providerPaymentId;
         inv.paid_at = now;
@@ -516,7 +523,8 @@ export async function confirmQPayPaymentAndPublish(params: {
     }
 
     const mus = store.museums[inv.museum_id];
-    assertPublishable({ invTier: inv.tier, draft: mus?.draft, slug: mus?.slug, paidAmountMnt });
+    if (paidAmountMnt !== undefined && paidAmountMnt !== inv.amount_mnt) throw new Error(CONFIRM_ERRORS.amount_mismatch);
+    assertPublishable({ invTier: inv.tier, draft: mus?.draft, slug: mus?.slug });
 
     if (inv.state !== "paid") {
       inv.state = "paid";
