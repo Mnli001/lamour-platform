@@ -385,7 +385,7 @@ body.playing .lamour-demo-link{display:none}
   <div id="mp-pill" class="glass hidden"><span class="live"></span><span id="mp-pill-t">Хоёулаа хамт байна</span></div>
 
   <div id="prompt" class="hc"><button id="prompt-btn" class="glass"><kbd id="prompt-key">E</kbd><span id="prompt-ic">📖</span><span id="prompt-t">Дурсамжаа унших</span></button></div>
-  <div id="help" class="glass hc"><span><b>WASD</b> алхах</span><span><b>Shift</b> гүйх</span><span><b>E</b> харилцах</span><span><b>F</b> бүжиглэх</span><span><b>G</b> <em id="k-skill" style="font-style:normal">гар үнсэх</em></span><span><b>Хулгана чирэх</b> камер</span><span><b>Дугуй</b> ойртуулах</span></div>
+  <div id="help" class="glass hc"><span><b>WASD</b> алхах</span><span><b>Shift</b> гүйх</span><span><b>E</b> харилцах</span><span><b>F</b> бүжиглэх</span><span><b>G</b> <em id="k-skill" style="font-style:normal">гар үнсэх</em></span><span><b>Хулгана чирэх</b> эргэж харах</span><span><b>C</b> нүдээр / хажуунаас</span><span><b>Дугуй</b> ойртуулах</span></div>
   <div id="joy-hint" class="hc">Энд дарж<br>алхана</div>
   <div id="act" class="hc">
     <button class="rb glass" id="btn-voice-m" title="Дуу хоолой">🎙️</button>
@@ -5722,7 +5722,7 @@ function followDesired(dt, outPos, outLook) {
     const p = me.root.position;
     outLook.set(p.x, me.mode === 'sit' ? 1.12 : 1.42, p.z);
     Cam.dist = damp(Cam.dist, Cam.distT, 8, dt);
-    if (Input.moveMag > 0.2 && Cam.manualT > 1.4 && Math.abs(Input.mr) < 0.65 && Input.mf > -0.2)
+    if (!fpActive() && Input.moveMag > 0.2 && Cam.manualT > 1.4 && Math.abs(Input.mr) < 0.65 && Input.mf > -0.2)
         Cam.yaw = dampA(Cam.yaw, me.heading + Math.PI, 1.4 * clamp(me.speed / 2.2, 0, 1), dt);
     const cp = Math.cos(Cam.pitch);
     _dir.set(Math.sin(Cam.yaw) * cp, Math.sin(Cam.pitch), Math.cos(Cam.yaw) * cp);
@@ -5731,8 +5731,32 @@ function followDesired(dt, outPos, outLook) {
     outPos.y = clamp(outPos.y, 0.35, ceilingAt(p.x, p.z));
 }
 const Studio = { on: false, zoom: 'body', yaw: 0, drag: null };
+/* First person (engine/core/camera.js). The engine controller owns the state and the first-person pose; the
+   tuned composed shots below (dance, skills, selfie, dining, inspect) still place the camera themselves and
+   only report their state to it. Camera state is local and never sent over the network. */
+const FP = { on: true, ctl: null, CAM: null, hidden: null, eye: new V3(), _e: new V3() };
+const fpActive = () => !!(FP.ctl && FP.on && Cam.mode === 'follow' && me);
+// engine yaw: 0 looks along +z; Cam.yaw places a third-person camera behind, so the view is Cam.yaw + PI
+const fpViewYaw = () => Cam.yaw + Math.PI;
+/** Own head and hair go on layer 1, which only the first-person view skips (partner and mirrors still see them). */
+function fpHideHead(A) {
+    if (FP.hidden === A) return;
+    if (FP.hidden) FP.hidden.head.traverse(o => o.layers.set(0));
+    FP.hidden = A;
+    if (A) A.head.traverse(o => o.layers.set(FP_LAYER));
+}
+const FP_LAYER = 1;
+function fpSync() {
+    if (!FP.ctl) return;
+    const C = FP.CAM, c = FP.ctl;
+    // report what the scene is doing; the controller's table refuses impossible jumps, recover() never fails
+    const want = Dance.on ? C.CINEMATIC_DANCE : Skill.on ? C.CINEMATIC_PAIR : (Insp.on || Letter.on) ? C.OBJECT_INSPECT
+        : (Selfie.on || Photo.on) ? C.PHOTO_MODE : (me && me.mode === 'sit') ? C.FIRST_PERSON_SEATED : C.FIRST_PERSON;
+    if (c.state !== want && !c.request(want)) c.recover(me && me.mode === 'sit');
+}
 function updateCamera(dt, t) {
     Cam.manualT += dt;
+    fpSync(); fpHideHead(FP.ctl && FP.on ? me : null);
     let k = 1 - Math.exp(-9 * dt), kl = 1 - Math.exp(-12 * dt);
     if (Studio.on) {
         const narrow = camera.aspect < 0.85 ? 1.16 : 1;
@@ -5793,9 +5817,26 @@ function updateCamera(dt, t) {
         const d = camCollide(_cl, _dir, clamp(Cam.distT * 0.82, 2.3, 6.5));
         _cp.copy(_cl).addScaledVector(_dir, d); _cp.y = clamp(_cp.y, 0.4, ceilingAt(_cl.x, _cl.z));
         k = 1 - Math.exp(-4 * dt); kl = 1 - Math.exp(-6 * dt);
+    } else if (fpActive()) {
+        // eye: between the eyes of my own (hidden) head, a little forward so the near plane never clips the face
+        me.head.getWorldPosition(FP.eye);
+        const vy = fpViewYaw();
+        FP.eye.x += Math.sin(vy) * 0.09; FP.eye.z += Math.cos(vy) * 0.09; FP.eye.y += 0.04;
+        FP.ctl.yaw = vy; FP.ctl.pitch = -Cam.pitch;
+        if (!FP.was) {   // coming back from a composed shot: blend from where the camera really is
+            const from = { position: { x: camera.position.x, y: camera.position.y, z: camera.position.z }, target: { x: Cam.look.x, y: Cam.look.y, z: Cam.look.z }, fov: camera.fov };
+            FP.ctl.pose = from; FP.ctl.blend = { from, t: 0, dur: 0.45 };
+        }
+        const pose = FP.ctl.update(dt, { eye: FP.eye, speed: me.speed, seated: me.mode === 'sit', aspect: camera.aspect });
+        _cp.set(pose.position.x, pose.position.y, pose.position.z); _cl.set(pose.target.x, pose.target.y, pose.target.z);
+        k = 1; kl = 1;
     } else {
         followDesired(dt, _cp, _cl);
     }
+    const fpNow = fpActive(); FP.was = fpNow;
+    if (camera.layers.isEnabled(FP_LAYER) === fpNow) { if (fpNow) camera.layers.disable(FP_LAYER); else camera.layers.enable(FP_LAYER); }
+    const near = fpNow ? 0.05 : 0.08;
+    if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); }
     if (window.__CAM) { _cp.fromArray(window.__CAM.p); _cl.fromArray(window.__CAM.l); k = kl = 1; }
     if (Cam.snap) { camera.position.copy(_cp); Cam.look.copy(_cl); Cam.snap = false; }
     else { camera.position.lerp(_cp, k); Cam.look.lerp(_cl, kl); }
@@ -5855,7 +5896,7 @@ function onPMove(e) {
         const sens = e.pointerType === 'mouse' ? 0.0048 : 0.0065;
         if (Insp.on || Letter.on || Photo.on || Cam.mode !== 'follow') { if (!Dance.on) return; }
         if (Dance.on) Cam.danceYaw -= dx * sens; else Cam.yaw -= dx * sens;
-        Cam.pitch = clamp(Cam.pitch + dy * sens * 0.8, -0.15, 0.95);
+        Cam.pitch = fpActive() ? clamp(Cam.pitch + dy * sens * 0.8, -1.2, 1.2) : clamp(Cam.pitch + dy * sens * 0.8, -0.15, 0.95);
         Cam.manualT = 0;
     } else if (e.pointerId === Input.pinchId) {
         Input.px = e.clientX; Input.py = e.clientY; pinchUpdate();
@@ -5890,6 +5931,7 @@ function onKey(e) {
         case 'Escape': goBack(); break;
         case 'KeyM': setSound(!Audio.enabled); break;
         case 'KeyP': Selfie.toggle(); break;
+        case 'KeyC': if (FP.ctl) { FP.on = !FP.on; if (!FP.on) Cam.pitch = clamp(Cam.pitch, -0.15, 0.95); showToast(FP.on ? 'Өөрийн нүдээр харах' : 'Хажуунаас харах'); } break;
         case 'KeyY': if (Vote.pend && !Vote.pend.mine) Vote.accept(); break;
         case 'KeyN': if (Vote.pend && !Vote.pend.mine) Vote.decline(); break;
         case 'ArrowRight': if (Insp.on) inspectStep(1); else if (Book.on) Book.turn(1); break;
@@ -6006,6 +6048,7 @@ function updatePlayer(dt) {
     }
     A.vel.x = damp(A.vel.x, tx, 7, dt); A.vel.z = damp(A.vel.z, tz, 7, dt);
     stepMove(A, dt);
+    if (fpActive()) A.heading = dampA(A.heading, fpViewYaw(), 14, dt);
 }
 function slotFor(P, A) {
     const side = A === HER ? 1 : -1, h = P.heading;
@@ -8154,6 +8197,11 @@ async function boot() {
     refreshNames();
     // fonts no longer hold up the load: canvas text is redrawn once they arrive
     const fontsReady = Promise.all([document.fonts.load('700 40px "Cormorant Garamond"'), document.fonts.load('italic 700 40px "Cormorant Garamond"'), document.fonts.load('600 20px Inter')]).catch(() => { });
+    try {
+        const m = await import('./engine/core/camera.js');
+        FP.CAM = m.CAM;
+        FP.ctl = new m.CameraController({ fov: 52, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    } catch (e) { console.warn('first-person camera unavailable, using third person', e); }
     setLoad(14, 'Шалаа гялалзуулж байна...'); await nextFrame();
     initRenderer();
     buildMaterials();
