@@ -6,14 +6,14 @@ import {
   checkSlugAvailable,
   saveMuseumDraft,
   SlugTakenError,
+  SlugLockedError,
+  NotOwnerError,
   isReadOnly,
   READ_ONLY,
-  getMuseumById,
-  getMuseumTokenHash,
+  getMuseumRecord,
   getPublishedInfo,
   getPublishedMuseumBySlug,
-  updatePublishedConfig,
-  verifyEditToken,
+  tokenMatches,
   claimMedia,
   hashToken,
 } from "@/lib/supabase";
@@ -67,14 +67,17 @@ export async function GET(req: Request) {
     // Drafts are private to whoever holds the edit token (used by the "edit later" link).
     if (id) {
       if (await isRateLimited(req, "museum-open", 30, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
-      if (!(await verifyEditToken(id, req.headers.get("x-edit-token")))) {
+      const token = req.headers.get("x-edit-token");
+      // one read for the token check and the draft; the published lookup runs alongside it
+      const [record, published] = await Promise.all([getMuseumRecord(id), getPublishedInfo(id)]);
+      if (!record || !tokenMatches(record.tokenHash, token)) {
         return NextResponse.json({ error: "Ноорог олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
-      const draft = await getMuseumById(id);
+      const draft = record.draft;
       if (!draft) return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
-      // files uploaded before Phase 3 are recorded for this museum on first open, so the preview can show them
-      await claimMedia(id, hashToken(req.headers.get("x-edit-token")!), mediaNamesIn(draft), NO_ADOPTION);
-      const res = NextResponse.json({ draft, published: await getPublishedInfo(id) }, { headers: { "Cache-Control": "private, no-store" } });
+      // files the cleanup set aside come back into use when their museum is opened again
+      await claimMedia(id, record.tokenHash, mediaNamesIn(draft), NO_ADOPTION);
+      const res = NextResponse.json({ draft, published }, { headers: { "Cache-Control": "private, no-store" } });
       await setOwnerCookie(res, id);
       return res;
     }
@@ -104,23 +107,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Нууц засварлах код шаардлагатай." }, { status: 400 });
     }
 
-    // An existing museum can only be changed with its original edit token.
-    const exists = (await getMuseumTokenHash(draft.id)) !== undefined;
-    if (exists && !(await verifyEditToken(draft.id, editToken))) {
+    // A quick owner check, so a wrong token is refused before anything else runs. The save repeats it
+    // under the museum's lock, together with the gift-link rules (see save_museum in migration 007).
+    const [record, published] = await Promise.all([getMuseumRecord(draft.id), getPublishedInfo(draft.id)]);
+    if (record && !tokenMatches(record.tokenHash, editToken)) {
       return NextResponse.json({ error: "Засварлах код буруу байна." }, { status: 403 });
-    }
-
-    // The printed QR card points at the published link, so it can never move.
-    const published = exists ? await getPublishedInfo(draft.id) : null;
-    if (published && draft.slug !== published.slug) {
-      return NextResponse.json({ error: "Нийтлэгдсэн музейн холбоосыг өөрчлөх боломжгүй." }, { status: 409 });
-    }
-
-    if (draft.slug) {
-      const available = await checkSlugAvailable(draft.slug, draft.id);
-      if (!available) {
-        return NextResponse.json({ error: `"${draft.slug}" холбоос өмнө нь ашиглагдсан байна. Өөр нэр сонгоно уу.` }, { status: 409 });
-      }
     }
 
     // every file the draft shows must be this museum's own upload
@@ -128,22 +119,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Зарим зураг энэ музейд хамаарахгүй байна. Тухайн зургийг дахин оруулна уу." }, { status: 403 });
     }
 
+    // Edits to an already-paid museum go live in the same step, as long as the paid tier is unchanged.
     const saved = await saveMuseumDraft({
       draft,
       editToken,
       recoveryPhone: typeof recoveryPhone === "string" ? recoveryPhone.slice(0, 32) : undefined,
       recoveryEmail: typeof recoveryEmail === "string" ? recoveryEmail.slice(0, 254) : undefined,
+      live: Boolean(published),
     });
 
-    // Edits to an already-paid museum go live straight away, as long as the paid tier is unchanged.
-    const live = Boolean(published && published.tier === draft.tier);
-    if (live) await updatePublishedConfig(draft);
-
-    const res = NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live });
+    const res = NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live: saved.live });
     await setOwnerCookie(res, saved.id);
     return res;
   } catch (err: unknown) {
-    // two people claiming the same free link at the same moment: the database keeps only one
+    // decided under the lock: another owner created this museum first, or the link is taken or locked
+    if (err instanceof NotOwnerError) return NextResponse.json({ error: err.message }, { status: 403 });
+    if (err instanceof SlugLockedError) return NextResponse.json({ error: err.message }, { status: 409 });
     if (err instanceof SlugTakenError) return NextResponse.json({ error: err.message }, { status: 409 });
     const bad = bodyErrorResponse(err);
     if (bad) return bad;

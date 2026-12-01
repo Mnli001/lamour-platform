@@ -3,9 +3,10 @@ import { refuseCrossSite } from "@/lib/csrf";
 import { PRICES_MNT } from "@/lib/schema";
 import {
   confirmQPayPaymentAndPublish,
-  getMuseumById,
+  getMuseumRecord,
+  getPublishedInfo,
+  tokenMatches,
   getPublishedStatus,
-  verifyEditToken,
   isReadOnly,
   READ_ONLY,
   PaymentRefusal,
@@ -41,14 +42,20 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Нэхэмжлэх үүсгэх мэдээлэл дутуу байна." }, { status: 400 });
       }
       // Only the museum's owner may open a payment for it (and learn its slug/tier).
-      if (!(await verifyEditToken(museumId, editToken))) {
+      const [record, published] = await Promise.all([getMuseumRecord(museumId), getPublishedInfo(museumId)]);
+      if (!record || !tokenMatches(record.tokenHash, editToken)) {
         return NextResponse.json({ error: "Музей олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
-      const draft = await getMuseumById(museumId);
+      const draft = record.draft;
       if (!draft || !draft.slug) {
         return NextResponse.json({ error: "Музейг эхлээд хадгалж, холбоосоо сонгоно уу." }, { status: 400 });
       }
       const { tier, slug } = draft;
+      // Already paid for this tier: a second payment would charge the customer twice and restart the
+      // storage period. (A different tier is an upgrade and is paid normally.)
+      if (published && published.tier === tier) {
+        return NextResponse.json({ error: "Энэ музейн төлбөр аль хэдийн төлөгдсөн байна.", published: true, slug: published.slug }, { status: 409 });
+      }
       const amountMnt = PRICES_MNT[tier];
       const checkout = await startPaymentAttempt({
         museumId, tier, kind: "publish", amountMnt, slug, appUrl: appUrl(req),
