@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "units": "meters",
+  "up": "+Y",
+  "rooms": [
+    {
+      "id": "rotunda",
+      "file": "rooms/rotunda.glb",
+      "position": [0, 0, 0],
+      "rotationY": 0,
+      "bounds": { "min": [-12, 0, -12], "max": [12, 9, 12] },
+      "entries": [{ "id": "main", "position": [0, 0, 10], "rotationY": 180 }],
+      "doors": [{ "node": "DOOR_gallery", "to": "gallery", "toEntry": "from_rotunda", "position": [12, 0, 0] }],
+      "nav": [[0, 0, 6], [6, 0, 0]],
+      "anchors": [{ "id": "fountain_view", "node": "INTERACT_fountain", "action": "look", "position": [0, 0, 3] }],
+      "photoSlots": [{ "slot": 0, "node": "FRAME_00_IMG", "size": [1.2, 0.9], "position": [-8, 1.8, -8], "normal": [0.7, 0, 0.7] }],
+      "videoScreens": [],
+      "sculptures": [{ "slot": 0, "node": "INTERACT_sculpt_00", "position": [0, 0, 0] }],
+      "collision": ["COL_rotunda"],
+      "deps": []
+    },
+    {
+      "id": "cinema",
+      "file": "rooms/cinema.glb",
+      "position": [0, 0, -40],
+      "rotationY": 0,
+      "bounds": { "min": [-8, 0, -10], "max": [8, 6, 10] },
+      "entries": [{ "id": "from_gallery", "position": [0, 0, 9], "rotationY": 180 }],
+      "doors": [],
+      "nav": [],
+      "anchors": [{ "id": "seat_1", "node": "INTERACT_seat_01", "action": "sit", "position": [0, 0, 2] }],
+      "photoSlots": [],
+      "videoScreens": [{ "id": "main", "node": "SCREEN_00_IMG", "size": [6, 3.375], "position": [0, 3, -9.5] }],
+      "collision": ["COL_cinema"],
+      "deps": []
+    }
+  ]
+}
