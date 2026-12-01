@@ -7,6 +7,7 @@ import {
   saveMuseumDraft,
   SlugTakenError,
   SlugLockedError,
+  AppearanceLockedError,
   NotOwnerError,
   isReadOnly,
   READ_ONLY,
@@ -142,6 +143,8 @@ export async function POST(req: Request) {
     // decided under the lock: another owner created this museum first, or the link is taken or locked
     if (err instanceof NotOwnerError) return NextResponse.json({ error: err.message }, { status: 403 });
     if (err instanceof SlugLockedError) return NextResponse.json({ error: err.message }, { status: 409 });
+    // the pre-check above normally answers first; this covers a race with another save
+    if (err instanceof AppearanceLockedError) return NextResponse.json({ error: err.message }, { status: 409 });
     if (err instanceof SlugTakenError) return NextResponse.json({ error: err.message }, { status: 409 });
     const bad = bodyErrorResponse(err);
     if (bad) return bad;

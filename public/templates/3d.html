@@ -10,7 +10,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script async src="../assets/peerjs.1.5.4.min.js"></script>
 <style>
 :root{--ink:#120d11;--glass:rgba(24,16,21,.74);--line:rgba(235,200,155,.28);--gold:#e8c38e;--gold2:#f6dcae;--rose:#ef9bb2;--text:#fdf6ee;--muted:#cdb9ae}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -6512,11 +6511,22 @@ function mpReset() {
     $('mp-pill').classList.add('hidden'); $('chat-bar').classList.add('hidden'); $('mp-dis-wrap').classList.add('hidden'); $('btn-mp').classList.remove('on');
     if (was) showToast('Хайрт чинь гарлаа');
 }
+/* PeerJS costs seconds to evaluate, so it loads only when someone opens multiplayer */
+let peerLoad = null;
+function loadPeer() {
+    if (typeof Peer !== 'undefined') return Promise.resolve(true);
+    peerLoad ??= new Promise(res => {
+        const el = document.createElement('script'); el.src = '../assets/peerjs.1.5.4.min.js';
+        el.onload = () => res(typeof Peer !== 'undefined'); el.onerror = () => { peerLoad = null; res(false); };
+        document.head.append(el);
+    });
+    return peerLoad;
+}
 function setupMP() {
-    $('btn-mp').onclick = () => $('mp-modal').classList.remove('hidden');
+    $('btn-mp').onclick = () => { $('mp-modal').classList.remove('hidden'); loadPeer(); };
     $('mp-close').onclick = () => $('mp-modal').classList.add('hidden');
-    $('mp-create').onclick = () => {
-        if (typeof Peer === 'undefined') { showToast('Multiplayer сан ачаалагдаагүй (интернэтээ шалгана уу)'); return; }
+    $('mp-create').onclick = async () => {
+        if (!(await loadPeer())) { showToast('Multiplayer сан ачаалагдаагүй (интернэтээ шалгана уу)'); return; }
         const code = mpCode();
         if (MP.peer) { MP.peer.destroy(); mpReset(); }
         MP.host = true;
@@ -6527,10 +6537,10 @@ function setupMP() {
         MP.peer.on('connection', c => { if (MP.conn && MP.conn.open) { try { c.close(); } catch (e) { } return; } $('mp-wait').textContent = 'Холбогдож байна...'; mpAttach(c); });
         MP.peer.on('error', () => showToast('Холболтын алдаа гарлаа. Дахин оролдоно уу.'));
     };
-    $('mp-join').onclick = () => {
+    $('mp-join').onclick = async () => {
         const code = $('mp-join-code').value.replace(/\D/g, '');
         if (!/^\d{8}$/.test(code)) { showToast('8 оронтой кодоо оруулна уу'); return; }
-        if (typeof Peer === 'undefined') { showToast('Multiplayer сан ачаалагдаагүй'); return; }
+        if (!(await loadPeer())) { showToast('Multiplayer сан ачаалагдаагүй'); return; }
         if (MP.peer) { MP.peer.destroy(); mpReset(); }
         MP.host = false;
         showToast('Холбогдож байна...');
@@ -8142,7 +8152,8 @@ async function boot() {
     setLoad(4, 'Дурсамжуудаа цуглуулж байна...');
     await loadData();
     refreshNames();
-    try { await Promise.race([Promise.all([document.fonts.load('700 40px "Cormorant Garamond"'), document.fonts.load('italic 700 40px "Cormorant Garamond"'), document.fonts.load('600 20px Inter')]), sleep(2500)]); } catch (e) { }
+    // fonts no longer hold up the load: canvas text is redrawn once they arrive
+    const fontsReady = Promise.all([document.fonts.load('700 40px "Cormorant Garamond"'), document.fonts.load('italic 700 40px "Cormorant Garamond"'), document.fonts.load('600 20px Inter')]).catch(() => { });
     setLoad(14, 'Шалаа гялалзуулж байна...'); await nextFrame();
     initRenderer();
     buildMaterials();
@@ -8176,10 +8187,11 @@ async function boot() {
     setupInput(); setupUI();
     window.addEventListener('resize', onResize); onResize();
     setLoad(94, 'Лаагаа асааж байна...'); await nextFrame();
-    try { renderer.compile(scene, camera); } catch (e) { }
+    // link shaders without blocking the main thread where the driver supports it
+    try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); } catch (e) { }
     setLoad(100, 'Бүх зүйл бэлэн ✦');
     requestAnimationFrame(loop);
-    await sleep(400);
+    fontsReady.then(() => { refreshNames(); refreshNameTextures(); for (let i = 0; i < 12; i++) updatePlacard(i); });
     $('loading').classList.add('out');
     showTitle();
     host.listen(refreshPreview);

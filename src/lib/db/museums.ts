@@ -44,6 +44,12 @@ export class NotOwnerError extends Error {
     super("Засварлах код буруу байна.");
   }
 }
+/** A paid gift keeps the characters it was bought with (migration 008 trigger). Routes answer 409. */
+export class AppearanceLockedError extends Error {
+  constructor() {
+    super("Нийтлэгдсэн бэлгийн дүрийн гадаад төрхийг өөрчлөх боломжгүй.");
+  }
+}
 /** A paid gift's link is on its QR card and never moves. Routes answer 409. */
 export class SlugLockedError extends Error {
   constructor() {
@@ -77,6 +83,7 @@ export async function saveMuseumDraft(params: {
     if (error) {
       if (/not_owner/.test(error.message)) throw new NotOwnerError();
       if (/slug_locked/.test(error.message)) throw new SlugLockedError();
+      if (/appearance_locked/.test(error.message)) throw new AppearanceLockedError();
       if (/slug_taken/.test(error.message)) throw new SlugTakenError();
       dbError(error);
     }
