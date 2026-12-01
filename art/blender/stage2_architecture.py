@@ -121,7 +121,12 @@ def windows_for(r, wall_ob, sill, w, h_rect, spacing):
     """cut arched windows all round a room's outside wall (clear of doors), with glow panes, sills, keystones"""
     rid, name, kind, (cx, cy), size, h = r[:6]
     spots = []   # (point on the wall, outward normal)
-    if kind == "round":
+    if rid == "02" and "rotunda_column_angles" in bpy.context.scene:
+        ang = list(bpy.context.scene["rotunda_column_angles"])     # centred on the bays, so windows follow the columns
+        for i, a0 in enumerate(ang):
+            a1 = ang[(i + 1) % len(ang)] + (math.tau if i == len(ang) - 1 else 0.0); a = (a0 + a1) / 2
+            nrm = Vector((math.cos(a), math.sin(a))); spots.append((Vector((cx, cy)) + nrm * (size / 2), nrm))
+    elif kind == "round":
         n = max(6, int(math.pi * size / spacing))
         for i in range(n):
             a = (i + 0.5) / n * math.tau; nrm = Vector((math.cos(a), math.sin(a)))
@@ -134,7 +139,8 @@ def windows_for(r, wall_ob, sill, w, h_rect, spacing):
             for i in range(n):
                 t = -half_len + 1.5 + spacing * (i + 0.5) + ((2 * half_len - 3) - n * spacing) / 2
                 spots.append((Vector((cx, cy)) + nrm * off + along * t, nrm))
-    spots = [(p, nrm) for p, nrm in spots if all((p - d).length > 3.4 for d in DOORS[rid])]
+    if sill < 6.0:   # windows low enough to meet a door keep clear of it (a clerestory sits above every door)
+        spots = [(p, nrm) for p, nrm in spots if all((p - d).length > 3.4 for d in DOORS[rid])]
     if not spots: return []
     bm = bmesh.new()
     for p, nrm in spots:
@@ -174,7 +180,7 @@ def facade_columns(r, spots, h):
 
 # ---------------------------------------------------------------- apply to every room
 WINDOW_SPEC = {   # sill, width, straight height, spacing
-    "02": (9.0, 2.2, 4.5, 6.5), "01": (1.3, 1.8, 3.0, 4.5), "03": (5.0, 1.4, 0.7, 4.5), "04": (5.0, 1.4, 0.7, 4.5),   # galleries: high clerestory windows, walls kept for paintings
+    "02": (13.9, 1.7, 2.0, 6.5),   # rotunda: clerestory above the gallery (12.85), one per bay, below the 18 m wall head "01": (1.3, 1.8, 3.0, 4.5), "03": (5.0, 1.4, 0.7, 4.5), "04": (5.0, 1.4, 0.7, 4.5),   # galleries: high clerestory windows, walls kept for paintings
     "07": (1.5, 2.4, 5.0, 5.5), "08": (1.2, 1.8, 2.6, 4.5), "06": (1.2, 1.6, 2.4, 4.0), "12": (1.2, 1.2, 1.8, 6.0),
     "09": (1.4, 1.2, 1.8, 4.5), "13": (6.0, 1.4, 3.0, 5.0),
 }

@@ -214,7 +214,7 @@ def build_column_into(me, h, r):
 old = [o for o in COL["Columns"].objects if o.name.startswith("Column") and o.data not in [m.data for m in COLUMN_MESHES.values()] and abs(o.dimensions.z - 12) < 0.5]
 # location, not matrix_world: in a background build the stage-1 matrices were stale (identity), which
 # stacked all 16 columns at the origin, inside the fountain (the "black pillar")
-spots = [(o.location.x, o.location.y) for o in old if o.parent is None and o.location.xy.length > 1.0] or [(13.5 * math.cos(i / 16 * TAU), 13.5 * math.sin(i / 16 * TAU)) for i in range(16)]
+spots = [(13.5 * math.cos(a), 13.5 * math.sin(a)) for a in scene["rotunda_column_angles"]]   # same rhythm as stage 1
 drop_objects(old)
 for x, y in spots:
     linked(column_mesh(12.0, 0.6), "Rotunda_Column", (x, y, 0), 0, "Columns")
@@ -864,11 +864,21 @@ for rid, nm, shape, ctr, size, height, *_ in ROOMS:
     gv.data.resolution_x, gv.data.resolution_y, gv.data.resolution_z = (max(4, min(12, round(s_ / 2.5))) for s_ in (sx, sy, height))
 probe("SPHERE", "02_Reflection", (0, 0, 2.2), (1, 1, 1)).data.influence_distance = 15.5
 dm = M["dome_inner"]; _, p_d = shader(dm); si(p_d, "Base Color", (0.07, 0.12, 0.34, 1)); si(p_d, "Roughness", 0.45)
-# cove ring between the columns, aimed at the coffers. Height comes from the real cornice: a fixed 12.4 m put
-# every light 6 cm under the 02_Decor ledge, so none of them reached the dome (ray-cast check, Phase 1).
+# cove ring between the columns, aimed at the coffers. Height comes from the real surface below (now the gallery
+# floor): a fixed 12.4 m put every light 6 cm under the 02_Decor ledge, so none reached the dome (ray cast, Phase 1).
+WALL_IN_02 = R["02"][4] / 2 - WALL
+# upper gallery carried by the colonnade (Altes Museum logic): the crown band is its entablature, the slab spans
+# to the wall, a balustrade guards its edge, and the cove lights hide behind that balustrade
+kg = Kit([M["marble"], M["gold"]])
+kg.band(12.85, WALL_IN_02, 12.5, 12.85, mi=0, steps=128)
+kg.torus(12.86, 0.05, (0, 0, 12.5), 1, 128, 6)
+kg.finish("02_Gallery_Slab", "Grand_Rotunda")
+balustrade_ring((0, 0), 13.1, 12.85, (), "Grand_Rotunda")
+_ang = list(scene["rotunda_column_angles"])
 bpy.context.view_layer.update(); _dg = bpy.context.evaluated_depsgraph_get()
-for i in range(16):
-    a = (i + 0.5) / 16 * TAU; cx_, cy_ = 14.2 * math.cos(a), 14.2 * math.sin(a)
+for i in range(len(_ang)):
+    a_n = _ang[(i + 1) % len(_ang)] + (TAU if i == len(_ang) - 1 else 0.0)
+    a = (_ang[i] + a_n) / 2; cx_, cy_ = 14.2 * math.cos(a), 14.2 * math.sin(a)
     ok_, top_, *_r = scene.ray_cast(_dg, Vector((cx_, cy_, 16.5)), Vector((0, 0, -1)), distance=10)
     z_ = (top_.z + 0.3) if ok_ and top_.z > 9 else 13.2
     light("SPOT", f"02_Cove_{i:02d}", (cx_, cy_, z_), 650, (1.0, 0.8, 0.58), 0.4,

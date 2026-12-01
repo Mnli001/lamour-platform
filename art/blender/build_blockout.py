@@ -197,8 +197,26 @@ def column(x, y, h, r=0.45, col="Columns"):
     bmesh.ops.translate(bm, vec=(x, y, h / 2), verts=bm.verts)
     return mesh_obj("Column", bm, col, M["marble"])
 
-for i in range(16):                                # rotunda inner colonnade
-    a = i / 16 * math.tau; column(13.5 * math.cos(a), 13.5 * math.sin(a), 12, 0.6)
+def rotunda_column_angles(door_pts, flank=math.radians(15), fill=math.radians(21)):
+    """Column positions of the rotunda colonnade, derived from the doors (Altes Museum logic): every door gets a
+    wide bay framed by a column at +-15 deg (5.8 m clear at r 13.5), long arcs between door bays are filled evenly
+    (~20 deg). A column never stands on a door axis. Two close doors (0 and 41.6 deg) share a coupled pier."""
+    doors = sorted(math.atan2(p.y, p.x) % math.tau for p in door_pts)
+    ang = sorted({round((d + s * flank) % math.tau, 6) for d in doors for s in (-1, 1)})
+    out = list(ang)
+    for i, a0 in enumerate(ang):
+        a1 = ang[(i + 1) % len(ang)] + (math.tau if i == len(ang) - 1 else 0.0)
+        mid = (a0 + a1) / 2
+        if any(abs(((mid - d + math.pi) % math.tau) - math.pi) < flank * 0.6 for d in doors): continue   # a door bay
+        n = max(1, round((a1 - a0) / fill))
+        out += [(a0 + (a1 - a0) * k / n) % math.tau for k in range(1, n)]
+    return sorted(out)
+ROTUNDA_ANGLES = rotunda_column_angles(DOORS["02"])
+scene["rotunda_column_angles"] = ROTUNDA_ANGLES     # stage 3/4 and the look-dev read the same rhythm
+scene["rotunda_door_angles"] = [math.atan2(p.y, p.x) for p in DOORS["02"]]
+print("ROTUNDA_COLUMNS", [round(math.degrees(a), 1) for a in ROTUNDA_ANGLES], flush=True)
+for a in ROTUNDA_ANGLES:                           # rotunda inner colonnade
+    column(13.5 * math.cos(a), 13.5 * math.sin(a), 12, 0.6)
 for i in range(8):                                 # garden pavilion
     a = i / 8 * math.tau; column(-68 + 3.2 * math.cos(a), 3.2 * math.sin(a), 4, 0.2, "04_GARDENS_LAKE")
 dome("Garden_Pavilion_Dome", (-68, 0), 3.6, 4, M["gold"], "04_GARDENS_LAKE", squash=0.6)
@@ -294,9 +312,9 @@ for stage in ("stage2_architecture.py", "stage3_luxury.py", "stage4_refine.py"):
         if "----------------" in label: checkpoint(label)
     checkpoint("stage4 done")
 
-for lookdev in ("rotunda_lookdev.py",):      # per-room look development, also runnable alone on the saved master
+for lookdev in ("rotunda_lookdev.py", "stage5_interiors.py"):      # per-room look development, also runnable alone on the saved master
     if os.path.exists(os.path.join(HERE, lookdev)) and "--blockout-only" not in sys.argv:
-        bpy.context.view_layer.update(); exec(open(os.path.join(HERE, lookdev), encoding="utf-8").read(), {"__name__": "lookdev"})
+        bpy.context.view_layer.update(); exec(open(os.path.join(HERE, lookdev), encoding="utf-8").read(), {"__name__": "lookdev", "HERE": HERE})
         checkpoint(lookdev)
 
 MANIFEST = os.path.join(HERE, "export_manifest.py")

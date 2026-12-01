@@ -581,16 +581,17 @@ light("POINT", "02_Fountain_Glow", (0, 0, 1.1), 250, (0.4, 0.8, 1.0), 2.0)
 k = Kit([M["marble"], M["gold"], M["bulb"], M["marble_green"]])
 k.band(12.85, 14.15, 12.0, 12.85, mi=0, steps=128); k.torus(13.5, 0.07, (0, 0, 12.0), 1, 128, 6); k.torus(14.18, 0.06, (0, 0, 12.85), 1, 128, 6)
 avoid = door_angles("02")
-for i in range(16):
-    a = i / 16 * TAU; cpos = Vector((13.5 * math.cos(a), 13.5 * math.sin(a), 0)); inward = -cpos.normalized()
+COL_ANG = list(scene["rotunda_column_angles"]) if "rotunda_column_angles" in scene else [i / 16 * TAU for i in range(16)]
+for i, a in enumerate(COL_ANG):
+    cpos = Vector((13.5 * math.cos(a), 13.5 * math.sin(a), 0)); inward = -cpos.normalized()
     p = cpos + inward * 0.72
     k.lathe([(0, 0), (0.12, 0.02), (0.16, 0.18), (0.1, 0.24), (0, 0.24)], (p.x, p.y, 4.9), 12, 1)
     k.tube([(cpos.x + inward.x * 0.45, cpos.y + inward.y * 0.45, 4.95), (p.x, p.y, 4.95)], 0.025, 1, 6)
     k.sphere(0.09, (p.x, p.y, 5.25), 2, (1, 1, 1.5), (10, 6))
     light("POINT", "02_Sconce", (p.x, p.y, 5.3), 45, size=0.1)
-    b = (i + 0.5) / 16 * TAU
-    if angle_clear(b, avoid, math.radians(13)):
-        x, y = 14.75 * math.cos(b), 14.75 * math.sin(b)
+    a_n = COL_ANG[(i + 1) % len(COL_ANG)] + (TAU if i == len(COL_ANG) - 1 else 0.0); b = (a + a_n) / 2
+    if angle_clear(b, avoid, math.radians(13)) and (a_n - a) > math.radians(14):   # urn in a closed bay, on the colonnade
+        x, y = 13.5 * math.cos(b), 13.5 * math.sin(b)       # line (not in the 1.9 m ambulatory, where it blocked the way)
         plinth(k, x, y, 1.0, 0.7, 3, 1); urn(k, x, y, 1.0, 1.0, 0, 1)
 k.box((2.6, 10.8, 0.02), (0, -10.0, 0.012), 0, 3); k.box((0.08, 10.8, 0.025), (-1.34, -10.0, 0.013), 0, 1); k.box((0.08, 10.8, 0.025), (1.34, -10.0, 0.013), 0, 1)
 k.finish("02_Decor", "Grand_Rotunda")

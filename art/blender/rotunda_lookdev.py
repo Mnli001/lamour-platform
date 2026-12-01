@@ -37,6 +37,14 @@ def setp(p, **kw):
         name = k.replace("_", " ")
         if name in p.inputs and not p.inputs[name].is_linked: p.inputs[name].default_value = v
 
+ANG = list(scene["rotunda_column_angles"]) if "rotunda_column_angles" in scene else [i / 16 * TAU for i in range(16)]
+DOOR_ANG = list(scene["rotunda_door_angles"]) if "rotunda_door_angles" in scene else [0, math.pi / 2, math.pi, 1.5 * math.pi]
+def bays():
+    """(start, end, centre, is_door) for every intercolumniation"""
+    for i, a0 in enumerate(ANG):
+        a1 = ANG[(i + 1) % len(ANG)] + (TAU if i == len(ANG) - 1 else 0.0); c = (a0 + a1) / 2
+        yield a0, a1, c, any(abs(((c - d + math.pi) % TAU) - math.pi) < math.radians(9) for d in DOOR_ANG)
+
 # ---------------------------------------------------------------- materials
 gold = bpy.data.materials["Champagne_Gold"]
 setp(principled(gold), Base_Color=(0.80, 0.62, 0.38, 1), Metallic=1.0, Roughness=0.28)
@@ -130,9 +138,8 @@ for o in bpy.data.objects:
         o.data.energy, o.data.spot_size = 1400, math.radians(55)
         a_ = math.atan2(o.location.y, o.location.x)                 # aim up into the coffers, not across the drum
         o.rotation_mode = "QUATERNION"; o.rotation_quaternion = (Vector((3.0 * math.cos(a_), 3.0 * math.sin(a_), 27.0)) - o.location).to_track_quat("-Z", "Y")
-for i in range(16):                                                 # grazing uplight on each column's fluting
-    a = i / 16 * TAU; c = Vector((13.5 * math.cos(a), 13.5 * math.sin(a), 0)); inward = -c.normalized()
-    p = c + inward * 0.95
+for i, a in enumerate(ANG):                                          # grazing uplight on each column's fluting
+    c = Vector((13.5 * math.cos(a), 13.5 * math.sin(a), 0)); inward = -c.normalized(); p = c + inward * 0.95
     light("SPOT", f"Column_Up_{i:02d}", (p.x, p.y, 0.15), 160, (1.0, 0.87, 0.72), 0.05, (c.x, c.y, 9.0), 22, 0.8)   # 3000 K architectural white
 ocl = bpy.data.objects.get("02_Oculus_Light")
 if ocl: ocl.data.energy, ocl.data.color = 5200, MOON                # moonlight stays the cool accent, not the key
@@ -145,15 +152,22 @@ def instance(lib, name, loc, rz, scale):
     e.location, e.rotation_euler.z = loc, rz; e.scale = (scale,) * 3; col.objects.link(e)
     return e
 
-DOME_Z = 18.0
+bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
 chain = bpy.data.materials["Champagne_Gold"]
 for i in range(4):
     a = (i + 0.5) / 4 * TAU; x, y = 8.8 * math.cos(a), 8.8 * math.sin(a); hang = 8.6
+    ok, hit, *_ = scene.ray_cast(dg, Vector((x, y, hang + 1)), Vector((0, 0, 1)), distance=40)
+    top = hit.z if ok else 27.0                                     # the chain is anchored in the dome itself
     instance("Chandelier_03", f"Chandelier_{i}", (x, y, hang), a, 2.3)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.025, depth=DOME_Z + 2 - hang, location=(x, y, (DOME_Z + 2 + hang) / 2))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.025, depth=top - hang, location=(x, y, (top + hang) / 2))
     ch = bpy.context.active_object; ch.name = P + f"Chain_{i}"; ch.data.materials.append(chain)
     for c_ in list(ch.users_collection): c_.objects.unlink(ch)
     col.objects.link(ch)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.28, depth=0.12, location=(x, y, top - 0.04))   # ceiling rose
+    ro = bpy.context.active_object; ro.name = P + f"Rose_{i}"; ro.data.materials.append(chain)
+    for c_ in list(ro.users_collection): c_.objects.unlink(ro)
+    col.objects.link(ro)
+    print("CHANDELIER", i, "anchored at", round(top, 2), "hit" if ok else "fallback", flush=True)
     light("POINT", f"Chandelier_Light_{i}", (x, y, hang - 1.1), 420, CANDLE, 0.6)
 
 # ---------------------------------------------------------------- moulded wall panels (boiserie) in every bay without a door
@@ -167,12 +181,13 @@ def frame_bars(bm, centre, tangent, normal, w, h, z0, t, d):
         for f in idx: bm.faces.new([verts[i] for i in f])
 doors = [math.atan2(-z, x) for x, _, z in (d_["position_three"] for d_ in [])]    # door axes are the four cardinals
 pm = bpy.data.meshes.new(P + "Wall_Panels"); bmp = bmesh.new()
-for i in range(16):
-    a = (i + 0.5) / 16 * TAU
-    if min(abs(((a - d + math.pi) % TAU) - math.pi) for d in (0, math.pi / 2, math.pi, 3 * math.pi / 2)) < math.radians(14): continue
+for a0, a1, a, door in bays():
+    if door: continue
     n = Vector((-math.cos(a), -math.sin(a), 0)); tg = Vector((-math.sin(a), math.cos(a), 0)); c = -n * 15.32
-    frame_bars(bmp, c, tg, n, 3.0, 4.4, 7.4, 0.14, 0.07)          # outer moulding
-    frame_bars(bmp, c + n * 0.02, tg, n, 2.55, 3.95, 7.4, 0.05, 0.06)  # gilt inner bead
+    wbay = min(3.0, 2 * 15.32 * math.sin((a1 - a0) / 2) - 1.4)     # panel fits the bay seen between the columns
+    if wbay < 1.2: continue
+    frame_bars(bmp, c, tg, n, wbay, 4.4, 7.4, 0.14, 0.07)            # outer moulding
+    frame_bars(bmp, c + n * 0.02, tg, n, wbay - 0.45, 3.95, 7.4, 0.05, 0.06)  # gilt inner bead
 bmp.to_mesh(pm); bmp.free()
 pnl = bpy.data.objects.new(P + "Wall_Panels", pm); col.objects.link(pnl)
 pm.materials.append(bpy.data.materials["Ivory_Marble"]); pm.materials.append(bpy.data.materials["Champagne_Gold"])
@@ -181,8 +196,10 @@ print("WALL_PANEL_FACES", len(pm.polygons), flush=True)
 
 # ---------------------------------------------------------------- seating groups, flowers
 FLOWERS = [o for o in bpy.data.objects if o.name.startswith("KIT_Flowers_") and o.type == "MESH"]
-for i in range(4):
-    a = (i + 0.5) / 4 * TAU; r = 10.6
+QUIET = [a for a in (math.radians(225), math.radians(315))
+         if all(abs(((a - d + math.pi) % TAU) - math.pi) > math.radians(40) for d in DOOR_ANG)]
+for i, a in enumerate(QUIET):
+    r = 10.6
     c = Vector((r * math.cos(a), r * math.sin(a), 0)); inward = -c.normalized(); side = Vector((-inward.y, inward.x, 0))
     face = math.atan2(inward.y, inward.x) - math.pi / 2               # sofa back to the colonnade, facing the fountain
     instance("Sofa_01", f"Sofa_{i}", c, face, 1.15)

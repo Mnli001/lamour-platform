@@ -49,19 +49,21 @@ def check(path):
 def isolate_around(cam_obj, radius):
     """preview only: far geometry is hidden so far fewer shaders compile (a whole-world frame took 15-26 min)"""
     from mathutils import Vector
-    c = cam_obj.matrix_world.translation; hidden = 0
+    c = cam_obj.matrix_world.translation; hidden = []
     for o in bpy.data.objects:
         if o.type in ("CAMERA", "LIGHT_PROBE") or o.hide_render: continue
+        if any(c.name.startswith("LIB_") for c in o.users_collection): continue   # library sources: hiding one hides all its instances
         if o.type in ("MESH", "CURVE"):
             p = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8
         else:
             p = o.matrix_world.translation
-        if (p - c).length > radius and o.name not in ("Sun",): o.hide_render = True; hidden += 1
-    print("ISOLATE hidden", hidden, flush=True)
+        if (p - c).length > radius and o.name not in ("Sun",): o.hide_render = True; hidden.append(o)
+    print("ISOLATE hidden", len(hidden), flush=True)
+    return hidden
 
 def render(cam, engine):
     scene.camera = bpy.data.objects[cam]
-    if isolate: isolate_around(scene.camera, isolate)
+    hidden = isolate_around(scene.camera, isolate) if isolate else []
     scene.render.engine = engine
     scene.render.resolution_x, scene.render.resolution_y = res, res * 9 // 16
     scene.render.film_transparent = False
@@ -72,6 +74,7 @@ def render(cam, engine):
     path = os.path.join(OUT, f"{cam}{'_cycles' if engine == 'CYCLES' else ''}.png")
     scene.render.filepath = path
     t = time.time(); bpy.ops.render.render(write_still=True)
+    for o in hidden: o.hide_render = False       # the next camera in this process starts from the full scene
     return path, round(time.time() - t, 1)
 
 low_spec()
