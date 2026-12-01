@@ -26,6 +26,7 @@ function draft(id, slug, tier = "2d") {
 test.before(() => { if (!skip) sql = postgres(URL_, { max: 12, ssl: "require", onnotice: () => {} }); });
 test.after(async () => {
   if (skip) return;
+  await sql`delete from public.media where museum_id like ${run + "%"}`.catch(() => {});
   await sql`delete from public.published_museums where museum_id like ${run + "%"}`;
   await sql`delete from public.qpay_invoices where museum_id like ${run + "%"}`;
   await sql`delete from public.museums where id like ${run + "%"}`;
@@ -127,5 +128,17 @@ test("roles: anon and authenticated cannot read tables or run the payment functi
     await assert.rejects(sql.begin(async tx => { await tx.unsafe(`set local role ${role}`); await tx`select 1 from public.qpay_invoices limit 1`; }), /permission denied/);
     await assert.rejects(sql.begin(async tx => { await tx.unsafe(`set local role ${role}`); await tx`select public.begin_payment_attempt('x', '1d', 'publish', 1, 1)`; }), /permission denied/);
     await assert.rejects(sql.begin(async tx => { await tx.unsafe(`set local role ${role}`); await tx`select public.confirm_payment('x', 'y', 1, 30, null)`; }), /permission denied/);
+  }
+});
+
+test("migration 005: 12 independent connections uploading at once stay within the museum's quota", { skip }, async () => {
+  const id = `${run}_q`;
+  const name = k => `${Date.now() + k}-${hash(id + k).slice(0, 16)}.png`;
+  const res = await Promise.all(Array.from({ length: 12 }, (_, k) =>
+    sql`select public.reserve_media(${name(k)}, ${id}, ${hash("tok")}, 'image/png', 100, ${hash(String(k))}, 5, 100000) ok`));
+  assert.equal(res.filter(r => r[0].ok).length, 5);
+  assert.equal((await sql`select count(*)::int n from public.media where museum_id = ${id}`)[0].n, 5);
+  for (const role of ["anon", "authenticated"]) {
+    await assert.rejects(sql.begin(async tx => { await tx.unsafe(`set local role ${role}`); await tx`select 1 from public.media limit 1`; }), /permission denied/);
   }
 });

@@ -1,110 +1,121 @@
 import { NextResponse } from "next/server";
-import { isAllowedMediaMime, uploadMedia } from "@/lib/r2";
+import { createHash, randomUUID } from "node:crypto";
+import { createWriteStream, promises as fs } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { EXT_BY_MIME, isAllowedMediaMime, storageMode, storeObject } from "@/lib/r2";
+import { imageSize, MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE, newMediaName, ownerCookieHeader, sniffMatches } from "@/lib/media-guard";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
-import { getMuseumTokenHash, verifyEditToken, isReadOnly, READ_ONLY } from "@/lib/supabase";
+import { getMuseumTokenHash, hashToken, isReadOnly, READ_ONLY, releaseMedia, reserveMedia } from "@/lib/supabase";
 import { freeDiskBytes, logError, MIN_FREE_BYTES } from "@/lib/ops";
 
-const MUSEUM_FILE_CAP = 60; // 12 frames, re-uploads included
-// shortcut: per-process counter, resets on restart; persist it if one museum should be capped across deploys.
-const perMuseum = new Map<string, number>();
-
-async function diskFull(): Promise<boolean> {
-  const free = await freeDiskBytes();
-  return free !== null && free < MIN_FREE_BYTES;
-}
-
+/*
+ * The studio sends the file itself as the request body (not a form), with the museum and edit token in
+ * headers. The body is streamed to a temp file while it is counted and hashed, so a file is never held
+ * in memory and an oversized one is cut off at the limit, whatever its declared size.
+ */
 const MAX_IMAGE = 15 * 1024 * 1024;
 const MAX_VIDEO = 35 * 1024 * 1024;
+const HEAD_BYTES = 64 * 1024; // enough for every image header we read
 
 const MIME_BY_EXT: Record<string, string> = {
-  ".mp4": "video/mp4",
-  ".m4v": "video/mp4",
-  ".webm": "video/webm",
-  ".mov": "video/quicktime",
-  ".webp": "image/webp",
-  ".png": "image/png",
-  ".gif": "image/gif",
-  ".avif": "image/avif",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
+  ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+  ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif", ".avif": "image/avif", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 };
 
-// Magic-byte check so a renamed HTML/script file can't be stored as "media".
-function sniffMatches(buf: Buffer, mime: string): boolean {
-  const hex = buf.subarray(0, 12).toString("hex");
-  const ascii = buf.subarray(0, 12).toString("latin1");
-  switch (mime) {
-    case "image/jpeg": return hex.startsWith("ffd8ff");
-    case "image/png": return hex.startsWith("89504e47");
-    case "image/gif": return ascii.startsWith("GIF8");
-    case "image/webp": return ascii.startsWith("RIFF") && ascii.slice(8, 12) === "WEBP";
-    case "video/webm": return hex.startsWith("1a45dfa3");
-    case "image/avif":
-    case "video/mp4":
-    case "video/quicktime": return ascii.slice(4, 8) === "ftyp" || ["moov", "mdat", "wide", "free"].includes(ascii.slice(4, 8));
-    default: return false;
-  }
-}
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 export async function POST(req: Request) {
   if (isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
+  let tmp = "";
   try {
     if (isRateLimited(req, "upload", 60, 10 * 60_000) || isRateLimited(req, "upload-day", 200, 24 * 3_600_000)) {
       return NextResponse.json(TOO_MANY, { status: 429 });
     }
-
-    // Reject oversized bodies before buffering them in memory.
-    const declared = Number(req.headers.get("content-length") || 0);
-    if (declared > MAX_VIDEO + 1024 * 1024) {
-      return NextResponse.json({ error: "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." }, { status: 413 });
+    const museumId = req.headers.get("x-museum-id") || "";
+    const editToken = req.headers.get("x-edit-token") || "";
+    if (!/^[\w-]{6,64}$/.test(museumId) || editToken.trim().length < 6) {
+      return fail("Музейн мэдээлэл дутуу байна. Хуудсаа шинэчлээд дахин оролдоно уу.", 400);
     }
-
-    const formData = await req.formData();
-    const museumId = formData.get("museumId");
-    const editToken = formData.get("editToken");
-    if (typeof museumId !== "string" || !/^[\w-]{6,64}$/.test(museumId) || typeof editToken !== "string" || !editToken) {
-      return NextResponse.json({ error: "Музейн мэдээлэл дутуу байна. Хуудсаа шинэчлээд дахин оролдоно уу." }, { status: 400 });
-    }
-    // A museum already saved on the server only takes files from its owner; a brand-new draft has nothing to check yet.
-    if ((await getMuseumTokenHash(museumId)) && !(await verifyEditToken(museumId, editToken))) {
-      return NextResponse.json({ error: "Энэ музейд файл нэмэх эрхгүй байна." }, { status: 403 });
-    }
-    if ((perMuseum.get(museumId) || 0) >= MUSEUM_FILE_CAP) {
-      return NextResponse.json({ error: "Энэ музейд хэт олон файл орууллаа." }, { status: 429 });
-    }
-    if (await diskFull()) {
-      await logError("Upload refused:", "less than 50MB free on the data disk");
-      return NextResponse.json({ error: "Файл түр хүлээн авах боломжгүй байна. Дараа дахин оролдоно уу." }, { status: 503 });
-    }
-
-    const file = formData.get("file");
-    if (!(file instanceof File)) {
-      return NextResponse.json({ error: "Файл сонгогдоогүй байна." }, { status: 400 });
-    }
-
-    const ext = file.name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] || "";
-    const mime = isAllowedMediaMime(file.type) ? file.type : (MIME_BY_EXT[ext] || "");
-    if (!mime) {
-      return NextResponse.json({ error: "Зөвхөн зураг эсвэл видео файл оруулна уу." }, { status: 400 });
-    }
+    // The type comes from the browser; a missing one is taken from the file name's ending. Either way the
+    // bytes are checked against it below, and the stored name's ending comes from the type, never the name.
+    const declaredType = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const ext = (decodeURIComponent(req.headers.get("x-file-name") || "").toLowerCase().match(/\.[a-z0-9]+$/)?.[0]) || "";
+    const mime = isAllowedMediaMime(declaredType) ? declaredType : (MIME_BY_EXT[ext] || "");
+    if (!mime) return fail("Зөвхөн зураг эсвэл видео файл оруулна уу.", 400);
     const isVideo = mime.startsWith("video/");
+    const limit = isVideo ? MAX_VIDEO : MAX_IMAGE;
+    const tooBig = isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.";
 
-    if (file.size > (isVideo ? MAX_VIDEO : MAX_IMAGE)) {
-      return NextResponse.json({
-        error: isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.",
-      }, { status: 400 });
+    const declared = Number(req.headers.get("content-length"));
+    if (!Number.isFinite(declared) || declared <= 0) return fail("Файлын хэмжээ тодорхойгүй байна.", 411);
+    if (declared > limit) return fail(tooBig, 413);
+
+    const tokenHash = hashToken(editToken);
+    const owner = await getMuseumTokenHash(museumId);
+    if (owner !== undefined && owner !== tokenHash) return fail("Энэ музейд файл нэмэх эрхгүй байна.", 403);
+    if (storageMode() === "local") {
+      const free = await freeDiskBytes();
+      if (free !== null && free < MIN_FREE_BYTES) {
+        await logError("Upload refused:", "less than 50MB free on the data disk");
+        return fail("Файл түр хүлээн авах боломжгүй байна. Дараа дахин оролдоно уу.", 503);
+      }
+    }
+    if (!req.body) return fail("Файл сонгогдоогүй байна.", 400);
+
+    // stream to disk, counting and hashing; stop at the limit
+    tmp = path.join(tmpdir(), `lamour-up-${randomUUID()}`);
+    const out = createWriteStream(tmp, { flags: "wx" });
+    const hash = createHash("sha256");
+    const head: Buffer[] = [];
+    let bytes = 0, headLen = 0;
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > limit) {
+        await reader.cancel().catch(() => {});
+        out.destroy();
+        return fail(tooBig, 413);
+      }
+      const chunk = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+      hash.update(chunk);
+      if (headLen < HEAD_BYTES) { head.push(chunk.subarray(0, HEAD_BYTES - headLen)); headLen += Math.min(chunk.length, HEAD_BYTES - headLen); }
+      if (!out.write(chunk)) await new Promise<void>(r => out.once("drain", () => r()));
+    }
+    await new Promise<void>((resolve, reject) => out.end((err?: Error | null) => (err ? reject(err) : resolve())));
+    if (bytes === 0) return fail("Файл хоосон байна.", 400);
+
+    const first = Buffer.concat(head);
+    if (!sniffMatches(first, mime)) return fail("Файлын агуулга зураг эсвэл видео биш байна.", 400);
+    if (!isVideo) {
+      const size = imageSize(first, mime);
+      if (mime !== "image/avif" && !size) return fail("Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.", 400);
+      if (size && (!size.width || !size.height || size.width > MAX_IMAGE_SIDE || size.height > MAX_IMAGE_SIDE || size.width * size.height > MAX_IMAGE_PIXELS)) {
+        return fail("Зургийн хэмжээс хэт том байна.", 400);
+      }
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    if (!sniffMatches(buffer, mime)) {
-      return NextResponse.json({ error: "Файлын агуулга зураг эсвэл видео биш байна." }, { status: 400 });
+    const name = newMediaName(EXT_BY_MIME[mime]);
+    const sha256 = hash.digest("hex");
+    const reserved = await reserveMedia({ name, museum_id: museumId, owner_token_hash: tokenHash, mime, bytes, sha256 });
+    if (reserved === "not_owner") return fail("Энэ музейд файл нэмэх эрхгүй байна.", 403);
+    if (reserved === "quota") return fail("Энэ музейд хэт олон файл орууллаа.", 429);
+    try {
+      await storeObject({ name, filePath: tmp, mime, bytes, sha256 });
+    } catch (err) {
+      await releaseMedia(name);
+      throw err;
     }
 
-    const url = await uploadMedia(buffer, mime);
-    perMuseum.set(museumId, (perMuseum.get(museumId) || 0) + 1);
-    return NextResponse.json({ url, mediaType: isVideo ? "video" : "image" });
+    const res = NextResponse.json({ url: `/api/media/${name}`, mediaType: isVideo ? "video" : "image" });
+    res.headers.append("Set-Cookie", ownerCookieHeader(museumId));
+    return res;
   } catch (err: unknown) {
     await logError("Upload route error:", err);
-    return NextResponse.json({ error: "Файл хуулахад алдаа гарлаа. Дахин оролдоно уу." }, { status: 500 });
+    return fail("Файл хуулахад алдаа гарлаа. Дахин оролдоно уу.", 500);
+  } finally {
+    if (tmp) await fs.rm(tmp, { force: true }).catch(() => {});
   }
 }

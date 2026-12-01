@@ -1,16 +1,29 @@
-import { promises as fs } from "node:fs";
+import { createHash } from "node:crypto";
+import { constants, createReadStream, promises as fs } from "node:fs";
+import { Readable } from "node:stream";
 import path from "node:path";
-import crypto from "node:crypto";
-import { signV4, sha256Hex } from "./sigv4.mjs";
+import { presignV4, signV4 } from "./sigv4.mjs";
 
-const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
-const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID;
-const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY;
-const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME;
-const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL;
+/*
+ * Where customer media lives.
+ *   r2    — a PRIVATE Cloudflare R2 bucket (no public URL). Objects are only ever read through
+ *           /api/media/<name>, which checks access and then redirects to a pre-signed URL valid for minutes.
+ *   local — files on the server's volume (LAMOUR_DATA_DIR/uploads). Used in development, and in
+ *           production only when MEDIA_STORAGE=local is set on purpose (the original Railway setup).
+ * Files that already exist on the volume are always served from there first, so media uploaded before
+ * R2 was configured keeps working, before and after it is copied to R2.
+ */
+const env = process.env;
+const R2 = {
+  account: env.R2_ACCOUNT_ID, key: env.R2_ACCESS_KEY_ID, secret: env.R2_SECRET_ACCESS_KEY, bucket: env.R2_BUCKET_NAME,
+  // tests point this at a stand-in; normally the account's S3 endpoint
+  endpoint: env.R2_ENDPOINT || (env.R2_ACCOUNT_ID ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : ""),
+};
+const REGION = "auto";
+export const LOCAL_DIR = path.join(env.LAMOUR_DATA_DIR || process.cwd(), "uploads");
 
 // The stored extension comes from the validated MIME type, never from the user's file name.
-const EXT_BY_MIME: Record<string, string> = {
+export const EXT_BY_MIME: Record<string, string> = {
   "image/webp": ".webp",
   "image/jpeg": ".jpg",
   "image/png": ".png",
@@ -20,43 +33,86 @@ const EXT_BY_MIME: Record<string, string> = {
   "video/webm": ".webm",
   "video/quicktime": ".mov",
 };
+export const MIME_BY_EXT: Record<string, string> = Object.fromEntries(Object.entries(EXT_BY_MIME).map(([m, e]) => [e, m]));
 
 export function isAllowedMediaMime(mime: string): boolean {
   return mime in EXT_BY_MIME;
 }
 
-export async function uploadMedia(fileBuffer: Buffer, mimeType: string): Promise<string> {
-  const ext = EXT_BY_MIME[mimeType];
-  if (!ext) throw new Error("Unsupported media type");
-  const uniqueName = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`;
-
-  if (R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET_NAME && R2_PUBLIC_URL) {
-    const key = `uploads/${uniqueName}`;
-    const url = `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET_NAME}/${key}`;
-    const headers = signV4({
-      method: "PUT",
-      url,
-      headers: { "content-type": mimeType },
-      payloadHash: sha256Hex(fileBuffer),
-      accessKeyId: R2_ACCESS_KEY_ID,
-      secretAccessKey: R2_SECRET_ACCESS_KEY,
-      region: "auto",
-    });
-    const res = await fetch(url, { method: "PUT", headers, body: new Uint8Array(fileBuffer) });
-    if (!res.ok) {
-      // Fail loudly: a silent local fallback would lose the file on the next deploy.
-      throw new Error(`R2 upload failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
-    }
-    return `${R2_PUBLIC_URL.replace(/\/$/, "")}/${key}`;
+/** r2 when fully configured; local otherwise, which production must choose explicitly. */
+export function storageMode(): "r2" | "local" {
+  if (R2.key && R2.secret && R2.bucket && R2.endpoint) return "r2";
+  if (env.NODE_ENV === "production" && env.MEDIA_STORAGE !== "local") {
+    throw new Error("Медиа хадгалалт тохируулагдаагүй: R2_* хувьсагчид эсвэл MEDIA_STORAGE=local тохируулна уу.");
   }
+  return "local";
+}
 
-  if (process.env.VERCEL) {
-    throw new Error("Vercel дээр R2 тохиргоо заавал хэрэгтэй (R2_* орчны хувьсагчид).");
+const objectUrl = (name: string) => `${R2.endpoint}/${R2.bucket}/uploads/${name}`;
+const auth = { accessKeyId: R2.key!, secretAccessKey: R2.secret!, region: REGION };
+
+export function localPath(name: string): string {
+  return path.join(LOCAL_DIR, name);
+}
+export async function localSize(name: string): Promise<number | null> {
+  try {
+    const st = await fs.stat(/*turbopackIgnore: true*/ localPath(name));
+    return st.isFile() ? st.size : null;
+  } catch {
+    return null;
   }
+}
 
-  // Local storage fallback (dev / single server with a persistent disk), served via /api/media/[filename]
-  const uploadDir = path.join(process.env.LAMOUR_DATA_DIR || process.cwd(), "uploads");
-  await fs.mkdir(uploadDir, { recursive: true });
-  await fs.writeFile(path.join(uploadDir, uniqueName), fileBuffer);
-  return `/api/media/${uniqueName}`;
+/** Type, size and checksum of a file on the volume (used to record files uploaded before Phase 3). */
+export async function describeLocalFile(name: string): Promise<{ mime: string; bytes: number; sha256: string } | null> {
+  const bytes = await localSize(name);
+  const mime = MIME_BY_EXT[path.extname(name).toLowerCase().replace(".jpeg", ".jpg").replace(".m4v", ".mp4")];
+  if (!bytes || !mime) return null;
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(/*turbopackIgnore: true*/ localPath(name))) hash.update(chunk as Buffer);
+  return { mime, bytes, sha256: hash.digest("hex") };
+}
+
+/** Stores a validated temp file under `name`, streaming it (never fully in memory). */
+export async function storeObject(p: { name: string; filePath: string; mime: string; bytes: number; sha256: string }): Promise<void> {
+  if (storageMode() === "local") {
+    await fs.mkdir(LOCAL_DIR, { recursive: true });
+    // EXCL: an existing name is never overwritten
+    await fs.copyFile(p.filePath, localPath(p.name), constants.COPYFILE_EXCL);
+    return;
+  }
+  const url = objectUrl(p.name);
+  const headers = signV4({
+    method: "PUT", url, payloadHash: "UNSIGNED-PAYLOAD", ...auth,
+    headers: { "content-type": p.mime, "content-length": String(p.bytes), "x-amz-meta-sha256": p.sha256 },
+  });
+  const res = await fetch(url, {
+    method: "PUT", headers: { ...headers, "content-length": String(p.bytes) },
+    body: Readable.toWeb(createReadStream(p.filePath)) as ReadableStream, duplex: "half",
+    signal: AbortSignal.timeout(120_000),
+  } as RequestInit);
+  if (!res.ok) throw new Error(`R2 upload failed (${res.status})`);
+}
+
+/** Size and recorded checksum of an R2 object, or null when it is not there. */
+export async function headObject(name: string): Promise<{ bytes: number; sha256: string | null } | null> {
+  const url = objectUrl(name);
+  const res = await fetch(url, { method: "HEAD", headers: signV4({ method: "HEAD", url, payloadHash: "UNSIGNED-PAYLOAD", ...auth }), signal: AbortSignal.timeout(30_000) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`R2 head failed (${res.status})`);
+  return { bytes: Number(res.headers.get("content-length")), sha256: res.headers.get("x-amz-meta-sha256") };
+}
+
+/** A pre-signed read URL for a private object, valid `seconds`. */
+export function presignedGetUrl(name: string, seconds: number): string {
+  return presignV4({ url: objectUrl(name), ...auth, expiresSeconds: seconds });
+}
+
+/** Removes a file from wherever it is (cleanup only). */
+export async function deleteObject(name: string): Promise<void> {
+  await fs.rm(/*turbopackIgnore: true*/ localPath(name), { force: true });
+  if (storageMode() !== "r2") return;
+  const url = objectUrl(name);
+  const res = await fetch(url, { method: "DELETE", headers: signV4({ method: "DELETE", url, payloadHash: "UNSIGNED-PAYLOAD", ...auth }), signal: AbortSignal.timeout(30_000) });
+  if (!res.ok && res.status !== 404) throw new Error(`R2 delete failed (${res.status})`);
 }

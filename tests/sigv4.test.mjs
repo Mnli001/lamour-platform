@@ -22,3 +22,17 @@ test("signV4 matches the AWS published GET Object example", () => {
   );
   assert.equal(h.host, undefined);
 });
+
+// AWS S3 docs, "Example: presigned URL" (sigv4-query-string-auth).
+test("presignV4 matches the AWS published presigned URL example", async () => {
+  const { presignV4 } = await import("../src/lib/sigv4.mjs");
+  const url = presignV4({
+    url: "https://examplebucket.s3.amazonaws.com/test.txt",
+    accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+    secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+    region: "us-east-1",
+    expiresSeconds: 86400,
+    date: new Date("2013-05-24T00:00:00Z"),
+  });
+  assert.match(url, /X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404$/);
+});

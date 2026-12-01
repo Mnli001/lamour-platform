@@ -13,7 +13,29 @@ import {
   getPublishedMuseumBySlug,
   updatePublishedConfig,
   verifyEditToken,
+  claimMedia,
+  hashToken,
 } from "@/lib/supabase";
+import { mediaNamesIn, ownerCookieHeader, signMediaUrl } from "@/lib/media-guard";
+import { describeLocalFile } from "@/lib/r2";
+import type { MuseumData } from "@/lib/schema";
+
+/**
+ * Opens this museum's draft media for the owner. Without MEDIA_SIGNING_SECRET (production misconfigured)
+ * the draft is still saved; only media access stays closed, and the error is logged.
+ */
+async function setOwnerCookie(res: NextResponse, museumId: string): Promise<void> {
+  try {
+    res.headers.append("Set-Cookie", ownerCookieHeader(museumId));
+  } catch (err) {
+    await logError("Owner cookie not set:", err);
+  }
+}
+
+/** The gift as a recipient receives it: each file link signed for a few hours. */
+function withSignedMedia(m: MuseumData): MuseumData {
+  return { ...m, frames: m.frames.map(f => (f.mediaUrl ? { ...f, mediaUrl: signMediaUrl(f.mediaUrl) } : f)) } as MuseumData;
+}
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
@@ -32,7 +54,7 @@ export async function GET(req: Request) {
     // Recipients only ever see paid, published snapshots.
     if (slug) {
       const published = await getPublishedMuseumBySlug(slug);
-      if (published) return NextResponse.json(published);
+      if (published) return NextResponse.json(withSignedMedia(published), { headers: { "Cache-Control": "private, no-store" } });
       return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
     }
 
@@ -44,7 +66,11 @@ export async function GET(req: Request) {
       }
       const draft = await getMuseumById(id);
       if (!draft) return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
-      return NextResponse.json({ draft, published: await getPublishedInfo(id) });
+      // files uploaded before Phase 3 are recorded for this museum on first open, so the preview can show them
+      await claimMedia(id, hashToken(req.headers.get("x-edit-token")!), mediaNamesIn(draft), describeLocalFile);
+      const res = NextResponse.json({ draft, published: await getPublishedInfo(id) }, { headers: { "Cache-Control": "private, no-store" } });
+      await setOwnerCookie(res, id);
+      return res;
     }
 
     return NextResponse.json({ error: "Хайх параметр дутуу байна." }, { status: 400 });
@@ -89,6 +115,15 @@ export async function POST(req: Request) {
       }
     }
 
+    // every file the draft shows must be this museum's own upload
+    // only files the museum's already-saved draft shows may be adopted (pre-Phase 3 files have no owner record)
+    const saved0 = exists ? await getMuseumById(draft.id) : null;
+    const prior = new Set(saved0 ? mediaNamesIn(saved0) : []);
+    const adopt = (name: string) => (prior.has(name) ? describeLocalFile(name) : Promise.resolve(null));
+    if ((await claimMedia(draft.id, hashToken(editToken), mediaNamesIn(draft), adopt)).length) {
+      return NextResponse.json({ error: "Зарим зураг энэ музейд хамаарахгүй байна. Тухайн зургийг дахин оруулна уу." }, { status: 403 });
+    }
+
     const saved = await saveMuseumDraft({
       draft,
       editToken,
@@ -100,7 +135,9 @@ export async function POST(req: Request) {
     const live = Boolean(published && published.tier === draft.tier);
     if (live) await updatePublishedConfig(draft);
 
-    return NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live });
+    const res = NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live });
+    await setOwnerCookie(res, saved.id);
+    return res;
   } catch (err: unknown) {
     // two people claiming the same free link at the same moment: the database keeps only one
     if (err instanceof SlugTakenError) return NextResponse.json({ error: err.message }, { status: 409 });

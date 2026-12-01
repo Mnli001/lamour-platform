@@ -3,6 +3,8 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { DATA_DIR, freeDiskBytes, logError, MIN_FREE_BYTES } from "@/lib/ops";
 import { getAdminSnapshot } from "@/lib/supabase";
+import { storageMode } from "@/lib/r2";
+import { ownerCookieValue } from "@/lib/media-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,8 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await getAdminSnapshot(); // throws if db.json is unreadable or damaged
+    storageMode(); // throws when production has neither R2 nor MEDIA_STORAGE=local
+    ownerCookieValue("health"); // throws when production has no MEDIA_SIGNING_SECRET
     const probe = path.join(DATA_DIR, `.health-${process.pid}`);
     await fs.mkdir(DATA_DIR, { recursive: true });
     await fs.writeFile(probe, "ok");

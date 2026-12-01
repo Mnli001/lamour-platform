@@ -108,7 +108,17 @@ export function buildMigration(store) {
     P.push({ slug: p.slug, museum: p.museum_id, invoice: p.invoice_id, tier: p.tier, config: contractOnly(p.config, where), published: p.published_at, until: p.paid_until ?? null });
   }
 
-  const counts = { museums: M.length, invoices: I.length, published: P.length };
+  // Phase 3 media records (needs migration 005). Files without a record are recorded again when their
+  // museum is next opened, so these carry ownership over early rather than being the only copy of it.
+  const D = [];
+  for (const [key, d] of Object.entries(store?.media ?? {})) {
+    const where = `media ${key}`;
+    if (!d || d.name !== key || !/^[0-9]{10,16}-[0-9a-f]{16}\.(webp|jpg|png|gif|avif|mp4|webm|mov)$/.test(key)) { errors.push(`${where}: invalid name`); continue; }
+    if (!museumById.has(d.museum_id) && !HASH.test(d.owner_token_hash ?? "")) errors.push(`${where}: no museum and no owner`);
+    if (!HASH.test(d.owner_token_hash ?? "") || !HASH.test(d.sha256 ?? "") || !(d.bytes > 0) || !iso(d.created_at)) errors.push(`${where}: incomplete record`);
+    D.push(d);
+  }
+  const counts = { museums: M.length, invoices: I.length, published: P.length, media: D.length };
   if (errors.length) return { errors, warnings, counts, sql: null, rollbackSql: null };
 
   // Literals: dollar quotes need no escaping; a tag that appears in the text itself is refused.
@@ -141,6 +151,7 @@ export function buildMigration(store) {
     ...M.map(m => `insert into public.museums (id, slug, draft, edit_token_hash, recovery_phone, recovery_email, created_at, updated_at) values (${lit(m.id)}, ${lit(m.slug)}, ${lit(m.draft)}::jsonb, ${lit(m.hash)}, ${lit(m.phone)}, ${lit(m.email)}, ${ts(m.created)}, ${ts(m.updated)}) on conflict (id) do update set slug = excluded.slug, draft = excluded.draft, edit_token_hash = excluded.edit_token_hash, recovery_phone = excluded.recovery_phone, recovery_email = excluded.recovery_email, created_at = excluded.created_at, updated_at = excluded.updated_at;`),
     ...I.map(i => `insert into public.qpay_invoices (id, museum_id, provider_invoice_id, checkout_url, provider_payment_id, tier, kind, amount_mnt, state, paid_at, created_at) values (${lit(i.id)}, ${lit(i.museum)}, ${lit(i.provider)}, ${lit(i.checkout)}, ${lit(i.payment)}, ${lit(i.tier)}, ${lit(i.kind)}, ${i.amount}, ${lit(i.state)}, ${i.paid ? ts(i.paid) : "null"}, ${ts(i.created)}) on conflict (id) do update set provider_invoice_id = excluded.provider_invoice_id, checkout_url = excluded.checkout_url, provider_payment_id = excluded.provider_payment_id, amount_mnt = excluded.amount_mnt, state = excluded.state, paid_at = excluded.paid_at;`),
     ...P.map(p => `insert into public.published_museums (slug, museum_id, invoice_id, tier, payment_state, config, published_at, paid_until) values (${lit(p.slug)}, ${lit(p.museum)}, ${lit(p.invoice)}, ${lit(p.tier)}, 'paid', ${lit(p.config)}::jsonb, ${ts(p.published)}, ${p.until ? ts(p.until) : "null"}) on conflict (slug) do update set invoice_id = excluded.invoice_id, tier = excluded.tier, config = excluded.config, published_at = excluded.published_at, paid_until = excluded.paid_until;`),
+    ...D.map(d => `insert into public.media (name, museum_id, owner_token_hash, mime, bytes, sha256, created_at, deleted_at) values (${lit(d.name)}, ${lit(d.museum_id)}, ${lit(d.owner_token_hash)}, ${lit(d.mime)}, ${Number(d.bytes)}, ${lit(d.sha256)}, ${ts(d.created_at)}, ${d.deleted_at ? ts(d.deleted_at) : "null"}) on conflict (name) do nothing;`),
     "do $check$ begin",
     M.length ? `  if (select count(*) from public.museums m join (values ${M.map(m => `(${lit(m.id)}, ${lit(m.hash)})`).join(", ")}) v(id, h) on m.id = v.id and m.edit_token_hash = v.h) <> ${M.length} then raise exception 'museums differ from the JSON file'; end if;` : "",
     I.length ? `  if (select count(*) from public.qpay_invoices i join (values ${I.map(i => `(${lit(i.id)}, ${lit(i.state)}, ${lit(i.museum)})`).join(", ")}) v(id, s, m) on i.id = v.id and i.state::text = v.s and i.museum_id = v.m) <> ${I.length} then raise exception 'invoices differ from the JSON file'; end if;` : "",
@@ -173,7 +184,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     process.exit(2);
   }
   const result = buildMigration(JSON.parse(readFileSync(file, "utf8")));
-  console.log(`museums ${result.counts.museums}, invoices ${result.counts.invoices}, published ${result.counts.published}`);
+  console.log(`museums ${result.counts.museums}, invoices ${result.counts.invoices}, published ${result.counts.published}, media ${result.counts.media}`);
   for (const w of result.warnings) console.log("warning:", w);
   for (const e of result.errors) console.log("ERROR:", e);
   if (result.errors.length) { console.log("Nothing written. Fix the errors above first."); process.exit(1); }

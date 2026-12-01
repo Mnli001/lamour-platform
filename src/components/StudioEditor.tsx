@@ -483,14 +483,15 @@ export default function StudioEditor({
         uploadFile = await compressImageToWebP(file, 1280);
       }
 
-      const formData = new FormData();
-      formData.append("file", uploadFile);
-      formData.append("museumId", draft.id);
-      formData.append("editToken", editToken);
 
       const data = await new Promise<{ url: string; mediaType: "image" | "video" }>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open("POST", "/api/upload");
+        // the file itself is the body, so the server can stream it instead of buffering a form
+        xhr.setRequestHeader("x-museum-id", draft.id);
+        xhr.setRequestHeader("x-edit-token", editToken);
+        xhr.setRequestHeader("x-file-name", encodeURIComponent(uploadFile.name || ""));
+        if (uploadFile.type) xhr.setRequestHeader("content-type", uploadFile.type);
         xhr.upload.onprogress = (ev) => {
           if (ev.lengthComputable) {
             const pct = Math.min(95, Math.max(8, Math.round((ev.loaded / ev.total) * 95)));
@@ -510,7 +511,7 @@ export default function StudioEditor({
           }
         };
         xhr.onerror = () => reject(new Error("Сүлжээний алдаа гарлаа."));
-        xhr.send(formData);
+        xhr.send(uploadFile);
       });
 
       setDraft((prev) => {
