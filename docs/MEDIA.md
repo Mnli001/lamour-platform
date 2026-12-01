@@ -75,7 +75,17 @@ Order of steps: configure R2 → deploy → `--apply` → `--verify` → `MEDIA_
 
 ## Staging
 
-Use a separate bucket (for example `lamour-staging`) with its own API token limited to that bucket. Tests use generated files only. `tests/media.test.mjs` runs against a local stand-in for R2. Run it against the real staging bucket by setting `R2_*` in `.env.staging.local`.
+Use a separate bucket (for example `lamour-staging`) with its own API token limited to that bucket. Tests use generated files only and delete what they create.
+
+`tests/media.test.mjs` always runs against a local stand-in for R2. With `R2_*` in `.env.staging.local` it also runs the "(REAL R2)" tests against the real bucket:
+
+```
+node --env-file=.env.staging.local --test tests/media.test.mjs
+```
+
+The tests refuse a bucket whose name does not contain "staging" or "test".
+
+The bucket's CORS rule must list each site origin exactly. Without it, 2D and 3D gifts show no photos, because WebGL textures need CORS. The staging rule allows `http://localhost:3000` and `http://127.0.0.1:3000`. The production bucket needs the production origin(s) instead, for example `https://lamour-platform-production.up.railway.app` and the custom domain.
 
 ## Cost estimate (prices checked 2026-12-01)
 

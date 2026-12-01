@@ -17,6 +17,7 @@ import net from "node:net";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { startMockS3 } from "./helpers/mock-s3.mjs";
+import { realR2 } from "./helpers/real-r2.mjs";
 import { run as migrateMedia } from "../scripts/migrate-media-to-r2.mjs";
 import * as guard from "../src/lib/media-guard.ts";
 
@@ -338,18 +339,25 @@ function preexisting(dir, id, url) {
 const ADMIN_KEY = "admin-key-for-tests-" + randomUUID();
 const SECRET = "media-secret-for-tests-" + randomUUID();
 
-async function scenario(t, { store: given, mode }) {
+function mockBucket(m) {
+  return { env: { R2_ENDPOINT: m.url, R2_BUCKET_NAME: m.bucket, R2_ACCESS_KEY_ID: "test", R2_SECRET_ACCESS_KEY: "test", MEDIA_STORAGE: "" },
+    get: async n => m.objects.get(`uploads/${n}`)?.body, requests: m.requests, track: () => {}, close: m.close };
+}
+
+async function scenario(t, { store: given, mode, bucket }) {
   const dir = mkdtempSync(path.join(tmpdir(), "lamour-media-"));
   const store = given || jsonAdapter(dir);
-  const s3 = mode === "r2" ? await startMockS3() : null;
+  const s3 = mode === "r2" ? (bucket || mockBucket(await startMockS3())) : null;
   const storeEnv = store.name === "json" ? { LAMOUR_STORAGE: "json", NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" } : store.env;
   const app = await startApp({
     LAMOUR_DATA_DIR: dir, ...storeEnv, MEDIA_SIGNING_SECRET: SECRET, ADMIN_KEY,
-    ...(s3 ? { R2_ENDPOINT: s3.url, R2_BUCKET_NAME: s3.bucket, R2_ACCESS_KEY_ID: "test", R2_SECRET_ACCESS_KEY: "test", MEDIA_STORAGE: "" }
+    ...(s3 ? s3.env
       : { MEDIA_STORAGE: "local", R2_ENDPOINT: "", R2_ACCOUNT_ID: "", R2_ACCESS_KEY_ID: "", R2_SECRET_ACCESS_KEY: "", R2_BUCKET_NAME: "" }),
   });
   const c = client(app.base);
-  const stored = name => (s3 ? s3.objects.get(`uploads/${name}`)?.body : (existsSync(path.join(dir, "uploads", name)) ? readFileSync(path.join(dir, "uploads", name)) : undefined));
+  const upload0 = c.upload;
+  c.upload = async (...a) => { const r = await upload0(...a); if (r.body?.url) s3?.track(r.body.url.split("/").pop()); return r; };
+  const stored = async name => (s3 ? s3.get(name) : (existsSync(path.join(dir, "uploads", name)) ? readFileSync(path.join(dir, "uploads", name)) : undefined));
   try {
     const A = await c.newMuseum(), B = await c.newMuseum();
     const img = png(64, 48, 5000);
@@ -359,13 +367,13 @@ async function scenario(t, { store: given, mode }) {
       assert.equal(r.status, 200, JSON.stringify(r.body));
       assert.match(r.body.url, /^\/api\/media\/\d{10,16}-[0-9a-f]{16}\.png$/);
       A.file = r.body.url; A.name = A.file.split("/").pop();
-      assert.ok(stored(A.name).equals(img));
+      assert.ok((await stored(A.name)).equals(img));
       const row = await store.media(A.name);
       assert.equal(row.museum_id, A.id); assert.equal(Number(row.bytes), img.length); assert.equal(row.sha256, sha(img));
       assert.equal(row.owner_token_hash, sha(A.token));
       assert.match(r.cookie, /^lmo_[0-9a-f]{16}=/);
       if (s3) assert.equal(existsSync(path.join(dir, "uploads", A.name)), false, "r2 mode keeps nothing on the volume");
-      if (s3) assert.ok(s3.requests.filter(q => q.method === "PUT").every(q => q.contentLength && !q.chunked));
+      if (s3?.requests) assert.ok(s3.requests.filter(q => q.method === "PUT").every(q => q.contentLength && !q.chunked));
     });
 
     await t.test("draft media: only the owner's cookie opens it", async () => {
@@ -439,7 +447,7 @@ async function scenario(t, { store: given, mode }) {
       assert.equal((await c.get(`/api/museum?slug=${A.slug}`)).status, 404);
       assert.equal((await c.get(A.signed)).status, 404, "old signed link");
       assert.equal((await c.get(A.file, { cookie: A.cookie })).status, 404, "owner too");
-      assert.ok(stored(A.name), "the file itself is kept for renewal");
+      assert.ok(await stored(A.name), "the file itself is kept for renewal");
       await store.setPeriod(A.slug, { publishedDaysAgo: 45, paidUntilDays: 20 });
       assert.equal((await c.read(A.signed)).status, 200);
     });
@@ -462,13 +470,13 @@ async function scenario(t, { store: given, mode }) {
       const applied = await post({ apply: true });
       assert.equal(applied.dryRun, false);
       assert.ok((await store.media(spareName)).deleted_at);
-      assert.ok(stored(spareName), "set aside, not removed");
+      assert.ok(await stored(spareName), "set aside, not removed");
       await store.backdate(spareName, "deleted_at", 31);
       const purged = await post({ apply: true });
       assert.ok(purged.removed >= 1);
-      assert.equal(stored(spareName), undefined);
+      assert.equal(await stored(spareName), undefined);
       assert.equal(await store.media(spareName), null);
-      assert.ok(stored(A.name), "used file kept");
+      assert.ok(await stored(A.name), "used file kept");
 
       // cleanup running while uploads and a publication happen: nothing new or shown is touched
       const P = await c.newMuseum();
@@ -482,7 +490,7 @@ async function scenario(t, { store: given, mode }) {
       await Promise.all(Array.from({ length: 3 }, () => post({ apply: true })));
       for (const url of names) {
         const n = url.split("/").pop();
-        assert.ok(stored(n), "kept"); assert.equal((await store.media(n)).deleted_at ?? null, null, "not set aside");
+        assert.ok(await stored(n), "kept"); assert.equal((await store.media(n)).deleted_at ?? null, null, "not set aside");
       }
       const cfg = await (await c.get(`/api/museum?slug=${pslug}`)).json();
       assert.equal((await c.read(cfg.frames[0].mediaUrl)).status, 200);
@@ -531,6 +539,48 @@ test("app: Supabase staging, private bucket", { skip: !built && "run npm run bui
   const store = await supabaseAdapter();
   if (store.skip) return t.skip(store.skip);
   await scenario(t, { store, mode: "r2" });
+});
+
+test("app (REAL R2): JSON store, staging bucket", { skip: !built && "run npm run build first" }, async t => {
+  const r2 = realR2();
+  if (r2.skip) return t.skip(r2.skip);
+  await scenario(t, { mode: "r2", bucket: r2 });
+});
+
+test("app (REAL R2): Supabase staging, staging bucket", { skip: !built && "run npm run build first" }, async t => {
+  const r2 = realR2(), store = await supabaseAdapter();
+  if (r2.skip || store.skip) return t.skip(r2.skip || store.skip);
+  await scenario(t, { store, mode: "r2", bucket: r2 });
+});
+
+test("migrate-media-to-r2 (REAL R2): apply, verify, checksums, resume, rollback; originals stay", async t => {
+  const r2 = realR2();
+  if (r2.skip) return t.skip(r2.skip);
+  const dir = mkdtempSync(path.join(tmpdir(), "lamour-mig-real-"));
+  try {
+    mkdirSync(path.join(dir, "uploads"));
+    const files = { [guard.newMediaName(".png")]: png(), [guard.newMediaName(".mp4")]: mp4(300_000), [guard.newMediaName(".jpg")]: jpeg() };
+    for (const [n, b] of Object.entries(files)) { writeFileSync(path.join(dir, "uploads", n), b); r2.track(n); }
+    const go = mode => migrateMedia({ mode, dataDir: dir, manifestFile: path.join(dir, "m.json"), cfg: r2.cfg, log: () => {} });
+    assert.equal((await go("dry-run")).files, 3);
+    for (const n of Object.keys(files)) assert.equal(await r2.head(n), null, "dry run wrote nothing");
+    const first = await go("apply");
+    assert.equal(first.copied, 3);
+    for (const [n, b] of Object.entries(files)) {
+      const h = await r2.head(n);
+      assert.equal(h.bytes, b.length); assert.equal(h.sha256, sha(b));
+      assert.ok((await r2.get(n)).equals(b), "same bytes back");
+    }
+    assert.equal((await go("apply")).copied, 0, "resumes");
+    const v = await go("verify");
+    assert.equal(v.verified, 3); assert.deepEqual(v.mismatched, []);
+    assert.equal((await go("rollback")).removed, 3);
+    for (const n of Object.keys(files)) assert.equal(await r2.head(n), null, "rolled back");
+    for (const [n, b] of Object.entries(files)) assert.ok(readFileSync(path.join(dir, "uploads", n)).equals(b), "originals untouched");
+  } finally {
+    await r2.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("app: MEDIA_SERVE_FROM=r2 reads migrated files from the bucket although the original is still on the volume", { skip: !built && "run npm run build first" }, async () => {
