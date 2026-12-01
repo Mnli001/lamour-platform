@@ -71,7 +71,45 @@ test("migrations 003..008 apply in order; 008 keeps old gifts valid and locks a 
   assert.equal(anon, false);
 });
 
-const freePort = () => new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+test("008 locks only the characters of a paid gift: every other live edit and the renewal still succeed", { skip: !SQL008 && "008 not found" }, async () => {
+  const db = new PGlite();
+  await db.exec("create role anon; create role authenticated; create role service_role;");
+  await db.exec(readFileSync(path.join(ROOT, "supabase/schema.sql"), "utf8"));
+  for (const m of MIGRATIONS) await db.exec(readFileSync(path.join(ROOT, `supabase/migrations/${m}.sql`), "utf8"));
+  await db.exec(SQL008);
+  const save = (extra, live = true) => db.query("select * from public.save_museum($1, $2::jsonb, $3, null, null, 3, $4)",
+    ["mus_dep_s", JSON.stringify(draft("mus_dep_s", { slug: "dep-s", ...extra })), sha("tok-deploy-s"), live]).then(r => r.rows[0]);
+  const config = async () => (await db.query("select config from public.published_museums where slug = 'dep-s'")).rows[0].config;
+  await save({}, false);
+  await db.query("insert into public.qpay_invoices (id, museum_id, provider_invoice_id, tier, amount_mnt) values ('inv_s', 'mus_dep_s', 'pi_s', '2d', 9900)");
+  await db.query("select * from public.confirm_payment('pi_s', 'ch_s', 9900, 30, null)");
+
+  // allowed: names shown, start date, letter, memories with media and captions, sculpture captions; each goes live
+  const frames = draft("x").frames.map((f, i) => i < 2 ? { title: `t${i}`, date: "2024-02-14", desc: `d${i}`, mediaType: i ? "video" : "image", mediaUrl: `/api/media/mus_dep_s-${i}.webp` } : f);
+  const edits = [{ him: "Бат", her: "Сараа" }, { start: "2020-02-14" }, { letter: "live letter" }, { frames }, { sculpt: [{ title: "a", sub: "b", desc: "c" }, { title: "", sub: "", desc: "" }, { title: "", sub: "", desc: "" }] }];
+  let all = {};
+  for (const e of edits) {
+    all = { ...all, ...e };
+    assert.equal((await save(all)).live, true, Object.keys(e).join());
+  }
+  const live = await config();
+  for (const k of Object.keys(all)) assert.deepEqual(live[k], all[k], k);
+
+  // refused: the characters (look, avatar) ... and the refusal takes the whole save with it
+  await assert.rejects(save({ ...all, look: { ...draft("x").look, hairHer: 2 } }), /appearance_locked/);
+  await assert.rejects(save({ ...all, letter: "lost", look: { ...draft("x").look, dress: 1 } }), /appearance_locked/);
+  assert.equal((await db.query("select draft->>'letter' l from public.museums where id = 'mus_dep_s'")).rows[0].l, "live letter", "the draft did not save either");
+
+  // the payment path: a renewal extends the gift; the config is untouched so the lock does not fire
+  await db.query("insert into public.qpay_invoices (id, museum_id, provider_invoice_id, tier, amount_mnt, kind) values ('inv_r', 'mus_dep_s', 'pi_r', '2d', 4900, 'renew')");
+  const before = (await db.query("select paid_until from public.published_museums where slug = 'dep-s'")).rows[0].paid_until;
+  await db.query("select * from public.confirm_payment('pi_r', 'ch_r', 4900, 30, null)");
+  const after = (await db.query("select paid_until from public.published_museums where slug = 'dep-s'")).rows[0].paid_until;
+  assert.ok(after > (before ?? 0), "renewed");
+  assert.deepEqual((await config()).letter, "live letter");
+});
+
+const freePort =() => new Promise(r => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
 
 test("app without a database: friendly Mongolian page, no internals, favicon and robots", { skip: !built && "run npm run build first" }, async t => {
   const port = await freePort();
