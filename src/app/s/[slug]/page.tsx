@@ -16,7 +16,8 @@ const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const museum = await getPublishedMuseumBySlug(slug);
+  // the page itself reports a database failure (error.tsx); the head falls back to the generic title
+  const museum = await getPublishedMuseumBySlug(slug).catch(() => null);
 
   const title = museum
     ? `${museum.him} & ${museum.her} — Хайрын Дурсамжийн Музей`
