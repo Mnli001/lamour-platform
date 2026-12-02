@@ -32,7 +32,8 @@ export function validNet(d) {
         case 'rs': case 'ro': case 'rc': case 'rx': case 'rq': case 'rd': return true;   // the restaurant (validRestaurantMessage) validates these itself
         case 'pt': case 'pimg': return true;
         case 'cv': case 'cq': case 'cx': return true;
-        case 'lv': return true;                                                             // the love letter (validLetterMessage) validates it itself                                     // the cinema (validCinemaMessage) validates these itself                                              // the portrait date (validPortraitMessage) validates these itself
+        case 'lv': return true;
+        case 'ch': return typeof d.text === 'string' && d.text.length >= 1 && d.text.length <= 200;   // chat; the HUD shows it as text only                                                             // the love letter (validLetterMessage) validates it itself                                     // the cinema (validCinemaMessage) validates these itself                                              // the portrait date (validPortraitMessage) validates these itself
         default: return false;
     }
 }

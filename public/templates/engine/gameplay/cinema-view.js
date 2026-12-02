@@ -4,6 +4,7 @@
 // The screen is a replaceable asset: pass `screen` (a placement) or name a mesh SCREEN_* in the room GLB.
 import { CinemaSync, DRIFT } from './cinema.js';
 import { PS } from './state.js';
+import { ensureTokens } from '../ui/tokens.js';
 import { CAM } from '../core/camera.js';
 
 export const CINEMA_MSG = new Set(['cv', 'cq', 'cx']);
@@ -34,20 +35,19 @@ export function playlist(gift, media) {
 const fmt = s => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 
 const CSS = `
-body.rs-dining .tc-btns,body.rs-dining .tc-hint{display:none}
 .cn-bar{box-sizing:border-box;position:fixed;z-index:7;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,94vw);display:grid;
   grid-template-columns:auto auto auto 1fr auto auto auto auto;gap:8px;align-items:center;padding:8px 12px;border-radius:16px;background:rgba(16,8,12,.72);
-  color:#fff4e6;font:13px system-ui,sans-serif;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity .4s}
-.cn-bar[hidden]{display:none}.cn-bar.quiet{opacity:.18}
-.cn-bar button{min-width:40px;min-height:40px;border-radius:999px;border:0;background:rgba(255,255,255,.1);color:#fff4e6;font:600 15px system-ui;cursor:pointer;touch-action:manipulation}
-.cn-bar button.play{background:linear-gradient(180deg,#f6dfae,#d8ad62);color:#2a1218;min-width:48px}
+  color:var(--eng-ink);font:13px var(--eng-font);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity .4s}
+.cn-bar.quiet{opacity:.18}
+.cn-bar button{min-width:40px;min-height:40px;border-radius:999px;border:0;background:rgba(255,255,255,.1);color:var(--eng-ink);font:600 15px system-ui;cursor:pointer;touch-action:manipulation}
+.cn-bar button.play{background:linear-gradient(180deg,var(--eng-gold-soft),var(--eng-gold));color:#2a1218;min-width:48px}
 .cn-bar button:disabled{opacity:.4;cursor:default}
-.cn-bar button:focus-visible,.cn-bar input:focus-visible{outline:2px solid #f6dfae;outline-offset:2px}
-.cn-bar input[type=range]{width:100%;accent-color:#d8ad62;min-height:28px}
+.cn-bar button:focus-visible,.cn-bar input:focus-visible{outline:2px solid var(--eng-gold-soft);outline-offset:2px}
+.cn-bar input[type=range]{width:100%;accent-color:var(--eng-gold);min-height:28px}
 .cn-bar .cn-vol{width:80px}.cn-bar .cn-time{font-variant-numeric:tabular-nums;opacity:.8;white-space:nowrap}
-.cn-title{position:fixed;z-index:7;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);color:#fff4e6;text-align:center;
+.cn-title{position:fixed;z-index:7;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);color:var(--eng-ink);text-align:center;
   font:italic 18px/1.3 Georgia,serif;text-shadow:0 2px 8px rgba(0,0,0,.7);pointer-events:none;max-width:90vw}
-.cn-title small{display:block;font:12px system-ui,sans-serif;font-style:normal;opacity:.75;margin-top:2px}
+.cn-title small{display:block;font:12px var(--eng-font);font-style:normal;opacity:.75;margin-top:2px}
 .cn-media{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 .cn-media:fullscreen{opacity:1;width:100%;height:100%;object-fit:contain;background:#000}
 @media (max-width:640px){.cn-bar{grid-template-columns:auto auto auto 1fr auto;row-gap:6px}.cn-bar .cn-vol{display:none}.cn-bar .cn-time{grid-column:4}}
@@ -100,7 +100,7 @@ export function cinemaActivity(o) {
     function poster(W, H) {
         const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
         const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7); bg.addColorStop(0, '#3a1522'); bg.addColorStop(1, '#0d0508'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-        g.textAlign = 'center'; g.fillStyle = '#f6dfae'; g.font = 'italic 64px Georgia,serif';
+        g.textAlign = 'center'; g.fillStyle = '#f6dfae';   // canvas cannot read CSS variables g.font = 'italic 64px Georgia,serif';
         g.fillText(gift.him && gift.her ? `${gift.him} ♥ ${gift.her}` : 'L’AMOUR', W / 2, H / 2 - 10);
         g.fillStyle = 'rgba(255,244,230,.75)'; g.font = '28px Georgia,serif';
         g.fillText(items.length ? 'Бидний дурсамжууд' : 'Видео дурсамж хараахан алга', W / 2, H / 2 + 52);
@@ -158,8 +158,8 @@ export function cinemaActivity(o) {
     // ------------------------------------------------------------------ controls
     function buildUI() {
         if (ui) return ui;
-        const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-        const bar = document.createElement('div'); bar.className = 'cn-bar'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Кино удирдлага');
+        ensureTokens(); const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+        const bar = document.createElement('div'); bar.className = 'cn-bar eng-ui'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Кино удирдлага');
         const b = (label, aria, cls = '') => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.setAttribute('aria-label', aria); if (cls) x.className = cls; return x; };
         const prev = b('⏮', 'Өмнөх'), play = b('▶', 'Тоглуулах', 'play'), next = b('⏭', 'Дараах');
         const seek = document.createElement('input'); seek.type = 'range'; seek.min = '0'; seek.max = '1000'; seek.value = '0'; seek.setAttribute('aria-label', 'Хаана');
@@ -167,7 +167,7 @@ export function cinemaActivity(o) {
         const vol = document.createElement('input'); vol.type = 'range'; vol.min = '0'; vol.max = '1'; vol.step = '0.05'; vol.value = '0.9'; vol.className = 'cn-vol'; vol.setAttribute('aria-label', 'Дууны хэмжээ');
         const full = b('⛶', 'Бүтэн дэлгэц'), exit = b('✕', 'Кино танхимаас гарах');
         bar.append(prev, play, next, seek, time, vol, full, exit);
-        const title = document.createElement('div'); title.className = 'cn-title'; title.hidden = true; title.setAttribute('aria-live', 'polite');
+        const title = document.createElement('div'); title.className = 'cn-title eng-ui'; title.hidden = true; title.setAttribute('aria-live', 'polite');
         document.body.append(bar, title, ensureVideo());
         prev.addEventListener('click', () => sync.prev()); next.addEventListener('click', () => sync.next());
         play.addEventListener('click', () => { if (soundBlocked) { video.muted = false; soundBlocked = false; } sync.p ? sync.pause() : sync.play(); });
@@ -186,7 +186,7 @@ export function cinemaActivity(o) {
         const act = ctx.runnerActive?.() === 'cinema';
         if (!ui && !act) return;
         buildUI();
-        ui.bar.hidden = !act; ui.title.hidden = !act; document.body.classList.toggle('rs-dining', act);
+        ui.bar.hidden = !act; ui.title.hidden = !act;
         if (!act) return;
         const none = !items.length;
         for (const x of [ui.prev, ui.play, ui.next, ui.seek, ui.full]) x.disabled = none;
@@ -210,7 +210,7 @@ export function cinemaActivity(o) {
         c.stop(); c.seated = true; c.pos.x = t.x; c.pos.z = t.z; c.yaw = theirs.facing; c.vel.x = c.vel.z = 0;
     }
     const activity = {
-        id: 'cinema', label: 'хамтдаа кино үзэх', types: ['seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
+        id: 'cinema', ownUI: true, label: 'хамтдаа кино үзэх', types: ['seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
         available: a => /cinema/i.test(a.id) && !!adjacentSeat(ctx.anchors, a),
         resolve: (a, c, opts) => (opts && opts.initiator === false ? adjacentSeat(c.anchors, a) || a : a),
         enter: (a, c) => {
@@ -220,7 +220,6 @@ export function cinemaActivity(o) {
             screen = screen || buildScreen(); screen.poster.image = poster(1024, 576); screen.poster.needsUpdate = true; showPoster(); if (screen.placeholder) screen.mesh.visible = true;
             const t = mine.target || mine.position, dx = screen.at.x - t.x, dz = screen.at.z - t.z;
             c.player.yaw = Math.atan2(dx, dz); c.player.pitch = Math.atan2(screen.at.y - (c.player.pos.y + 1.15), Math.hypot(dx, dz)) * 0.8; c.cam.yaw = c.player.yaw;
-            seatCompanion(); document.exitPointerLock?.();
             // the lights that dim: ambient/hemisphere and every light within 20 m of the screen (originals kept for the exit)
             roomLights = []; scene.traverse(x => { if (x.isLight && (x.isAmbientLight || x.isHemisphereLight || x.position.distanceTo(new THREE.Vector3(screen.at.x, screen.at.y, screen.at.z)) < 20)) roomLights.push([x, x.intensity]); });
             exposure = 1;
@@ -252,7 +251,7 @@ export function cinemaActivity(o) {
             if (document.fullscreenElement === video) document.exitFullscreen?.().catch(() => {});
             if (roomLights) for (const [l, i0] of roomLights) l.intensity = i0; roomLights = null; exposure = 1;
             if (screen) { showPoster(); if (screen.placeholder) screen.mesh.visible = false; }
-            render(); document.body.classList.remove('rs-dining');
+            if (ui) ui.bar.hidden = ui.title.hidden = true;   // runnerActive() still says 'cinema' during exit, so render() cannot hide them
             c.companion.seated = false; if (!c.remote()) c.companion.mode = 'follow';
             c.player.stand(); c.audio?.play('stand', c.player.pos);
         },

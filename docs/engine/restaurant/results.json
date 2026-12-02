@@ -8,22 +8,22 @@
   {
    "name": "solo: my order recorded as picked, companion ordered by itself",
    "ok": true,
-   "detail": "{\"him\":{\"starter\":\"s1\",\"main\":\"m1\",\"dessert\":\"d2\",\"drink\":\"w2\"},\"her\":{\"main\":\"m5\",\"dessert\":\"d4\",\"drink\":\"w6\"}}"
+   "detail": "{\"him\":{\"starter\":\"s1\",\"main\":\"m1\",\"dessert\":\"d2\",\"drink\":\"w2\"},\"her\":{\"main\":\"m4\",\"drink\":\"w2\"}}"
   },
   {
    "name": "solo: kitchen countdown shown",
    "ok": true,
-   "detail": "00:28"
+   "detail": "00:27"
   },
   {
    "name": "solo: both plates and glasses served (with my starter and dessert)",
    "ok": true,
-   "detail": "{\"mePlate\":true,\"partnerPlate\":true,\"fill\":{\"me\":0.9999730539999366,\"partner\":0.9999660376567776},\"starter\":true,\"dessert\":true}"
+   "detail": "{\"mePlate\":true,\"partnerPlate\":true,\"fill\":{\"me\":0.9999570285020342,\"partner\":0.9999442826556898},\"starter\":true,\"dessert\":true}"
   },
   {
    "name": "solo: drinking lowers my glass, eating takes a bite",
    "ok": true,
-   "detail": "{\"fill\":0.8199730539999366,\"food\":0.84}"
+   "detail": "{\"fill\":0.8199570285020341,\"food\":0.84}"
   },
   {
    "name": "solo: toast runs in the pair cinematic camera",
@@ -48,7 +48,7 @@
   {
    "name": "duo: consent, then each player sits in their own chair of the same table",
    "ok": true,
-   "detail": "[{\"seat\":\"TABLE_fixture_SEAT_1\",\"id\":\"gy4qfjcb\",\"host\":true},{\"seat\":\"TABLE_fixture_SEAT_2\",\"id\":\"gy4qfjcb\",\"host\":false}]"
+   "detail": "[{\"seat\":\"TABLE_fixture_SEAT_1\",\"id\":\"m3sf5p3e\",\"host\":true},{\"seat\":\"TABLE_fixture_SEAT_2\",\"id\":\"m3sf5p3e\",\"host\":false}]"
   },
   {
    "name": "duo: one shared session id",
@@ -73,7 +73,7 @@
   {
    "name": "duo: the guest drinks, the host sees her glass rise and empty a little",
    "ok": true,
-   "detail": "{\"partnerFill\":0.8199442826558414,\"partnerGlassY\":0.9724738388416866}"
+   "detail": "{\"partnerFill\":0.8199482794981483,\"partnerGlassY\":0.9724626327202189}"
   },
   {
    "name": "duo: the toast plays on both screens",
@@ -134,8 +134,8 @@
  ],
  "metrics": {
   "soloDining": {
-   "fps": 60.036802939815686,
-   "heapMB": 10
+   "fps": 60.036797309342134,
+   "heapMB": 11
   }
  },
  "consoleErrors": []

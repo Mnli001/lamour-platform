@@ -356,6 +356,61 @@ Fixed during the run (real defects):
 - **Letter content:** no signature or author line. The gift data does not say who wrote it.
 - **Not tested:** real phones or screen readers (dialog roles and labels are set), and the palace's own letter anchors.
 
+## Unified HUD and UI framework (2026-12-02)
+One HUD for the whole session, and one set of rules every activity follows. The old dev buttons, `#prompt` and help were removed from `demo.html` and `world.html`; the session now draws its own interface.
+
+**Framework rules** (`ui/tokens.js`, `session.js` `frameUI()`)
+- Shared tokens: CSS variables `--eng-*` and classes `.eng-ui`, `.eng-btn`, `.eng-surface`, `.eng-sheet`, `.eng-chip`. `.eng-ui[hidden]` is always `display:none`, so hidden really means hidden.
+- An activity with its own interface declares `ownUI: true` (restaurant, portrait, cinema, letter). While it is active:
+  - the body gets `eng-activity-ui`, which hides the touch buttons and hint and the world HUD;
+  - any open HUD sheet closes, pointer lock is released, and held keys are cleared.
+- On leaving it, keys are cleared again and focus returns to the canvas (the canvas gets `tabIndex=-1`).
+- Any non-first-person camera (inspect, cinematic) sets `eng-cinematic`, and the HUD steps back.
+- `eng-reduced` and `eng-lowfx` come from the settings.
+- The activity cards (piano, telescope, photo, couple) and piano keys use the same tokens.
+
+**Components** (`ui/hud.js`, `ui/state.js`, `ui/loading.js`)
+- **Couple panel:** names, "N дахь өдөр" from the gift's start date, and the partner's status dot.
+- **Minimap:** room outlines from the manifest bounds, both players and tour stops; redrawn at 6 Hz, north-up.
+- **Context prompt:** one line above the controls. On phones the "E …" hints are dropped, because the tap button is the prompt.
+- **Chat:** log, quick lines, and an input.
+  - Plain text only, 1–200 characters, validated on both ends; the net whitelist gains `ch`.
+  - Alone, the AI companion answers with a short line. Partner lines also show as a bubble.
+  - Enter opens the chat.
+- **Actions sheet:** the romantic actions and activities, the couple photo, and holding hands.
+- **Guided tour:** walks to each frame that holds something of the couple, in slot order, with a bar of Дараах / Дуусгах.
+- **Settings**, saved in `localStorage` and sanitized on load:
+  - quality, reduced motion, text size, mouse sensitivity;
+  - volume and mute, minimap on or off.
+- **Help:** keyboard and touch controls; opened with Shift+/.
+- **Invitation dialog:** replaces the old toast, with Зөвшөөрөх / Татгалзах / Цуцлах and a 25 s bar.
+- **Loading screen:** the names, a status line and a progress line, then a fade. When the page brings its own `#loading` (3d.html), that element is used as it is.
+
+**Verified**
+- `npx tsc --noEmit` is clean; `npm test` → 182 pass, 0 fail, 62 skipped.
+- `node scripts/e2e-hud.mjs` → **20/20** (solo, two tabs, phone). Screenshots are in `docs/engine/hud/`.
+- Regression of every activity after the move to the shared framework:
+  - restaurant 22/22
+  - portrait 17/17
+  - cinema 19/19
+  - letter 15/15
+
+Fixed during the run (real defects):
+- **A long walk to a tour stop gave up after 8 s.** This was the same cause as the earlier letter-duo timeout. APPROACHING now times out only after 8 s *without progress*, and a unit test covers it.
+- **Focus stayed on the activity's button after closing it.** The canvas now takes focus back.
+- **On phones, the names overlapped the minimap and tool icons.** The tools now stand in a column, and the panel width counts its padding.
+- **The tour bar disappeared during a frame inspect.** It now lives outside the HUD.
+- **The phone sheets had no way to close them.** Each sheet now has a ✕.
+- **Found by the regression, both caused by the move to the framework:**
+  - the cinema toolbar stayed on screen after leaving, because `render()` cannot hide it while the runner still reports `cinema`;
+  - the film poster lost its gold names, because a CSS variable had been written into a canvas `fillStyle`.
+
+**Limits**
+- **No voice recording:** the "voice lines" are the quick chat lines and the existing sound cues.
+- **Quality setting:** it changes only the pixel ratio in the palace, and does nothing in the demo.
+- **Minimap:** north-up only, and it does not rotate with the camera.
+- **Not tested:** real phones, screen readers (roles and labels are set), and the HUD inside 3d.html.
+
 ## Technical debt
 - **Restaurant: a partner who reloads mid-dinner is not seated again.** The host keeps dining with the AI companion and later snapshots are ignored on purpose; a guest's chair is not restored.
   - Fix: on `hello` from a guest who is not seated, the host offers "join the table". The guest walks to the free chair, and the host sends a snapshot to adopt.

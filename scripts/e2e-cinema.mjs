@@ -79,8 +79,9 @@ try {
         check('solo: when the last film ends, playback stops (no endless loop)', (await state(page)).i === 1);
         await page.keyboard.press('Escape'); await sleep(600);
         const out = await state(page);
-        const restored = await S(page, () => window.__demo.st.state === 'IDLE' && !window.__demo.player.seat && !window.__demo.companion.seated && document.querySelector('.cn-bar').hidden);
-        check('solo: Esc leaves; film stopped, lights back, camera first-person, free to walk', restored && out.paused !== false && !out.src && out.exp === 1 && out.cam === 'FIRST_PERSON', JSON.stringify(out));
+        const back = await S(page, () => ({ st: window.__demo.st.state, seat: !!window.__demo.player.seat, cseat: !!window.__demo.companion.seated, bar: document.querySelector('.cn-bar').hidden }));
+        const restored = back.st === 'IDLE' && !back.seat && !back.cseat && back.bar;
+        check('solo: Esc leaves; film stopped, lights back, camera first-person, free to walk', restored && out.paused !== false && !out.src && out.exp === 1 && out.cam === 'FIRST_PERSON', JSON.stringify({ ...out, ...back }));
         await ctx.close();
     }
     if (!only || only === 'duo') {

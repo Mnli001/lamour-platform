@@ -19,6 +19,7 @@ import { restaurantActivity, RESTAURANT_MSG } from './restaurant-view.js';
 import { portraitActivity, PORTRAIT_MSG } from './portrait-view.js';
 import { cinemaActivity, CINEMA_MSG } from './cinema-view.js';
 import { letterActivity, LETTER_MSG } from './letter-view.js';
+import { createHud } from '../ui/hud.js';
 
 
 /**
@@ -160,8 +161,7 @@ export function createSession(o) {
                   if (!runner.active) runner.run(id, payload?.anchor, { initiator }) || say('Тэр газар руу хүрч чадсангүй');
               },
               phase: (ph, sa) => {
-                  if (ph === PHASE.INCOMING) { audio.play('soft'); say(sa.action === 'hold_hands' ? (touch ? 'Хамтрагч гараа сунгаж байна — "Гар" дарна уу' : 'Хамтрагч гараа сунгаж байна — H дарж зөвшөөр')
-                      : `Хамтрагч урьж байна: ${runner.byId.get(sa.action)?.label || sa.action} — ${touch ? 'товч' : 'E'} дарж зөвшөөр`, 6); }
+                  if (ph === PHASE.INCOMING) audio.play('soft');   // the HUD shows the invitation with Accept / Decline
                   if (ph === PHASE.ALIGN) sa.aligned();
               },
               toast: r => say(r === 'declined' ? 'Хамтрагч татгалзлаа' : r === 'timeout' ? 'Хариу ирсэнгүй' : 'Цуцлагдлаа') } });
@@ -173,7 +173,7 @@ export function createSession(o) {
         net?.close();
         net = new NetSession({ ...o, fault: o.fault, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
             onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
-            onShared: d => { if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (LETTER_MSG.has(d.t)) return void letter.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
+            onShared: d => { if (d.t === 'ch') return void hud.onChat(d); if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (LETTER_MSG.has(d.t)) return void letter.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
         // the guest starts beside the host instead of on the same spawn point (bodies would push each other apart)
         if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; }
         net.connect(); session.net = net; return net;
@@ -235,6 +235,27 @@ export function createSession(o) {
         audio.listen(p, { x: (f.x - p.x) / L, y: (f.y - p.y) / L, z: (f.z - p.z) / L });
     }
 
+    // ---------------------------------------------------------------- HUD and the UI framework
+    // One place decides what the screen shows: activities with their own interface (ownUI) get the screen to
+    // themselves (touch controls and world HUD hidden, pointer released, keys cleared, focus back to the game after);
+    // cinematic and inspect cameras hide the HUD. No activity repeats these rules.
+    if (!canvas.hasAttribute('tabindex')) canvas.tabIndex = -1;   // focusable from code (focus returns here after an overlay), not in the tab order
+    const _v = new o.THREE.Vector3();
+    const hud = createHud({ ctx, gift: o.gift, media: o.media, touch, map: o.map, roomOf: o.roomOf, setQuality: o.setQuality, storage: o.storage,
+        api: { toggleHold: () => toggleHold(), pairShot: () => pairShot(), photo: () => photo(), runner, shared, input, audio, cam },
+        project: p => { _v.set(p.x, p.y, p.z).project(camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, on: _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05 }; } });
+    if (ui.prompt) ui.prompt.style.display = 'none';            // the HUD owns the prompt now
+    let uiMode = '';
+    function frameUI() {
+        const A = runner.active, own = !!(A && A.phase === 'active' && A.act.ownUI), cine = !cam.isFirstPerson;
+        const mode = (own ? 'own' : '') + (cine ? '|cine' : '');
+        if (mode === uiMode) return;
+        const wasOwn = uiMode.startsWith('own'); uiMode = mode;
+        document.body.classList.toggle('eng-activity-ui', own); document.body.classList.toggle('eng-cinematic', cine);
+        if (own && !wasOwn) { hud.closeSheet(); document.exitPointerLock?.(); input.clear(); }
+        if (!own && wasOwn) { input.clear(); canvas.focus?.({ preventScroll: true }); }
+    }
+
     // ---------------------------------------------------------------- loop
     let fps = 0, fpsN = 0, fpsT = 0, simMs = 0;
     const loop = new GameLoop({
@@ -294,7 +315,9 @@ export function createSession(o) {
             const own = runner.active?.phase === 'active' && runner.active.act.prompt ? runner.active.act.prompt() : null;
             const text = toastT > 0 ? toast : own != null ? own : runner.active?.phase === 'active' ? (player.seat ? 'E — босох' : 'E / Esc — буцах')
                 : near ? `E — ${near.label}` : partnerNear && st.state !== PS.HOLDING_HANDS ? (touch ? 'Хамтрагч хажууд байна' : 'H — гар хөтлөх · C — тэврэх') : '';
-            toastT -= dt; ui.prompt.style.display = text && !(touch && toastT <= 0 && /^E/.test(text)) && (card.el.hidden || toastT > 0) ? 'block' : 'none'; ui.prompt.textContent = text;   // on phones the action button carries E prompts
+            toastT -= dt;
+            const shown = text && !(touch && toastT <= 0 && /^E/.test(text)) && (card.el.hidden || toastT > 0) ? text : '';   // on phones the action button carries E prompts
+            frameUI(); hud.update(dt, shown);
             session.prompt = text; tc?.setPrompt(text);
             const hb = { x: companion.pos.x, y: companion.pos.y + 1.5, z: companion.pos.z };
             cam.update(dt, { eye, a: { x: player.pos.x, y: eye.y - 0.05, z: player.pos.z }, b: hb, aspect: camera.aspect, speed: player.speed, seated: !!player.seat });
@@ -316,7 +339,7 @@ export function createSession(o) {
             }
         },
     });
-    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, dine, portrait, cinema, letter, net: null, netStatus: 'offline',
+    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, dine, portrait, cinema, letter, hud, net: null, netStatus: 'offline',
         get remoteState() { return remoteState; }, get online() { return remote(); },
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;

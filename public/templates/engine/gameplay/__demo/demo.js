@@ -101,14 +101,11 @@ const fixtureMedia = mq.has('novideo') ? () => null
 
 // ?timescale=N runs the restaurant clock N times faster (automated checks only; the palace never sets it)
 const timescale = Math.min(20, Math.max(1, +new URLSearchParams(location.search).get('timescale') || 1)), t0 = performance.now();
-const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, gift, media: fixtureMedia, cinemaScreen: { x: -4.0, y: 1.75, z: -5.9, yaw: 0, width: 2.8, height: 1.575 }, restaurantNow: () => t0 + (performance.now() - t0) * timescale,
+const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, gift, roomOf: p => (p.z < -6 ? 'B' : 'A'),
+    map: { rooms: [{ id: 'A', name: 'room A', min: [-6, -6], max: [6, 6] }, { id: 'B', name: 'room B', min: [-6, -14], max: [6, -6] }] }, media: fixtureMedia, cinemaScreen: { x: -4.0, y: 1.75, z: -5.9, yaw: 0, width: 2.8, height: 1.575 }, restaurantNow: () => t0 + (performance.now() - t0) * timescale,
     spawn: { x: 0, y: 0, z: 4.5, yaw: Math.PI }, partnerSpawn: { x: 1.2, z: 1 },
     figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
     ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') }, roomName: p => (p.z < -6 ? 'room B gallery' : 'room A rotunda') });
-$('b-sit').onclick = () => { s.interact(); canvas.focus(); };
-$('b-hold').onclick = () => s.toggleHold();
-$('b-pair').onclick = s.pairShot;
-$('b-back').onclick = s.back;
 addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); $('debug').hidden = !$('debug').hidden; } });
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();

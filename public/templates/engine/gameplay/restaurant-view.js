@@ -6,6 +6,7 @@
 import { Restaurant, STEP, SHARED_STEPS, DURATION, MENU_PAGES, MENU_ORDER } from './restaurant.js';
 import { MENU, menuItem } from './restaurant-menu.js';
 import { PS } from './state.js';
+import { ensureTokens } from '../ui/tokens.js';
 import { CAM } from '../core/camera.js';
 
 /** Message types that belong to the restaurant (the net layer passes them through; Restaurant validates them). */
@@ -84,7 +85,7 @@ function placeholders(THREE) {
         menu() {
             const g = new THREE.Group();
             const cover = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.24), M('#5a0f22', { roughness: 0.4 })); g.add(cover);
-            const trim = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.019, 0.2), M('#d8ad62', { metalness: 0.6, roughness: 0.35 })); g.add(trim);
+            const trim = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.019, 0.2), M('var(--eng-gold)', { metalness: 0.6, roughness: 0.35 })); g.add(trim);
             return named(g, 'menu');
         },
         plate(colour, emoji, size = 1) {
@@ -148,44 +149,42 @@ function dishArt(id, N = 360) {
 
 const CSS = `
 .rs-card{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:7;min-width:min(340px,88vw);max-width:92vw;
-  padding:10px 18px 12px;border-radius:16px;background:rgba(26,10,16,.84);color:#fff4e6;border:1px solid rgba(240,207,150,.38);text-align:center;
-  font:14px/1.45 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.rs-card h2{margin:0;font:600 20px/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.08em;color:#f0cf96}
-.rs-card .rs-line{margin:4px 0 0}.rs-card .rs-big{font:600 26px/1.1 Georgia,serif;color:#f6dfae;margin-top:4px}
-.rs-card[hidden],.rs-bar[hidden]{display:none}
+  padding:10px 18px 12px;border-radius:16px;background:rgba(26,10,16,.84);color:var(--eng-ink);border:1px solid var(--eng-line);text-align:center;
+  font:14px/1.45 var(--eng-font);box-shadow:0 10px 30px rgba(0,0,0,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rs-card h2{margin:0;font:600 20px/1.2 var(--eng-serif);letter-spacing:.08em;color:#f0cf96}
+.rs-card .rs-line{margin:4px 0 0}.rs-card .rs-big{font:600 26px/1.1 Georgia,serif;color:var(--eng-gold-soft);margin-top:4px}
 .rs-card .rs-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:4px;font-size:12px;opacity:.9}
 .rs-chip{white-space:nowrap}.rs-chip b{font-weight:600;color:#f0cf96;margin-right:4px}
 .rs-bubble{position:fixed;z-index:7;transform:translate(-50%,-100%);max-width:min(300px,70vw);padding:8px 12px;border-radius:14px;background:#fffaf2;color:#3a1d26;
-  font:14px/1.35 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;transition:opacity .3s}
+  font:14px/1.35 var(--eng-font);box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;transition:opacity .3s}
 .rs-bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fffaf2}
 .rs-bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:96vw}
-.rs-bar button,.rs-book button{border:1px solid rgba(240,207,150,.45);border-radius:999px;min-height:44px;padding:9px 16px;background:rgba(22,10,15,.86);color:#fff4e6;
-  font:600 14px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.rs-bar button.gold,.rs-book button.gold{background:linear-gradient(180deg,#f6dfae,#d8ad62);color:#2a1218;border-color:transparent}
+.rs-bar button,.rs-book button{border:1px solid var(--eng-line);border-radius:999px;min-height:44px;padding:9px 16px;background:var(--eng-surface-strong);color:var(--eng-ink);
+  font:600 14px var(--eng-font);cursor:pointer;touch-action:manipulation}
+.rs-bar button.gold,.rs-book button.gold{background:linear-gradient(180deg,var(--eng-gold-soft),var(--eng-gold));color:#2a1218;border-color:transparent}
 .rs-bar button:disabled,.rs-book button:disabled{opacity:.45;cursor:default}
-.rs-bar button:focus-visible,.rs-book button:focus-visible{outline:2px solid #f6dfae;outline-offset:2px}
+.rs-bar button:focus-visible,.rs-book button:focus-visible{outline:2px solid var(--eng-gold-soft);outline-offset:2px}
 .rs-bar kbd{font:11px system-ui;opacity:.6;margin-left:6px}
 body.touch .rs-bar kbd{display:none}
 @media (max-width:640px){.rs-bar{gap:6px;width:96vw}.rs-bar button{flex:1 1 28%;padding:8px 6px;font-size:13px;min-height:44px}
   .rs-card{padding:6px 12px 8px;font-size:13px}.rs-card h2{font-size:17px}.rs-card .rs-big{font-size:20px}}
-body.rs-dining .tc-btns,body.rs-dining .tc-hint{display:none}
 .rs-book{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,4,7,.55);padding:12px}
 .rs-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(880px,96vw);height:min(560px,72vh);perspective:1800px;
   border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .rs-page{background:linear-gradient(90deg,#efe3cf,#fbf4e6 12%,#fbf4e6 88%,#eadcc4);color:#3a1d26;padding:22px 24px;overflow:auto;font:15px/1.45 Georgia,serif}
 .rs-left{border-radius:10px 0 0 10px;box-shadow:inset -14px 0 22px -14px rgba(80,40,20,.35);display:flex;flex-direction:column;align-items:center;text-align:center}
 .rs-right{border-radius:0 10px 10px 0;box-shadow:inset 14px 0 22px -14px rgba(80,40,20,.35)}
-.rs-page h2{margin:0 0 4px;font:600 26px/1.15 "Cormorant Garamond",Georgia,serif;color:#5a0f22;letter-spacing:.04em}
-.rs-page h3{margin:10px 0 2px;font:600 20px/1.2 "Cormorant Garamond",Georgia,serif;color:#5a0f22}
-.rs-page .rs-note{margin:0 0 10px;font:13px system-ui,sans-serif;color:#7a5a46}
+.rs-page h2{margin:0 0 4px;font:600 26px/1.15 var(--eng-serif);color:#5a0f22;letter-spacing:.04em}
+.rs-page h3{margin:10px 0 2px;font:600 20px/1.2 var(--eng-serif);color:#5a0f22}
+.rs-page .rs-note{margin:0 0 10px;font:13px var(--eng-font);color:#7a5a46}
 .rs-art{width:min(260px,80%);aspect-ratio:1;height:auto}
 .rs-items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .rs-items button{width:100%;text-align:left;display:grid;grid-template-columns:34px 1fr;gap:2px 10px;align-items:center;border-radius:12px;min-height:56px;
   background:#fffaf0;color:#3a1d26;border:1px solid #e2cfae;font:15px Georgia,serif;padding:8px 12px}
-.rs-items button span{grid-row:span 2;font-size:24px;text-align:center}.rs-items button small{font:12px system-ui,sans-serif;color:#7a5a46}
-.rs-items button[aria-pressed=true]{background:#5a0f22;color:#fff4e6;border-color:#5a0f22}.rs-items button[aria-pressed=true] small{color:#f0cf96}
+.rs-items button span{grid-row:span 2;font-size:24px;text-align:center}.rs-items button small{font:12px var(--eng-font);color:#7a5a46}
+.rs-items button[aria-pressed=true]{background:#5a0f22;color:var(--eng-ink);border-color:#5a0f22}.rs-items button[aria-pressed=true] small{color:#f0cf96}
 .rs-nav{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
-.rs-dots{display:flex;gap:6px}.rs-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,244,230,.35)}.rs-dots i.on{background:#f6dfae}
+.rs-dots{display:flex;gap:6px}.rs-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,244,230,.35)}.rs-dots i.on{background:var(--eng-gold-soft)}
 .rs-leaf{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;backface-visibility:hidden;pointer-events:none;border-radius:0 10px 10px 0;overflow:hidden}
 .rs-leaf.next{left:50%;transform-origin:left center;animation:rsNext .55s cubic-bezier(.4,.1,.3,1) forwards}
 .rs-leaf.prev{left:0;transform-origin:right center;border-radius:10px 0 0 10px;animation:rsPrev .55s cubic-bezier(.4,.1,.3,1) forwards}
@@ -423,11 +422,11 @@ export function restaurantActivity(o) {
     // ------------------------------------------------------------------ HUD: status card and dining bar
     function buildUI() {
         if (ui) return ui;
-        const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-        const card = document.createElement('section'); card.className = 'rs-card'; card.setAttribute('aria-live', 'polite'); card.hidden = true;
+        ensureTokens(); const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+        const card = document.createElement('section'); card.className = 'rs-card eng-ui'; card.setAttribute('aria-live', 'polite'); card.hidden = true;
         card.innerHTML = '<h2>Ле Кёр</h2><p class="rs-line"></p><div class="rs-big" hidden></div><div class="rs-chips"></div>';
-        const bar = document.createElement('div'); bar.className = 'rs-bar'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ширээний үйлдэл');
-        const bub = document.createElement('div'); bub.className = 'rs-bubble'; bub.style.opacity = '0'; bub.setAttribute('aria-live', 'polite');
+        const bar = document.createElement('div'); bar.className = 'rs-bar eng-ui'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ширээний үйлдэл');
+        const bub = document.createElement('div'); bub.className = 'rs-bubble eng-ui'; bub.style.opacity = '0'; bub.setAttribute('aria-live', 'polite');
         document.body.append(card, bar, bub);
         ui = { style: st, card, bar, bubble: bub, line: card.querySelector('.rs-line'), big: card.querySelector('.rs-big'), chips: card.querySelector('.rs-chips'), sig: '' };
         return ui;
@@ -459,7 +458,6 @@ export function restaurantActivity(o) {
     function render() {
         buildUI();
         const act = R.active && ctx.runnerActive?.() === 'dine';
-        document.body.classList.toggle('rs-dining', act);
         ui.card.hidden = !act || !!book; ui.bar.hidden = !act || !!book;
         if (!act) { ui.bubble.style.opacity = '0'; return; }
         ui.line.textContent = statusLine();
@@ -506,7 +504,7 @@ export function restaurantActivity(o) {
         if (book || R.step !== 'ORDERING' || R.orders[R.role]) return;
         buildUI();
         document.exitPointerLock?.();
-        const el = document.createElement('div'); el.className = 'rs-book'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ле Кёр цэс');
+        const el = document.createElement('div'); el.className = 'rs-book eng-ui'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ле Кёр цэс');
         el.innerHTML = `<div class="rs-spread"><section class="rs-page rs-left"></section><section class="rs-page rs-right"></section></div>
           <nav class="rs-nav"><button type="button" data-k="prev">‹ Өмнөх</button><span class="rs-dots"></span><button type="button" class="gold" data-k="next">Дараах ›</button><button type="button" data-k="close">Цэсээ тавих</button></nav>`;
         document.body.appendChild(el);
@@ -590,7 +588,7 @@ export function restaurantActivity(o) {
         c.stop(); c.seated = true; c.pos.x = t.x; c.pos.z = t.z; c.yaw = theirs.facing; c.vel.x = c.vel.z = 0;
     }
     const activity = {
-        id: 'dine', label: 'ширээнд хамт суух', types: ['dine_seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
+        id: 'dine', ownUI: true, label: 'ширээнд хамт суух', types: ['dine_seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
         available: a => !!pairSeat(ctx.anchors, a),
         /** The partner who agreed takes the other chair of the same table. */
         resolve: (a, c, opts) => (opts && opts.initiator === false ? pairSeat(c.anchors, a) || a : a),

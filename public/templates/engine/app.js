@@ -10,6 +10,7 @@ import { neighbours } from './contracts/environment.js';
 import { manifestCollisionToWorld } from './assets/collision-adapter.js';
 import { roomId } from './core/net.js';
 import { createSession, figure, sessionAnchor } from './gameplay/session.js';
+import { createLoading } from './ui/loading.js';
 
 // Missing HUD elements (3d.html provides its own) become detached stand-ins, so the engine never throws on them.
 const stubs = new Map();
@@ -27,14 +28,16 @@ export async function startPalace(opts = {}) {
     const BASE = opts.base || q.get('base') || WORLD.replace(/[^/]*$/, 'web/');
     const LOD = q.get('lod') ?? (matchMedia('(pointer: coarse)').matches || (opts.quality || q.get('quality')) === 'low' ? '1' : '0');
     const $ = id => opts.ui?.[id] || document.getElementById(id) || stub(id);   // 3d.html passes its own elements
-    const status = t => { $('loading').textContent = t; };
+    // the page's own loading element when it has one (3d.html), otherwise the engine's loading screen
+    const loading = createLoading({ title: opts.gift?.him && opts.gift?.her ? `${opts.gift.him} ♥ ${opts.gift.her}` : 'L’AMOUR', host: opts.ui?.loading || document.getElementById('loading') });
+    const status = (t, p) => loading.set(t, p);
 
     const canvas = $('c');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     // quality presets: ?quality=low|medium|high|ultra|auto (default auto). auto starts at medium and adapts the render
     // resolution to hold the frame time (target 30 FPS on weak GPUs, 60 where there is headroom).
     const QUALITY = { low: { dpr: 0.75, lod: '1' }, medium: { dpr: 1, lod: '0' }, high: { dpr: 1.5, lod: '0' }, ultra: { dpr: 2, lod: '0' } };
-    const qname = opts.quality || q.get('quality') || 'auto', preset = QUALITY[qname] || QUALITY.medium;
+    let qname = opts.quality || q.get('quality') || 'auto'; const preset = QUALITY[qname] || QUALITY.medium;
     let dpr = Math.min(q.has('dpr') ? +q.get('dpr') : preset.dpr, devicePixelRatio);
     renderer.setPixelRatio(dpr);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -112,7 +115,7 @@ export async function startPalace(opts = {}) {
         const g = new THREE.Group(); g.name = 'room_' + id; groups.set(id, g); scene.add(g);
         try { const gl = await glb(`${BASE}room_${id}_lod${LOD}.glb`); g.add(gl.scene); }
         catch (e) { console.warn('room missing', id, e.message); }
-        status(`Өрөө ачаалж байна… ${++done}/${ids.length}`);
+        status(`Өрөө ачаалж байна… ${++done}/${ids.length}`, done / ids.length * 0.8);
     }));
     let propCount = 0;
     try {
@@ -227,6 +230,10 @@ export async function startPalace(opts = {}) {
         figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
         ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') },
         roomName: p => { const r = roomAt(p); return r ? `${r.id} ${r.name}` : 'гадна / коридор'; },
+        map: { rooms: manifest.rooms.filter(r => r.bounds && r.id !== '00').map(r => ({ id: r.id, name: r.name, min: [r.bounds.min[0], r.bounds.min[2]], max: [r.bounds.max[0], r.bounds.max[2]] })) },
+        // graphics quality from the HUD settings: a fixed pixel ratio, or auto (the adaptive loop below); LOD stays as loaded
+        setQuality: qn => { if (qn === qname || q.has('dpr') || !QUALITY[qn] && qn !== 'auto') return; qname = qn;
+            if (qn !== 'auto') { dpr = Math.min(QUALITY[qn].dpr, devicePixelRatio); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); } },
         onFrame: dt => { cull(); adapt(dt); } });
     // adaptive resolution: watch the frame time; step the pixel ratio down fast when slow, up slowly when there is room
     const STEPS = [0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2].filter(v => v <= devicePixelRatio + 1e-6);
@@ -260,7 +267,7 @@ export async function startPalace(opts = {}) {
     addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); $('debug').hidden = !$('debug').hidden; } });
     function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
     addEventListener('resize', resize); resize();
-    $('loading').style.display = 'none';
+    loading.done();
     s.loop.run(window);
     // multiplayer: ?net=peer|local&room=<8 digits>&role=him|her&host=1  (local = two tabs on this machine)
     {
