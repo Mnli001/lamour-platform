@@ -696,7 +696,7 @@ def build_female_outfit():
     """Smooth lofted sweetheart bodice + champagne sash + flowing A-line skirt (ER-12 anti-breakthrough)."""
     hip_z = joint["root____head"].z
     waist_z = joint["spine03____head"].z - 0.025
-    clav_z = joint["clavicle.L____head"].z - 0.015
+    clav_z = joint["clavicle.L____head"].z - 0.028
     hem_z = 0.16
 
     bm_sk = bmesh.new()
@@ -710,7 +710,7 @@ def build_female_outfit():
         z_base = waist_z * (1 - t) + clav_z * t
         cy = joint["spine03____head"].y * (1 - t) + joint["spine01____head"].y * t
         center = Vector((0, cy, z_base))
-        slice_v = [p for p in torso_pelvis_leg_verts if abs(p.z - z_base) < 0.026 and abs(p.x) < 0.128]
+        slice_v = [p for p in torso_pelvis_leg_verts if abs(p.z - z_base) < 0.026 and abs(p.x) < 0.138]
         ring = []
         for k in range(n_seg):
             ang = 2.0 * math.pi * k / n_seg
@@ -727,7 +727,7 @@ def build_female_outfit():
             back = max(0.0, sa)
             side = abs(ca)
             dip = (0.042 * (front ** 1.5) * (0.45 + 0.55 * math.exp(-(ca / 0.35) ** 2))
-                   + 0.030 * (side ** 2.0)
+                   + 0.015 * (side ** 2.0)
                    + 0.065 * (back ** 1.5)) * sm(0.55, 1.0, t)
             pz = z_base - dip
             off = 0.016 + 0.002 * (1 - t)
@@ -771,9 +771,9 @@ def build_female_outfit():
         sash_rings.append(sr)
     add_lofted_tube(bm_sk, sash_rings, mat_idx=1, closed_u=True)
 
-    # 3. Flowing A-Line Skirt (ER-12 Fix!)
-    waist_ring = sample_ring_filtered(Vector((0, joint["spine03____head"].y, waist_z)), n_seg, lambda a, ca, sa, r: 0.013, torso_pelvis_leg_verts)
-    hip_ring = sample_ring_filtered(Vector((0, joint["root____head"].y, hip_z - 0.05)), n_seg, lambda a, ca, sa, r: 0.046, torso_pelvis_leg_verts, z_slab=0.045)
+    # 3. Flowing A-Line Skirt (ER-12 Fix across walk, run, and sit_idle!)
+    waist_ring = sample_ring_filtered(Vector((0, joint["spine03____head"].y, waist_z)), n_seg, lambda a, ca, sa, r: 0.014, torso_pelvis_leg_verts)
+    hip_ring = sample_ring_filtered(Vector((0, joint["root____head"].y, hip_z - 0.05)), n_seg, lambda a, ca, sa, r: 0.048 + 0.018 * max(0.0, -sa), torso_pelvis_leg_verts, z_slab=0.045)
 
     n_sk = 18
     sk_rings = []
@@ -795,7 +795,8 @@ def build_female_outfit():
                 u = (t - 0.22) / 0.78
                 rad = hr + 0.168 * (u ** 0.90)
             pleat = 0.010 * sm(0.15, 0.85, t) * math.cos(ang * 10.0)
-            rad += pleat
+            front_ease = 0.014 * sm(0.04, 0.22, t) * (1.0 - sm(0.35, 0.65, t)) * max(0.0, -sa)
+            rad += pleat + front_ease
             ring.append(Vector((ca * rad * (1.02 if t > 0.25 else 1.0), cy + sa * rad * (0.98 if t > 0.25 else 1.0), z)))
         sk_rings.append(ring)
     add_lofted_tube(bm_sk, sk_rings, mat_idx=0, closed_u=True, v_scale=2.0)
@@ -807,7 +808,7 @@ def build_female_outfit():
     outfit_obj = bpy.data.objects.new("Outfit", outfit_me)
     scene.collection.objects.link(outfit_obj)
 
-    # Weight bodice & sash from Body; skirt with ER-12 smooth pelvis/thigh blend
+    # Weight bodice & sash from Body; skirt with ER-12 smooth pelvis/thigh blend (seated + dynamic stride safe!)
     transfer_weights_from_body(outfit_obj)
     vg_map = {n: outfit_obj.vertex_groups.get(n) or outfit_obj.vertex_groups.new(name=n)
               for n in ("root", "spine05", "spine03", "upperleg01.L", "upperleg01.R", "lowerleg01.L", "lowerleg01.R")}
@@ -817,18 +818,20 @@ def build_female_outfit():
         for ge in list(v.groups):
             outfit_obj.vertex_groups[ge.group].remove([vi])
         t = max(0.0, min(1.0, (waist_z - v.co.z) / max(1e-4, waist_z - hem_z)))
-        if t < 0.12:
-            u = sm(0.0, 0.12, t)
+        if t < 0.05:
+            u = sm(0.0, 0.05, t)
             vg_map["spine03"].add([vi], 1.0 - u, "REPLACE")
             vg_map["root"].add([vi], u, "REPLACE")
         else:
-            u_leg = sm(0.12, 0.42, t)
+            is_front = v.co.y < hip_cy + 0.03
+            u_leg = sm(0.05, 0.22 if is_front else 0.36, t)
             x_norm = max(-1.0, min(1.0, v.co.x / 0.10))
             w_l = 0.5 + 0.5 * x_norm
             w_r = 1.0 - w_l
-            w_root = max(0.08, 1.0 - 0.92 * u_leg)
+            min_root = 0.04 if is_front else 0.20
+            w_root = max(min_root, 1.0 - (1.0 - min_root) * u_leg)
             w_rem = 1.0 - w_root
-            w_lower = sm(0.48, 0.95, t) * 0.45
+            w_lower = sm(0.45, 0.92, t) * 0.42
             w_upper = 1.0 - w_lower
             wlist = [
                 ("root", w_root),
@@ -1208,7 +1211,7 @@ for s in ("L", "R"):
     across = (lit - idx).normalized() if s == "L" else (idx - lit).normalized()
     normal = across.cross(along).normalized()
     palm_x = along.cross(normal).normalized()
-    rot_m = Matrix((palm_x, along, normal)).transposed()
+    rot_m = Matrix((palm_x, -normal, along)).transposed()
     palm_loc = w.lerp(mid, 0.5) + normal * 0.012
     anchor(f"palm_{s}", palm_loc, f"wrist.{s}", rot_m)
 
