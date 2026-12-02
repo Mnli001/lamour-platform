@@ -1,0 +1,477 @@
+{
+  "version": "1.0.0",
+  "units": "metres",
+  "up": "+Y",
+  "handedness": "right",
+  "label": "L'AMOUR Stylized Romantic Character Package v2",
+  "skeletons": {
+    "makehuman_default": {
+      "boneMap": {
+        "hips": "root",
+        "spine": "spine05",
+        "chest": "spine03",
+        "upperChest": "spine01",
+        "neck": "neck01",
+        "head": "head",
+        "jaw": "jaw",
+        "leftEye": "eye.L",
+        "rightEye": "eye.R",
+        "leftUpperLeg": "upperleg01.L",
+        "leftLowerLeg": "lowerleg01.L",
+        "leftFoot": "foot.L",
+        "leftToes": "toe1-1.L",
+        "leftShoulder": "clavicle.L",
+        "leftUpperArm": "upperarm01.L",
+        "leftLowerArm": "lowerarm01.L",
+        "leftHand": "wrist.L",
+        "leftThumbProximal": "finger1-1.L",
+        "leftThumbIntermediate": "finger1-2.L",
+        "leftThumbDistal": "finger1-3.L",
+        "leftIndexProximal": "finger2-1.L",
+        "leftIndexIntermediate": "finger2-2.L",
+        "leftIndexDistal": "finger2-3.L",
+        "leftMiddleProximal": "finger3-1.L",
+        "leftMiddleIntermediate": "finger3-2.L",
+        "leftMiddleDistal": "finger3-3.L",
+        "leftRingProximal": "finger4-1.L",
+        "leftRingIntermediate": "finger4-2.L",
+        "leftRingDistal": "finger4-3.L",
+        "leftLittleProximal": "finger5-1.L",
+        "leftLittleIntermediate": "finger5-2.L",
+        "leftLittleDistal": "finger5-3.L",
+        "rightUpperLeg": "upperleg01.R",
+        "rightLowerLeg": "lowerleg01.R",
+        "rightFoot": "foot.R",
+        "rightToes": "toe1-1.R",
+        "rightShoulder": "clavicle.R",
+        "rightUpperArm": "upperarm01.R",
+        "rightLowerArm": "lowerarm01.R",
+        "rightHand": "wrist.R",
+        "rightThumbProximal": "finger1-1.R",
+        "rightThumbIntermediate": "finger1-2.R",
+        "rightThumbDistal": "finger1-3.R",
+        "rightIndexProximal": "finger2-1.R",
+        "rightIndexIntermediate": "finger2-2.R",
+        "rightIndexDistal": "finger2-3.R",
+        "rightMiddleProximal": "finger3-1.R",
+        "rightMiddleIntermediate": "finger3-2.R",
+        "rightMiddleDistal": "finger3-3.R",
+        "rightRingProximal": "finger4-1.R",
+        "rightRingIntermediate": "finger4-2.R",
+        "rightRingDistal": "finger4-3.R",
+        "rightLittleProximal": "finger5-1.R",
+        "rightLittleIntermediate": "finger5-2.R",
+        "rightLittleDistal": "finger5-3.R"
+      }
+    }
+  },
+  "bases": {
+    "male": {
+      "id": "m1",
+      "file": "chars/male_m1.glb",
+      "skeleton": "makehuman_default",
+      "morphs": [
+        "build",
+        "build_neg",
+        "head",
+        "head_neg",
+        "faceWidth",
+        "faceWidth_neg",
+        "jaw",
+        "jaw_neg",
+        "cheek",
+        "cheek_neg",
+        "eyeSize",
+        "eyeSize_neg",
+        "eyeTilt",
+        "eyeTilt_neg",
+        "eyeGap",
+        "eyeGap_neg",
+        "noseWidth",
+        "noseWidth_neg",
+        "noseLength",
+        "noseLength_neg",
+        "lipFull",
+        "lipFull_neg",
+        "browHeight",
+        "browHeight_neg",
+        "lid_mono",
+        "lid_hooded",
+        "smile"
+      ]
+    },
+    "female": {
+      "id": "f1",
+      "file": "chars/female_f1.glb",
+      "skeleton": "makehuman_default",
+      "morphs": [
+        "build",
+        "build_neg",
+        "head",
+        "head_neg",
+        "faceWidth",
+        "faceWidth_neg",
+        "jaw",
+        "jaw_neg",
+        "cheek",
+        "cheek_neg",
+        "eyeSize",
+        "eyeSize_neg",
+        "eyeTilt",
+        "eyeTilt_neg",
+        "eyeGap",
+        "eyeGap_neg",
+        "noseWidth",
+        "noseWidth_neg",
+        "noseLength",
+        "noseLength_neg",
+        "lipFull",
+        "lipFull_neg",
+        "browHeight",
+        "browHeight_neg",
+        "lid_mono",
+        "lid_hooded",
+        "smile"
+      ]
+    }
+  },
+  "items": [],
+  "animations": [
+    {
+      "file": "anim/cheers.glb",
+      "clips": [
+        "cheers"
+      ],
+      "duration": 2.2,
+      "loop": false
+    },
+    {
+      "file": "anim/dance_slow_follow.glb",
+      "clips": [
+        "dance_slow_follow"
+      ],
+      "duration": 4,
+      "loop": true
+    },
+    {
+      "file": "anim/dance_slow_lead.glb",
+      "clips": [
+        "dance_slow_lead"
+      ],
+      "duration": 4,
+      "loop": true
+    },
+    {
+      "file": "anim/dip_follow.glb",
+      "clips": [
+        "dip_follow"
+      ],
+      "duration": 2.6,
+      "loop": true
+    },
+    {
+      "file": "anim/dip_lead.glb",
+      "clips": [
+        "dip_lead"
+      ],
+      "duration": 2.6,
+      "loop": true
+    },
+    {
+      "file": "anim/drink.glb",
+      "clips": [
+        "drink"
+      ],
+      "duration": 2.4,
+      "loop": true
+    },
+    {
+      "file": "anim/eat.glb",
+      "clips": [
+        "eat"
+      ],
+      "duration": 2.4,
+      "loop": true
+    },
+    {
+      "file": "anim/hold_grip_L.glb",
+      "clips": [
+        "hold_grip_L"
+      ],
+      "duration": 1,
+      "loop": true
+    },
+    {
+      "file": "anim/hold_grip_R.glb",
+      "clips": [
+        "hold_grip_R"
+      ],
+      "duration": 1,
+      "loop": true
+    },
+    {
+      "file": "anim/hold_hand_walk.glb",
+      "clips": [
+        "hold_hand_walk"
+      ],
+      "duration": 1.1,
+      "loop": true
+    },
+    {
+      "file": "anim/hold_hand_walk_l.glb",
+      "clips": [
+        "hold_hand_walk_l"
+      ],
+      "duration": 1.1,
+      "loop": true
+    },
+    {
+      "file": "anim/idle.glb",
+      "clips": [
+        "idle"
+      ],
+      "duration": 6,
+      "loop": true
+    },
+    {
+      "file": "anim/kneel.glb",
+      "clips": [
+        "kneel"
+      ],
+      "duration": 1.8,
+      "loop": false
+    },
+    {
+      "file": "anim/kneel_hand_kiss.glb",
+      "clips": [
+        "kneel_hand_kiss"
+      ],
+      "duration": 3,
+      "loop": false
+    },
+    {
+      "file": "anim/make_wish.glb",
+      "clips": [
+        "make_wish"
+      ],
+      "duration": 3.2,
+      "loop": true
+    },
+    {
+      "file": "anim/paint.glb",
+      "clips": [
+        "paint"
+      ],
+      "duration": 2.8,
+      "loop": true
+    },
+    {
+      "file": "anim/paint_sit.glb",
+      "clips": [
+        "paint_sit"
+      ],
+      "duration": 2.8,
+      "loop": true
+    },
+    {
+      "file": "anim/paint_stand.glb",
+      "clips": [
+        "paint_stand"
+      ],
+      "duration": 2.8,
+      "loop": true
+    },
+    {
+      "file": "anim/play_piano.glb",
+      "clips": [
+        "play_piano"
+      ],
+      "duration": 3.2,
+      "loop": true
+    },
+    {
+      "file": "anim/pose_heart.glb",
+      "clips": [
+        "pose_heart"
+      ],
+      "duration": 3,
+      "loop": true
+    },
+    {
+      "file": "anim/pose_peace.glb",
+      "clips": [
+        "pose_peace"
+      ],
+      "duration": 3,
+      "loop": true
+    },
+    {
+      "file": "anim/read_letter.glb",
+      "clips": [
+        "read_letter"
+      ],
+      "duration": 4,
+      "loop": true
+    },
+    {
+      "file": "anim/receive_hand_kiss.glb",
+      "clips": [
+        "receive_hand_kiss"
+      ],
+      "duration": 3,
+      "loop": false
+    },
+    {
+      "file": "anim/receive_kiss.glb",
+      "clips": [
+        "receive_kiss"
+      ],
+      "duration": 2.6,
+      "loop": false
+    },
+    {
+      "file": "anim/release_lantern.glb",
+      "clips": [
+        "release_lantern"
+      ],
+      "duration": 3,
+      "loop": false
+    },
+    {
+      "file": "anim/run.glb",
+      "clips": [
+        "run"
+      ],
+      "duration": 0.7,
+      "loop": true
+    },
+    {
+      "file": "anim/selfie_hold.glb",
+      "clips": [
+        "selfie_hold"
+      ],
+      "duration": 3.6,
+      "loop": true
+    },
+    {
+      "file": "anim/sit_down.glb",
+      "clips": [
+        "sit_down"
+      ],
+      "duration": 1.4,
+      "loop": false
+    },
+    {
+      "file": "anim/sit_idle.glb",
+      "clips": [
+        "sit_idle"
+      ],
+      "duration": 6,
+      "loop": true
+    },
+    {
+      "file": "anim/stand_up.glb",
+      "clips": [
+        "stand_up"
+      ],
+      "duration": 1.4,
+      "loop": false
+    },
+    {
+      "file": "anim/talk.glb",
+      "clips": [
+        "talk"
+      ],
+      "duration": 3,
+      "loop": true
+    },
+    {
+      "file": "anim/telescope_look.glb",
+      "clips": [
+        "telescope_look"
+      ],
+      "duration": 4,
+      "loop": true
+    },
+    {
+      "file": "anim/tiptoe_kiss.glb",
+      "clips": [
+        "tiptoe_kiss"
+      ],
+      "duration": 2.6,
+      "loop": false
+    },
+    {
+      "file": "anim/toast.glb",
+      "clips": [
+        "toast"
+      ],
+      "duration": 2.2,
+      "loop": false
+    },
+    {
+      "file": "anim/turn_left.glb",
+      "clips": [
+        "turn_left"
+      ],
+      "duration": 0.8,
+      "loop": true
+    },
+    {
+      "file": "anim/turn_right.glb",
+      "clips": [
+        "turn_right"
+      ],
+      "duration": 0.8,
+      "loop": true
+    },
+    {
+      "file": "anim/twirl_follow.glb",
+      "clips": [
+        "twirl_follow"
+      ],
+      "duration": 2.4,
+      "loop": true
+    },
+    {
+      "file": "anim/twirl_lead.glb",
+      "clips": [
+        "twirl_lead"
+      ],
+      "duration": 2.4,
+      "loop": true
+    },
+    {
+      "file": "anim/walk.glb",
+      "clips": [
+        "walk"
+      ],
+      "duration": 1.1,
+      "loop": true
+    },
+    {
+      "file": "anim/waltz_follow.glb",
+      "clips": [
+        "waltz_follow"
+      ],
+      "duration": 4.3,
+      "loop": true
+    },
+    {
+      "file": "anim/waltz_lead.glb",
+      "clips": [
+        "waltz_lead"
+      ],
+      "duration": 4.3,
+      "loop": true
+    },
+    {
+      "file": "anim/wave.glb",
+      "clips": [
+        "wave"
+      ],
+      "duration": 2.4,
+      "loop": true
+    }
+  ]
+}

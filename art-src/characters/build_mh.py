@@ -1025,6 +1025,7 @@ def build_stylized_hair():
             vg_s.add([vi], w_s, "REPLACE")
         else:
             vg_h.add([vi], 1.0, "REPLACE")
+    transfer_shapekeys_from_body(hair_obj)
     hair_obj.parent = rig
     hair_obj.modifiers.new("Rig", "ARMATURE").object = rig
     return hair_obj
