@@ -16,6 +16,7 @@ import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { BodyError, bodyErrorResponse, readJson } from "@/lib/http";
 import { RENEW_PRICES_MNT } from "@/lib/site";
 import { logError } from "@/lib/ops";
+import { chargeMnt } from "@/lib/test-price";
 
 const appUrl = (req: Request) => (process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 
@@ -56,14 +57,14 @@ export async function POST(req: Request) {
       if (published && published.tier === tier) {
         return NextResponse.json({ error: "Энэ музейн төлбөр аль хэдийн төлөгдсөн байна.", published: true, slug: published.slug }, { status: 409 });
       }
-      const amountMnt = PRICES_MNT[tier];
+      const amountMnt = chargeMnt(PRICES_MNT[tier]);
       const checkout = await startPaymentAttempt({
         museumId, tier, kind: "publish", amountMnt, slug, appUrl: appUrl(req),
         description: `L'AMOUR Музей (${tier.toUpperCase()}) - ${slug}`,
       });
       return NextResponse.json({
-        ok: true, ...checkout, qrText: checkout.checkoutUrl, amountMnt, tier, slug,
-        isWire: Boolean(checkout.checkoutUrl), canSimulate: canSimulatePayments(),
+        ok: true, ...checkout, amountMnt, tier, slug,
+        isWire: Boolean(checkout.qrText), canSimulate: canSimulatePayments(),
       });
     }
 
@@ -73,12 +74,12 @@ export async function POST(req: Request) {
       const slug = typeof body.slug === "string" ? body.slug : "";
       const status = slug ? await getPublishedStatus(slug) : null;
       if (!status) return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
-      const amountMnt = RENEW_PRICES_MNT[status.tier];
+      const amountMnt = chargeMnt(RENEW_PRICES_MNT[status.tier]);
       const checkout = await startPaymentAttempt({
         museumId: status.museumId, tier: status.tier, kind: "renew", amountMnt, slug, appUrl: appUrl(req),
         description: `L'AMOUR сунгалт (${status.tier.toUpperCase()}) - ${slug}`,
       });
-      return NextResponse.json({ ok: true, ...checkout, qrText: checkout.checkoutUrl, amountMnt, canSimulate: canSimulatePayments() });
+      return NextResponse.json({ ok: true, ...checkout, amountMnt, canSimulate: canSimulatePayments() });
     }
 
     // 3. PAYMENT STATUS — always asked of Wire.mn by the server.
