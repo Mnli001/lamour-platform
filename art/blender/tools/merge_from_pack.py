@@ -65,7 +65,9 @@ def inside(root, rel):
 
 def writable(origin, rel):
     rel = clean_rel(rel)
-    return bool(rel) and origin in WRITABLE and any(rel.startswith(w) if w.endswith('/') else rel == w for w in WRITABLE[origin])     # folders by prefix, files by exact name and not (origin == "platform" and rel.startswith(NEVER))
+    if not rel or origin not in WRITABLE: return False
+    if origin == "platform" and rel.startswith(NEVER): return False
+    return any(rel.startswith(w) if w.endswith("/") else rel == w for w in WRITABLE[origin])   # folders by prefix, files by exact name
 
 def load_trusted():
     """the trusted manifest, fully checked before anything else happens; raises ValueError on any problem"""
