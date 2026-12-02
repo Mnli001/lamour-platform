@@ -52,7 +52,7 @@ def isolate_around(cam_obj, radius):
     c = cam_obj.matrix_world.translation; hidden = []
     for o in bpy.data.objects:
         if o.type in ("CAMERA", "LIGHT_PROBE") or o.hide_render: continue
-        if any(c.name.startswith("LIB_") for c in o.users_collection): continue   # library sources: hiding one hides all its instances
+        if any(c.name.startswith(("LIB_", "01_TERRAIN")) for c in o.users_collection): continue   # library sources (hiding one hides all its instances); mountains and ground hide the sky panorama's own horizon
         if o.type in ("MESH", "CURVE"):
             p = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8
         else:

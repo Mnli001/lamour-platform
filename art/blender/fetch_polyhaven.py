@@ -18,7 +18,7 @@ MODELS = ["Chandelier_01", "Chandelier_02", "Chandelier_03", "ornate_mirror_01",
           "bar_chair_round_01", "side_table_01"]
 TEXTURES = ["marble_01", "marble_tiles", "herringbone_parquet", "rectangular_parquet", "quatrefoil_jacquard_fabric",
             "fabric_pattern_05", "leather_red_02", "plastered_wall_02", "patterned_paving", "leafy_grass", "rock_face", "forest_ground_04"]
-HDRIS = ["kloppenheim_02_puresky", "qwantani_moonrise_puresky"]
+HDRIS = ["kloppenheim_02_puresky", "qwantani_moonrise_puresky", "the_sky_is_on_fire"]
 TEX_MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao", "arm": "arm", "Displacement": "disp", "Metal": "metal"}
 
 def get(url):

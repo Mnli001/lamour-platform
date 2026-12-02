@@ -46,3 +46,18 @@ See `manifest.example.json`. Field rules:
 ## Not done here
 
 - No website, backend or template changes; integration happens separately.
+
+## Look-development passes (run on the saved master, or inside `build_blockout.py`)
+
+Each pass is idempotent, removes only its own objects, and can be tried without saving:
+`blender -b out/LAMOUR_GRAND_MUSEUM.blend --gpu-backend opengl --python <pass>.py --python render_qa.py -- <rooms> CAM_x --isolate 40 --no-save`
+
+| Pass | Prefix | What it owns |
+|---|---|---|
+| `rotunda_lookdev.py` | `02LD_` | rotunda water, chandeliers, boiserie, seating |
+| `stage5_interiors.py` | `S5_` | marble, wall paint, mouldings, panels, evening windows, base light per room |
+| `stage6_dressing.py` | `S6_<room>_` | furniture, drapes, sconces, rugs, flowers, paintings, the exterior at dusk. Room ids as arguments (`02 12 08 13 06 09`, `10` = exterior) limit the run. |
+
+Asset fetchers (all CC0 / public domain, credits written next to the files): `fetch_polyhaven.py`, `fetch_ambientcg.py`,
+`fetch_artworks.py`, `fetch_rugs.py`; `make_textures.py` composes the checker floors and the cinema title card.
+The visual target is `reference/target_look.webp`.
