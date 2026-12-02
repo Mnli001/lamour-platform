@@ -1,11 +1,11 @@
 /* Museums: drafts, gift links, published gifts, ownership. */
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { MuseumData, Tier } from "../schema";
 import { isMuseumData } from "../schema";
 import { closesAt, isClosed, STORAGE_DAYS } from "../site";
 import { logError } from "../ops";
 import { contractOnly, dbError, getSupabase, hashToken, SlugTakenError } from "./core";
-import { getLocalStore, mutateStore, saveLocalStore } from "./json-store";
+import { getLocalStore, mutateStore, saveLocalStore, type LocalStore } from "./json-store";
 
 /* --------------------------------------------------------------------------
    Database Abstraction Methods
@@ -28,14 +28,24 @@ export async function checkSlugAvailable(slug: string, currentMuseumId?: string)
     return !drafts || drafts.every(d => d.id === currentMuseumId || d.updated_at < holdCutoff());
   }
 
-  // Local fallback
-  const store = await getLocalStore();
-  if (store.published[slug] && store.published[slug].museum_id !== currentMuseumId) return false;
+  return !localSlugHeld(await getLocalStore(), slug, currentMuseumId);
+}
+
+/** JSON store: another museum's paid gift or recent unpaid draft holds this link. */
+function localSlugHeld(store: LocalStore, slug: string, museumId?: string): boolean {
+  if (store.published[slug] && store.published[slug].museum_id !== museumId) return true;
   const publishedIds = new Set(Object.values(store.published).map(p => p.museum_id));
-  for (const m of Object.values(store.museums)) {
-    if (m.slug === slug && m.id !== currentMuseumId && (publishedIds.has(m.id) || m.updated_at >= holdCutoff())) return false;
+  return Object.values(store.museums).some(m => m.slug === slug && m.id !== museumId && (publishedIds.has(m.id) || m.updated_at >= holdCutoff()));
+}
+
+/** A free link close to `slug`: bat-saraa-2 ... -9, then a short random suffix. Free when checked, not reserved. */
+export async function suggestFreeSlug(slug: string, isFree: (s: string) => boolean | Promise<boolean>): Promise<string> {
+  const base = (slug.replace(/-\d+$/, "") || "gift").slice(0, 56).replace(/-+$/, "");
+  for (let n = 2; n <= 9; n++) if (await isFree(`${base}-${n}`)) return `${base}-${n}`;
+  for (;;) {
+    const s = `${base}-${randomBytes(3).toString("hex")}`;
+    if (await isFree(s)) return s;
   }
-  return true;
 }
 
 /** The museum exists and belongs to another edit token: nothing was written. Routes answer 403. */
@@ -55,6 +65,8 @@ export class SlugLockedError extends Error {
  * Saves a draft in one locked step: the owner check, the gift-link rules, the write, and (with `live`)
  * the update of the paid gift all happen together, so two requests can never interleave between them.
  * A new museum belongs to the first token that saves it; a later save with another token changes nothing.
+ * A link held by another museum never blocks the save: the draft is saved without a link and
+ * `slugTaken` carries a free suggestion (the route answers 409 with it).
  */
 export async function saveMuseumDraft(params: {
   draft: MuseumData;
@@ -63,25 +75,39 @@ export async function saveMuseumDraft(params: {
   recoveryEmail?: string;
   /** also update the published gift, when it is paid and the tier is unchanged */
   live?: boolean;
-}): Promise<{ id: string; slug: string; created: boolean; live: boolean }> {
-  const { draft, editToken, recoveryPhone, recoveryEmail, live = false } = params;
+}): Promise<{ id: string; slug: string; created: boolean; live: boolean; slugTaken?: { suggestion: string } }> {
+  const { editToken, recoveryPhone, recoveryEmail, live = false } = params;
+  let { draft } = params;
   const tokenHash = hashToken(editToken);
   const now = new Date().toISOString();
 
   const sb = getSupabase();
   if (sb) {
-    const { data, error } = await sb.rpc("save_museum", {
-      p_id: draft.id, p_draft: contractOnly(draft), p_token_hash: tokenHash,
-      p_phone: recoveryPhone || null, p_email: recoveryEmail || null, p_hold_days: SLUG_HOLD_DAYS, p_live: live,
-    });
-    if (error) {
-      if (/not_owner/.test(error.message)) throw new NotOwnerError();
-      if (/slug_locked/.test(error.message)) throw new SlugLockedError();
-      if (/slug_taken/.test(error.message)) throw new SlugTakenError();
-      dbError(error);
+    const rpc = async (d: MuseumData) => {
+      const { data, error } = await sb.rpc("save_museum", {
+        p_id: d.id, p_draft: contractOnly(d), p_token_hash: tokenHash,
+        p_phone: recoveryPhone || null, p_email: recoveryEmail || null, p_hold_days: SLUG_HOLD_DAYS, p_live: live,
+      });
+      if (error) {
+        if (/not_owner/.test(error.message)) throw new NotOwnerError();
+        if (/slug_locked/.test(error.message)) throw new SlugLockedError();
+        if (/slug_taken/.test(error.message)) throw new SlugTakenError();
+        dbError(error); // a unique-key race on the link also becomes SlugTakenError here
+      }
+      return Array.isArray(data) ? data[0] : data;
+    };
+    let row, slugTaken: { suggestion: string } | undefined;
+    try {
+      row = await rpc(draft);
+    } catch (err) {
+      if (!(err instanceof SlugTakenError)) throw err;
+      // the content always saves; only the link waits (the RPC repeats the owner check under its lock)
+      const wanted = draft.slug;
+      draft = { ...draft, slug: "" };
+      row = await rpc(draft);
+      slugTaken = { suggestion: await suggestFreeSlug(wanted, s => checkSlugAvailable(s, draft.id)) };
     }
-    const row = Array.isArray(data) ? data[0] : data;
-    return { id: draft.id, slug: draft.slug, created: Boolean(row?.created), live: Boolean(row?.live) };
+    return { id: draft.id, slug: draft.slug, created: Boolean(row?.created), live: Boolean(row?.live), slugTaken };
   }
 
   return mutateStore(async store => {
@@ -89,13 +115,14 @@ export async function saveMuseumDraft(params: {
     if (existing && existing.edit_token_hash !== tokenHash) throw new NotOwnerError();
     const pub = Object.values(store.published).find(p => p.museum_id === draft.id);
     if (pub && draft.slug !== pub.slug) throw new SlugLockedError();
-    if (draft.slug) {
-      if (store.published[draft.slug] && store.published[draft.slug].museum_id !== draft.id) throw new SlugTakenError();
-      const publishedIds = new Set(Object.values(store.published).map(p => p.museum_id));
+    let slugTaken: { suggestion: string } | undefined;
+    if (draft.slug && localSlugHeld(store, draft.slug, draft.id)) {
+      // the content always saves; only the link waits
+      slugTaken = { suggestion: await suggestFreeSlug(draft.slug, s => !localSlugHeld(store, s, draft.id)) };
+      draft = { ...draft, slug: "" };
+    } else if (draft.slug) {
       for (const m of Object.values(store.museums)) {
-        if (m.slug !== draft.slug || m.id === draft.id) continue;
-        if (publishedIds.has(m.id) || m.updated_at >= holdCutoff()) throw new SlugTakenError();
-        m.slug = ""; m.draft = { ...m.draft, slug: "" }; // a stale unpaid draft gives the link up
+        if (m.slug === draft.slug && m.id !== draft.id) { m.slug = ""; m.draft = { ...m.draft, slug: "" }; } // a stale unpaid draft gives the link up
       }
     }
     store.museums[draft.id] = {
@@ -111,7 +138,7 @@ export async function saveMuseumDraft(params: {
     const wentLive = Boolean(live && pub && pub.tier === draft.tier);
     if (wentLive) pub!.config = { ...draft, giftMode: true };
     await saveLocalStore(store);
-    return { id: draft.id, slug: draft.slug, created: !existing, live: wentLive };
+    return { id: draft.id, slug: draft.slug, created: !existing, live: wentLive, slugTaken };
   });
 }
 

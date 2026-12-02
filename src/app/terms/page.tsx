@@ -5,6 +5,11 @@ import { CONTACT_INSTAGRAM, STORAGE_DAYS } from "@/lib/site";
 export const metadata = {
   title: "Үйлчилгээний нөхцөл ба нууцлал — L'AMOUR",
   description: "L'AMOUR музейн хадгалах хугацаа, төлбөр буцаах журам, таны мэдээллийг хэрхэн ашигладаг тухай.",
+  alternates: { canonical: "/terms" },
+  openGraph: {
+    title: "Үйлчилгээний нөхцөл ба нууцлал — L'AMOUR",
+    description: "L'AMOUR музейн хадгалах хугацаа, төлбөр буцаах журам, таны мэдээллийг хэрхэн ашигладаг тухай.",
+  },
 };
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {

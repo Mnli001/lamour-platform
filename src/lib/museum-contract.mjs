@@ -73,7 +73,7 @@ function record(value) {
 }
 
 // Generous caps, far above what the studio produces; they bound what one request can store.
-const TEXT_LIMITS = { id: 64, slug: 64, him: 80, her: 80, start: 10, letter: 20000, title: 200, date: 40, desc: 4000, sub: 200 };
+export const TEXT_LIMITS = { id: 64, slug: 64, him: 80, her: 80, start: 10, letter: 20000, title: 200, date: 40, desc: 4000, sub: 200 };
 function textFields(value, keys) {
   return record(value) && keys.every(key => typeof value[key] === "string" && value[key].length <= (TEXT_LIMITS[key] ?? 4000));
 }

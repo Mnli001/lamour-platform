@@ -135,7 +135,10 @@ export async function POST(req: Request) {
       live: Boolean(published),
     });
 
-    const res = NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live: saved.live });
+    // the draft is saved either way; a link held by another museum answers 409 with a free one to offer
+    const res = saved.slugTaken
+      ? NextResponse.json({ ok: true, saved: true, id: saved.id, slug: saved.slug, published, live: saved.live, error: new SlugTakenError().message, suggestion: saved.slugTaken.suggestion }, { status: 409 })
+      : NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live: saved.live });
     await setOwnerCookie(res, saved.id);
     return res;
   } catch (err: unknown) {

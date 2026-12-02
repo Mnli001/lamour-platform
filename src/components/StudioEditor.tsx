@@ -96,8 +96,8 @@ export default function StudioEditor({
       setStep(4);
       return;
     }
-    // background save on the way to checkout; checkout itself awaits a fresh save
-    if (next === 5) void saveDraft();
+    // background save on the way to checkout (checkout itself awaits a fresh save); a failure still reaches the user
+    if (next === 5) void saveDraft().then(({ error }) => { if (error) notify("error", error); });
     setStep(next);
   }
 
