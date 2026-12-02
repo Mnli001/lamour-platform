@@ -3,6 +3,9 @@
 
 const MOVE_KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
+/** Keys that fire a one-shot action on press (not on auto-repeat). */
+const ONE_SHOT = { KeyE: 'interact', Escape: 'back', KeyH: 'hold' };
+
 export class Input {
     constructor(o = {}) {
         this.keys = new Set();
@@ -16,7 +19,7 @@ export class Input {
         this._off = [];
     }
     keyDown(code) {
-        if (!this.keys.has(code) && code === 'KeyE') this.pressed.add('interact');
+        if (!this.keys.has(code) && ONE_SHOT[code]) this.pressed.add(ONE_SHOT[code]);
         this.keys.add(code);
     }
     keyUp(code) { this.keys.delete(code); }
@@ -41,6 +44,7 @@ export class Input {
         on(win, 'keydown', e => { if (!typing(e)) this.keyDown(e.code); });
         on(win, 'keyup', e => this.keyUp(e.code));
         on(win, 'blur', () => this.clear());
+        on(doc, 'visibilitychange', () => { if (doc.hidden) this.clear(); });   // no stuck keys after a tab switch
         on(el, 'click', () => { if (!matchMedia('(pointer: coarse)').matches && doc.pointerLockElement !== el) el.requestPointerLock?.(); });
         on(doc, 'mousemove', e => {
             if (doc.pointerLockElement !== el) return;

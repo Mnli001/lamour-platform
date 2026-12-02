@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Engine core demo (FIXTURE)</title>
+<title>Engine vertical slice (FIXTURE)</title>
 <style>
 html,body{margin:0;height:100%;background:#120c10;color:#f4e9ee;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -14,6 +14,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 button{font:inherit;background:#e85d8f;color:#fff;border:0;border-radius:14px;padding:6px 12px;cursor:pointer}
 button:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
 #prompt{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:16px;display:none}
+#debug{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:12px/1.4 ui-monospace,monospace;white-space:pre}
 #help{position:fixed;left:12px;bottom:12px;opacity:.8;font-size:12px}
 </style>
 </head>
@@ -22,11 +23,14 @@ button:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
 <div id="hud">
   <span class="tag">FIXTURE</span>
   <span class="pill" id="state">FIRST_PERSON</span>
-  <button id="b-sit" type="button">Sit / stand (E)</button>
-  <button id="b-pair" type="button">Pair shot (C)</button>
+  <button id="b-sit" type="button">Харилцах (E)</button>
+  <button id="b-hold" type="button">Гар хөтлөх (H)</button>
+  <button id="b-pair" type="button">Тэврэх (C)</button>
+  <button id="b-back" type="button">Буцах (Esc)</button>
 </div>
 <div id="prompt" role="status" aria-live="polite"></div>
-<div id="help">Click to look (pointer lock) · WASD move · Shift run · E sit at the chair · C pair shot · touch: left half moves, right half looks</div>
+<pre id="debug"></pre>
+<div id="help">Дарж харах · WASD хөдлөх · Shift гүйх · E харилцах · H гар хөтлөх · C тэврэх · Esc буцах · F3 debug · утас: зүүн тал хөдөлгөөн, баруун тал харц</div>
 <script src="../../assets/three.r170.lamour.js"></script>
 <script type="module" src="gameplay/__demo/demo.js"></script>
 </body>

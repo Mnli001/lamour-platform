@@ -15,12 +15,17 @@ export class Player {
         this.grounded = true;
         this.locks = new Set();                // 'seated' | 'interaction' | anything else that freezes walking
         this.seat = null;                      // { position, facing, y }
+        this.auto = null;                      // smooth approach: { x, z, facing?, onArrive?, onCancel? }
     }
     get height() { return this.avatar.height || 1.7; }
     get speed() { return Math.hypot(this.vel.x, this.vel.z); }
     lock(reason) { this.locks.add(reason); this.vel.x = this.vel.z = 0; }
     unlock(reason) { this.locks.delete(reason); }
     get locked() { return this.locks.size > 0; }
+
+    /** Walk on its own to (x, z), then turn to `facing`. Any movement input cancels it. */
+    approach(x, z, facing, onArrive, onCancel) { this.auto = { x, z, facing, onArrive, onCancel }; }
+    cancelApproach() { const a = this.auto; this.auto = null; a?.onCancel?.(); }
 
     /** Sit on a seat {position:{x,y,z}, facing:radians}. Feet go to the seat; walking is locked. */
     sit(seat) {
@@ -52,6 +57,23 @@ export class Player {
             const a = input.axes(), s = Math.sin(this.yaw), c = Math.cos(this.yaw);
             // yaw 0 faces +z; strafe right is -x in that frame (right-handed, y up)
             ax = a.z * s - a.x * c; az = a.z * c + a.x * s;
+            if ((ax || az) && this.auto) this.cancelApproach();
+            else if (this.auto) {               // arrive-steering toward the approach point
+                const dx = this.auto.x - this.pos.x, dz = this.auto.z - this.pos.z, d = Math.hypot(dx, dz);
+                if (d < 0.06) {
+                    const au = this.auto;
+                    if (au.facing != null) {        // turn in place before handing over
+                        const dy = Math.atan2(Math.sin(au.facing - this.yaw), Math.cos(au.facing - this.yaw));
+                        this.yaw += Math.sign(dy) * Math.min(Math.abs(dy), 5 * dt);
+                        if (Math.abs(dy) > 0.02) { this.vel.x = this.vel.z = 0; return; }
+                    }
+                    this.auto = null; this.vel.x = this.vel.z = 0; au.onArrive?.(); return;
+                }
+                const k = Math.min(1, d / 0.6);
+                ax = dx / d * k; az = dz / d * k;
+                const want = Math.atan2(dx, dz), dy = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
+                if (d > 0.3) this.yaw += Math.sign(dy) * Math.min(Math.abs(dy), 4 * dt);   // look where we walk
+            }
         }
         const target = (input.run ? this.runSpeed : this.walk);
         const tx = ax * target, tz = az * target;

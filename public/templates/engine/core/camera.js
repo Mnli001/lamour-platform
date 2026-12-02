@@ -153,7 +153,7 @@ export class CameraController {
     can(to) { return (TRANSITIONS[this.state] || []).includes(to); }
     /**
      * Ask for a state. Returns false (and changes nothing) if the table forbids it.
-     * @param {string} to @param {{shot?:string, focus?:Vec3, blend?:number}} [o]
+     * @param {string} to @param {{shot?:string, focus?:Vec3, blend?:number, distance?:number}} [o]
      */
     request(to, o = {}) {
         if (to === this.state || !this.can(to)) return false;
@@ -167,6 +167,7 @@ export class CameraController {
         this.timeIn = 0;
         this.shot = SHOT_FOR[to] ? { kind: o.shot || SHOT_FOR[to], t: 0 } : null;
         this.focus = o.focus || null;
+        this.inspectDist = o.distance || 0.6;   // OBJECT_INSPECT: metres from the focus (size the object to the screen)
     }
     /** Something broke (partner left, action cancelled): go back to plain first person now. */
     interrupt() { this.recover(); }
@@ -220,7 +221,7 @@ export class CameraController {
                 return fpPose();
             case S.OBJECT_INSPECT: {
                 const f = this.focus || add(eye, forward(this.yaw, this.pitch));
-                return { position: add(f, sub(eye, f), Math.min(1, 0.6 / Math.max(0.01, len(sub(eye, f))))), target: f, fov: this.baseFov * 0.8 };
+                return { position: add(f, sub(eye, f), Math.min(1, (this.inspectDist || 0.6) / Math.max(0.01, len(sub(eye, f))))), target: f, fov: this.baseFov * 0.8 };
             }
             case S.INTRO_CINEMATIC: { // slow pull from above down to the eye
                 const k = easeInOut(clamp(this.timeIn / AUTO_EXIT[S.INTRO_CINEMATIC], 0, 1));
