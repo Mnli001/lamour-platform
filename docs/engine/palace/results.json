@@ -1,0 +1,25 @@
+{
+  "art": "C:\\Users\\lenovo\\Desktop\\01_Folders\\lamour-platform\\art\\blender\\out",
+  "checks": [
+    {
+      "name": "palace HUD: couple names and day counter, minimap, loading gone",
+      "ok": true,
+      "detail": "{\"names\":\"Бат ♥ Сараа732 дахь өдөр · AI хамтрагч тань хамт\",\"map\":true,\"loading\":false,\"tourButton\":true}"
+    },
+    {
+      "name": "palace tour: walks to the first memory and inspects it",
+      "ok": true,
+      "detail": "{\"walked\":56.3,\"st\":\"INSPECTING\",\"act\":\"memory\",\"bar\":true,\"seconds\":32.5}"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "shots": [
+    "hud-1.png",
+    "hud-2-tour.png"
+  ],
+  "consoleErrors": []
+}

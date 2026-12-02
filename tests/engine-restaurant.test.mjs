@@ -90,6 +90,10 @@ const seats = [
 test('seat pairing and table layout: the other chair, plates between each diner and the centre, glass to the right', () => {
     assert.equal(pairSeat(seats, seats[0]).id, 'T1_S2'); assert.equal(pairSeat(seats, seats[1]).id, 'T1_S1');
     assert.equal(pairSeat(seats, seats[2]), null); assert.equal(pairSeat(seats, seats[3]), null);
+    // a world that names the facing seat (portrait sitters, v1.3) is followed, and a named pair is never split by a third seat
+    const P = [{ id: 'A', type: 'portrait_model', pair: 'B', target: { x: 0, z: 0 }, facing: Math.PI / 2 }, { id: 'B', type: 'portrait_model', pair: 'A', target: { x: 3, z: 0 }, facing: -Math.PI / 2 },
+        { id: 'M', type: 'portrait_model', target: { x: -3, z: 0.5 }, facing: -Math.PI / 2 }];
+    assert.equal(pairSeat(P, P[0]).id, 'B'); assert.equal(pairSeat(P, P[1]).id, 'A'); assert.equal(pairSeat(P, P[2]), null);
     const f = tableFrame(seats[0], seats[1], 0);
     assert.deepEqual([f.c.x, f.c.z], [-4, 3.5]); assert.ok(Math.abs(f.c.y - 0.76) < 1e-9);
     const me = placeOf(f, 'me'), them = placeOf(f, 'partner');

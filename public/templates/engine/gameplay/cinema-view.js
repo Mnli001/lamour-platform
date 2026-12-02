@@ -77,15 +77,20 @@ export function cinemaActivity(o) {
     // ------------------------------------------------------------------ the screen
     function findScreen() {
         if (o.screen) return o.screen;
-        let found = null;
-        scene.traverse(x => { if (!found && x.isMesh && /^SCREEN_/i.test(x.name)) found = x; });
-        if (found) { const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); found.matrixWorld.decompose(p, q, s); const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'); return { x: p.x, y: p.y, z: p.z, yaw: e.y, width: s.x, height: s.y, mesh: found }; }
+        // the room's own screen: a mesh named SCREEN_*, or (palace, after static batching drops node names) the nearest mesh
+        // whose material is a screen, within 25 m of the seat. Its centre comes from the world bounds (batched meshes are baked).
+        const seat = mine.target || mine.position; let found = null, best = 25;
+        scene.traverse(x => { if (!x.isMesh || !(/^SCREEN_/i.test(x.name) || /screen/i.test(x.material?.name || ''))) return;
+            const c = new THREE.Box3().setFromObject(x).getCenter(new THREE.Vector3()), d = Math.hypot(c.x - seat.x, c.z - seat.z);
+            if (d < best) { best = d; found = { x: c.x, y: c.y, z: c.z, mesh: x }; } });
+        if (found) return found;
         const t = mine.target || mine.position;      // no screen in the room: one in front of the seats
         return { x: t.x + Math.sin(mine.facing) * 6, y: 2.3, z: t.z + Math.cos(mine.facing) * 6, yaw: mine.facing + Math.PI, width: 4.2, height: 2.36 };
     }
     function buildScreen() {
         const S = findScreen(), w = S.width || 4.2, h = S.height || w * 9 / 16;
         const tex = new THREE.CanvasTexture(poster(1024, 576)); if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = !S.mesh;   // a GLB mesh's UVs follow the glTF convention (no flip)
         const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
         let mesh = S.mesh;
         if (mesh) { mesh.material = mat; }
@@ -95,12 +100,12 @@ export function cinemaActivity(o) {
             mesh.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat));
             mesh.position.set(S.x, S.y, S.z); mesh.rotation.y = S.yaw; scene.add(mesh);
         }
-        return { mesh, mat, poster: tex, videoTex: null, imgTex: null, placeholder: !S.mesh, w, h, at: { x: S.x, y: S.y, z: S.z } };
+        return { mesh, mat, poster: tex, videoTex: null, imgTex: null, placeholder: !S.mesh, flipY: !S.mesh, w, h, at: { x: S.x, y: S.y, z: S.z } };
     }
     function poster(W, H) {
         const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
         const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7); bg.addColorStop(0, '#3a1522'); bg.addColorStop(1, '#0d0508'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-        g.textAlign = 'center'; g.fillStyle = '#f6dfae';   // canvas cannot read CSS variables g.font = 'italic 64px Georgia,serif';
+        g.textAlign = 'center'; g.fillStyle = '#f6dfae'; g.font = 'italic 64px Georgia,serif';   // literal colour: canvas cannot read CSS variables
         g.fillText(gift.him && gift.her ? `${gift.him} ♥ ${gift.her}` : 'L’AMOUR', W / 2, H / 2 - 10);
         g.fillStyle = 'rgba(255,244,230,.75)'; g.font = '28px Georgia,serif';
         g.fillText(items.length ? 'Бидний дурсамжууд' : 'Видео дурсамж хараахан алга', W / 2, H / 2 + 52);
@@ -114,11 +119,11 @@ export function cinemaActivity(o) {
         if (!it) { showPoster(); return; }
         if (it.kind === 'video') {
             video.src = it.url; video.load();
-            if (!screen.videoTex) { screen.videoTex = new THREE.VideoTexture(video); if ('colorSpace' in screen.videoTex) screen.videoTex.colorSpace = THREE.SRGBColorSpace; }
+            if (!screen.videoTex) { screen.videoTex = new THREE.VideoTexture(video); screen.videoTex.flipY = screen.flipY; if ('colorSpace' in screen.videoTex) screen.videoTex.colorSpace = THREE.SRGBColorSpace; }
             screen.mat.map = screen.videoTex;
         } else {
             video.removeAttribute('src'); video.load();
-            new THREE.TextureLoader().load(it.url, t => { if (cur !== i) return t.dispose(); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; screen.imgTex?.dispose(); screen.imgTex = t; screen.mat.map = t; screen.mat.needsUpdate = true; },
+            new THREE.TextureLoader().load(it.url, t => { if (cur !== i) return t.dispose(); t.flipY = screen.flipY; if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; screen.imgTex?.dispose(); screen.imgTex = t; screen.mat.map = t; screen.mat.needsUpdate = true; },
                 undefined, () => failed(i));
             img = { i };
         }

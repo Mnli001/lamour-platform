@@ -33,7 +33,7 @@ export function sessionAnchor(a) {
     const facing = (yawDeg * Math.PI) / 180 + Math.PI;
     // `position` is what prompts measure to: the approach point (a seat on a fountain rim is inside the rim's collider)
     const look = ['frame', 'sculpture', 'letter', 'letter_reader'].includes(a.type);
-    return { id: a.id, type: a.type, slot: a.slot, position: { x: ap[0], y: p[1], z: ap[2] }, target: { x: p[0], y: p[1], z: p[2] },
+    return { id: a.id, type: a.type, slot: a.slot, ...(a.pair ? { pair: a.pair } : {}), position: { x: ap[0], y: p[1], z: ap[2] }, target: { x: p[0], y: p[1], z: p[2] },
         approach: { x: ap[0], z: ap[2] }, facing, radius: look ? 2.6 : 1.6 };
 }
 
@@ -125,11 +125,13 @@ export function createSession(o) {
         if (!path || Math.hypot(path[path.length - 1].x - goal.x, path[path.length - 1].z - goal.z) > 1.2) {
             say('Тэнд хүрэх зам алга'); (cancel || (() => st.recover(false)))(); return;   // ER-7: blocked anchors
         }
-        let i = 1;
+        let i = 1, left = 0;
+        for (let k = 1; k < path.length; k++) left += Math.hypot(path[k].x - path[k - 1].x, path[k].z - path[k - 1].z);
         const step = () => {
             if (i >= path.length) return done();
             const w = path[i++], last = i >= path.length;
-            player.approach(w.x, w.z, last ? a.facing : null, step, cancel || (() => st.recover(false)));
+            // a long route (the guided tour across the palace) is run, the last leg walked; a few steps stay a walk
+            player.approach(w.x, w.z, last ? a.facing : null, step, cancel || (() => st.recover(false)), left > 10 && !last);
         };
         step();
     }

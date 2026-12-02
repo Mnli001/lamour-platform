@@ -41,10 +41,11 @@ const lerp = (a, b, u) => a + (b - a) * u;
 /** The other seat of a pair (dinner table, portrait stations): nearest anchor of the same type within 3.5 m facing roughly the opposite way. */
 export function pairSeat(anchors, a) {
     if (!a) return null;
+    if (a.pair) return anchors.find(b => b.id === a.pair && b.type === a.type) || null;   // the world names the facing seat
     let best = null, bd = 3.5;
     const t = a.target || a.position;
     for (const b of anchors) {
-        if (b === a || b.type !== a.type) continue;
+        if (b === a || b.type !== a.type || (b.pair && b.pair !== a.id)) continue;      // a named pair is never split
         const u = b.target || b.position, d = Math.hypot(u.x - t.x, u.z - t.z);
         if (d < bd && Math.cos(b.facing - a.facing) < -0.5) { best = b; bd = d; }
     }
