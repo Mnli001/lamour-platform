@@ -190,7 +190,15 @@ AVATAR_MORPHS = height, build, head, faceWidth, jaw, cheek, eyeSize, eyeTilt, ey
   - pose-ыг яс бүрийн world-space delta-аар илэрхийлж, өөр rest roll-той араг руу шилжүүлнэ.
     Жишээ нь m1-ийн `spine05` 20°, f1-ийнх 33° налуутай;
   - эх сурвалжгүй яс rest байрлалдаа үлдэнэ.
-- **Дутуу:** үлдсэн 29 клип, three.js-ийн `AnimationMixer`-тэй холбох, хөл гулсалтын шалгалт.
+- **Анимацийн сессийн эцсийн тэмдэглэл** (`08da25f`-ээс хойш commit хийгдээгүй ажил байхгүй):
+  - зөвхөн `walk.glb` экспортлогдсон;
+  - `idle`, `run`, `hold_hand_walk` (`_l`), `sit_idle`, `waltz_lead`/`waltz_follow` клипийн generator `author_clips.py`-д бий,
+    гэхдээ **ажиллуулаагүй**;
+  - хөтөч дээр юу ч шалгаагүй;
+  - `retarget.js`-д тест байхгүй, `AnimationMixer`-тэй холбогдоогүй;
+  - m1 ба f1-ийн rest roll ялгаатай тул клипийг local quaternion-оор шууд хуулж болохгүй, заавал world-space delta-аар retarget хийнэ;
+  - three.js ясны нэрээс цэгийг хасдаг тул `MAKEHUMAN_BONE_MAP`-ыг ашиглахдаа `sanitizeBoneName`-тай адил хувиргана.
+- **Дутуу:** үлдсэн 29 клип, `retarget.js`-ийн тест, three.js-ийн `AnimationMixer`-тэй холбох, хөл гулсалтын шалгалт.
 
 ---
 
