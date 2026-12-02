@@ -27,12 +27,14 @@ def sha(path):
 
 def add(root_key, rel_src, pack_rel, owner):
     """copy one file and record where it came from; rel_src is relative to ROOTS[root_key]"""
+    if BATS_ONLY: return
     src = os.path.join(ROOTS[root_key], rel_src); dst = os.path.join(DEST, pack_rel)
     if not os.path.isfile(src): print("PACK_MISSING", root_key, rel_src, flush=True); return
     os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(src, dst)
     entries.append({"pack": pack_rel.replace("\\", "/"), "origin": root_key, "path": rel_src.replace("\\", "/"), "owner": owner, "sha256": sha(dst)})
 
 def add_tree(root_key, rel_dir, pack_dir, owner, exts=None):
+    if BATS_ONLY: return
     base = os.path.join(ROOTS[root_key], rel_dir)
     for dp, dns, fns in os.walk(base):
         dns[:] = [d for d in dns if d not in SKIP_DIRS]
@@ -41,7 +43,9 @@ def add_tree(root_key, rel_dir, pack_dir, owner, exts=None):
             rel = os.path.relpath(os.path.join(dp, fn), ROOTS[root_key])
             add(root_key, rel, os.path.join(pack_dir, os.path.relpath(os.path.join(dp, fn), base)), owner)
 
-if os.path.exists(DEST) and os.listdir(DEST):
+BATS_ONLY = "--bats-only" in ARGS                   # just the launchers, to send fixes without repacking the whole pack
+if BATS_ONLY: DEST = os.path.abspath(next(a for a in ARGS if not a.startswith("--")))
+if not BATS_ONLY and os.path.exists(DEST) and os.listdir(DEST):
     raise SystemExit(f"PACK_REFUSED: {DEST} is not empty (pack into a new folder)")
 os.makedirs(DEST, exist_ok=True)
 
@@ -71,7 +75,7 @@ for root, rel in (("chars", "public/templates/engine/contracts/blender-world.js"
 
 # ---------------------------------------------------------------- the scene: image paths relative to the pack, saved as a copy
 moved = packed = 0
-for im in bpy.data.images:
+for im in ([] if BATS_ONLY else bpy.data.images):
     if im.source != "FILE" or im.packed_file or not im.filepath: continue
     p = os.path.normpath(bpy.path.abspath(im.filepath))
     if p.lower().startswith(BLENDER_DIR.lower() + os.sep):
@@ -83,8 +87,9 @@ for sc in bpy.data.scenes:                                                     #
     if not sc.render.filepath.startswith("//"): sc.render.filepath = "//render/"
 for t in list(bpy.data.texts):
     if re.search(r"C:[\/]Users[\/]", t.as_string(), re.I): bpy.data.texts.remove(t)
-bpy.ops.wm.save_as_mainfile(filepath=blend_dst, copy=True, relative_remap=False, compress=True)
-entries.append({"pack": blend_rel, "origin": "platform", "path": f"{B}/out/LAMOUR_GRAND_MUSEUM.blend", "owner": "chatgpt", "sha256": sha(blend_dst)})
+if not BATS_ONLY:
+    bpy.ops.wm.save_as_mainfile(filepath=blend_dst, copy=True, relative_remap=False, compress=True)
+    entries.append({"pack": blend_rel, "origin": "platform", "path": f"{B}/out/LAMOUR_GRAND_MUSEUM.blend", "owner": "chatgpt", "sha256": sha(blend_dst)})
 print("PACK_SCENE images relative", moved, "packed", packed, flush=True)
 
 # ---------------------------------------------------------------- one-click GPU jobs
@@ -101,12 +106,16 @@ BATS = {
  "00_CHECK_SYSTEM.bat": r"""echo == system ==
 powershell -NoProfile -Command "$o=Get-CimInstance Win32_OperatingSystem; 'RAM total {0:N1} GB, free {1:N1} GB' -f ($o.TotalVisibleMemorySize/1MB),($o.FreePhysicalMemory/1MB)"
 where nvidia-smi >nul 2>&1 && nvidia-smi --query-gpu=name,driver_version,memory.total,memory.used --format=csv || echo nvidia-smi not found: install the NVIDIA driver
+if exist "%PACK%\output\system_check.json" del "%PACK%\output\system_check.json"
 "%BLENDER%" -b --factory-startup --python-exit-code 1 --python "%PACK%\blender\gpu\job_check_system.py" > "%PACK%\logs\00_check_system.log" 2>&1
-if errorlevel 1 ( echo FAILED: see logs\00_check_system.log & exit /b 1 )
+set RC=%ERRORLEVEL%
+rem "if errorlevel 1" misses negative codes such as 0xC0000022: judge by the result file instead
+if "%RC%"=="-1073741790" ( echo FAILED: Windows refused to start Blender ^(0xC0000022, access denied^). Unblock the Blender folder in PowerShell: Get-ChildItem BLENDER_FOLDER -Recurse ^| Unblock-File, allow blender.exe in Windows Security, or double-click this .bat outside the AI tool. & exit /b 1 )
+if not exist "%PACK%\output\system_check.json" ( echo FAILED: Blender wrote no output\system_check.json ^(exit code %RC%^). See logs\00_check_system.log & exit /b 1 )
 type "%PACK%\output\system_check.json"
+findstr /c:"\"ok\": true" "%PACK%\output\system_check.json" >nul || ( echo FAILED: no OptiX or CUDA device, or Blender older than 5.3 & exit /b 1 )
 echo OK""",
- "01_RENDER_FINAL.bat": r""""%BLENDER%" -b "%SCENE%" --python-exit-code 1 --python "%PACK%\blender\gpu\job_render_final.py" -- --res 1920 --samples 384 %* > "%PACK%\logs\01_render_final.log" 2>&1
-if errorlevel 1 ( echo FAILED for some cameras: see logs\01_render_final.log. Run again to retry only those. & exit /b 1 )
+ "01_RENDER_FINAL.bat": r""""%BLENDER%" -b "%SCENE%" --python-exit-code 1 --python "%PACK%\blender\gpu\job_render_final.py" -- --res 1920 --samples 384 %* > "%PACK%\logs\01_render_final.log" 2>&1 || ( echo FAILED for some cameras: see logs\01_render_final.log. Run again to retry only those. & exit /b 1 )
 echo OK: output\renders""",
  "02_BAKE_PROBES.bat": r"""if not exist "%PACK%\output\lighting" mkdir "%PACK%\output\lighting"
 if not exist "%PACK%\output\lighting\LAMOUR_lit.blend" copy /y "%SCENE%" "%PACK%\output\lighting\LAMOUR_lit.blend" >nul
@@ -142,8 +151,7 @@ echo Done: blender\out\web""",
  "RUN_ALL.bat": r"""rem Runs every job; one failure does not stop the next. Re-run to retry: finished items are skipped.
 for %%J in (00_CHECK_SYSTEM 01_RENDER_FINAL 02_BAKE_PROBES 03_BAKE_LIGHTMAPS 04_RENDER_CHARACTERS 05_EXPORT_WEB) do (
   echo ==== %%J
-  call "%~dp0%%J.bat"
-  if errorlevel 1 ( echo %%J FAILED >> "%PACK%\logs\RUN_ALL_summary.txt" ) else ( echo %%J OK >> "%PACK%\logs\RUN_ALL_summary.txt" )
+  call "%~dp0%%J.bat" && ( echo %%J OK >> "%PACK%\logs\RUN_ALL_summary.txt" ) || ( echo %%J FAILED >> "%PACK%\logs\RUN_ALL_summary.txt" )
 )
 type "%PACK%\logs\RUN_ALL_summary.txt"
 pause""",
@@ -154,6 +162,7 @@ python -m http.server 8123 --directory "%PACK%\blender\out"
 os.makedirs(os.path.join(DEST, "gpu_tools"), exist_ok=True)
 for name, body in BATS.items():
     with open(os.path.join(DEST, "gpu_tools", name), "w", newline="\r\n") as f: f.write(BAT_HEAD + body + "\n")
+if BATS_ONLY: print("PACK_BATS", DEST, flush=True); raise SystemExit(0)
 for d in ("output", "logs"): os.makedirs(os.path.join(DEST, d), exist_ok=True)
 
 # ---------------------------------------------------------------- secret and personal-data scan of every text file in the pack
