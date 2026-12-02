@@ -347,6 +347,455 @@ def waltz(t, follow):
     return root, pose, feet
 
 
+def sit_base(br=0.0, head_x=2.0, head_z=0.0, spine_x=2.0):
+    thigh = (B["upperleg01.L"].head_local - B["lowerleg01.L"].head_local).length
+    root = Vector((0, 0.02, (0.46 - SEAT_Z) - 0.003 * br))
+    pose = {
+        "upperleg01.L": [(X, -86), (Y, -4)], "upperleg01.R": [(X, -86), (Y, 4)],
+        "spine05": [(X, -6 + spine_x * 0.3)], "spine03": [(X, spine_x - 0.6 * br)],
+        "spine01": [(X, spine_x + 1.0 - 1.2 * br)],
+        "neck01": [(X, 4 + head_x * 0.3), (Z, head_z * 0.4)],
+        "head": [(X, head_x + 0.6 * br), (Z, head_z * 0.6)],
+    }
+    for s in "LR":
+        sg = lr(s, 1, -1)
+        pose[f"clavicle.{s}"] = [(Y, sg * 2.0)]
+        pose[f"upperarm01.{s}"] = [(Y, sg * 76), (X, -24 - 0.8 * br)]
+        pose[f"lowerarm01.{s}"] = [(Z, -sg * 52)]
+        pose[f"wrist.{s}"] = [(Z, sg * 10)]
+    relaxed_hands(pose, 20)
+    feet = {s: (Vector((lr(s, 1, -1) * 0.13 * K, -(thigh + 0.06), ANKLE_Z)), 0.0) for s in "LR"}
+    return root, pose, feet
+
+
+def clip_toast(t, standing=False):
+    """Glass clink toast (2.2 s, non-looping): smooth raise, gentle clink hold, graceful return."""
+    T = 2.2
+    u = min(1.0, max(0.0, t / T))
+    env = sin(math.pi * sm(u)) ** 0.85
+    nod = sin(math.pi * max(0.0, min(1.0, (u - 0.30) / 0.40)))
+    if standing:
+        root, pose, feet = clip_idle(0.0)
+        pose["head"] = [(X, 5 * nod), (Z, -4 * env)]
+    else:
+        root, pose, feet = sit_base(0.3 * sin(TAU * u), head_x=2.0 + 5 * nod, head_z=-4 * env)
+    pose["spine01"] = [(X, 4 * env)]
+    pose["clavicle.R"] = [(Y, -2)]
+    pose["upperarm01.R"] = [(Y, -76 + 34 * env), (X, -24 - 46 * env), (Z, 12 * env)]
+    pose["lowerarm01.R"] = [(Z, 52 + 24 * env)]
+    pose["wrist.R"] = [(Z, -10 - 8 * env), (X, -12 * env)]
+    for f in range(2, 6):
+        for j in range(1, 4):
+            pose[f"finger{f}-{j}.R"] = [(Y, -(38 + 10 * env) * (0.7 if j == 1 else 1.0))]
+    pose["finger1-2.R"] = [(Y, -22)]
+    return root, pose, feet
+
+
+def clip_eat(t):
+    T = 2.4
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    lift = sin(math.pi * phi) ** 1.6
+    root, pose, feet = sit_base(br, head_x=2.0 + 8 * lift)
+    pose["upperarm01.R"] = [(Y, -76 + 24 * lift), (X, -24 - 30 * lift)]
+    pose["lowerarm01.R"] = [(Z, 52 + 48 * lift)]
+    pose["wrist.R"] = [(X, -16 * lift), (Z, -12)]
+    return root, pose, feet
+
+
+def clip_drink(t):
+    T = 2.4
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    sip = sin(math.pi * phi) ** 1.4
+    root, pose, feet = sit_base(br, head_x=2.0 - 9 * sip)
+    pose["upperarm01.R"] = [(Y, -76 + 30 * sip), (X, -24 - 38 * sip)]
+    pose["lowerarm01.R"] = [(Z, 52 + 46 * sip)]
+    pose["wrist.R"] = [(X, -22 * sip), (Z, -8)]
+    return root, pose, feet
+
+
+def clip_paint(t, standing=False):
+    """Expressive brush strokes at easel (2.8 s loop)."""
+    T = 2.8
+    phi = (t / T) % 1.0
+    stroke_v = sin(TAU * phi * 2)
+    stroke_h = cos(TAU * phi)
+    if standing:
+        root = Vector((-0.012 * K, 0, -0.012))
+        pose = {
+            "spine05": [(Y, -2), (Z, 4 * stroke_h)],
+            "spine03": [(X, 3)],
+            "spine01": [(X, 4 + 1.5 * stroke_v), (Z, 3 * stroke_h)],
+            "neck01": [(X, 2), (Z, 3)], "head": [(X, 2), (Z, 2)],
+            "clavicle.L": [(Y, 3)], "upperarm01.L": [(Y, 64), (X, -28), (Z, -8)], "lowerarm01.L": [(Z, -68)], "wrist.L": [(Z, 12)],
+        }
+        feet = {"L": (Vector((0.13 * K, -0.04, ANKLE_Z)), 0.0), "R": (Vector((-0.12 * K, 0.03, ANKLE_Z)), 0.0)}
+    else:
+        root, pose, feet = sit_base(0.5 * stroke_v, head_x=4.0, spine_x=4.0)
+    pose["clavicle.R"] = [(Y, -3)]
+    pose["upperarm01.R"] = [(Y, -56 + 6 * stroke_h), (X, -48 - 10 * stroke_v)]
+    pose["lowerarm01.R"] = [(Z, 48 + 14 * stroke_v + 6 * stroke_h)]
+    pose["wrist.R"] = [(X, -8 - 10 * stroke_v), (Z, -10 + 8 * stroke_h)]
+    relaxed_hands(pose, 20)
+    pose["finger1-2.R"] = [(Y, -32)]
+    pose["finger2-1.R"] = [(Y, -34)]
+    pose["finger2-2.R"] = [(Y, -44)]
+    return root, pose, feet
+
+
+def clip_telescope_look(t):
+    T = 4.0
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    micro = sin(TAU * phi * 2)
+    root = Vector((0.0, -0.03 * K, -0.015))
+    pose = {
+        "root": [(X, 3)],
+        "spine05": [(X, 6)], "spine03": [(X, 7 - 0.6 * br)], "spine01": [(X, 6 - 0.8 * br)],
+        "neck01": [(X, -6)], "head": [(X, -10 + 0.6 * br), (Z, 2 * micro)],
+        "clavicle.L": [(Y, 3)], "upperarm01.L": [(Y, 72), (X, 14)], "lowerarm01.L": [(Z, -28)], "wrist.L": [(Z, 8)],
+        "clavicle.R": [(Y, -2)], "upperarm01.R": [(Y, -58), (X, -46 + 2 * micro)], "lowerarm01.R": [(Z, 78 + 4 * micro)], "wrist.R": [(Z, -12)],
+    }
+    relaxed_hands(pose, 22)
+    feet = {"L": (Vector((0.125 * K, -0.05, ANKLE_Z)), 0.0), "R": (Vector((-0.125 * K, 0.04, ANKLE_Z)), 0.0)}
+    return root, pose, feet
+
+
+def clip_read_letter(t):
+    T = 4.0
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    root = Vector((0.008 * K * sin(TAU * phi), 0, -0.012 - 0.003 * br))
+    pose = {
+        "spine05": [(X, 1)], "spine03": [(X, 2 - 0.5 * br)], "spine01": [(X, 3 - 0.8 * br)],
+        "neck01": [(X, 8)], "head": [(X, 11 + 1.2 * br), (Z, 3 * sin(TAU * phi))],
+    }
+    for s in "LR":
+        sg = lr(s, 1, -1)
+        pose[f"clavicle.{s}"] = [(Y, sg * 2.5)]
+        pose[f"upperarm01.{s}"] = [(Y, sg * 54), (X, -42 - 1.5 * br)]
+        pose[f"lowerarm01.{s}"] = [(Z, -sg * 86)]
+        pose[f"wrist.{s}"] = [(Z, -sg * 10), (X, -10)]
+    relaxed_hands(pose, 24)
+    feet = {s: (Vector((lr(s, 1, -1) * 0.125 * K, lr(s, -0.02, 0.02), ANKLE_Z)), 0.0) for s in "LR"}
+    return root, pose, feet
+
+
+def clip_dance_slow(t, follow=False):
+    T = 4.0
+    phi = (t / T) % 1.0
+    sw = sin(TAU * phi)
+    step = abs(sw)
+    sgn = -1.0 if follow else 1.0
+    root = Vector((sgn * 0.045 * K * sw, 0, -0.016 - 0.008 * step))
+    pose = {
+        "root": [(Y, -2.5 * sw), (Z, 4 * sw)],
+        "spine05": [(X, -2), (Y, 2.5 * sw)], "spine03": [(X, -1)],
+        "spine01": [(X, -2 if not follow else -4), (Y, 2 * sw)],
+        "neck01": [(X, -2), (Z, 6 * sgn)], "head": [(X, -3 if not follow else -7), (Z, 5 * sgn), (Y, 4 * sw)],
+    }
+    if not follow:
+        pose["upperarm01.L"] = [(Y, 48), (X, -48), (Z, -18)]
+        pose["lowerarm01.L"] = [(Z, -58)]
+        pose["upperarm01.R"] = [(Y, -46), (X, -34), (Z, 28)]
+        pose["lowerarm01.R"] = [(Z, 68)]
+    else:
+        pose["upperarm01.R"] = [(Y, -48), (X, -48), (Z, 18)]
+        pose["lowerarm01.R"] = [(Z, 58)]
+        pose["upperarm01.L"] = [(Y, 34), (X, -52), (Z, -22)]
+        pose["lowerarm01.L"] = [(Z, -64)]
+    relaxed_hands(pose, 16)
+    feet = {
+        "L": (Vector((0.115 * K + sgn * 0.03 * K * max(0, sw), 0.0, ANKLE_Z + 0.015 * K * max(0, sw))), 4 * max(0, sw)),
+        "R": (Vector((-0.115 * K + sgn * 0.03 * K * min(0, sw), 0.0, ANKLE_Z + 0.015 * K * max(0, -sw))), 4 * max(0, -sw)),
+    }
+    return root, pose, feet
+
+
+def clip_twirl(t, follow=False):
+    T = 2.4
+    phi = (t / T) % 1.0
+    if not follow:
+        sw = sin(TAU * phi)
+        root = Vector((0.02 * K * sw, 0, -0.014))
+        pose = {
+            "spine01": [(Z, 12 * sw)], "head": [(Z, 8 * sw)],
+            "upperarm01.L": [(Y, 16), (X, -135), (Z, -10)], "lowerarm01.L": [(Z, -28)],
+            "clavicle.R": [(Y, 3)], "upperarm01.R": [(Y, -74), (X, 4)], "lowerarm01.R": [(Z, 14)],
+        }
+        relaxed_hands(pose, 16)
+        feet = {s: (Vector((lr(s, 1, -1) * 0.125 * K, 0.0, ANKLE_Z)), 0.0) for s in "LR"}
+        return root, pose, feet
+    spin = 360.0 * sm(phi)
+    dip = 0.022 * sin(TAU * phi * 2)
+    root = Vector((0, 0, -0.014 - dip))
+    pose = {
+        "root": [(Z, spin)], "spine03": [(X, -3)], "spine01": [(X, -4)],
+        "head": [(Z, -18 * sin(math.pi * phi))],
+        "upperarm01.R": [(Y, -12), (X, -132)], "lowerarm01.R": [(Z, 26)],
+        "upperarm01.L": [(Y, 64), (X, -14)], "lowerarm01.L": [(Z, -24)],
+    }
+    relaxed_hands(pose, 14)
+    rad = math.radians(spin)
+    feet = {
+        s: (Vector((lr(s, 1, -1) * 0.115 * K * cos(rad), lr(s, 1, -1) * 0.115 * K * sin(rad),
+                    ANKLE_Z + 0.028 * K * sin(math.pi * phi))), 12 * sin(math.pi * phi))
+        for s in "LR"
+    }
+    return root, pose, feet
+
+
+def clip_dip(t, follow=False):
+    T = 2.6
+    phi = (t / T) % 1.0
+    d = sin(math.pi * phi) ** 1.3
+    if not follow:
+        root = Vector((0, -0.08 * K * d, -0.014 - 0.14 * K * d))
+        pose = {
+            "spine05": [(X, 10 * d)], "spine03": [(X, 8 * d)], "spine01": [(X, 6 * d)], "head": [(X, -6 * d)],
+            "upperarm01.L": [(Y, 46), (X, -58 * d - 20)], "lowerarm01.L": [(Z, -58)],
+            "upperarm01.R": [(Y, -46), (X, -54 * d - 20)], "lowerarm01.R": [(Z, 62)],
+        }
+        relaxed_hands(pose, 18)
+        feet = {"L": (Vector((0.14 * K, -0.28 * K * d, ANKLE_Z)), 0.0), "R": (Vector((-0.14 * K, 0.18 * K * d, ANKLE_Z)), 16 * d)}
+        return root, pose, feet
+    root = Vector((0, 0.06 * K * d, -0.014 - 0.12 * K * d))
+    pose = {
+        "spine05": [(X, -14 * d)], "spine03": [(X, -16 * d)], "spine01": [(X, -14 * d)],
+        "neck01": [(X, -8 * d)], "head": [(X, -10 * d)],
+        "upperarm01.R": [(Y, -38), (X, -82 * d - 16)], "lowerarm01.R": [(Z, 78)],
+        "upperarm01.L": [(Y, 54), (X, -20 + 18 * d)], "lowerarm01.L": [(Z, -22)],
+    }
+    relaxed_hands(pose, 14)
+    feet = {"L": (Vector((0.12 * K, -0.10 * K * d, ANKLE_Z + 0.10 * K * d)), 26 * d), "R": (Vector((-0.12 * K, 0.06 * K * d, ANKLE_Z)), 0.0)}
+    return root, pose, feet
+
+
+def clip_kneel(t, hand_kiss=False):
+    T = 3.0 if hand_kiss else 1.8
+    u = min(1.0, max(0.0, t / T))
+    k_down = (sin(math.pi * min(1.0, u / 0.85)) ** 0.7) if hand_kiss else sm(u)
+    kiss = sin(math.pi * max(0.0, min(1.0, (u - 0.30) / 0.40))) if hand_kiss else 0.0
+    root = Vector((0.0, 0.02 * K * k_down, -0.012 - (HIP_Z - 0.44 * K) * k_down))
+    pose = {
+        "spine05": [(X, 6 * k_down)], "spine03": [(X, 4 * k_down + 8 * kiss)],
+        "spine01": [(X, 3 * k_down + 8 * kiss)],
+        "neck01": [(X, -4 * k_down + 10 * kiss)], "head": [(X, -6 * k_down + 12 * kiss)],
+    }
+    if hand_kiss:
+        for s in "LR":
+            sg = lr(s, 1, -1)
+            pose[f"clavicle.{s}"] = [(Y, sg * 2)]
+            pose[f"upperarm01.{s}"] = [(Y, sg * (74 - 28 * k_down)), (X, -4 - 84 * k_down - 8 * kiss)]
+            pose[f"lowerarm01.{s}"] = [(Z, -sg * (10 + 52 * k_down + 14 * kiss))]
+    else:
+        arms_down(pose, -4 * k_down, -4 * k_down, 12 + 12 * k_down, 12 + 12 * k_down, lower=74)
+        pose["upperarm01.R"] = [(Y, -48), (X, -38 * k_down)]
+        pose["lowerarm01.R"] = [(Z, 36 * k_down)]
+    relaxed_hands(pose, 18)
+    feet = {
+        "L": (Vector((0.13 * K, -0.34 * K * k_down, ANKLE_Z)), 0.0),
+        "R": (Vector((-0.12 * K, 0.36 * K * k_down, ANKLE_Z + 0.05 * K * k_down)), 50 * k_down),
+    }
+    return root, pose, feet
+
+
+def clip_receive_hand_kiss(t):
+    T = 3.0
+    u = min(1.0, max(0.0, t / T))
+    e = sin(math.pi * sm(u)) ** 0.85
+    root, pose, feet = clip_idle(0.0)
+    pose["head"] = [(X, 14 * e), (Z, -6 * e)]
+    pose["upperarm01.R"] = [(Y, -74 + 26 * e), (X, -54 * e)]
+    pose["lowerarm01.R"] = [(Z, 30 * e)]
+    pose["wrist.R"] = [(X, 14 * e)]
+    pose["upperarm01.L"] = [(Y, 74 - 16 * e), (X, -28 * e)]
+    pose["lowerarm01.L"] = [(Z, -78 * e)]
+    relaxed_hands(pose, 16)
+    return root, pose, feet
+
+
+def clip_tiptoe_kiss(t, receive=False):
+    T = 2.6
+    u = min(1.0, max(0.0, t / T))
+    e = sin(math.pi * sm(u)) ** 0.85
+    root, pose, feet = clip_idle(0.0)
+    if not receive:
+        root = Vector((0, -0.02 * K * e, -0.012 + 0.075 * K * e))
+        pose["spine03"] = [(X, -5 * e)]
+        pose["head"] = [(X, -18 * e), (Z, 4 * e)]
+        for s in "LR":
+            sg = lr(s, 1, -1)
+            pose[f"upperarm01.{s}"] = [(Y, sg * (74 - 28 * e)), (X, -56 * e)]
+            pose[f"lowerarm01.{s}"] = [(Z, -sg * (10 + 58 * e))]
+        feet = {s: (Vector((lr(s, 1, -1) * 0.115 * K, 0.0, ANKLE_Z + 0.075 * K * e)), 36 * e) for s in "LR"}
+    else:
+        root = Vector((0, 0.01 * K * e, -0.012 - 0.045 * K * e))
+        pose["spine03"] = [(X, 8 * e)]
+        pose["head"] = [(X, 12 * e), (Z, -4 * e)]
+        for s in "LR":
+            sg = lr(s, 1, -1)
+            pose[f"upperarm01.{s}"] = [(Y, sg * (74 - 24 * e)), (X, -34 * e)]
+            pose[f"lowerarm01.{s}"] = [(Z, -sg * (10 + 44 * e))]
+        feet = {s: (Vector((lr(s, 1, -1) * 0.125 * K, 0.0, ANKLE_Z)), 0.0) for s in "LR"}
+    relaxed_hands(pose, 16)
+    return root, pose, feet
+
+
+def clip_selfie_hold(t):
+    T = 3.6
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    root = Vector((0.02 * K, 0, -0.012 - 0.003 * br))
+    pose = {
+        "root": [(Y, -3), (Z, -8)], "spine03": [(Y, 3)], "spine01": [(Z, 6)],
+        "neck01": [(Z, 6)], "head": [(Y, 8), (Z, 10), (X, -4 + br)],
+        "clavicle.R": [(Y, -2)], "upperarm01.R": [(Y, -38), (X, -72 - 2 * br), (Z, 12)],
+        "lowerarm01.R": [(Z, 26)], "wrist.R": [(X, 14)],
+        "clavicle.L": [(Y, 3)], "upperarm01.L": [(Y, 64), (X, -20)], "lowerarm01.L": [(Z, -82)],
+    }
+    relaxed_hands(pose, 18)
+    for f in range(2, 6):
+        pose[f"finger{f}-1.R"] = [(Y, -46)]
+        pose[f"finger{f}-2.R"] = [(Y, -56)]
+    feet = {"L": (Vector((0.125 * K, 0.0, ANKLE_Z)), 0.0), "R": (Vector((-0.125 * K, -0.03 * K, ANKLE_Z)), 0.0)}
+    return root, pose, feet
+
+
+def clip_pose_peace(t):
+    T = 3.0
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    root = Vector((0.025 * K, 0, -0.014 - 0.003 * br))
+    pose = {
+        "root": [(Y, -4)], "spine01": [(Y, 3), (Z, -8)],
+        "head": [(Y, -8), (Z, 10), (X, -3 + br)],
+        "clavicle.R": [(Y, -2)], "upperarm01.R": [(Y, -54), (X, -42 - 2 * br)], "lowerarm01.R": [(Z, 104)], "wrist.R": [(Z, -10)],
+        "clavicle.L": [(Y, 3)], "upperarm01.L": [(Y, 56), (X, 8)], "lowerarm01.L": [(Z, -72)], "wrist.L": [(Z, 18)],
+    }
+    relaxed_hands(pose, 20)
+    # Peace V-sign on right hand: index & middle extended, thumb/ring/pinky curled
+    for f in (4, 5):
+        for j in (1, 2, 3):
+            pose[f"finger{f}-{j}.R"] = [(Y, -62)]
+    pose["finger1-2.R"] = [(Y, -34)]
+    pose["finger2-1.R"] = [(Y, 0)]; pose["finger2-2.R"] = [(Y, 0)]; pose["finger2-3.R"] = [(Y, 0)]
+    pose["finger3-1.R"] = [(Y, 0), (Z, 8)]; pose["finger3-2.R"] = [(Y, 0)]; pose["finger3-3.R"] = [(Y, 0)]
+    feet = {"L": (Vector((0.125 * K, 0.0, ANKLE_Z)), 0.0), "R": (Vector((-0.135 * K, -0.04 * K, ANKLE_Z)), 0.0)}
+    return root, pose, feet
+
+
+def clip_pose_heart(t):
+    T = 3.0
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    root = Vector((0, 0, -0.012 - 0.003 * br))
+    pose = {"spine01": [(X, -3)], "head": [(Y, 4 * br), (X, -2)]}
+    for s in "LR":
+        sg = lr(s, 1, -1)
+        pose[f"clavicle.{s}"] = [(Y, -sg * 4)]
+        pose[f"upperarm01.{s}"] = [(Y, sg * 24), (X, -138 - 2 * br)]
+        pose[f"lowerarm01.{s}"] = [(Z, -sg * 124)]
+        pose[f"wrist.{s}"] = [(Z, -sg * 42)]
+    relaxed_hands(pose, 28)
+    feet = {s: (Vector((lr(s, 1, -1) * 0.125 * K, 0.0, ANKLE_Z)), 0.0) for s in "LR"}
+    return root, pose, feet
+
+
+def clip_wave(t):
+    T = 2.4
+    phi = (t / T) % 1.0
+    w = sin(TAU * 3 * phi)
+    root, pose, feet = clip_idle(0.0)
+    pose["head"] = [(Z, -8), (Y, 5 * sin(TAU * phi)), (X, -3)]
+    pose["clavicle.R"] = [(Y, -3)]
+    pose["upperarm01.R"] = [(Y, 24), (X, -34)]
+    pose["lowerarm01.R"] = [(Z, 94 + 16 * w)]
+    pose["wrist.R"] = [(Z, 10 * w)]
+    for f in range(2, 6):
+        for j in range(1, 4):
+            pose[f"finger{f}-{j}.R"] = [(Y, -6)]
+    return root, pose, feet
+
+
+def clip_play_piano(t):
+    T = 3.2
+    phi = (t / T) % 1.0
+    sw = sin(TAU * phi)
+    run_r = sin(TAU * 4 * phi)
+    run_l = cos(TAU * 3 * phi)
+    root, pose, feet = sit_base(sw * 0.5, head_x=10.0, head_z=5 * sw, spine_x=6.0)
+    pose["spine03"] = [(X, 6), (Y, 4 * sw)]
+    pose["clavicle.L"] = [(Y, 2)]; pose["clavicle.R"] = [(Y, -2)]
+    pose["upperarm01.L"] = [(Y, 70), (X, -34 - 4 * run_l)]
+    pose["lowerarm01.L"] = [(Z, -84 + 6 * run_l)]
+    pose["wrist.L"] = [(X, 8 + 8 * run_l)]
+    pose["upperarm01.R"] = [(Y, -70), (X, -34 - 4 * run_r)]
+    pose["lowerarm01.R"] = [(Z, 84 - 6 * run_r)]
+    pose["wrist.R"] = [(X, 8 + 8 * run_r)]
+    for f in range(2, 6):
+        pose[f"finger{f}-1.R"] = [(Y, -(22 + 12 * sin(TAU * 4 * phi + f)))]
+        pose[f"finger{f}-2.R"] = [(Y, -28)]
+        pose[f"finger{f}-1.L"] = [(Y, 22 + 12 * cos(TAU * 3 * phi + f))]
+        pose[f"finger{f}-2.L"] = [(Y, 28)]
+    return root, pose, feet
+
+
+def clip_release_lantern(t):
+    T = 3.0
+    u = min(1.0, max(0.0, t / T))
+    rise = sm(min(1.0, u / 0.72))
+    root, pose, feet = clip_idle(0.0)
+    pose["spine01"] = [(X, -4 * rise)]
+    pose["neck01"] = [(X, -6 * rise)]
+    pose["head"] = [(X, -16 * rise)]
+    for s in "LR":
+        sg = lr(s, 1, -1)
+        pose[f"clavicle.{s}"] = [(Y, sg * (2 - 4 * rise))]
+        pose[f"upperarm01.{s}"] = [(Y, sg * (70 - 12 * rise)), (X, -36 - 62 * rise)]
+        pose[f"lowerarm01.{s}"] = [(Z, -sg * (64 - 38 * rise))]
+        pose[f"wrist.{s}"] = [(X, -14 * rise), (Z, sg * 10)]
+    relaxed_hands(pose, int(22 * (1 - 0.65 * sm(max(0.0, (u - 0.55) / 0.35)))))
+    return root, pose, feet
+
+
+def clip_make_wish(t):
+    T = 3.2
+    phi = (t / T) % 1.0
+    br = sin(TAU * phi)
+    root, pose, feet = clip_idle(0.0)
+    pose["neck01"] = [(X, -4)]
+    pose["head"] = [(X, -7 + 1.2 * br), (Y, 2 * sin(TAU * phi))]
+    for s in "LR":
+        sg = lr(s, 1, -1)
+        pose[f"clavicle.{s}"] = [(Y, sg * 2)]
+        pose[f"upperarm01.{s}"] = [(Y, sg * 68), (X, -38 - 1.5 * br)]
+        pose[f"lowerarm01.{s}"] = [(Z, -sg * 96)]
+        pose[f"wrist.{s}"] = [(Z, sg * 14)]
+    relaxed_hands(pose, 24)
+    return root, pose, feet
+
+
+def clip_talk(t):
+    T = 3.0
+    phi = (t / T) % 1.0
+    g1 = sin(TAU * phi)
+    g2 = sin(TAU * 2 * phi + 0.7)
+    root = Vector((0.015 * K * g1, 0, -0.012))
+    pose = {
+        "root": [(Y, -2 * g1)], "spine03": [(Z, 4 * g1)], "spine01": [(Z, 3 * g2)],
+        "neck01": [(Z, 5 * g1), (X, 2 * g2)], "head": [(Z, 6 * g1), (X, 4 * g2)],
+        "clavicle.L": [(Y, 3)], "upperarm01.L": [(Y, 72), (X, -18 - 12 * max(0, g1))],
+        "lowerarm01.L": [(Z, -42 - 28 * max(0, g1))], "wrist.L": [(Z, 12)],
+        "clavicle.R": [(Y, -3)], "upperarm01.R": [(Y, -72), (X, -18 - 14 * max(0, -g1))],
+        "lowerarm01.R": [(Z, 44 + 32 * max(0, -g1))], "wrist.R": [(Z, -12)],
+    }
+    relaxed_hands(pose, 16)
+    feet = {s: (Vector((lr(s, 1, -1) * 0.125 * K, lr(s, -0.02, 0.02), ANKLE_Z)), 0.0) for s in "LR"}
+    return root, pose, feet
+
+
 CLIPS = {
     "idle": (clip_idle, 6.0, True),
     "walk": (clip_walk, 1.1, True),
@@ -362,6 +811,34 @@ CLIPS = {
     "hold_grip_R": (lambda t: clip_hold_grip(t, "R"), 1.0, True),
     "waltz_lead": (lambda t: waltz(t, False), BEAT * 6, True),
     "waltz_follow": (lambda t: waltz(t, True), BEAT * 6, True),
+    "dance_slow_lead": (lambda t: clip_dance_slow(t, False), 4.0, True),
+    "dance_slow_follow": (lambda t: clip_dance_slow(t, True), 4.0, True),
+    "twirl_lead": (lambda t: clip_twirl(t, False), 2.4, True),
+    "twirl_follow": (lambda t: clip_twirl(t, True), 2.4, True),
+    "dip_lead": (lambda t: clip_dip(t, False), 2.6, True),
+    "dip_follow": (lambda t: clip_dip(t, True), 2.6, True),
+    "toast": (lambda t: clip_toast(t, False), 2.2, False),
+    "cheers": (lambda t: clip_toast(t, True), 2.2, False),
+    "eat": (clip_eat, 2.4, True),
+    "drink": (clip_drink, 2.4, True),
+    "paint": (lambda t: clip_paint(t, False), 2.8, True),
+    "paint_sit": (lambda t: clip_paint(t, False), 2.8, True),
+    "paint_stand": (lambda t: clip_paint(t, True), 2.8, True),
+    "telescope_look": (clip_telescope_look, 4.0, True),
+    "read_letter": (clip_read_letter, 4.0, True),
+    "kneel": (lambda t: clip_kneel(t, False), 1.8, False),
+    "kneel_hand_kiss": (lambda t: clip_kneel(t, True), 3.0, False),
+    "receive_hand_kiss": (clip_receive_hand_kiss, 3.0, False),
+    "tiptoe_kiss": (lambda t: clip_tiptoe_kiss(t, False), 2.6, False),
+    "receive_kiss": (lambda t: clip_tiptoe_kiss(t, True), 2.6, False),
+    "selfie_hold": (clip_selfie_hold, 3.6, True),
+    "pose_peace": (clip_pose_peace, 3.0, True),
+    "pose_heart": (clip_pose_heart, 3.0, True),
+    "wave": (clip_wave, 2.4, True),
+    "play_piano": (clip_play_piano, 3.2, True),
+    "release_lantern": (clip_release_lantern, 3.0, False),
+    "make_wish": (clip_make_wish, 3.2, True),
+    "talk": (clip_talk, 3.0, True),
 }
 fn, dur, loop = CLIPS[CLIP]
 N = round(dur * FPS)
