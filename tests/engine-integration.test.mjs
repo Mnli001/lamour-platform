@@ -8,7 +8,7 @@ test("3d.html: the new engine is opt-in only; published gifts keep the classic w
   assert.match(html, /const ENGINE_MODE = new URLSearchParams\(location\.search\)\.get\('engine'\) === '1';/);
   assert.match(html, /if \(ENGINE_MODE\) return startEngineMode\(\);/);
   // the classic boot path is still there, unchanged after the flag check
-  assert.match(html, /if \(ENGINE_MODE\) return startEngineMode\(\);\n    try \{ await Promise\.race\(\[Promise\.all\(\[document\.fonts\.load/);
+  assert.match(html, /if \(ENGINE_MODE\) return startEngineMode\(\);\r?\n    try \{ await Promise\.race\(\[Promise\.all\(\[document\.fonts\.load/);
   // the engine gets the gift's own data object; nothing is written back to it
   assert.match(html, /startPalace\(\{ world: q\.get\('world'\) \|\| undefined, gift: data, media: i => urls\[i\] \|\| null/);
 });
