@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0910;color:#f3e9dc;
 </head>
 <body>
 <div id="hud">loading…</div>
-<div id="help"><b>Walk</b> W A S D · drag to look · <b>Shift</b> run<br><b>Tab</b> switch player 1 / 2<br><b>1–9, 0</b> jump to a room's door<br><b>T</b> top-down view of the current room<br><b>E</b> use the nearest seat / easel / telescope</div>
+<div id="help"><b>Walk</b> W A S D · drag to look · <b>Shift</b> run<br><b>Tab</b> switch player 1 / 2<br><b>1–9, 0</b> jump to a room's door<br><b>T</b> top-down view of the current room<br><b>E</b> use the nearest seat / easel / telescope<br><b>L</b> baked light on / off</div>
 <script type="module">
 // Walks the exported palace with the manifest's own colliders, nav floors and anchors, as two players would.
 // URL options: ?lod=1  ?spawn=SPAWN_08  ?top=08  ?shot=1 (render once and stop, for automated screenshots)
@@ -42,10 +42,10 @@ const load = url => new Promise((res, rej) => loader.load(url, res, undefined, r
 const t0 = performance.now();
 const [world, web] = await Promise.all([fetch("../world_manifest.json").then(r => r.json()), fetch("web_manifest.json").then(r => r.json())]);
 const roomIds = Object.keys(web.rooms);
-let bytes = 0;
+let bytes = 0; const roomScenes = {};
 await Promise.all(roomIds.map(async id => {
   const f = `room_${id}_lod${LOD}.glb`;
-  try { const g = await load(f); scene.add(g.scene); const h = await fetch(f, { method: "HEAD" }); bytes += +(h.headers.get("content-length") || 0); }
+  try { const g = await load(f); scene.add(g.scene); roomScenes[id] = g.scene; const h = await fetch(f, { method: "HEAD" }); bytes += +(h.headers.get("content-length") || 0); }
   catch (e) { console.warn("missing", f); }
 }));
 // library props, one source per asset, placed as instances from the web manifest
@@ -69,6 +69,35 @@ for (const r of world.rooms) {
   const l = new THREE.PointLight(0xffd2a0, 60, Math.max(18, (r.size.diameter || Math.max(...r.size)) * 0.9), 1.6);
   l.position.set(r.centre_three[0], Math.min(r.ceiling - 1, 5.5), r.centre_three[2]); scene.add(l);
 }
+// ---------------------------------------------------------------- baked lighting (art side: art/blender/gpu/job_bake_lightmaps.py)
+// lightmaps/room_<id>_lm.json -> the room's static geometry with a second UV set, and its light atlas. Each mesh keeps the look of
+// the same-named material from the room GLB and shows it as colour x baked light, so no runtime light is needed in that room.
+const LMDIR = q.get("lmdir") || "lightmaps/"; const lit = {};
+if (q.get("lm") !== "0") await Promise.all(roomIds.map(async id => {
+  const meta = await fetch(`${LMDIR}room_${id}_lm.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!meta || !roomScenes[id]) return;
+  try {
+    const [g, tex] = await Promise.all([load(LMDIR + meta.glb), new THREE.TextureLoader().loadAsync(LMDIR + meta.lightmap)]);
+    tex.flipY = false; tex.channel = meta.uv ?? 1; tex.colorSpace = meta.colorspace === "linear" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    const byName = {}; roomScenes[id].traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) byName[m.name] ??= m; });
+    const gain = (meta.intensity ?? 1) * +(q.get("lmgain") || 1.6); let swapped = 0, plain = 0;
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const mats = [].concat(o.material).map(m => {
+        const src = byName[m.name]; src ? swapped++ : plain++;
+        const base = src || m;
+        const b = new THREE.MeshBasicMaterial({ name: m.name, color: base.color ? base.color.clone().multiplyScalar(gain) : new THREE.Color(gain, gain, gain),
+          map: base.map || null, lightMap: tex, transparent: !!base.transparent, opacity: base.opacity ?? 1, side: base.side });
+        if (base.emissive && base.emissiveIntensity > 0.5) b.color.add(base.emissive.clone().multiplyScalar(base.emissiveIntensity));   // lamps and screens keep their glow
+        return b;
+      });
+      o.material = mats.length === 1 ? mats[0] : mats;
+    });
+    lit[id] = { baked: g.scene, live: roomScenes[id], meta, swapped, plain };
+    scene.add(g.scene); roomScenes[id].visible = false;
+  } catch (e) { console.warn("lightmap", id, e); }
+}));
+function setBaked(on) { for (const r of Object.values(lit)) { r.baked.visible = on; r.live.visible = !on; } }
 const loadMs = Math.round(performance.now() - t0);
 
 // ---------------------------------------------------------------- collision and floors from the manifest (three coords)
@@ -141,6 +170,7 @@ function onKey(e) {
   if (e.code === "Tab") { me = 1 - me; e.preventDefault(); }
   const n = "1234567890".indexOf(e.key); if (n >= 0 && anchors[doorOrder[n + 1] || doorOrder[0]]) place(p, anchors[doorOrder[n + 1] || doorOrder[0]]);
   if (e.code === "KeyT") top = top ? null : roomAt(p.x, p.z).id;
+  if (e.code === "KeyL" && Object.keys(lit).length) { bakedOn = !bakedOn; setBaked(bakedOn); }
   if (e.code === "KeyE") {
     if (p.seated) { p.seated = null; return; }
     let best = null, bd = 1.6;
@@ -153,6 +183,7 @@ function onKey(e) {
 }
 
 // ---------------------------------------------------------------- loop
+let bakedOn = true;
 let frames = 0, fpsT = performance.now(), fps = 0, last = performance.now(), lastHit = "";
 function step(dt) {
   const p = players[me]; if (p.seated) return;
@@ -184,13 +215,17 @@ function frame(t) {
   renderer.render(scene, camera); frames++;
   if (t - fpsT > 500) { fps = Math.round(frames * 1000 / (t - fpsT)); frames = 0; fpsT = t; }
   const r = roomAt(p.x, p.z); const info = renderer.info.render;
-  window.__walk = { fps, room: r.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), feet: +p.feet.toFixed(2), drawCalls: info.calls, triangles: info.triangles, loadMs, megabytes: +(bytes / 1048576).toFixed(1), props: propCount };
-  hud.textContent = `player ${me + 1}${p.seated ? "  (using " + p.seated.id + ")" : ""}\nroom ${r.id} ${r.name}\nfps ${fps}   draw calls ${info.calls}   triangles ${info.triangles}\nloaded ${(bytes / 1048576).toFixed(1)} MB in ${(loadMs / 1000).toFixed(1)} s, ${propCount} props` + (lastHit ? `\nblocked by: ${lastHit}` : "");
+  window.__walk = { lightmaps: Object.fromEntries(Object.entries(lit).map(([k, v]) => [k, { on: bakedOn, matched: v.swapped, unmatched: v.plain, size: v.meta.size, samples: v.meta.samples }])), fps, room: r.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), feet: +p.feet.toFixed(2), drawCalls: info.calls, triangles: info.triangles, loadMs, megabytes: +(bytes / 1048576).toFixed(1), props: propCount };
+  hud.textContent = `player ${me + 1}${p.seated ? "  (using " + p.seated.id + ")" : ""}\nroom ${r.id} ${r.name}\nfps ${fps}   draw calls ${info.calls}   triangles ${info.triangles}\nloaded ${(bytes / 1048576).toFixed(1)} MB in ${(loadMs / 1000).toFixed(1)} s, ${propCount} props` + (Object.keys(lit).length ? `\nbaked light: ${bakedOn ? "on" : "off"} (${Object.keys(lit).join(", ")})` : "") + (lastHit ? `\nblocked by: ${lastHit}` : "");
   if (q.get("shot")) { window.__ready = true; return; }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__walkApi = { players, place: id => place(players[me], anchors[id]), setTop: id => top = id, look: (yaw, pitch) => { players[me].yaw = yaw; players[me].pitch = pitch; }, use: () => onKey({ code: "KeyE" }), anchors };
+window.__walkApi = { bench: (n = 30) => {                  // GPU time per frame, valid even when the page is hidden (rAF is throttled then)
+    const gl = renderer.getContext(); renderer.render(scene, camera); gl.finish(); const t = performance.now();
+    for (let i = 0; i < n; i++) renderer.render(scene, camera);
+    gl.finish(); const ms = (performance.now() - t) / n; return { msPerFrame: +ms.toFixed(1), fpsEquivalent: Math.round(1000 / ms), drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+  }, setBaked: on => { bakedOn = on; setBaked(on); }, players, place: id => place(players[me], anchors[id]), setTop: id => top = id, look: (yaw, pitch) => { players[me].yaw = yaw; players[me].pitch = pitch; }, use: () => onKey({ code: "KeyE" }), anchors };
 </script>
 </body>
 </html>
