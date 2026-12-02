@@ -1,0 +1,9 @@
+# Generated or downloaded; the scripts rebuild them. The master .blend is backed up outside git.
+*.blend
+*.blend1
+*.blend@
+*.rar
+blender/out/
+blender/assets/
+blender/backup/
+__pycache__/

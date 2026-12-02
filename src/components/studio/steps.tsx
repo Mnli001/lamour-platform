@@ -1,0 +1,210 @@
+import type { Dispatch, SetStateAction } from "react";
+import type { MuseumData, Role } from "@/lib/schema";
+import { LETTER_PRESETS, TIER_CARDS } from "./constants";
+import { renameCouple, type CheckItem } from "./logic";
+import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
+
+type SetDraft = Dispatch<SetStateAction<MuseumData>>;
+
+const input = "w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none";
+const fieldLabel = "block text-xs font-semibold text-[#f4ede1] mb-1.5";
+
+/** "n / max" once a field nears its server limit; silent before that. */
+export function LimitCount({ value, max }: { value: string; max: number }) {
+  if (value.length < max * 0.8) return null;
+  return <span aria-live="polite" className={`block text-right text-[10px] mt-0.5 ${value.length >= max ? "text-rose-200" : "text-mute"}`}>{value.length} / {max}</span>;
+}
+
+export function StepTitle({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <div>
+      <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#f4ede1] mt-1">{title}</h2>
+      {sub && <p className="text-sm text-[#e3c2ba] mt-1">{sub}</p>}
+    </div>
+  );
+}
+
+export function StepButtons({ back, next }: { back?: { label: string; onClick: () => void }; next: { label: string; onClick: () => void } }) {
+  return (
+    <div className={`pt-4 flex ${back ? "justify-between" : "justify-end"}`}>
+      {back && (
+        <button onClick={back.onClick} className="btn-couture-glass px-5 py-3 text-xs sm:text-sm font-medium text-[#e3c2ba] hover:text-white">
+          {back.label}
+        </button>
+      )}
+      <button onClick={next.onClick} className="btn-couture-gold px-7 py-3.5 text-xs sm:text-sm font-semibold tracking-wide shadow-lg">
+        {next.label}
+      </button>
+    </div>
+  );
+}
+
+/** Step 1: museum configuration (the tier). A published museum's tier is locked. */
+export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void }) {
+  return (
+    <div className="space-y-6">
+      <StepTitle title="Өөрт тохирох музейн загвараа сонгоорой" sub="Та хүссэн үедээ мэдээллээ алдахгүйгээр загвараа сольж үзэх боломжтой." />
+
+      {isPublished && (
+        <p className="text-sm text-blush border-l border-gilt/50 pl-4">
+          Музей тань нийтлэгдсэн тул загвар нь түгжигдсэн. Зураг, захидал, дүр төрхөө чөлөөтэй засаарай.
+        </p>
+      )}
+      <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {TIER_CARDS.map((tc) => {
+          const selected = draft.tier === tc.id;
+          return (
+            <button
+              key={tc.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={isPublished && !selected}
+              onClick={() => setDraft((p) => ({ ...p, tier: tc.id }))}
+              className={`p-5 text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
+                selected ? "bg-gilt/12 border-gilt" : "bg-black/25 border-white/12 hover:border-gilt/60"
+              }`}
+            >
+              <span className="block space-y-2">
+                <span className="block text-xs text-blush">{tc.kind}</span>
+                <span className="block font-serif text-xl text-ivory">{tc.name}</span>
+                <span className="block text-sm text-mute leading-relaxed">{tc.blurb}</span>
+              </span>
+              <span className="mt-4 pt-3 border-t border-white/10 flex items-center justify-end w-full">
+                <span className={`text-xs ${selected ? "text-gilt-hi" : "text-mute"}`}>{selected ? "Сонгосон" : "Сонгох"}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <StepButtons next={{ label: "Дараах: Мэдээлэл оруулах", onClick: onNext }} />
+    </div>
+  );
+}
+
+/** Names (the gift link follows them), the start date and who gives the gift. */
+export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft: SetDraft }) {
+  return (
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className={fieldLabel}>Залуугийн нэр</label>
+          <input type="text" value={draft.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} maxLength={TEXT_LIMITS.him} className={input} placeholder="Бат" />
+          <LimitCount value={draft.him} max={TEXT_LIMITS.him} />
+        </div>
+        <div>
+          <label className={fieldLabel}>Бүсгүйн нэр</label>
+          <input type="text" value={draft.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} maxLength={TEXT_LIMITS.her} className={input} placeholder="Сараа" />
+          <LimitCount value={draft.her} max={TEXT_LIMITS.her} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className={fieldLabel}>Дурсамж эхэлсэн огноо *</label>
+          <input type="date" value={draft.start} onChange={(e) => setDraft((p) => ({ ...p, start: e.target.value }))} className={input} />
+        </div>
+        <div>
+          <label className={fieldLabel}>Бэлэглэгч нь хэн бэ?</label>
+          <select value={draft.creatorRole} onChange={(e) => setDraft((p) => ({ ...p, creatorRole: e.target.value as Role }))} className={input}>
+            <option value="him">Залуу нь бэлэглэж байна</option>
+            <option value="her">Бүсгүй нь бэлэглэж байна</option>
+          </select>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: SetDraft }) {
+  return (
+    <div>
+      <label className={fieldLabel}>Сэтгэлийн захидал (Музейн төв хэсэгт нээгдэнэ) *</label>
+      <textarea
+        rows={5}
+        value={letter}
+        maxLength={TEXT_LIMITS.letter}
+        onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
+        className="w-full bg-black/50 border border-white/15 p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
+        placeholder="Хайртай хүндээ зориулан чин сэтгэлийн үгээ бичээрэй..."
+      />
+      <LimitCount value={letter} max={TEXT_LIMITS.letter} />
+      <div className="mt-3">
+        <div className="text-[11px] font-semibold text-[#d9b872] mb-1.5 flex items-center gap-1.5">
+          <span>Захидлын бэлэн санаанууд (дарж сонгох):</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {LETTER_PRESETS.map((lp, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setDraft((p) => ({ ...p, letter: lp.text }))}
+              className="px-2.5 py-1.5 text-[11px] font-medium bg-white/5 border border-white/10 hover:border-[#d9b872]/60 hover:bg-[#d9b872]/12 text-[#e3c2ba] hover:text-[#f4ede1] transition text-left"
+            >
+              {lp.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Step 4: the publish checklist; each missing item links to the step that fixes it. */
+export function ReviewStep({
+  checklist, isUploadingAny, readyToPublish, isPublished, setStep, onPublish,
+}: {
+  checklist: CheckItem[]; isUploadingAny: boolean; readyToPublish: boolean; isPublished: boolean; setStep: (n: number) => void; onPublish: () => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <StepTitle title="Нийтлэхийн өмнө шалгана" sub="Музейд орж, зураг, захидлаа яг хайртынхаа харах байдлаар үзээрэй." />
+
+      <ul className="border-t border-white/12">
+        {checklist.map((item) => (
+          <li key={item.label} className="flex items-center justify-between gap-4 py-3 border-b border-white/12 text-sm">
+            <span className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className={`w-5 h-5 flex items-center justify-center text-xs ${item.ok ? "bg-gilt text-ink" : "border border-rose-300/70 text-rose-200"}`}
+              >
+                {item.ok ? (
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L5 9.5L10 3" stroke="currentColor" strokeWidth="1.8" /></svg>
+                ) : (
+                  "!"
+                )}
+              </span>
+              <span className={item.ok ? "text-ivory" : "text-rose-100"}>
+                {item.label}
+                <span className="sr-only">{item.ok ? " бэлэн" : " дутуу"}</span>
+              </span>
+            </span>
+            <button type="button" onClick={() => setStep(item.fixStep)} className="relative text-xs text-gilt-hi link-quiet cursor-pointer before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']">
+              {item.ok ? "Засах" : "Нөхөх"}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <p className="text-sm text-blush leading-relaxed">
+        {isUploadingAny
+          ? "Файл хуулж дуусахыг хүлээнэ үү."
+          : readyToPublish
+            ? isPublished
+              ? "Бүгд бэлэн. Дээрх «Өөрчлөлтөө нийтлэх» товчоор музейгээ шинэчилнэ."
+              : "Бүгд бэлэн. Музейд орж үзээд, сэтгэлд хүрвэл нийтлээрэй."
+            : "Дутуу зүйлээ нөхсөний дараа нийтлэх боломжтой болно."}
+      </p>
+
+      <div className="pt-2 flex flex-wrap justify-between gap-3">
+        <button onClick={() => setStep(3)} className="btn btn-line px-5 py-3 text-sm">
+          Дурсамж руу буцах
+        </button>
+        <button disabled={!readyToPublish} onClick={onPublish} className="btn btn-gilt px-6 py-3 text-sm">
+          {isPublished ? "Бэлгийн картаа харах" : "Холбоос сонгож нийтлэх"}
+        </button>
+      </div>
+    </div>
+  );
+}

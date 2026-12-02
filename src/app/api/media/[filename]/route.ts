@@ -1,39 +1,21 @@
 import { NextResponse } from "next/server";
-import { createReadStream, promises as fs } from "node:fs";
+import { createReadStream } from "node:fs";
 import path from "node:path";
-import { isMediaOpen } from "@/lib/supabase";
+import { localPath, localSize, MIME_BY_EXT, presignedGetUrl, storageMode } from "@/lib/r2";
+import { isMediaName, ownerCookieName, ownerCookieValid, signatureValid } from "@/lib/media-guard";
+import { getMediaRow, isMediaOpen, isMuseumClosed } from "@/lib/supabase";
+import { logError } from "@/lib/ops";
 
-const MIME_BY_EXT: Record<string, string> = {
-  ".webp": "image/webp",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".gif": "image/gif",
-  ".avif": "image/avif",
-  ".mp4": "video/mp4",
-  ".m4v": "video/mp4",
-  ".webm": "video/webm",
-  ".mov": "video/quicktime",
-};
-
+/*
+ * Every customer file is read through here. Access needs either
+ *   - a signed link (?e=&s=), which only the published gift hands out, valid for a few hours, or
+ *   - the owner cookie of the file's museum, set after its edit token was checked (studio preview).
+ * A museum whose storage period ended serves nothing until it is renewed. Files on the volume are
+ * streamed with Range support; files only in the private bucket get a short-lived pre-signed redirect.
+ */
 const MAX_STREAM_CHUNK = 2 * 1024 * 1024; // 2MB per open-ended Range response for fast video start
-
-async function findFile(safeName: string): Promise<{ filePath: string; size: number } | null> {
-  const candidates = [
-    path.join(process.env.LAMOUR_DATA_DIR || process.cwd(), "uploads", safeName),
-    path.join(process.cwd(), "public", "uploads", safeName),
-  ];
-  for (const filePath of candidates) {
-    try {
-      // Runtime uploads only; don't let the bundler trace the whole project into the server output.
-      const stat = await fs.stat(/*turbopackIgnore: true*/ filePath);
-      if (stat.isFile()) return { filePath, size: stat.size };
-    } catch {
-      // try next
-    }
-  }
-  return null;
-}
+const PRESIGN_SECONDS = 600;
+const NOT_FOUND = () => NextResponse.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
 
 function streamNodeFile(filePath: string, start?: number, end?: number): ReadableStream<Uint8Array> {
   const nodeStream = createReadStream(/*turbopackIgnore: true*/ filePath, start !== undefined && end !== undefined ? { start, end } : undefined);
@@ -49,64 +31,64 @@ function streamNodeFile(filePath: string, start?: number, end?: number): Readabl
   });
 }
 
-export async function GET(
-  req: Request,
-  context: { params: Promise<{ filename: string }> }
-) {
+function cookieValue(req: Request, name: string): string | undefined {
+  for (const part of (req.headers.get("cookie") || "").split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return v.join("=");
+  }
+  return undefined;
+}
+
+export async function GET(req: Request, context: { params: Promise<{ filename: string }> }) {
   const { filename } = await context.params;
-  if (!filename || !/^[a-zA-Z0-9._-]+$/.test(filename) || filename.includes("..")) {
-    return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
-  }
-
-  const found = await findFile(filename);
-  if (!found || !(await isMediaOpen(`/api/media/${filename}`))) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  const ext = path.extname(filename).toLowerCase();
-  const contentType = MIME_BY_EXT[ext] || "application/octet-stream";
-  const baseHeaders: Record<string, string> = {
-    "Content-Type": contentType,
-    "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=86400",
-    "Access-Control-Allow-Origin": "*",
-    "Cross-Origin-Resource-Policy": "cross-origin",
-  };
-
-  const range = req.headers.get("range");
-  if (range) {
-    const match = /^bytes=(\d+)-(\d*)$/.exec(range.trim());
-    if (!match) {
-      return new NextResponse(null, {
-        status: 416,
-        headers: { "Content-Range": `bytes */${found.size}` },
-      });
+  if (!filename || !isMediaName(filename)) return NOT_FOUND();
+  try {
+    const url = new URL(req.url);
+    const signed = signatureValid(filename, url.searchParams.get("e"), url.searchParams.get("s"));
+    const row = await getMediaRow(filename);
+    let allowed: boolean;
+    if (row) {
+      allowed = !(await isMuseumClosed(row.museum_id))
+        && (signed || ownerCookieValid(row.museum_id, cookieValue(req, ownerCookieName(row.museum_id))));
+    } else {
+      // a file from before Phase 3 that no save has recorded yet: only through a gift's signed link
+      allowed = signed && (await isMediaOpen(`/api/media/${filename}`));
     }
-    const start = Number(match[1]);
-    const requestedEnd = match[2] ? Math.min(Number(match[2]), found.size - 1) : Math.min(start + MAX_STREAM_CHUNK - 1, found.size - 1);
-    if (start >= found.size || start > requestedEnd) {
-      return new NextResponse(null, {
-        status: 416,
-        headers: { "Content-Range": `bytes */${found.size}` },
-      });
+    if (!allowed) return NOT_FOUND();
+
+    // MEDIA_SERVE_FROM=r2 (set only after scripts/migrate-media-to-r2.mjs --verify passes) sends reads to the
+    // bucket even while the originals are still on the volume; unsetting it is the rollback.
+    const fromBucket = process.env.MEDIA_SERVE_FROM === "r2" && storageMode() === "r2";
+    const size = fromBucket ? null : await localSize(filename);
+    const headers: Record<string, string> = {
+      "Cache-Control": signed ? "private, max-age=3600" : "private, no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "same-site",
+    };
+    if (size === null) {
+      if (storageMode() !== "r2" || (!row && !fromBucket)) return NOT_FOUND();
+      return new NextResponse(null, { status: 302, headers: { ...headers, "Cache-Control": "private, no-store", Location: presignedGetUrl(filename, PRESIGN_SECONDS) } });
     }
 
-    const length = requestedEnd - start + 1;
-    return new NextResponse(streamNodeFile(found.filePath, start, requestedEnd), {
-      status: 206,
-      headers: {
-        ...baseHeaders,
-        "Content-Length": String(length),
-        "Content-Range": `bytes ${start}-${requestedEnd}/${found.size}`,
-      },
-    });
+    const ext = path.extname(filename).toLowerCase();
+    Object.assign(headers, { "Content-Type": MIME_BY_EXT[ext.replace(".jpeg", ".jpg").replace(".m4v", ".mp4")] || "application/octet-stream", "Accept-Ranges": "bytes" });
+    const range = req.headers.get("range");
+    if (range) {
+      const match = /^bytes=(\d+)-(\d*)$/.exec(range.trim());
+      const start = match ? Number(match[1]) : NaN;
+      const end = match?.[2] ? Math.min(Number(match[2]), size - 1) : Math.min(start + MAX_STREAM_CHUNK - 1, size - 1);
+      if (!match || start >= size || start > end) {
+        return new NextResponse(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
+      }
+      return new NextResponse(streamNodeFile(localPath(filename), start, end), {
+        status: 206,
+        headers: { ...headers, "Content-Length": String(end - start + 1), "Content-Range": `bytes ${start}-${end}/${size}` },
+      });
+    }
+    return new NextResponse(streamNodeFile(localPath(filename)), { status: 200, headers: { ...headers, "Content-Length": String(size) } });
+  } catch (err) {
+    await logError("Media route error:", err);
+    return NextResponse.json({ error: "Server error" }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
-
-  return new NextResponse(streamNodeFile(found.filePath), {
-    status: 200,
-    headers: {
-      ...baseHeaders,
-      "Content-Length": String(found.size),
-    },
-  });
 }

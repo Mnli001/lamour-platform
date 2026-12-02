@@ -4,6 +4,8 @@ import { getPublishedMuseumBySlug, getPublishedStatus } from "@/lib/supabase";
 import { STORAGE_DAYS } from "@/lib/site";
 import { logError } from "@/lib/ops";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
+import { headers } from "next/headers";
+import { isRateLimited } from "@/lib/rate-limit";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -14,7 +16,8 @@ const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const museum = await getPublishedMuseumBySlug(slug);
+  // the page itself reports a database failure (error.tsx); the head falls back to the generic title
+  const museum = await getPublishedMuseumBySlug(slug).catch(() => null);
 
   const title = museum
     ? `${museum.him} & ${museum.her} — Хайрын Дурсамжийн Музей`
@@ -78,7 +81,8 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
   // Returning from the Wire.mn checkout (first payment or a renewal): confirm it with Wire before the
   // webhook arrives. Idempotent, so an already-confirmed payment changes nothing.
   let paidJustNow = false;
-  if (pi) {
+  // Each check calls Wire, so it is limited per visitor and only for ids shaped like Wire's.
+  if (pi && /^[A-Za-z0-9_-]{6,80}$/.test(pi) && !(await isRateLimited(new Request("http://local/", { headers: await headers() }), "return-check", 20, 10 * 60_000))) {
     try {
       const result = await verifyWirePaymentAndPublish(pi);
       paidJustNow = result.paid && result.slug === slug;

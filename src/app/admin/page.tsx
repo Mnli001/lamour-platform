@@ -65,14 +65,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const [snap, errors, backups, disk] = await Promise.all([getAdminSnapshot(), recentErrors(), listBackups(), diskSpace()]);
-  if (!snap) {
-    return (
-      <Shell>
-        <h1 className="font-display text-4xl">Админ</h1>
-        <p className="text-blush">Supabase горимд энэ хуудас хараахан ажиллахгүй.</p>
-      </Shell>
-    );
-  }
 
   const open = snap.published.filter((p) => !p.closed);
   const closed = snap.published.filter((p) => p.closed);
@@ -89,10 +81,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <Shell>
       <header className="flex items-center justify-between gap-4">
         <h1 className="font-display text-4xl">Админ</h1>
-        <form method="post" action="/api/admin/login">
-          <input type="hidden" name="logout" value="1" />
-          <button type="submit" className="text-sm text-mute hover:text-ivory">Гарах</button>
-        </form>
+        <div className="flex items-center gap-5">
+          <form method="post" action="/api/admin/login">
+            <input type="hidden" name="logout" value="all" />
+            <button type="submit" className="text-sm text-mute hover:text-ivory">Бүх төхөөрөмжөөс гарах</button>
+          </form>
+          <form method="post" action="/api/admin/login">
+            <input type="hidden" name="logout" value="1" />
+            <button type="submit" className="text-sm text-mute hover:text-ivory">Гарах</button>
+          </form>
+        </div>
       </header>
 
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-gilt/15 border border-gilt/15">

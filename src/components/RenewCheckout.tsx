@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { loadPending, savePending, usePaymentPoll } from "@/lib/use-payment-poll";
 import QRCode from "qrcode";
 
 interface Invoice {
@@ -19,33 +20,26 @@ export default function RenewCheckout({ slug, priceLabel }: { slug: string; pric
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    if (!invoice || done) return;
+    const p = loadPending(slug);
+    if (p) setInvoice(p);
+  }, [slug]);
+  useEffect(() => {
+    if (!invoice?.qrText) return;
     let stopped = false;
-    if (invoice.qrText) {
-      QRCode.toDataURL(invoice.qrText, { width: 260, margin: 1, color: { dark: "#23090e", light: "#fbf7ef" } })
-        .then((url) => !stopped && setQr(url))
-        .catch(() => {});
-    }
-    async function check() {
-      try {
-        const res = await fetch("/api/qpay", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "check_payment", providerInvoiceId: invoice!.providerInvoiceId }),
-        });
-        if (!stopped && (await res.json()).paid) setDone(true);
-      } catch {
-        // offline for a moment: the next tick tries again
-      }
-    }
-    const timer = setInterval(check, 3000);
-    window.addEventListener("focus", check);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-      window.removeEventListener("focus", check);
-    };
-  }, [invoice, done]);
+    QRCode.toDataURL(invoice.qrText, { width: 260, margin: 1, color: { dark: "#23090e", light: "#fbf7ef" } })
+      .then((url) => !stopped && setQr(url))
+      .catch(() => {});
+    return () => { stopped = true; };
+  }, [invoice?.qrText]);
+
+  const poll = usePaymentPoll(done ? null : invoice?.providerInvoiceId ?? null, () => { savePending(slug, null); setDone(true); });
+  useEffect(() => {
+    if (poll.status !== "cancelled") return;
+    savePending(slug, null);
+    setInvoice(null);
+    setError("Төлбөрийн хугацаа дууссан тул нэхэмжлэх цуцлагдлаа. Дахин төлнө үү.");
+  }, [poll.status, slug]);
+  const submitting = useRef(false);
 
   async function post(body: object) {
     const res = await fetch("/api/qpay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -55,20 +49,28 @@ export default function RenewCheckout({ slug, priceLabel }: { slug: string; pric
   }
 
   async function start() {
+    if (submitting.current) return;
+    submitting.current = true;
     setError("");
     setLoading(true);
     try {
-      setInvoice(await post({ action: "create_renewal", slug }));
+      const data = await post({ action: "create_renewal", slug });
+      if (data.alreadyPaid) return setDone(true);
+      const p = { providerInvoiceId: data.providerInvoiceId, checkoutUrl: data.checkoutUrl, qrText: data.qrText, canSimulate: data.canSimulate, at: Date.now() };
+      savePending(slug, p);
+      setInvoice(p);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Алдаа гарлаа.");
+      setError(e instanceof Error && e.message !== "Failed to fetch" ? e.message : "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.");
     } finally {
       setLoading(false);
+      submitting.current = false;
     }
   }
 
   async function simulate() {
     try {
       await post({ action: "simulate_paid", providerInvoiceId: invoice!.providerInvoiceId });
+      savePending(slug, null);
       setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Алдаа гарлаа.");
@@ -126,10 +128,18 @@ export default function RenewCheckout({ slug, priceLabel }: { slug: string; pric
           <p className="text-sm text-blush leading-relaxed">Компьютер дээр байгаа бол утасныхаа камераар уншуулж, утсан дээрээ төлөөрэй.</p>
         </div>
       )}
-      <p role="status" className="flex items-center gap-2.5 text-sm text-mute">
-        <span className="w-2 h-2 rounded-full bg-gilt animate-pulse" aria-hidden="true" />
-        Төлбөрийг хүлээж байна…
-      </p>
+      {poll.status === "slow" ? (
+        <p role="status" className="text-sm text-mute">
+          Төлбөр хараахан баталгаажаагүй байна. Төлсөн бол{" "}
+          <button type="button" onClick={poll.retry} className="text-gilt-hi underline underline-offset-2 cursor-pointer">дахин шалгах</button>
+          {" "}товчийг дарна уу.
+        </p>
+      ) : (
+        <p role="status" className="flex items-center gap-2.5 text-sm text-mute">
+          <span className="w-2 h-2 rounded-full bg-gilt animate-pulse" aria-hidden="true" />
+          Төлбөрийг хүлээж байна…
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-rose-100 border-l-2 border-rose-400 pl-3">
           {error}

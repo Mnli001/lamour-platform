@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'AMOUR palace walkthrough</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0910;color:#f3e9dc;font:13px system-ui,sans-serif}
+#hud{position:fixed;left:10px;top:10px;background:#000b;padding:8px 10px;border-radius:6px;white-space:pre;line-height:1.45;pointer-events:none}
+#help{position:fixed;right:10px;top:10px;background:#000b;padding:8px 10px;border-radius:6px;line-height:1.5;max-width:300px}
+#help b{color:#e8c48a}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="hud">loading…</div>
+<div id="help"><b>Walk</b> W A S D · drag to look · <b>Shift</b> run<br><b>Tab</b> switch player 1 / 2<br><b>1–9, 0</b> jump to a room's door<br><b>T</b> top-down view of the current room<br><b>E</b> use the nearest seat / easel / telescope<br><b>L</b> baked light on / off</div>
+<script type="module">
+// Walks the exported palace with the manifest's own colliders, nav floors and anchors, as two players would.
+// URL options: ?lod=1  ?spawn=SPAWN_08  ?top=08  ?shot=1 (render once and stop, for automated screenshots)
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+
+const q = new URLSearchParams(location.search);
+const LOD = q.get("lod") ?? "1";
+const hud = document.getElementById("hud");
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2140); scene.fog = new THREE.Fog(0x2a2140, 90, 260);
+scene.add(new THREE.HemisphereLight(0xffe6c8, 0x3a2a30, 1.25));
+const sun = new THREE.DirectionalLight(0xffb98a, 0.9); sun.position.set(-60, 40, 80); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 900);
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const draco = new DRACOLoader(); draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const load = url => new Promise((res, rej) => loader.load(url, res, undefined, rej));
+
+const t0 = performance.now();
+const [world, web] = await Promise.all([fetch("../world_manifest.json").then(r => r.json()), fetch("web_manifest.json").then(r => r.json())]);
+const roomIds = Object.keys(web.rooms);
+let bytes = 0; const roomScenes = {};
+await Promise.all(roomIds.map(async id => {
+  const f = `room_${id}_lod${LOD}.glb`;
+  try { const g = await load(f); scene.add(g.scene); roomScenes[id] = g.scene; const h = await fetch(f, { method: "HEAD" }); bytes += +(h.headers.get("content-length") || 0); }
+  catch (e) { console.warn("missing", f); }
+}));
+// library props, one source per asset, placed as instances from the web manifest
+const props = await load("props_shared.glb").catch(() => null);
+let propCount = 0; const propGroups = [];
+if (props) {
+  const byAsset = {};
+  props.scene.traverse(o => { const id = o.userData && o.userData.asset_id; if (id) (byAsset[id] ||= []).push(o); });
+  for (const id of roomIds) for (const p of (web.rooms[id] || {}).props || []) {
+    const parts = byAsset[p.asset]; if (!parts) continue;
+    if (/jacaranda|shrub/.test(p.asset) && !q.get("trees")) continue;      // 73 full trees cost ~15M triangles: ?trees=1 to include them
+    const g = new THREE.Group(); g.position.set(...p.position_three); g.rotation.y = p.yaw; g.scale.setScalar(p.scale);
+    const off = new THREE.Vector3(...(p.offset_three || [0, 0, 0]));
+    for (const part of parts) { const c = part.clone(); c.position.sub(off); g.add(c); }
+    scene.add(g); propGroups.push(g); propCount++;
+  }
+}
+// warm interior light: a soft point light under each room's ceiling (the baked look comes later)
+for (const r of world.rooms) {
+  if (r.open_air || r.id === "00") continue;
+  const l = new THREE.PointLight(0xffd2a0, 60, Math.max(18, (r.size.diameter || Math.max(...r.size)) * 0.9), 1.6);
+  l.position.set(r.centre_three[0], Math.min(r.ceiling - 1, 5.5), r.centre_three[2]); scene.add(l);
+}
+// ---------------------------------------------------------------- baked lighting (art side: art/blender/gpu/job_bake_lightmaps.py)
+// lightmaps/room_<id>_lm.json -> the room's static geometry with a second UV set, and its light atlas. Each mesh keeps the look of
+// the same-named material from the room GLB and shows it as colour x baked light, so no runtime light is needed in that room.
+const LMDIR = q.get("lmdir") || "lightmaps/"; const lit = {};
+if (q.get("lm") !== "0") await Promise.all(roomIds.map(async id => {
+  const meta = await fetch(`${LMDIR}room_${id}_lm.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!meta || !roomScenes[id]) return;
+  try {
+    const [g, tex] = await Promise.all([load(LMDIR + meta.glb), new THREE.TextureLoader().loadAsync(LMDIR + meta.lightmap)]);
+    tex.flipY = false; tex.channel = meta.uv ?? 1; tex.colorSpace = meta.colorspace === "linear" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    const byName = {}; roomScenes[id].traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) byName[m.name] ??= m; });
+    const gain = (meta.intensity ?? 1) * +(q.get("lmgain") || 1.6); let swapped = 0, plain = 0;
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const mats = [].concat(o.material).map(m => {
+        const src = byName[m.name]; src ? swapped++ : plain++;
+        const base = src || m;
+        const b = new THREE.MeshBasicMaterial({ name: m.name, color: base.color ? base.color.clone().multiplyScalar(gain) : new THREE.Color(gain, gain, gain),
+          map: base.map || null, lightMap: tex, transparent: !!base.transparent, opacity: base.opacity ?? 1, side: base.side });
+        if (base.emissive && base.emissiveIntensity > 0.5) b.color.add(base.emissive.clone().multiplyScalar(base.emissiveIntensity));   // lamps and screens keep their glow
+        return b;
+      });
+      o.material = mats.length === 1 ? mats[0] : mats;
+    });
+    lit[id] = { baked: g.scene, live: roomScenes[id], meta, swapped, plain };
+    scene.add(g.scene); roomScenes[id].visible = false;
+  } catch (e) { console.warn("lightmap", id, e); }
+}));
+function setBaked(on) { for (const r of Object.values(lit)) { r.baked.visible = on; r.live.visible = !on; } }
+const loadMs = Math.round(performance.now() - t0);
+
+// ---------------------------------------------------------------- collision and floors from the manifest (three coords)
+const walls = [], furniture = [];
+for (const r of world.rooms) for (const c of r.collision || []) (c.kind === "wall" ? walls : furniture).push(c);
+const colliders = walls.concat(furniture).map(c => {
+  const o = c.obb; const cos = Math.cos(o.yaw), sin = Math.sin(o.yaw);
+  return { c, cx: o.center[0], cz: o.center[2], hx: o.half_extents[0], hz: o.half_extents[2], y0: c.min[1], y1: c.max[1], cos, sin };
+});
+function raisedHeight(r, x, z) {
+  let h = null;
+  for (const n of (r.nav && r.nav.raised) || []) {
+    let inside = false;
+    if (n.shape === "circle") inside = Math.hypot(x - n.center_three[0], z - n.center_three[2]) <= n.radius;
+    else if (n.shape === "box") inside = x >= n.min[0] && x <= n.max[0] && z >= n.min[2] && z <= n.max[2];
+    else if (n.shape === "obb") {
+      const dx = x - n.center[0], dz = z - n.center[2], c = Math.cos(n.yaw), s = Math.sin(n.yaw);
+      const lx = dx * c - dz * s, lz = dx * s + dz * c; inside = Math.abs(lx) <= n.half_extents[0] && Math.abs(lz) <= n.half_extents[2];
+    }
+    if (inside) h = Math.max(h ?? -9, n.height);
+  }
+  return h;
+}
+function roomAt(x, z) {
+  for (const r of world.rooms) {
+    if (r.id === "00") continue;
+    const cx = r.centre_three[0], cz = r.centre_three[2];
+    if (r.shape === "round" ? Math.hypot(x - cx, z - cz) <= r.size.diameter / 2 : Math.abs(x - cx) <= r.size[0] / 2 && Math.abs(z - cz) <= r.size[1] / 2) return r;
+  }
+  return world.rooms.find(r => r.id === "00");
+}
+const STEP = 0.36, RADIUS = 0.3;
+function floorAt(x, z, cur) {
+  const r = roomAt(x, z); const base = r.id === "00" ? (world.ground_level ?? -0.3) : (r.nav?.floor ?? 0);
+  const h = raisedHeight(r, x, z); const f = h === null ? base : Math.max(base, h);
+  return f - cur > STEP ? null : f;                                   // too high to step onto: blocked
+}
+function blocked(x, z, feet) {
+  for (const k of colliders) {
+    if (feet + 0.3 > k.y1 || feet + 1.7 < k.y0) continue;            // walk over low things, under high things
+    const dx = x - k.cx, dz = z - k.cz; const lx = dx * k.cos - dz * k.sin, lz = dx * k.sin + dz * k.cos;
+    if (Math.abs(lx) < k.hx + RADIUS && Math.abs(lz) < k.hz + RADIUS) return k.c;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- two players
+const anchors = Object.fromEntries(world.anchors.map(a => [a.id, a]));
+function makeAvatar(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 6, 12), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
+  body.position.y = 0.8; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0xe8c9a8 })); head.position.y = 1.62; g.add(head);
+  scene.add(g); return g;
+}
+const start = anchors[q.get("spawn") || "SPAWN_02"] || anchors.SPAWN_Main_Approach;
+const players = [0, 1].map(i => ({ x: start.position_three[0] + (i ? 0.8 : 0), z: start.position_three[2], feet: start.position_three[1],
+  yaw: Math.atan2(-start.facing_three[0], -start.facing_three[2]), pitch: 0, seated: null, avatar: makeAvatar(i ? 0x6a2a3a : 0x23305a) }));
+let me = 0;
+const keys = {}; addEventListener("keydown", e => { keys[e.code] = true; onKey(e); }); addEventListener("keyup", e => keys[e.code] = false);
+let drag = null;
+renderer.domElement.addEventListener("pointerdown", e => drag = { x: e.clientX, y: e.clientY });
+addEventListener("pointerup", () => drag = null);
+addEventListener("pointermove", e => { if (!drag) return; const p = players[me]; p.yaw -= (e.clientX - drag.x) * 0.004; p.pitch = Math.max(-1.2, Math.min(1.2, p.pitch - (e.clientY - drag.y) * 0.004)); drag = { x: e.clientX, y: e.clientY }; });
+const doorOrder = ["SPAWN_Main_Approach", "SPAWN_02", "SPAWN_01", "SPAWN_03", "SPAWN_04", "SPAWN_07", "SPAWN_08", "SPAWN_06", "SPAWN_12", "SPAWN_09", "SPAWN_13"];
+let top = q.get("top");
+function place(p, a) { p.x = a.position_three[0]; p.z = a.position_three[2]; p.feet = a.position_three[1]; p.yaw = Math.atan2(-a.facing_three[0], -a.facing_three[2]); p.seated = null; }
+function onKey(e) {
+  const p = players[me];
+  if (e.code === "Tab") { me = 1 - me; e.preventDefault(); }
+  const n = "1234567890".indexOf(e.key); if (n >= 0 && anchors[doorOrder[n + 1] || doorOrder[0]]) place(p, anchors[doorOrder[n + 1] || doorOrder[0]]);
+  if (e.code === "KeyT") top = top ? null : roomAt(p.x, p.z).id;
+  if (e.code === "KeyL" && Object.keys(lit).length) { bakedOn = !bakedOn; setBaked(bakedOn); }
+  if (e.code === "KeyE") {
+    if (p.seated) { p.seated = null; return; }
+    let best = null, bd = 1.6;
+    for (const a of world.anchors) {
+      if (!/^(seat|portrait_painter|portrait_sitter|telescope|easel|stand)$/.test(a.kind) && !a.id.startsWith("TELESCOPE")) continue;
+      const d = Math.hypot(a.position_three[0] - p.x, a.position_three[2] - p.z); if (d < bd) { bd = d; best = a; }
+    }
+    if (best) { place(p, best); p.seated = best; }
+  }
+}
+
+// ---------------------------------------------------------------- loop
+let bakedOn = true;
+let frames = 0, fpsT = performance.now(), fps = 0, last = performance.now(), lastHit = "";
+function step(dt) {
+  const p = players[me]; if (p.seated) return;
+  const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.2 : 1.9) * dt;
+  let fx = 0, fz = 0;
+  if (keys.KeyW) fz -= 1; if (keys.KeyS) fz += 1; if (keys.KeyA) fx -= 1; if (keys.KeyD) fx += 1;
+  if (!fx && !fz) return;
+  const l = Math.hypot(fx, fz); fx /= l; fz /= l;
+  const dx = (fx * Math.cos(p.yaw) + fz * Math.sin(p.yaw)) * sp, dz = (-fx * Math.sin(p.yaw) + fz * Math.cos(p.yaw)) * sp;
+  for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) {                // slide along walls
+    const nx = p.x + mx, nz = p.z + mz; const f = floorAt(nx, nz, p.feet);
+    const hit = f === null ? "step too high" : blocked(nx, nz, f);
+    if (!hit) { p.x = nx; p.z = nz; p.feet = f; lastHit = ""; return; }
+    lastHit = typeof hit === "string" ? hit : `${hit.kind} ${hit.name || ""}`.trim();
+  }
+}
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t; step(dt);
+  players.forEach((p, i) => { p.avatar.position.set(p.x, p.feet - (p.seated && p.seated.kind !== "telescope" ? 0.45 : 0), p.z); p.avatar.rotation.y = p.yaw; p.avatar.visible = i !== me || !!top; });
+  const p = players[me];
+  if (top) {
+    const r = world.rooms.find(r => r.id === top); const span = r.size.diameter || Math.max(...r.size);
+    camera.position.set(r.centre_three[0], span * 1.05, r.centre_three[2] + 0.01); camera.lookAt(r.centre_three[0], 0, r.centre_three[2]);
+  } else {
+    const eye = p.seated && p.seated.kind === "seat" ? 1.2 - 0.45 : (p.seated && p.seated.eye_height ? p.seated.eye_height - p.feet : 1.6);
+    camera.position.set(p.x, p.feet + eye, p.z); camera.rotation.set(p.pitch, p.yaw, 0, "YXZ");
+  }
+  if (frames % 15 === 0) for (const g of propGroups) g.visible = !!top || Math.hypot(g.position.x - p.x, g.position.z - p.z) < 25;   // props only near the player
+  renderer.render(scene, camera); frames++;
+  if (t - fpsT > 500) { fps = Math.round(frames * 1000 / (t - fpsT)); frames = 0; fpsT = t; }
+  const r = roomAt(p.x, p.z); const info = renderer.info.render;
+  window.__walk = { lightmaps: Object.fromEntries(Object.entries(lit).map(([k, v]) => [k, { on: bakedOn, matched: v.swapped, unmatched: v.plain, size: v.meta.size, samples: v.meta.samples }])), fps, room: r.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), feet: +p.feet.toFixed(2), drawCalls: info.calls, triangles: info.triangles, loadMs, megabytes: +(bytes / 1048576).toFixed(1), props: propCount };
+  hud.textContent = `player ${me + 1}${p.seated ? "  (using " + p.seated.id + ")" : ""}\nroom ${r.id} ${r.name}\nfps ${fps}   draw calls ${info.calls}   triangles ${info.triangles}\nloaded ${(bytes / 1048576).toFixed(1)} MB in ${(loadMs / 1000).toFixed(1)} s, ${propCount} props` + (Object.keys(lit).length ? `\nbaked light: ${bakedOn ? "on" : "off"} (${Object.keys(lit).join(", ")})` : "") + (lastHit ? `\nblocked by: ${lastHit}` : "");
+  if (q.get("shot")) { window.__ready = true; return; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__walkApi = { bench: (n = 30) => {                  // GPU time per frame, valid even when the page is hidden (rAF is throttled then)
+    const gl = renderer.getContext(); renderer.render(scene, camera); gl.finish(); const t = performance.now();
+    for (let i = 0; i < n; i++) renderer.render(scene, camera);
+    gl.finish(); const ms = (performance.now() - t) / n; return { msPerFrame: +ms.toFixed(1), fpsEquivalent: Math.round(1000 / ms), drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+  }, setBaked: on => { bakedOn = on; setBaked(on); }, players, place: id => place(players[me], anchors[id]), setTop: id => top = id, look: (yaw, pitch) => { players[me].yaw = yaw; players[me].pitch = pitch; }, use: () => onKey({ code: "KeyE" }), anchors };
+</script>
+</body>
+</html>

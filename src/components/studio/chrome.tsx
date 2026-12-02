@@ -1,0 +1,236 @@
+import Link from "next/link";
+import { useEffect, useState, type RefObject, type Dispatch, type SetStateAction } from "react";
+import type { Tier } from "@/lib/schema";
+import LamourLogo from "../LamourLogo";
+import type { PreviewZoom } from "./constants";
+import { Segmented } from "./Pickers";
+import type { Notice } from "./useNotice";
+
+/* The studio's frame: header with steps, notices, mobile bars, and the live preview pane. */
+
+export type StepItem = { num: number; title: string };
+
+function StepPills({ steps, step, go, mobile }: { steps: StepItem[]; step: number; go: (n: number) => void; mobile?: boolean }) {
+  return (
+    <>
+      {steps.map((s) => (
+        <button
+          key={s.num}
+          onClick={() => go(s.num)}
+          className={
+            mobile
+              ? `relative before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] shrink-0 px-2.5 py-1 text-[11px] font-semibold transition flex items-center gap-1 ${
+                  step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#b39a93] bg-white/[0.03]"
+                }`
+              : `relative before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 ${
+                  step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#b39a93] hover:bg-white/5"
+                }`
+          }
+        >
+          <span>{s.num}.</span>
+          <span>{s.title}</span>
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function StudioHeader({
+  steps, step, go, onStartOver, isPublished, onPublishChanges, publishDisabled, saving,
+}: {
+  steps: StepItem[]; step: number; go: (n: number) => void; onStartOver: () => void;
+  isPublished: boolean; onPublishChanges: () => void; publishDisabled: boolean; saving: boolean;
+}) {
+  return (
+    <header className="px-4 sm:px-6 py-3 border-b border-[#d9b872]/20 bg-[#1d090d] sticky top-0 z-40 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-3">
+        <Link href="/" aria-label="Нүүр хуудас">
+          <LamourLogo size="sm" />
+        </Link>
+        <span className="hidden sm:inline-block px-2.5 py-0.5 text-[11px] font-medium bg-[#d9b872]/12 text-[#ead49b] border border-[#d9b872]/30">
+          Студи
+        </span>
+      </div>
+
+      {/* Stepper Pills (Desktop) */}
+      <div className="hidden lg:flex items-center gap-1.5">
+        <StepPills steps={steps} step={step} go={go} />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={onStartOver} className="hidden sm:inline-block px-2 py-1.5 text-xs text-mute hover:text-ivory link-quiet cursor-pointer">
+          Шинээр эхлэх
+        </button>
+        {isPublished ? (
+          <button type="button" onClick={onPublishChanges} disabled={publishDisabled} className="btn btn-gilt px-4 py-2 text-xs sm:text-sm">
+            {saving ? "Нийтэлж байна…" : "Өөрчлөлтөө нийтлэх"}
+          </button>
+        ) : (
+          step < 5 && (
+            <button type="button" onClick={() => go(step + 1)} className="btn btn-gilt px-4 py-2 text-xs sm:text-sm">
+              Дараах алхам
+            </button>
+          )
+        )}
+      </div>
+    </header>
+  );
+}
+
+export function NoticeToast({ notice }: { notice: Notice | null }) {
+  return (
+    <div aria-live="polite" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-20 lg:bottom-6 w-[min(92vw,30rem)] pointer-events-none">
+      {notice && (
+        <div
+          role={notice.kind === "error" ? "alert" : "status"}
+          className={`toast pointer-events-auto px-4 py-3 text-sm shadow-2xl border ${
+            notice.kind === "error" ? "bg-[#3a0d12] border-rose-400/60 text-rose-100" : "bg-paper border-gilt-lo text-ink"
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MobileStepNav({ steps, step, go }: { steps: StepItem[]; step: number; go: (n: number) => void }) {
+  return (
+    <nav className="lg:hidden flex items-center gap-1.5 px-3 py-2 border-b border-white/10 bg-[#1d090d] overflow-x-auto no-scrollbar shrink-0">
+      <StepPills steps={steps} step={step} go={go} mobile />
+    </nav>
+  );
+}
+
+export function MobileReviewTabs({ tab, setTab }: { tab: "edit" | "preview"; setTab: (t: "edit" | "preview") => void }) {
+  const cls = (on: boolean) => `flex-1 py-2.5 text-xs font-semibold ${on ? "bg-[#d9b872] text-[#1d090d]" : "text-[#b39a93]"}`;
+  return (
+    <div className="lg:hidden flex border-b border-[#d9b872]/20 bg-[#1d090d]">
+      <button onClick={() => setTab("edit")} className={cls(tab === "edit")}>Шалгах хуудас</button>
+      <button onClick={() => setTab("preview")} className={cls(tab === "preview")}>Музейг үзэх</button>
+    </div>
+  );
+}
+
+/** True while a text field has focus on a phone, i.e. while the on-screen keyboard is up. */
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isText = (el: EventTarget | null) =>
+      el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["file", "checkbox", "radio", "button", "submit"].includes(el.type));
+    const onIn = (e: FocusEvent) => {
+      if (!isText(e.target) || !matchMedia("(max-width: 1023px)").matches) return;
+      setTyping(true);
+      const el = e.target as HTMLElement;
+      // the keyboard takes a moment to open; scroll once it has
+      setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
+    };
+    const onOut = (e: FocusEvent) => { if (!isText(e.relatedTarget)) setTyping(false); };
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
+  }, []);
+  return typing;
+}
+
+export function MobileBottomBar({ steps, step, setStep, go }: { steps: StepItem[]; step: number; setStep: Dispatch<SetStateAction<number>>; go: (n: number) => void }) {
+  const typing = useTyping();
+  if (typing) return null;
+  return (
+    <div className="lg:hidden sticky bottom-0 z-40 bg-[#1d090d]/95 backdrop-blur-md border-t border-[#d9b872]/25 px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
+      <div className="flex items-center gap-2">
+        {step > 1 ? (
+          <button
+            type="button"
+            onClick={() => setStep((p) => Math.max(1, p - 1))}
+            className="px-3.5 py-1.5 text-xs font-semibold border border-white/20 text-[#e3c2ba] hover:text-white"
+          >
+            Буцах
+          </button>
+        ) : (
+          <span className="text-[11px] text-[#b39a93]">Алхам 1 / 5</span>
+        )}
+      </div>
+      <div className="text-center">
+        <span className="text-[11px] font-semibold text-[#d9b872]">{steps[step - 1]?.title}</span>
+      </div>
+      <div>
+        {step < 5 ? (
+          <button
+            type="button"
+            onClick={() => go(step + 1)}
+            className="px-4 py-1.5 text-xs font-bold bg-[#d9b872] text-[#1d090d] hover:brightness-105 shadow transition"
+          >
+            Дараах
+          </button>
+        ) : (
+          <span className="text-[11px] text-mute">Алхам 5 / 5</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The template running live in an iframe; full window on request (iPhone Safari has no element full screen). */
+export function PreviewPanel({
+  iframeRef, tier, step, mobileTab, previewZoom, setPreviewZoom, full, setFull,
+}: {
+  iframeRef: RefObject<HTMLIFrameElement | null>;
+  tier: Tier;
+  step: number;
+  mobileTab: "edit" | "preview";
+  previewZoom: PreviewZoom;
+  setPreviewZoom: Dispatch<SetStateAction<PreviewZoom>>;
+  full: boolean;
+  setFull: Dispatch<SetStateAction<boolean>>;
+}) {
+  return (
+    <div
+      className={`border-b lg:border-b-0 lg:border-l border-white/10 bg-black flex flex-col ${
+        full
+          ? "fixed inset-0 z-[60]"
+          : `relative lg:h-full lg:w-1/2 lg:flex-1 ${step === 4
+          ? mobileTab === "preview"
+            ? "flex-1 min-h-[420px]"
+            : "hidden lg:flex"
+          : step === 2 && tier !== "1d"
+            ? "order-first lg:order-last h-[230px] sm:h-[260px] shrink-0 lg:h-full"
+            : "hidden lg:flex"}`
+      }`}
+    >
+      <div className="px-4 py-2 border-b border-white/10 bg-[#1d090d] flex flex-wrap items-center justify-between gap-2 text-xs text-[#b39a93]">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span>
+            Шууд урьдчилан харах:{" "}
+            <strong className="text-[#d9b872] uppercase">{tier}</strong>
+          </span>
+          {step === 2 && tier === "3d" && previewZoom !== "museum" && (
+            <span className="hidden xl:inline text-[11px] text-[#b39a93]">• Чирээд эргүүлж харна уу</span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {step === 2 && tier !== "1d" && (
+            <Segmented<PreviewZoom>
+              size="bar"
+              value={previewZoom}
+              onChange={setPreviewZoom}
+              options={[{ id: "body", label: "Бие" }, { id: "face", label: "Царай" }, { id: "museum", label: "Музей" }]}
+            />
+          )}
+          <button type="button" onClick={() => setFull((v) => !v)} className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-[#f4ede1] transition">
+            {full ? "Хаах ✕" : "Бүтэн дэлгэцээр"}
+          </button>
+        </div>
+      </div>
+
+      <iframe
+        ref={iframeRef}
+        src={`/templates/${tier}.html?preview=1`}
+        className="w-full flex-1 border-0"
+        title="L'AMOUR Live Preview"
+        allow="autoplay; fullscreen"
+      />
+    </div>
+  );
+}
