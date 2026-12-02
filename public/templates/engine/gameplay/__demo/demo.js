@@ -54,7 +54,21 @@ const tex = (() => { const c = document.createElement('canvas'); c.width = 256; 
     x.fillStyle = '#fff'; x.font = '20px serif'; x.fillText('FIXTURE memory #1', 40, 100); return new THREE.CanvasTexture(c); })();
 const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: tex }));
 frame.position.set(0, 1.6, -13.95); scene.add(frame);
+// FIXTURE dinner table in room A: two chairs facing each other across x (Le Cœur, restaurant activity)
+{
+    const T = { x: -4, z: 3.5 }, top = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.9), mat('#f4ede2')); top.position.set(T.x, 0.74, T.z); scene.add(top);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.72, 12), mat('#5a3a2a')); leg.position.set(T.x, 0.36, T.z); scene.add(leg);
+    world.addBox({ x: T.x - 0.45, y: 0, z: T.z - 0.45 }, { x: T.x + 0.45, y: 0.76, z: T.z + 0.45 });
+    for (const s of [-1, 1]) {
+        const c = new THREE.Group(); c.position.set(T.x + s * 0.95, 0, T.z); c.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(c);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), mat('#6b2d3e')); seat.position.y = 0.45; c.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.06), mat('#6b2d3e')); back.position.set(0, 0.72, -0.22); c.add(back);
+        world.addBox({ x: T.x + s * 1.17 - 0.03, y: 0, z: T.z - 0.23 }, { x: T.x + s * 1.17 + 0.03, y: 1, z: T.z + 0.23 });
+    }
+}
 const anchors = [
+    { id: 'TABLE_fixture_SEAT_1', type: 'dine_seat', position: { x: -4.95, y: 0.45, z: 4.25 }, target: { x: -4.95, y: 0.45, z: 3.5 }, facing: Math.PI / 2, approach: { x: -4.95, z: 4.25 }, radius: 1.6 },
+    { id: 'TABLE_fixture_SEAT_2', type: 'dine_seat', position: { x: -3.05, y: 0.45, z: 4.25 }, target: { x: -3.05, y: 0.45, z: 3.5 }, facing: -Math.PI / 2, approach: { x: -3.05, z: 4.25 }, radius: 1.6 },
     { id: 'fixture-chair', type: 'seat', position: { x: 3, y: 0.45, z: 3.45 }, target: { x: 3, y: 0.45, z: 3 }, facing: 0, approach: { x: 3, z: 3.45 }, radius: 1.6 },
     { id: 'PIANO_fixture', type: 'seat', position: { x: -3, y: 0.45, z: -9.5 }, target: { x: -3, y: 0.45, z: -10 }, facing: Math.PI, approach: { x: -3, z: -9.5 }, radius: 1.6 },
     { id: 'fixture-telescope', type: 'telescope', position: { x: 3, y: 1.2, z: -9.5 }, target: { x: 3, y: 1.2, z: -10 }, facing: Math.PI, approach: { x: 3, z: -9.5 }, radius: 1.6 },
@@ -62,7 +76,9 @@ const anchors = [
 ];
 const gift = { him: 'Бат', her: 'Сараа', start: '2024-12-01', letter: 'FIXTURE захидал', frames: [{ title: 'FIXTURE memory #1', date: '2024.12.01', desc: 'Тестийн дурсамж: анх уулзсан өдөр.' }], sculpt: [] };
 
-const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, gift,
+// ?timescale=N runs the restaurant clock N times faster (automated checks only; the palace never sets it)
+const timescale = Math.min(20, Math.max(1, +new URLSearchParams(location.search).get('timescale') || 1)), t0 = performance.now();
+const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, gift, restaurantNow: () => t0 + (performance.now() - t0) * timescale,
     spawn: { x: 0, y: 0, z: 4.5, yaw: Math.PI }, partnerSpawn: { x: 1.2, z: 1 },
     figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
     ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') }, roomName: p => (p.z < -6 ? 'room B gallery' : 'room A rotunda') });

@@ -12,7 +12,9 @@ import { CAM } from '../core/camera.js';
  *   partner?: 'follow'|'join'|'stay', sound?: string,
  *   available?: (anchor:any, ctx:any) => boolean,
  *   enter?: (anchor:any, ctx:any) => void, update?: (dt:number, anchor:any, ctx:any) => void,
- *   exit?: (anchor:any, ctx:any, reason:string) => void, focus?: (anchor:any, ctx:any) => any
+ *   exit?: (anchor:any, ctx:any, reason:string) => void, focus?: (anchor:any, ctx:any) => any,
+ *   resolve?: (anchor:any, ctx:any, opts:{initiator?:boolean}) => any,   // which anchor this player walks to (e.g. the other chair)
+ *   interact?: (anchor:any, ctx:any) => void, back?: (anchor:any, ctx:any) => boolean, prompt?: () => string
  * }} Activity
  */
 export class ActivityRunner {
@@ -36,8 +38,9 @@ export class ActivityRunner {
         return this._approach(act, anchor);
     }
     /** Called by the consent layer once both agreed (or by start() when no consent is needed). */
-    run(actId, anchorId) {
-        const act = this.byId.get(actId), anchor = this.ctx.anchors.find(a => a.id === anchorId);
+    run(actId, anchorId, opts = {}) {
+        const act = this.byId.get(actId), found = this.ctx.anchors.find(a => a.id === anchorId);
+        const anchor = found && act?.resolve ? act.resolve(found, this.ctx, opts) : found;
         return act && anchor ? this._approach(act, anchor) : false;
     }
     _approach(act, anchor) {

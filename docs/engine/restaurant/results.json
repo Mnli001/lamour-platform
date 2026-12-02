@@ -1,0 +1,142 @@
+{
+ "checks": [
+  {
+   "name": "solo: seated at the chosen chair, AI companion in the other chair",
+   "ok": true,
+   "detail": "{\"st\":\"SITTING\",\"seat\":\"TABLE_fixture_SEAT_1\",\"comp\":true,\"cx\":-3.05,\"step\":\"SEATED\",\"solo\":true}"
+  },
+  {
+   "name": "solo: my order recorded as picked, companion ordered by itself",
+   "ok": true,
+   "detail": "{\"him\":{\"starter\":\"s1\",\"main\":\"m1\",\"dessert\":\"d2\",\"drink\":\"w2\"},\"her\":{\"main\":\"m5\",\"dessert\":\"d4\",\"drink\":\"w6\"}}"
+  },
+  {
+   "name": "solo: kitchen countdown shown",
+   "ok": true,
+   "detail": "00:28"
+  },
+  {
+   "name": "solo: both plates and glasses served (with my starter and dessert)",
+   "ok": true,
+   "detail": "{\"mePlate\":true,\"partnerPlate\":true,\"fill\":{\"me\":0.9999730539999366,\"partner\":0.9999660376567776},\"starter\":true,\"dessert\":true}"
+  },
+  {
+   "name": "solo: drinking lowers my glass, eating takes a bite",
+   "ok": true,
+   "detail": "{\"fill\":0.8199730539999366,\"food\":0.84}"
+  },
+  {
+   "name": "solo: toast runs in the pair cinematic camera",
+   "ok": true,
+   "detail": "CINEMATIC_PAIR"
+  },
+  {
+   "name": "solo: Esc leaves cleanly (free state, first-person camera, companion follows, UI and props gone)",
+   "ok": true,
+   "detail": "{\"st\":\"IDLE\",\"seat\":null,\"cam\":\"FIRST_PERSON\",\"step\":\"IDLE\",\"comp\":false,\"mode\":\"follow\",\"card\":true,\"cls\":false,\"props\":false,\"books\":0}"
+  },
+  {
+   "name": "regression: chair and memory frame still work after a dinner",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "solo: Esc closes the menu first, then leaves the table mid-ordering",
+   "ok": true,
+   "detail": "{\"mid\":{\"book\":false,\"st\":\"SITTING\"},\"out\":{\"st\":\"IDLE\",\"step\":\"IDLE\"}}"
+  },
+  {
+   "name": "duo: consent, then each player sits in their own chair of the same table",
+   "ok": true,
+   "detail": "[{\"seat\":\"TABLE_fixture_SEAT_1\",\"id\":\"gy4qfjcb\",\"host\":true},{\"seat\":\"TABLE_fixture_SEAT_2\",\"id\":\"gy4qfjcb\",\"host\":false}]"
+  },
+  {
+   "name": "duo: one shared session id",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: the waiter waits until both have ordered",
+   "ok": true,
+   "detail": "[\"ORDERING\",\"ORDERING\"]"
+  },
+  {
+   "name": "duo: independent orders, identical on both screens",
+   "ok": true,
+   "detail": "{\"him\":{\"main\":\"m5\",\"drink\":\"w1\"},\"her\":{\"starter\":\"s3\",\"main\":\"m3\",\"dessert\":\"d1\",\"drink\":\"w4\"}}"
+  },
+  {
+   "name": "duo: a 1.5 s network blip changes nothing",
+   "ok": true,
+   "detail": "[{\"step\":\"DRINKS_POURED\",\"act\":\"dine\"},{\"step\":\"DRINKS_POURED\",\"act\":\"dine\"}]"
+  },
+  {
+   "name": "duo: the guest drinks, the host sees her glass rise and empty a little",
+   "ok": true,
+   "detail": "{\"partnerFill\":0.8199442826558414,\"partnerGlassY\":0.9724738388416866}"
+  },
+  {
+   "name": "duo: the toast plays on both screens",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: partner gone — host stays at the table, AI companion in the other chair, status says so",
+   "ok": true,
+   "detail": "{\"act\":\"dine\",\"step\":\"DINING\",\"peer\":false,\"comp\":true,\"compAt\":[-3.05,3.5],\"me\":[-4.95,3.5],\"cam\":\"FIRST_PERSON_SEATED\",\"line\":\"Хамтрагчийн холболт тасарсан — зөөгч таныг үйлчилж байна\"}"
+  },
+  {
+   "name": "duo: host leaves cleanly afterwards",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "mobile: joystick buttons hidden at the table (the dining bar carries every action)",
+   "ok": true,
+   "detail": "none"
+  },
+  {
+   "name": "mobile: menu book and its buttons fit the screen",
+   "ok": true,
+   "detail": "{\"r\":[7.8125,47,382.5874938964844,687],\"n\":[699,797],\"w\":390,\"h\":844}"
+  },
+  {
+   "name": "mobile: card and bar on screen, not overlapping, buttons at least 44 px tall",
+   "ok": true,
+   "detail": "{\"bar\":[734,828,7.8125,382.5874938964844],\"card\":[14,94.25],\"w\":390,\"h\":844,\"btns\":[44,44,44,44,44]}"
+  },
+  {
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "shots": [
+  "solo-1-seated-cinematic.png",
+  "solo-2-waiter-menus.png",
+  "solo-3-menu-book.png",
+  "solo-3-menu-summary.png",
+  "solo-4-pouring.png",
+  "solo-5-serving.png",
+  "solo-6-dining.png",
+  "solo-7-drinking.png",
+  "solo-8-toast.png",
+  "duo-1-guest-invited.png",
+  "duo-2-host-menu-book.png",
+  "duo-2-host-menu-summary.png",
+  "duo-3-host-dining.png",
+  "duo-3-guest-dining.png",
+  "duo-4-guest-toast.png",
+  "duo-5-host-after-partner-left.png",
+  "mobile-1-menu-book.png",
+  "mobile-2-dining.png",
+  "mobile-3-toast.png"
+ ],
+ "metrics": {
+  "soloDining": {
+   "fps": 60.036802939815686,
+   "heapMB": 10
+  }
+ },
+ "consoleErrors": []
+}

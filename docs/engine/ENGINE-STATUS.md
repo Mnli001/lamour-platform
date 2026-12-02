@@ -29,7 +29,8 @@
 | Multiplayer | `core/net.js` | working | PeerJS (as 3d.html) + BroadcastChannel, seq, interpolation, resync, reconnect, consent |
 | Animation runtime | `animation/runtime.js`, `retarget.js` | working, **gated off** | walk on real m1/f1; IK; gameplay keeps capsules until `idle` exists |
 | Session wiring | `gameplay/session.js` | working | shared by `demo.html` (fixture, regression) and `world.html` (palace) |
-| Restaurant, portrait date | `gameplay/restaurant.js`, `portrait.js` | logic only | not wired into the session yet |
+| Restaurant date | `gameplay/restaurant.js` (state machine), `restaurant-view.js` (activity, props, waiter, menu book, HUD), `restaurant-menu.js` | **working, placeholder art** | 9 unit tests + 22 browser checks (solo, two tabs, phone); see "Restaurant date" below |
+| Portrait date | `gameplay/portrait.js` | logic only | not wired into the session yet |
 | Audio, HUD/minimap, photo, cinema, observatory | — | not in engine | still only in 3d.html |
 
 State separation (architecture review): `PlayerState` (body), `CameraController` (view), `Companion.mode` / remote
@@ -119,7 +120,7 @@ ends in a free state.
 | 1 | Museum memory: the couple's photo/video on the real `PHOTO_SLOT_*`, card with title, date and text; video plays on inspect | done | palace, Playwright screenshot |
 | 2 | Couple: hold hands (consent online), hug shot, body collision policy, palm IK | done (capsules; IK on GLB characters) | two contexts over PeerJS, IK numbers |
 | 3 | Ballroom waltz: consent, partner joins, turning box at 84 bpm, synthesised waltz, dance camera, Esc | done (stand-in motion) | palace screenshots |
-| 4 | Restaurant date | not started in engine (`restaurant.js` logic exists) | — |
+| 4 | Restaurant date: consent, both seated opposite, waiter, book menu, independent orders, drinks, kitchen countdown, cart service, eat / drink / toast, leave | done (placeholder waiter, food and glasses) | `tests/engine-restaurant.test.mjs`, `scripts/e2e-restaurant.mjs` |
 | 5 | Portrait date | not started in engine (`portrait.js` logic exists) | — |
 | 6 | Piano: sit, keys 1–8 / on-screen keys, partner hears the notes | done | fixture slice (palace bench is blocked, ER-7) |
 | 7 | Cinema | not started | — |
@@ -163,3 +164,46 @@ Not measured: real phones, other GPUs, 60 FPS hardware.
 - Room streaming: unload rooms far from the player. Everything is resident today (37 MB of GLB, 374 MB heap).
 - Photo framing.
 - GLB characters as soon as ER-10 delivers `idle`.
+
+
+## Restaurant date (2026-12-02)
+Branch `claude/animation-cd58db`, on top of d9b85d5. Gameplay, sync and UI are done; the art is placeholder.
+
+**How it fits the engine**
+- One activity, `dine`, in the existing `ActivityRunner`. It runs on `dine_seat` anchors that have a partner chair within 3.5 m facing the other way (`pairSeat`).
+- With a real partner it goes through `SharedAction` consent. Whoever asked takes the chair they chose; the one who agreed walks to the other chair (`resolve`).
+- `restaurant.js` stays the host-authoritative state machine, and all its existing tests are unchanged. New in it:
+  - the solo AI companion orders by itself 7 s into ordering, or at once when the player confirms first;
+  - eat/drink gestures (`rd`), mirrored to the partner and allowed only once the food is served.
+- `restaurant-view.js` only shows the machine and feeds it input:
+  - the waiter timeline is a pure function of (step, seconds into the step), so every screen agrees;
+  - the waiter walks a nav route;
+  - table layout and attachment points come from the two chairs (`tableFrame`, `placeOf`).
+- The net layer now passes `rs/ro/rc/rx/rq/rd`, which `validRestaurantMessage` validates.
+- The session routes them, ticks the machine, and gives activities `interact` / `back` / `prompt` hooks:
+  - E opens the menu or raises the toast;
+  - Esc closes the menu first, then stands up.
+- `npm test` → 166 pass, 0 fail, 62 skipped (staging/server suites); `tsc` clean.
+- Browser run (`node scripts/e2e-restaurant.mjs`, fixture `demo.html?timescale=6`, Chromium) → **22/22 checks**. Screenshots and `results.json` are in `docs/engine/restaurant/`.
+
+| Checked in the browser | Result |
+|---|---|
+| Solo: seated, AI companion in the other chair, menu book (4 pages + summary, page turn), my order exact, companion ordered, pour, countdown, cart, plates and glasses, eat, drink, toast in the pair cinematic, Esc leaves cleanly | pass |
+| Cancel mid-ordering with the book open (Esc closes the book, the second Esc stands up) | pass |
+| Chair and memory frame still work after a dinner | pass |
+| Two tabs (local transport): consent, own chairs, one session id, waiter waits for both orders, independent orders identical on both screens | pass |
+| 1.5 s blip in both directions changes nothing | pass |
+| The guest drinks and the host sees her glass rise | pass |
+| Toast on both screens | pass |
+| The guest closes the tab: the host keeps dining, the AI companion takes the chair, the status line says so | pass |
+| Phone 390×844 with touch: joystick buttons hidden at the table, book fits, bar in two rows, ≥ 44 px buttons, card and bar don't overlap | pass |
+| Console errors | none |
+
+Performance on the fixture scene while dining: 60 FPS, JS heap 11 MB. The props add 1 waiter, 2 menus, 2 glasses, up to 6 plates, a bottle and a cart.
+
+**Limits and asset dependencies**
+- **Placeholder art:** the waiter (capsule in a burgundy vest), plates with an emoji sprite, glasses, menus, bottle and cart. They are named `PLACEHOLDER_*`. Final assets plug in through `createSession({ restaurantAssets: { waiter, plate, glass, menu, bottle, cart } })` without touching gameplay.
+- **Animation:** the machine emits cues (`sit_opposite`, `waiter_pour`, `clink_glasses`, …) through `onAnim`. Without character clips, the bodies stay capsules and the hands do not hold the glass; the glass moves on its own.
+- **Not verified on the palace yet:** the palace manifest's restaurant chairs are untested. Rule: both chairs must be `dine_seat` and face each other within 3.5 m. Not checked on real phones, over real PeerJS between two machines, or in Firefox/Safari.
+- **Rejoining:** a partner who reloads mid-dinner is not seated again. The host goes on with the AI companion; the partner can start a new dinner afterwards.
+- **Classic world:** `3d.html` keeps its own `Dine`. Mixed classic/engine pairs are not supported (as before).

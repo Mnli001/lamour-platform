@@ -15,6 +15,7 @@ import { NetSession } from '../core/net.js';
 import { separate, minBodyDistance } from './bodies.js';
 import { ActivityRunner, coreActivities, coupleActivities, placeActivities, makeCard } from './activities.js';
 import { AudioManager, surfaceFor, waltzMusic } from '../core/audio.js';
+import { restaurantActivity, RESTAURANT_MSG } from './restaurant-view.js';
 
 
 /**
@@ -86,18 +87,22 @@ export function createSession(o) {
         partnerNear: a => { if (remote()) return; const t = a.target || a.position, s = Math.sin(a.facing), c = Math.cos(a.facing);   // stands a step in front, to the side
             companion.goTo(t.x + s * 1.1 - c * 0.7, t.z + c * 1.1 + s * 0.7, a.facing + Math.PI); },
         finish: why => runner.cancel(why),
+        runnerActive: () => runner.active?.act.id ?? null, runnerPhase: () => runner.active?.phase ?? null,
     };
-    const runner = new ActivityRunner({ ctx, list: [...placeActivities({ gift: o.gift, card, touch, sky: o.sky }), ...coreActivities({ gift: o.gift, media: o.media || (() => null), card, touch }),
+    const dine = restaurantActivity({ THREE: o.THREE, scene, camera, ctx, gift: o.gift, touch, assets: o.restaurantAssets, now: o.restaurantNow });
+    const runner = new ActivityRunner({ ctx, list: [dine.activity, ...placeActivities({ gift: o.gift, card, touch, sky: o.sky }), ...coreActivities({ gift: o.gift, media: o.media || (() => null), card, touch }),
         ...coupleActivities({ waltzMusic: () => waltzMusic(audio) }), ...(o.activities || [])] });
 
     function back() {
         if (player.auto && !runner.active) { player.cancelApproach(); return; }
+        if (runner.active?.phase === 'active' && runner.active.act.back?.(runner.active.anchor, ctx)) return;   // e.g. close the menu first
         if (runner.active) { runner.cancel('back'); return; }
         if (cam.state === CAM.CINEMATIC_PAIR) { cam.recover(!!player.seat); st.recover(!!player.seat); return; }
         if (st.state === PS.HOLDING_HANDS) return toggleHold();
     }
     function interact() {
         if (shared.phase === PHASE.INCOMING) { shared.accept(); audio.play('ok'); return; }      // say yes to the partner's request
+        if (runner.active?.phase === 'active' && runner.active.act.interact) { runner.active.act.interact(runner.active.anchor, ctx); return; }
         if (runner.active) { runner.cancel(player.seat ? 'stand' : 'back'); return; }
         if (!near) return partnerNear ? toggleHold() : undefined;
         audio.play('soft');
@@ -142,10 +147,10 @@ export function createSession(o) {
     let net = null, remoteState = null, wasOnline = false;
     const remote = () => !!net && net.online;
     const shared = new SharedAction({ send: d => net?.sendShared(d), online: () => remote(), now: () => performance.now(),
-        on: { run: (id, payload) => {
+        on: { run: (id, payload, initiator) => {
                   if (id === 'hold_hands') { shared.finished(); startHold(); return; }
                   shared.finished();
-                  if (!runner.active) runner.run(id, payload?.anchor) || say('Тэр газар руу хүрч чадсангүй');
+                  if (!runner.active) runner.run(id, payload?.anchor, { initiator }) || say('Тэр газар руу хүрч чадсангүй');
               },
               phase: (ph, sa) => {
                   if (ph === PHASE.INCOMING) { audio.play('soft'); say(sa.action === 'hold_hands' ? (touch ? 'Хамтрагч гараа сунгаж байна — "Гар" дарна уу' : 'Хамтрагч гараа сунгаж байна — H дарж зөвшөөр')
@@ -161,7 +166,7 @@ export function createSession(o) {
         net?.close();
         net = new NetSession({ ...o, fault: o.fault, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
             onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
-            onShared: d => { if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
+            onShared: d => { if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
         // the guest starts beside the host instead of on the same spawn point (bodies would push each other apart)
         if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; }
         net.connect(); session.net = net; return net;
@@ -247,9 +252,10 @@ export function createSession(o) {
                 wasOnline = true;
             } else {
                 if (wasOnline) { wasOnline = false; companion.mode = 'follow'; remoteState = null; shared.disconnect(); if (st.state === PS.HOLDING_HANDS) toggleHold(true); say('Хамтрагч гарлаа — автомат хамтрагч үргэлжлүүлнэ'); }
-                companion.update(h, player, world);
+                if (!companion.seated) companion.update(h, player, world);   // a seated AI companion stays on its chair
             }
             shared.tick();
+            dine.tick();
             st.update(h, player.speed, input.run);
             // bodies never pass through each other; the policy decides how close the current activity lets them come
             const min = minBodyDistance(st.state, remote() ? remoteState?.s : st.state === PS.HOLDING_HANDS ? PS.HOLDING_HANDS : companion.mode === 'still' ? PS.SITTING : PS.IDLE);
@@ -271,14 +277,15 @@ export function createSession(o) {
             me.body.scale.y = player.seat ? 0.55 : 1; me.body.position.y = player.seat ? 0.75 : 0.65;
             me.head.position.y = eye.y - player.pos.y + 0.02;
             her.g.position.set(companion.pos.x, companion.pos.y, companion.pos.z); her.g.rotation.y = companion.yaw;
-            const herSeated = remoteState?.s === 'SITTING';
+            const herSeated = remote() ? remoteState?.s === 'SITTING' : !!companion.seated;
             her.body.scale.y = herSeated ? 0.55 : 1; her.body.position.y = herSeated ? 0.75 : 0.65; her.head.position.y = herSeated ? 1.2 : 1.5;
             const holding = st.state === PS.HOLDING_HANDS;
             for (const [f, side] of [[me, -1], [her, 1]]) { f.arm.visible = holding; f.arm.position.set(side * 0.3, 0.95, 0.04); f.arm.rotation.z = side * 0.5; }
             const free = [PS.IDLE, PS.WALKING, PS.RUNNING, PS.HOLDING_HANDS].includes(st.state);
             near = player.seat || !free || runner.active ? null : nearestAnchor();
             runner.update(dt);
-            const text = toastT > 0 ? toast : runner.active?.phase === 'active' ? (player.seat ? 'E — босох' : 'E / Esc — буцах')
+            const own = runner.active?.phase === 'active' && runner.active.act.prompt ? runner.active.act.prompt() : null;
+            const text = toastT > 0 ? toast : own != null ? own : runner.active?.phase === 'active' ? (player.seat ? 'E — босох' : 'E / Esc — буцах')
                 : near ? `E — ${near.label}` : partnerNear && st.state !== PS.HOLDING_HANDS ? (touch ? 'Хамтрагч хажууд байна' : 'H — гар хөтлөх · C — тэврэх') : '';
             toastT -= dt; ui.prompt.style.display = text && !(touch && toastT <= 0 && /^E/.test(text)) && (card.el.hidden || toastT > 0) ? 'block' : 'none'; ui.prompt.textContent = text;   // on phones the action button carries E prompts
             session.prompt = text; tc?.setPrompt(text);
@@ -302,7 +309,7 @@ export function createSession(o) {
             }
         },
     });
-    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, net: null, netStatus: 'offline',
+    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, dine, net: null, netStatus: 'offline',
         get remoteState() { return remoteState; }, get online() { return remote(); },
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;

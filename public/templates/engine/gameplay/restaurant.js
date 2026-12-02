@@ -30,6 +30,10 @@ export const DURATION = { SEATED: 3, WAITER_APPROACH: 5.2, MENUS_DELIVERED: 5.4,
 export const STEP_ANIM = { SEATED: 'sit_opposite', WAITER_APPROACH: 'waiter_walk_to_table', MENUS_DELIVERED: 'waiter_place_menus', ORDERING: 'waiter_wait',
     ORDERS_RECORDED: 'waiter_write_order', DRINKS_POURED: 'waiter_pour', FOOD_PREPARING: 'waiter_to_kitchen', CART_DELIVERY: 'waiter_cart_serve', DINING: 'dine_idle', CLINK: 'clink_glasses', LEAVING: 'stand_up' };
 const HEARTBEAT = 5000, GUEST_SILENCE = 20000, GRACE = 30000;
+/** Solo: the AI companion reads its own menu and decides this long after ORDERING starts (as Dine.partnerDecides in 3d.html). */
+export const COMPANION_DECIDES_MS = 7000;
+/** Cosmetic dining gestures, mirrored to the partner (no state change). */
+export const DINE_GESTURES = Object.freeze(['eat', 'drink']);
 const ID_RE = /^[a-z0-9]{1,16}$/;
 const ROLES = ['him', 'her'];
 
@@ -43,7 +47,8 @@ export function cleanOrder(o) {
 
 /**
  * Restaurant messages. Same generic rules as mpValid (object, t ≤ 16 chars, ≤ 20 kB, mpShape), then per type:
- * rs {id, st:int, seq:int, c:{him,her}:bool, o?:{him?,her?}} host snapshot · ro {id, o} order · rc {id, n:int} clink · rx {id} leave · rq {id} resync.
+ * rs {id, st:int, seq:int, c:{him,her}:bool, o?:{him?,her?}} host snapshot · ro {id, o} order · rc {id, n:int} clink · rx {id} leave · rq {id} resync
+ * · rd {id, a:'eat'|'drink'} a gesture the partner shows.
  */
 export function validRestaurantMessage(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.t !== 'string' || d.t.length > 16) return false;
@@ -56,21 +61,23 @@ export function validRestaurantMessage(d) {
         case 'ro': return cleanOrder(d.o) !== null;
         case 'rc': return int(d.n, 1000);
         case 'rx': case 'rq': return true;
+        case 'rd': return DINE_GESTURES.includes(d.a);
         default: return false;
     }
 }
 
 /**
  * @typedef {{send:(m:object)=>void, emit?:(type:string,data:object)=>void, now?:()=>number, online?:()=>boolean,
- *   role:'him'|'her', shared?:{request:(id:string)=>any}}} RestaurantOptions
+ *   role:'him'|'her', shared?:{request:(id:string)=>any}, rand?:()=>number}} RestaurantOptions
  * Events: step {step,prev} · camera {state} or {recover:true} · anim {name,step} · order {role,order} · confirmed {role}
- *   · page {page,name} · pick {cat,id} · toast {reason} · partner {online}
+ *   · page {page,name} · pick {cat,id} · toast {reason} · partner {online} · dine {role,a}
  */
 export class Restaurant {
     /** @param {RestaurantOptions} o */
     constructor(o) {
         this.send = o.send; this.emitFn = o.emit || (() => {}); this.now = o.now || (() => Date.now());
         this.online = o.online || (() => true); this.role = o.role === 'her' ? 'her' : 'him'; this.shared = o.shared || null;
+        this.rand = o.rand || Math.random;
         this.closed = new Set(); // finished session ids: later messages about them are no-ops
         this._clear();
     }
@@ -132,11 +139,27 @@ export class Restaurant {
         if (this.step !== STEP.ORDERING || this.orders[this.role]) return false;
         const o = cleanOrder(this.pick); if (!o) return false;
         this._record(this.role, o);
+        if (this.solo) this._companionOrders();       // the companion never keeps the waiter waiting
         if (!this.host) this._tx({ t: 'ro', o });
         else { this._snapshot(); this._maybeTake(); }
         return true;
     }
     _record(r, o) { this.orders[r] = o; this._emit('confirmed', { role: r }); }
+    /** Solo: the AI companion picks a main and a drink (dessert 60 %), like 3d.html. Only in solo, only once. */
+    _companionOrders() {
+        const r = this.partnerRole;
+        if (!this.solo || this.orders[r] || this.step !== STEP.ORDERING) return false;
+        const one = k => MENU_IDS[k].items[Math.floor(this.rand() * MENU_IDS[k].items.length) % MENU_IDS[k].items.length];
+        const o = { main: one('main'), drink: one('drink') }; if (this.rand() < 0.6) o.dessert = one('dessert');
+        this._record(r, cleanOrder(o)); this._emit('companion', { order: this.orders[r] });
+        return true;
+    }
+    /** Eat or drink: a gesture both screens show. Only at the table once the food is served. */
+    gesture(a) {
+        if (!DINE_GESTURES.includes(a) || ![STEP.DINING, STEP.CLINK].includes(this.step)) return false;
+        this._emit('dine', { role: this.role, a }); this._tx({ t: 'rd', a });
+        return true;
+    }
 
     // ----- dining -----
     clink() {
@@ -175,6 +198,7 @@ export class Restaurant {
         if (!this.solo && !this.online()) this.disconnect();
         if (this.host) {
             const st = this.step;
+            if (this.solo && st === STEP.ORDERING && now - this.since >= COMPANION_DECIDES_MS) this._companionOrders();
             if (now - this.since > DURATION[st] * 1000) {
                 if (st === STEP.ORDERING || st === STEP.DINING) { this._emit('toast', { reason: 'timeout' }); this.leave('timeout'); }
                 else if (st === STEP.LEAVING) this._end('leave', true);
@@ -197,6 +221,7 @@ export class Restaurant {
             this.lastHeard = this.now();
             if (!this.peerOnline) { this.peerOnline = true; this._emit('partner', { online: true }); }
             if (d.t === 'rq') { this._snapshot(); return true; }
+            if (d.t === 'rd') return this._partnerGesture(d.a);
             if (d.t === 'rx') { this._end('partner_left', false); this._emit('toast', { reason: 'partner_left' }); return true; }
             if (d.t === 'ro') {
                 const r = this.partnerRole;
@@ -211,6 +236,7 @@ export class Restaurant {
         }
         // guest
         if (d.t === 'rx') { if (d.id !== this.id) return false; this._end('partner_left', false); this._emit('toast', { reason: 'partner_left' }); return true; }
+        if (d.t === 'rd') return d.id === this.id && this._partnerGesture(d.a);
         if (d.t !== 'rs') return false;
         if (d.id !== this.id) { // a new session from the host (or the first snapshot before our own run)
             if (SHARED_STEPS[d.st] === 'LEAVING') return false;
@@ -227,6 +253,11 @@ export class Restaurant {
         if (SHARED_STEPS[d.st] === 'CLINK') this.clinks++;
         if (SHARED_STEPS[d.st] !== this.step) this._enter(d.st);
         return true;
+    }
+
+    _partnerGesture(a) {
+        if (![STEP.DINING, STEP.CLINK].includes(this.step)) return false;
+        this._emit('dine', { role: this.partnerRole, a }); return true;
     }
 
     // ----- internals -----
