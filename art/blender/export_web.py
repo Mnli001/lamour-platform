@@ -45,24 +45,26 @@ def web_material(m):
     nt = m.node_tree if m.use_nodes else None
     p = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None) if nt else None
     imgs = [n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image] if nt else []
-    diff = next((n.image for n in imgs if "diff" in n.image.name.lower()), None)
+    diff = next((n.image for n in imgs if "diff" in n.image.name.lower()), None) or next((n.image for n in imgs if n.image.colorspace_settings.name != "Non-Color"), None)   # rugs, screen, title cards
     norm = next((n.image for n in imgs if "nor" in n.image.name.lower()), None)
     scale = next((n.inputs["Scale"].default_value[0] for n in nt.nodes if n.type == "MAPPING"), 1.0) if nt else 1.0
     def val(name, default):
         s = p.inputs.get(name) if p else None
-        return s.default_value if s is not None and not s.is_linked else default
+        if s is None or s.is_linked: return default
+        v = s.default_value                                  # copy now: nodes.clear() below frees the socket this points into
+        return float(v) if isinstance(v, float) else tuple(v)
     base = val("Base Color", None)
     if base is None and nt:                                    # procedural: average the colour ramp
         ramps = [n for n in nt.nodes if n.type == "VALTORGB"]
         if ramps:
-            els = ramps[0].color_ramp.elements; base = [sum(e.color[i] for e in els) / len(els) for i in range(3)] + [1.0]
-    base = base or (0.8, 0.8, 0.8, 1.0)
+            els = ramps[0].color_ramp.elements; base = tuple(sum(e.color[i] for e in els) / len(els) for i in range(3)) + (1.0,)
+    base = base or tuple(m.diffuse_color)              # paint/wood/stage-6 materials set their viewport colour to the intended one
     rough = val("Roughness", 0.45); metal = val("Metallic", 0.0); trans = val("Transmission Weight", 0.0)
     emis_c = val("Emission Color", (0, 0, 0, 1)); emis_s = val("Emission Strength", 0.0)
     if p and p.inputs["Emission Strength"].is_linked: emis_s = 1.0
     if p and p.inputs["Emission Color"].is_linked and nt:
         ramps = [n for n in nt.nodes if n.type == "VALTORGB"]
-        if ramps: emis_c = ramps[0].color_ramp.elements[-1].color
+        if ramps: emis_c = tuple(ramps[0].color_ramp.elements[-1].color)
     nt.nodes.clear() if nt else None
     if not nt: m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial"); q = nt.nodes.new("ShaderNodeBsdfPrincipled")
@@ -107,6 +109,8 @@ def assign():
                 if math.hypot(p.x, p.y) > 120 or o.name in ("Ground_Far", "Mountains", "Lake", "Terrain"):
                     continue                                   # far landscape: not part of the palace GLBs
         if math.hypot(p.x, p.y) > 110: continue                # far forest
+        if o.type == "MESH" and o.data.vertices and max(o.dimensions.x, o.dimensions.y) > 40:
+            groups["00"].append(o); continue                   # palace-wide pieces (the base course) belong to the shell, not to whichever room holds their centre
         rid = o.name[:2] if o.name[:2] in ROOMS and o.name[2:3] == "_" else None
         if rid is None:
             rid = next((k for k, r in ROOMS.items() if not r["open_air"] and in_room(p, r) and p.z < r["ceiling"] + 0.5), None)
@@ -127,6 +131,23 @@ def tris(objs):
             e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); n += len(me.loop_triangles); e.to_mesh_clear()
     return n
 
+MAX_TEX = MAN["web_build"]["budget_mobile"]["max_texture"] // 2      # 1024: shared marble sets were 2K in every room file
+def shrink_images():
+    """every image at most MAX_TEX on its long side (in memory only; the .blend is never saved)"""
+    for im in bpy.data.images:
+        if im.source == "FILE" and im.size[0] and max(im.size) > MAX_TEX:
+            k = MAX_TEX / max(im.size); im.scale(max(1, int(im.size[0] * k)), max(1, int(im.size[1] * k)))
+
+def dense_decimate(objs, tri_cap=8000, ratio=0.3):
+    """LOD0 too: small objects with far more triangles than they can show (bouquets, library trees) are decimated"""
+    added = []
+    for o in objs:
+        if o.type != "MESH" or len(o.data.polygons) < tri_cap: continue
+        diag = max(o.dimensions) if o.dimensions else 0
+        r = 0.03 if len(o.data.polygons) > 500000 else ratio if diag < 3.0 or len(o.data.polygons) > 60000 else None
+        if r: d = o.modifiers.new("lod0", "DECIMATE"); d.ratio = r; added.append((o, d))
+    return added
+
 def export(objs, path):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -135,21 +156,29 @@ def export(objs, path):
     t = time.time()
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format="GLB", export_apply=True, export_yup=True,
                               export_extras=True, export_lights=False, export_cameras=False, export_gpu_instances=True,
-                              export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6)
+                              export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+                              export_image_format="WEBP", export_image_quality=82)
     return round(time.time() - t, 1)
 
+shrink_images()
 report = {"version": VERSION, "generated": time.strftime("%Y-%m-%d %H:%M"), "rooms": {}, "props_shared": None}
 groups, props = assign()
 wanted = [a for a in ARGS if a in groups] or list(groups)
 for rid in wanted:
     objs = [o for o in groups[rid] if o.type in ("MESH", "CURVE")]
     if not objs: continue
+    for o in objs:                                             # authored UVs (paintings, rugs, cinema screen): an image read through UVs, not box-projected
+        me = o.data if o.type == "MESH" else None
+        if me is not None and me.uv_layers and not me.get("uv_done") and any(sl.material and sl.material.use_nodes and not sl.material.get("web_ready")
+                and any(n.type == "TEX_IMAGE" for n in sl.material.node_tree.nodes) and not any(n.type == "MAPPING" for n in sl.material.node_tree.nodes) for sl in o.material_slots):
+            me["uv_done"] = True
     for o in objs:
         for s in o.material_slots: web_material(s.material)
     for o in objs:
         if o.type == "MESH": box_uv(o)
     entry = {"objects": len(objs), "unique_meshes": len({o.data.name for o in objs}), "materials": len({s.material.name for o in objs for s in o.material_slots if s.material}),
              "props": props[rid]}
+    lod0_mods = dense_decimate(objs)
     entry["lod0_triangles"] = tris(objs)
     f0 = os.path.join(WEB, f"room_{rid}_lod0.glb"); entry["lod0_seconds"] = export(objs, f0); entry["lod0_bytes"] = os.path.getsize(f0)
     added = []
@@ -158,7 +187,7 @@ for rid in wanted:
             d = o.modifiers.new("lod1", "DECIMATE"); d.ratio = 0.35; added.append((o, d))
     entry["lod1_triangles"] = tris(objs)
     f1 = os.path.join(WEB, f"room_{rid}_lod1.glb"); entry["lod1_seconds"] = export(objs, f1); entry["lod1_bytes"] = os.path.getsize(f1)
-    for o, d in added: o.modifiers.remove(d)
+    for o, d in added + lod0_mods: o.modifiers.remove(d)
     entry["budget_ok"] = entry["lod0_triangles"] <= MAN["web_build"]["budget_mobile"]["lod0_max_triangles"]
     report["rooms"][rid] = entry
     print("WEB_ROOM", rid, json.dumps({k: v for k, v in entry.items() if k != "props"}), flush=True)
@@ -172,8 +201,10 @@ if not ARGS or "props" in ARGS:                                # every library a
         for c in lib.children:
             for o in c.all_objects:
                 if o.parent is None: o["asset_id"] = c.name[4:]
+        pm = dense_decimate(objs, 60000, 0.25)
         f = os.path.join(WEB, "props_shared.glb"); secs = export([o for c in lib.children for o in c.all_objects], f)
         report["props_shared"] = {"file": "props_shared.glb", "assets": [c.name[4:] for c in lib.children], "triangles": tris(objs), "bytes": os.path.getsize(f), "seconds": secs}
+        for o, d in pm: o.modifiers.remove(d)
         print("WEB_PROPS", json.dumps({k: v for k, v in report["props_shared"].items() if k != "assets"}), flush=True)
 json.dump(report, open(os.path.join(WEB, "web_manifest.json"), "w"), indent=1)
 print("WEB_EXPORT_OK", len(report["rooms"]), "rooms", flush=True)
