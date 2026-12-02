@@ -2,10 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/** A bank or wallet app that opens the QPay invoice on a phone (same shape as the server's). */
+export interface BankLink { name: string; link: string }
+
 export interface PendingPayment {
   providerInvoiceId: string;
-  checkoutUrl: string | null;
+  /** the QPay QR string bank apps scan; null for a simulated payment */
   qrText: string | null;
+  banks: BankLink[];
   canSimulate?: boolean;
   /** when it was opened (ms); Wire cancels unpaid payments after an hour */
   at: number;
@@ -19,7 +23,8 @@ const MAX_AGE_MS = 60 * 60_000;
 export function loadPending(key: string): PendingPayment | null {
   try {
     const p = JSON.parse(localStorage.getItem(STORE + key) || "null") as PendingPayment | null;
-    return p && typeof p.providerInvoiceId === "string" && Date.now() - p.at < MAX_AGE_MS ? p : null;
+    // entries from before the QPay QR (a checkout link in qrText) are dropped; the next click reuses the payment
+    return p && typeof p.providerInvoiceId === "string" && Date.now() - p.at < MAX_AGE_MS && Array.isArray(p.banks) ? p : null;
   } catch {
     return null;
   }

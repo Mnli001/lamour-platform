@@ -126,7 +126,10 @@ for (const { make } of stores) {
     assert.equal(new Set(res.map(r => r.body.providerInvoiceId)).size, 1);
     const again = await c.create(m); // the buyer refreshes and presses pay again
     assert.equal(again.body.providerInvoiceId, res[0].body.providerInvoiceId);
-    assert.equal(again.body.checkoutUrl, res[0].body.checkoutUrl);
+    assert.equal(again.body.qrText, res[0].body.qrText);
+    assert.match(again.body.qrText, /^000201/, "the QPay code bank apps scan, not a web link");
+    assert.deepEqual(again.body.banks.map(b => b.name), ["Хаан банк", "Голомт банк"], "bank app links only; an https link is dropped");
+    assert.equal(wire.intents.get(again.body.providerInvoiceId).selected_operator, "qpay");
     assert.equal(pisOf(m).length, 1);
     assert.equal((await store.invoices(m.id)).length, 1);
     assert.equal(again.body.canSimulate, false, "production never offers the simulator");
@@ -218,7 +221,7 @@ for (const { make } of stores) {
 
   test(`[${name}] Wire payment created but not saved locally: still confirmed when paid`, { skip }, async () => {
     const m = await c.museum();
-    wire.faults["POST /checkout/sessions"] = [{ mode: "500" }, { mode: "500" }, { mode: "500" }];
+    wire.faults["POST /payment_intents/:id/confirm"] = [{ mode: "500" }, { mode: "500" }, { mode: "500" }];
     assert.equal((await c.create(m)).status, 502);
     const [pi] = pisOf(m);
     assert.ok(pi, "the intent exists at Wire");

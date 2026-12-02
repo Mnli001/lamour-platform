@@ -78,6 +78,24 @@ interface PaymentIntent {
   currency?: unknown;
   metadata?: Record<string, unknown> | null;
   latest_charge?: string;
+  next_action?: { type?: string; qr?: { text?: unknown; deeplinks?: unknown } } | null;
+}
+
+/** A bank or wallet app that opens the QPay invoice directly on a phone. */
+export interface BankLink { name: string; link: string }
+
+/** The QPay invoice of a confirmed intent: the QR string bank apps scan, and per-app links for phones. */
+function qpayOf(pi: PaymentIntent): { qrText: string; banks: BankLink[] } | null {
+  const qr = pi.next_action?.type === "qr" ? pi.next_action.qr : undefined;
+  if (!qr || typeof qr.text !== "string" || !qr.text) return null;
+  const banks = (Array.isArray(qr.deeplinks) ? qr.deeplinks : [])
+    .map((d: { description?: unknown; name?: unknown; link?: unknown }) => ({
+      name: String(d?.description || d?.name || "").slice(0, 60),
+      link: String(d?.link || ""),
+    }))
+    // only app links carrying a QPay code: never http(s), javascript: or anything else a page could abuse
+    .filter(b => b.name && /^[a-z][a-z0-9+.-]*:\/\/q\?qPay_QRcode=/i.test(b.link) && !/^(https?|javascript|data|file):/i.test(b.link));
+  return { qrText: qr.text, banks };
 }
 const PAYABLE = new Set(["new", "requires_payment_method", "requires_action", "requires_capture", "processing"]);
 
@@ -125,14 +143,14 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
 }
 
 /**
- * Opens (or reuses) the payment for one purchase and returns its checkout page.
+ * Opens (or reuses) the payment for one purchase and returns its QPay invoice (QR string + bank app links).
  * The attempt row is written before Wire is called; its id is the Idempotency-Key and the
  * intent's metadata.invoice_id. Double clicks, retries, refreshes and lost responses therefore all
  * land on the same Wire payment; a new purchase is possible once it is paid, cancelled or 50 min old.
  */
 export async function startPaymentAttempt(p: {
   museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; slug: string; description: string; appUrl: string;
-}): Promise<{ providerInvoiceId: string; checkoutUrl: string | null; alreadyPaid?: boolean }> {
+}): Promise<{ providerInvoiceId: string; qrText: string | null; banks: BankLink[]; alreadyPaid?: boolean }> {
   for (let round = 0; round < 2; round++) {
     const attempt = await beginPaymentAttempt({ museumId: p.museumId, tier: p.tier, kind: p.kind, amountMnt: p.amountMnt, reuseMinutes: REUSE_MINUTES });
 
@@ -140,7 +158,7 @@ export async function startPaymentAttempt(p: {
       if (!canSimulatePayments()) throw new WireError(0, "not_configured");
       const providerInvoiceId = attempt.providerInvoiceId ?? `local_${attempt.id}`;
       if (!attempt.providerInvoiceId) await attachProviderToAttempt({ invoiceId: attempt.id, providerInvoiceId, checkoutUrl: null });
-      return { providerInvoiceId, checkoutUrl: null };
+      return { providerInvoiceId, qrText: null, banks: [] };
     }
 
     // A reused attempt: ask for its current status (a replayed POST would return the original one).
@@ -158,7 +176,7 @@ export async function startPaymentAttempt(p: {
     });
     if (pi.status === "succeeded") {
       const state = await verifyWirePaymentAndPublish(pi.id);
-      if (state.paid) return { providerInvoiceId: pi.id, checkoutUrl: null, alreadyPaid: true };
+      if (state.paid) return { providerInvoiceId: pi.id, qrText: null, banks: [], alreadyPaid: true };
     }
     if (!PAYABLE.has(pi.status)) {
       // expired or cancelled at Wire: close this attempt and open a fresh one
@@ -166,18 +184,17 @@ export async function startPaymentAttempt(p: {
       continue;
     }
 
-    let checkoutUrl = attempt.checkoutUrl;
-    if (!checkoutUrl) {
-      const session = await wireRequest<{ url?: string }>("/checkout/sessions", {
-        method: "POST",
-        idempotencyKey: `lamour-cs-${attempt.id}`,
-        body: { payment_intent: pi.id, success_url: `${p.appUrl}/s/${p.slug}?pi=${encodeURIComponent(pi.id)}` },
-      });
-      if (!session.url?.startsWith("https://")) throw new WireError(502, "checkout_url_missing");
-      checkoutUrl = session.url;
-    }
-    await attachProviderToAttempt({ invoiceId: attempt.id, providerInvoiceId: pi.id, checkoutUrl });
-    return { providerInvoiceId: pi.id, checkoutUrl };
+    // Opens the QPay invoice. Named operator, so Wire never fails over to another one; the fixed key
+    // replays the first answer, so a reused attempt gets the same QR back.
+    const confirmed = qpayOf(pi) ? pi : await wireRequest<PaymentIntent>(`/payment_intents/${encodeURIComponent(pi.id)}/confirm`, {
+      method: "POST",
+      idempotencyKey: `lamour-cf-${attempt.id}`,
+      body: { operator: "qpay" },
+    });
+    const qpay = qpayOf(confirmed);
+    if (!qpay) throw new WireError(502, "qpay_qr_missing");
+    await attachProviderToAttempt({ invoiceId: attempt.id, providerInvoiceId: pi.id, checkoutUrl: null });
+    return { providerInvoiceId: pi.id, ...qpay };
   }
   throw new WireError(502, "attempt_cancelled_twice");
 }

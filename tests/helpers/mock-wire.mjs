@@ -13,7 +13,7 @@ export function startMockWire({ key = "sk_live_mock" } = {}) {
   const server = http.createServer(async (req, res) => {
     let raw = "";
     for await (const c of req) raw += c;
-    const url = new URL(req.url, "http://x"), route = `${req.method} ${url.pathname.replace(/^\/v1/, "").replace(/\/pi_\w+$/, "/:id")}`;
+    const url = new URL(req.url, "http://x"), route = `${req.method} ${url.pathname.replace(/^\/v1/, "").replace(/\/pi_\w+(\/confirm)?$/, "/:id$1")}`;
     calls.push({ route, key: req.headers["idempotency-key"] });
     if (req.headers.authorization !== `Bearer ${key}`) return err(res, 401, "api_key_invalid");
     const fault = faults[route]?.shift();
@@ -31,6 +31,20 @@ export function startMockWire({ key = "sk_live_mock" } = {}) {
         out = { id: id("pi_"), object: "payment_intent", amount: body.amount, currency: body.currency ?? "MNT", status: "requires_payment_method",
           metadata: body.metadata ?? {}, livemode: true, created: Math.floor(Date.now() / 1000), expires_at: Math.floor(Date.now() / 1000) + 3600 };
         intents.set(out.id, out);
+      } else if (route === "POST /payment_intents/:id/confirm") {
+        // Wire opens the invoice at the operator and hands back its QR (shape as returned by api.wire.mn)
+        const pi = intents.get(url.pathname.split("/").at(-2));
+        if (!pi) return err(res, 404, "resource_missing");
+        if (pi.status !== "requires_payment_method") return err(res, 400, "payment_intent_unexpected_state");
+        const qr = `00020101021215312794049627940496${pi.id}`;
+        Object.assign(pi, { status: "requires_action", selected_operator: body.operator ?? "qpay", next_action: { type: "qr", qr: {
+          text: qr, image_url: "data:image/png;base64,",
+          deeplinks: [
+            { name: "Khan bank", description: "Хаан банк", logo: "https://qpay.mn/q/logo/khanbank.png", link: `khanbank://q?qPay_QRcode=${qr}` },
+            { name: "Social Pay", description: "Голомт банк", logo: "https://qpay.mn/q/logo/socialpay.png", link: `socialpay-payment://q?qPay_QRcode=${qr}` },
+            { name: "Evil", description: "Bad link", logo: "", link: "https://evil.example/q?qPay_QRcode=x" },
+          ] } } });
+        out = pi;
       } else if (route === "POST /checkout/sessions") {
         const pi = intents.get(body.payment_intent);
         if (!pi) return err(res, 404, "resource_missing");
@@ -59,7 +73,7 @@ export function startMockWire({ key = "sk_live_mock" } = {}) {
   return new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve({
     url: `http://127.0.0.1:${server.address().port}/v1`, key, intents, faults, calls,
     /** what the buyer does at the bank: the intent becomes paid (fields can be overridden to fake bad data) */
-    pay(piId, patch = {}) { Object.assign(intents.get(piId), { status: "succeeded", latest_charge: id("ch_") }, patch); },
+    pay(piId, patch = {}) { Object.assign(intents.get(piId), { status: "succeeded", latest_charge: id("ch_"), next_action: null }, patch); },
     cancel(piId) { intents.get(piId).status = "canceled"; },
     close: () => new Promise(r => { server.closeAllConnections?.(); server.close(r); }),
   })));

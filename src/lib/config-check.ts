@@ -24,6 +24,7 @@ export function productionConfigProblems(env: NodeJS.ProcessEnv = process.env): 
   if (!set("WIRE_WEBHOOK_SECRET")) out.push({ key: "WIRE_WEBHOOK_SECRET", level: "critical", problem: "webhooks are refused; payments confirm only on return or by reconciliation" });
   if ((env.ADMIN_KEY || "").length < 12) out.push({ key: "ADMIN_KEY", level: "warning", problem: "admin page locked" });
   else if ((env.ADMIN_KEY || "").length < 24) out.push({ key: "ADMIN_KEY", level: "warning", problem: "shorter than 24 characters" });
+  if (env.PAYMENT_TEST_PRICE_MNT) out.push({ key: "PAYMENT_TEST_PRICE_MNT", level: "critical", problem: "test price: every payment charges this amount instead of the real price; staging only" });
   if (!set("NEXT_PUBLIC_APP_URL")) out.push({ key: "NEXT_PUBLIC_APP_URL", level: "warning", problem: "links fall back to https://lamour.mn" });
   return out;
 }

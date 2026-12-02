@@ -1,20 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loadPending, savePending, usePaymentPoll } from "@/lib/use-payment-poll";
-import QRCode from "qrcode";
+import { loadPending, savePending, usePaymentPoll, type PendingPayment } from "@/lib/use-payment-poll";
+import QPayInvoice from "./QPayInvoice";
 
-interface Invoice {
-  providerInvoiceId: string;
-  checkoutUrl: string | null;
-  qrText: string | null;
-  canSimulate?: boolean;
-}
+type Invoice = PendingPayment;
 
 /** Opens a renewal invoice, shows QPay, and polls until the payment is confirmed. */
 export default function RenewCheckout({ slug, priceLabel }: { slug: string; priceLabel: string }) {
   const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [qr, setQr] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -23,14 +17,6 @@ export default function RenewCheckout({ slug, priceLabel }: { slug: string; pric
     const p = loadPending(slug);
     if (p) setInvoice(p);
   }, [slug]);
-  useEffect(() => {
-    if (!invoice?.qrText) return;
-    let stopped = false;
-    QRCode.toDataURL(invoice.qrText, { width: 260, margin: 1, color: { dark: "#23090e", light: "#fbf7ef" } })
-      .then((url) => !stopped && setQr(url))
-      .catch(() => {});
-    return () => { stopped = true; };
-  }, [invoice?.qrText]);
 
   const poll = usePaymentPoll(done ? null : invoice?.providerInvoiceId ?? null, () => { savePending(slug, null); setDone(true); });
   useEffect(() => {
@@ -56,7 +42,7 @@ export default function RenewCheckout({ slug, priceLabel }: { slug: string; pric
     try {
       const data = await post({ action: "create_renewal", slug });
       if (data.alreadyPaid) return setDone(true);
-      const p = { providerInvoiceId: data.providerInvoiceId, checkoutUrl: data.checkoutUrl, qrText: data.qrText, canSimulate: data.canSimulate, at: Date.now() };
+      const p = { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() };
       savePending(slug, p);
       setInvoice(p);
     } catch (e) {
@@ -112,22 +98,7 @@ export default function RenewCheckout({ slug, priceLabel }: { slug: string; pric
 
   return (
     <div className="space-y-6">
-      {invoice.checkoutUrl && (
-        <a href={invoice.checkoutUrl} target="_blank" rel="noopener noreferrer" className="btn btn-gilt w-full px-6 py-4 text-base">
-          Төлбөрийн хуудсыг нээх
-        </a>
-      )}
-      {invoice.qrText && (
-        <div className="flex items-center gap-5">
-          {qr ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={qr} alt="Төлбөрийн хуудсыг нээх QR код" width={144} height={144} className="w-36 h-36 bg-paper p-2" />
-          ) : (
-            <div className="w-36 h-36 bg-paper/10" aria-hidden="true" />
-          )}
-          <p className="text-sm text-blush leading-relaxed">Компьютер дээр байгаа бол утасныхаа камераар уншуулж, утсан дээрээ төлөөрэй.</p>
-        </div>
-      )}
+      {invoice.qrText && <QPayInvoice qrText={invoice.qrText} banks={invoice.banks} />}
       {poll.status === "slow" ? (
         <p role="status" className="text-sm text-mute">
           Төлбөр хараахан баталгаажаагүй байна. Төлсөн бол{" "}

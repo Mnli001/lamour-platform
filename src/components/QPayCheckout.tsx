@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import type { Tier } from "@/lib/schema";
 import { STORAGE_DAYS } from "@/lib/site";
-import { loadPending, savePending, usePaymentPoll } from "@/lib/use-payment-poll";
+import { loadPending, savePending, usePaymentPoll, type BankLink } from "@/lib/use-payment-poll";
+import QPayInvoice from "./QPayInvoice";
 
 interface QPayCheckoutProps {
   tier: Tier;
@@ -23,8 +23,8 @@ interface QPayCheckoutProps {
 interface Invoice {
   providerInvoiceId: string;
   amountMnt: number;
-  checkoutUrl: string | null;
   qrText: string | null;
+  banks: BankLink[];
   canSimulate?: boolean;
   slug: string;
 }
@@ -55,7 +55,6 @@ export default function QPayCheckout({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState("");
   const [host, setHost] = useState("");
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
@@ -90,16 +89,6 @@ export default function QPayCheckout({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [museumId]);
 
-  // Draw the QR of the open payment.
-  useEffect(() => {
-    if (!invoice?.qrText) return;
-    let stopped = false;
-    QRCode.toDataURL(invoice.qrText, { width: 260, margin: 1, color: { dark: "#23090e", light: "#fbf7ef" } })
-      .then((url) => !stopped && setQrDataUrl(url))
-      .catch(console.error);
-    return () => { stopped = true; };
-  }, [invoice?.qrText]);
-
   const poll = usePaymentPoll(invoice?.providerInvoiceId ?? null, (r) => {
     savePending(museumId, null);
     onSuccessRef.current({ slug: r.slug, museumId, tier: (r.tier as Tier) || tier });
@@ -130,7 +119,7 @@ export default function QPayCheckout({
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || "Нэхэмжлэх үүсгэж чадсангүй.");
       if (data.alreadyPaid) return onSuccess({ slug: data.slug, museumId, tier: data.tier });
-      savePending(museumId, { providerInvoiceId: data.providerInvoiceId, checkoutUrl: data.checkoutUrl, qrText: data.qrText, canSimulate: data.canSimulate, at: Date.now() });
+      savePending(museumId, { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() });
       setInvoice(data);
     } catch (err) {
       setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.");
@@ -243,23 +232,7 @@ export default function QPayCheckout({
             </p>
           </div>
 
-          {invoice.checkoutUrl && (
-            <a href={invoice.checkoutUrl} target="_blank" rel="noopener noreferrer" className="btn btn-gilt w-full px-6 py-4 text-base">
-              Төлбөрийн хуудсыг нээх
-            </a>
-          )}
-
-          {invoice.qrText && (
-            <div className="flex items-center gap-5">
-              {qrDataUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrDataUrl} alt="Төлбөрийн хуудсыг нээх QR код" width={144} height={144} className="w-36 h-36 bg-paper p-2" />
-              ) : (
-                <div className="w-36 h-36 bg-paper/10" aria-hidden="true" />
-              )}
-              <p className="text-sm text-blush leading-relaxed">Компьютер дээр байгаа бол утасныхаа камераар уншуулж, утсан дээрээ төлөөрэй.</p>
-            </div>
-          )}
+          {invoice.qrText && <QPayInvoice qrText={invoice.qrText} banks={invoice.banks ?? []} />}
 
           {poll.status === "slow" ? (
             <p role="status" className="text-sm text-mute">
