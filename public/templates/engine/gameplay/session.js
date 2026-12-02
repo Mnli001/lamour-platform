@@ -10,7 +10,8 @@ import { NavGrid } from '../core/nav.js';
 import { Player } from './player.js';
 import { PlayerState, PS } from './state.js';
 import { Companion } from './companion.js';
-import { InteractionManager } from './interaction.js';
+import { InteractionManager, SharedAction, PHASE } from './interaction.js';
+import { NetSession } from '../core/net.js';
 
 /** Anchor types the slice can act on, and how. */
 const SIT = new Set(['seat', 'bench', 'dine_seat', 'portrait_model']);
@@ -97,7 +98,7 @@ export function createSession(o) {
     function arrive(a) {
         const t = a.target || a.position;
         if (a.act === 'sit') {
-            player.sit({ position: t, facing: a.facing, floorY: player.pos.y });
+            player.sit({ id: a.id, position: t, facing: a.facing, floorY: player.pos.y });
             st.set(PS.SITTING); cam.yaw = player.yaw; cam.pitch = 0; cam.request(CAM.FIRST_PERSON_SEATED);
             const s = Math.sin(a.facing), c = Math.cos(a.facing);              // partner stands a step in front, to the side
             companion.goTo(t.x + s * 1.1 - c * 0.7, t.z + c * 1.1 + s * 0.7, a.facing + Math.PI);
@@ -107,10 +108,38 @@ export function createSession(o) {
         }
     }
     function toggleHold(silent) {
-        if (st.state === PS.HOLDING_HANDS) { st.set(PS.IDLE); companion.mode = 'follow'; if (!silent) say('Гараа сулласан'); return; }
+        if (st.state === PS.HOLDING_HANDS) {
+            st.set(PS.IDLE); if (!remote()) companion.mode = 'follow';
+            if (remote()) { if (shared.phase !== PHASE.IDLE) shared.finished(); sendSync(); }
+            if (!silent) say('Гараа сулласан'); return;
+        }
+        if (remote() && shared.phase === PHASE.INCOMING && shared.action === 'hold_hands') return void shared.accept();
         if (!partnerNear) return say('Хамтрагчдаа ойртоно уу');
+        if (remote()) { shared.request('hold_hands'); say('Гар хөтлөх хүсэлт илгээлээ'); return; }   // the real partner must agree
+        startHold();
+    }
+    function startHold() {
         if (!st.set(PS.HOLDING_HANDS)) return say('Одоо боломжгүй');
-        companion.mode = 'hold'; companion.side = -1; say('Гар хөтлөлцөв');
+        if (!remote()) { companion.mode = 'hold'; companion.side = -1; }
+        say('Гар хөтлөлцөв'); sendSync();
+    }
+
+    // ---------------------------------------------------------------- network: real partner replaces the companion AI
+    let net = null, remoteState = null, wasOnline = false;
+    const remote = () => !!net && net.online;
+    const shared = new SharedAction({ send: d => net?.sendShared(d), online: () => remote(), now: () => performance.now(),
+        on: { run: id => { if (id === 'hold_hands') { shared.finished(); startHold(); } },
+              phase: (ph, sa) => { if (ph === PHASE.INCOMING) say(touch ? 'Хамтрагч гараа сунгаж байна — "Гар" дарна уу' : 'Хамтрагч гараа сунгаж байна — H дарж зөвшөөр'); if (ph === PHASE.ALIGN) sa.aligned(); },
+              toast: r => say(r === 'declined' ? 'Хамтрагч татгалзлаа' : r === 'timeout' ? 'Хариу ирсэнгүй' : 'Цуцлагдлаа') } });
+    function sendSync() { net?.sendSync({ s: st.state, seat: player.seat?.id ?? null }); }
+    st.on(() => sendSync());
+    /** Connect to the partner. role: 'him'|'her'; room from roomId(slug, code); transport 'peer' (real) or 'local' (two tabs). */
+    function connect(o) {
+        net?.close();
+        net = new NetSession({ ...o, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
+            onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
+            onShared: d => shared.onRemote(d), onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
+        net.connect(); session.net = net; return net;
     }
     function pairShot() {
         if (cam.state === CAM.CINEMATIC_PAIR) { cam.recover(!!player.seat); st.recover(!!player.seat); return; }
@@ -131,12 +160,26 @@ export function createSession(o) {
         fixed(h) {
             const t0 = performance.now();
             if (cam.isFirstPerson) player.update(h, input, world); else input.consumeLook();
-            companion.update(h, player, world);
+            if (remote()) {
+                // real partner: follow their interpolated snapshots; correct smoothly, never teleport mid-room
+                const r = net.track.sample(performance.now());
+                if (r) {
+                    const k = 1 - Math.exp(-12 * h), far = Math.hypot(r.x - companion.pos.x, r.z - companion.pos.z) > 4;
+                    for (const a of ['x', 'y', 'z']) companion.pos[a] = far ? r[a] : companion.pos[a] + (r[a] - companion.pos[a]) * k;
+                    companion.yaw = r.h; companion.vel.x = Math.sin(r.h) * r.v; companion.vel.z = Math.cos(r.h) * r.v;
+                }
+                wasOnline = true;
+            } else {
+                if (wasOnline) { wasOnline = false; companion.mode = 'follow'; remoteState = null; shared.disconnect(); if (st.state === PS.HOLDING_HANDS) toggleHold(true); say('Хамтрагч гарлаа — автомат хамтрагч үргэлжлүүлнэ'); }
+                companion.update(h, player, world);
+            }
+            shared.tick();
             st.update(h, player.speed, input.run);
             const d = Math.hypot(companion.pos.x - player.pos.x, companion.pos.z - player.pos.z);
             partnerNear = d < 1.6;
             // hand-holding never drags: a partner stuck more than 1.4 m away lets go
             if (st.state === PS.HOLDING_HANDS && d > 1.4) { toggleHold(true); say('Гар салсан'); }
+            net?.tick({ x: player.pos.x, y: player.pos.y, z: player.pos.z, h: player.yaw, v: player.speed });
             simMs += (performance.now() - t0 - simMs) * 0.05;
         },
         late(dt) {
@@ -146,6 +189,8 @@ export function createSession(o) {
             me.body.scale.y = player.seat ? 0.55 : 1; me.body.position.y = player.seat ? 0.75 : 0.65;
             me.head.position.y = eye.y - player.pos.y + 0.02;
             her.g.position.set(companion.pos.x, companion.pos.y, companion.pos.z); her.g.rotation.y = companion.yaw;
+            const herSeated = remoteState?.s === 'SITTING';
+            her.body.scale.y = herSeated ? 0.55 : 1; her.body.position.y = herSeated ? 0.75 : 0.65; her.head.position.y = herSeated ? 1.2 : 1.5;
             const holding = st.state === PS.HOLDING_HANDS;
             for (const [f, side] of [[me, -1], [her, 1]]) { f.arm.visible = holding; f.arm.position.set(side * 0.3, 0.95, 0.04); f.arm.rotation.z = side * 0.5; }
             const free = [PS.IDLE, PS.WALKING, PS.RUNNING, PS.HOLDING_HANDS].includes(st.state);
@@ -169,12 +214,13 @@ export function createSession(o) {
                 const i = renderer.info.render, ws = world.stats;
                 ui.debug.textContent = `FPS ${fps.toFixed(0)} · CPU ${loop.frameMs.toFixed(2)} ms (sim ${simMs.toFixed(2)}) · draws ${i.calls} · tris ${i.triangles}\n` +
                     `collision ${ws.queries ? (ws.candidates / ws.queries).toFixed(1) : 0} shapes/query · pos ${player.pos.x.toFixed(2)} ${player.pos.y.toFixed(2)} ${player.pos.z.toFixed(2)} · ${o.roomName ? o.roomName(player.pos) : ''}\n` +
-                    `player ${st.state} · camera ${cam.state} · companion ${companion.mode}${companion.follower?.path ? ' (route)' : ''} · approach ${player.auto ? 'yes' : 'no'}`;
+                    `net ${net ? net.status + (net.rtt != null ? ' ' + net.rtt.toFixed(0) + ' ms' : '') + ' · ' : ''}player ${st.state} · camera ${cam.state} · companion ${remote() ? 'REMOTE' : companion.mode}${companion.follower?.path ? ' (route)' : ''} · approach ${player.auto ? 'yes' : 'no'}`;
                 ws.queries = ws.candidates = 0;
             }
         },
     });
-    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, say,
+    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, say, connect, shared, net: null, netStatus: 'offline',
+        get remoteState() { return remoteState; }, get online() { return remote(); },
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;
 }

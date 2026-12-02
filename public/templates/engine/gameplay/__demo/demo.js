@@ -2,6 +2,7 @@
 // Not real art. Exercises: game loop, first-person body, approach, hand-holding, sit/stand, pair cinematic,
 // memory inspect, back/escape recovery, solo companion.
 import { CollisionWorld, trianglesFromArrays } from '../../core/collision.js';
+import { roomId } from '../../core/net.js';
 import { createSession, figure } from '../session.js';
 
 const THREE = window.THREE;
@@ -70,4 +71,10 @@ addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); $(
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 s.loop.run(window);
+// multiplayer: ?net=peer|local&room=<8 digits>&role=him|her&host=1  (local = two tabs on this machine)
+{
+    const u = new URLSearchParams(location.search);
+    if (u.get('net')) s.connect({ transport: u.get('net') === 'local' ? 'local' : 'peer', role: u.get('role') === 'her' ? 'her' : 'him',
+        host: u.has('host'), room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
+}
 window.__demo = s;   // for automated checks

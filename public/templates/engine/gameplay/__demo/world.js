@@ -7,6 +7,7 @@ import { CollisionWorld } from '../../core/collision.js';
 import { fromBlenderWorld } from '../../contracts/blender-world.js';
 import { neighbours } from '../../contracts/environment.js';
 import { manifestCollisionToWorld } from '../../assets/collision-adapter.js';
+import { roomId } from '../../core/net.js';
 import { createSession, figure, sessionAnchor } from '../session.js';
 
 const q = new URLSearchParams(location.search);
@@ -123,6 +124,12 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.asp
 addEventListener('resize', resize); resize();
 $('loading').style.display = 'none';
 s.loop.run(window);
+// multiplayer: ?net=peer|local&room=<8 digits>&role=him|her&host=1  (local = two tabs on this machine)
+{
+    const u = new URLSearchParams(location.search);
+    if (u.get('net')) s.connect({ transport: u.get('net') === 'local' ? 'local' : 'peer', role: u.get('role') === 'her' ? 'her' : 'him',
+        host: u.has('host'), room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
+}
 const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
 window.__world = { s, manifest, roomAt, groups, stats: { loadMs, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
 console.info('palace loaded', window.__world.stats);
