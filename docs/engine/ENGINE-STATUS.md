@@ -31,7 +31,8 @@
 | Session wiring | `gameplay/session.js` | working | shared by `demo.html` (fixture, regression) and `world.html` (palace) |
 | Restaurant date | `gameplay/restaurant.js` (state machine), `restaurant-view.js` (activity, props, waiter, menu book, HUD), `restaurant-menu.js` | **working, placeholder art** | 9 unit tests + 22 browser checks (solo, two tabs, phone); see "Restaurant date" below |
 | Portrait date | `gameplay/portrait.js` (state machine, privacy), `portrait-view.js` (activity, pad, easels, reveal) | **working, placeholder easels** | 3 unit tests + 17 browser checks (solo, two tabs, phone); see "Portrait date" below |
-| Audio, HUD/minimap, photo, cinema, observatory | — | not in engine | still only in 3d.html |
+| Private cinema | `gameplay/cinema.js` (playback sync), `cinema-view.js` (activity, screen, playlist, controls, lights) | **working, placeholder screen** | 5 unit tests + 19 browser checks; see "Private cinema" below |
+| Audio, HUD/minimap | — | not in engine | still only in 3d.html |
 
 State separation (architecture review): `PlayerState` (body), `CameraController` (view), `Companion.mode` / remote
 snapshots (partner), `NetSession.status` (link), `SharedAction.phase` (consent), `CharacterAnimator.state` (clips).
@@ -123,7 +124,7 @@ ends in a free state.
 | 4 | Restaurant date: consent, both seated opposite, waiter, book menu, independent orders, drinks, kitchen countdown, cart service, eat / drink / toast, leave | done (placeholder waiter, food and glasses) | `tests/engine-restaurant.test.mjs`, `scripts/e2e-restaurant.mjs` |
 | 5 | Portrait date: consent, two stations face to face, private drawing (colours, sizes, eraser, undo, clear), ready handshake, simultaneous cinematic reveal, download | done (placeholder easels) | `tests/engine-portrait-view.test.mjs`, `scripts/e2e-portrait.mjs` |
 | 6 | Piano: sit, keys 1–8 / on-screen keys, partner hears the notes | done | fixture slice (palace bench is blocked, ER-7) |
-| 7 | Cinema | not started | — |
+| 7 | Private cinema: consent, seats side by side, the couple's memory films (photos if no video), play/pause/seek/next/volume/full screen, synced on both screens, room dims while playing | done (placeholder screen) | `tests/engine-cinema.test.mjs`, `scripts/e2e-cinema.mjs` |
 | 8 | Observatory: telescope view of the moon, days-together card | done | fixture slice (palace telescope blocked, ER-7) |
 | 9 | Selfie / couple photo: countdown, shutter, flash, polaroid, download; HUD never in the image | done; framing needs work | fixture slice |
 | 10 | Love letter: card with the couple's letter | done (card, no cinematic reveal yet) | unit test |
@@ -258,8 +259,63 @@ Fixed during the run (real defects, not harness):
 - **Untested:** real phones, a pen, real PeerJS between two machines, the palace's portrait anchors.
 - **No resume after a reload:** a partner who reloads mid-drawing cannot continue. The machine keeps the local drawing on a network blip only.
 
+## Private cinema (2026-12-02)
+`cinema` activity on `seat` anchors whose id contains "Cinema" (the palace's `SEAT_Cinema_R*_*`) that have a neighbour in the same row: within 1.6 m, facing the same way (`adjacentSeat`). Consent goes through `SharedAction` (action `cinema`); the partner takes the seat beside.
+
+**What it shows**
+- **Playlist:** the gift's memories that have media, videos first in gift order. With no video it plays the photos (7 s each). With nothing, a poster says "Видео дурсамж хараахан алга — Студид бичлэг нэмээрэй" and the controls are disabled.
+- **Media privacy:** URLs come only from the app's own `media(i)`, the same signed or local URLs the museum uses. They never travel; only the memory index and the time do.
+- **Screen:** a mesh named `SCREEN_*` in the room GLB gets the film. Without one, a placeholder screen (`PLACEHOLDER_cinema_screen`) is built, or `createSession({ cinemaScreen })` places it.
+
+**How it runs**
+- **Opening:** a 3 s two-shot of the couple, then the seated view turns to the screen. The host starts the first film.
+- **Lighting:** while a film plays, the room's lights (ambient, and all lights within 20 m of the screen) fade to 30 %. The screen is unlit, so it stays bright. Every light goes back to its exact value on exit; in the browser run, mean brightness went 75 → 43.
+- **Controls:**
+  - prev / play-pause / next, seek, time, volume, full screen;
+  - Space plays/pauses, arrows seek ±10 s, E plays/pauses;
+  - the bar fades while a film plays;
+  - Esc leaves full screen first, then the cinema.
+- **Sync:** both partners control the film. A change is a full state `{i, p, pos, seq, by}`, and the higher `(seq, by)` wins, so crossing presses settle the same way on both screens. The host repeats the state every 3 s while playing.
+  - A late or returning guest asks with `cq`.
+  - Each screen seeks when its video is more than 1.2 s off the shared time (buffering, a sleeping tab).
+- **Failures:**
+  - A film that fails to load is announced and skipped.
+  - A buffering film says "Ачаалж байна…".
+  - When autoplay with sound is blocked, it plays muted and says so; ▶ or the volume slider unmutes.
+- **Leaving:**
+  - When the partner leaves, the other keeps watching from the same second, alone.
+  - If the partner's link drops, the film continues. With no real partner online, the AI companion sits beside you.
+  - On exit the film stops, its source is released, the lights come back, and the camera, movement and input are restored.
+
+**Verified**
+- `npm test` → 174 pass, 0 fail, 62 skipped. `tsc` is clean.
+- `node scripts/e2e-cinema.mjs` → **19/19** (Chromium, fixture with two generated test-pattern videos in `fixtures/media/`). Screenshots are in `docs/engine/cinema/`.
+
+| Run | Checked |
+|---|---|
+| Solo | Intro two-shot, AI companion beside; first film starts, screen view, room dims; pause; seek; next; volume; full screen and Esc out of it; the last film's end stops playback; Esc leaves with the film stopped, lights back, first-person camera |
+| Two tabs | Consent, seats side by side, same film on both within the drift limit (1.61 vs 1.44 s); the guest pauses for both; the host seeks and the guest follows (4.63 vs 4.64 s); the guest leaves and the host carries on from the same second |
+| Edge | A missing film is skipped to the next; no video memories gives the poster and a note, controls off |
+| Phone 390×844 | Controls on screen, ≥ 40 px, title clear of them, joystick buttons hidden; tap pauses |
+
+Fixed during the run (real defects):
+- The partner leaving restarted the other's film at 0, paused.
+- On phones, the joystick buttons were not hidden and the control bar overflowed the screen by its padding.
+- A media element was created for every session, even those that never visit the cinema.
+
+The test server was changed to one that serves byte ranges, as R2 does; python's server cannot seek videos, which was a harness issue.
+
+**Limits**
+- **Placeholder screen:** the palace has no `SCREEN_*` mesh yet.
+- **No seated couple poses:** leaning on a shoulder or holding hands while seated need character clips.
+- **Room audio:** footsteps and ambience are not ducked while a film plays; the film's own audio is the video element's.
+- **Not tested:** real phones (iOS autoplay and inline video), real PeerJS between two machines, large R2 videos over a slow link.
+
 ## Technical debt
 - **Restaurant: a partner who reloads mid-dinner is not seated again.** The host keeps dining with the AI companion and later snapshots are ignored on purpose; a guest's chair is not restored.
   - Fix: on `hello` from a guest who is not seated, the host offers "join the table". The guest walks to the free chair, and the host sends a snapshot to adopt.
   - Needs: a `join` path in `restaurant.js` plus a consent prompt.
 - Portrait: the same rule applies to a reload mid-drawing.
+- **Shared activities in general:** a partner who reloads the page mid-activity comes back with a new session and cannot rejoin. The only exception is the cinema, where `cq` brings a guest that is still connected back to the shared state.
+  - Restaurant and portrait need a `join` path (host offers the free seat, then sends a snapshot).
+  - All three need the session id to survive a reload, for example in sessionStorage.

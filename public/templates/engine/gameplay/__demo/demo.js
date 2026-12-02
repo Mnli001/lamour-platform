@@ -70,7 +70,11 @@ frame.position.set(0, 1.6, -13.95); scene.add(frame);
 for (const z of [-4.3, -1.7]) {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.46, 16), mat('#7a5236')); st.position.set(4.6, 0.23, z); scene.add(st);
 }
+// FIXTURE private cinema in room A: two seats side by side facing the -z wall; the screen comes from the activity
+for (const x of [-4.4, -3.6]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.45, 0.6), mat('#5a1a2a')); st.position.set(x, 0.225, -1.5); scene.add(st); }
 const anchors = [
+    { id: 'SEAT_Cinema_fixture_1', type: 'seat', position: { x: -5.1, y: 0.45, z: -1.5 }, target: { x: -4.4, y: 0.45, z: -1.5 }, facing: Math.PI, approach: { x: -5.1, z: -1.5 }, radius: 1.6 },
+    { id: 'SEAT_Cinema_fixture_2', type: 'seat', position: { x: -2.9, y: 0.45, z: -1.5 }, target: { x: -3.6, y: 0.45, z: -1.5 }, facing: Math.PI, approach: { x: -2.9, z: -1.5 }, radius: 1.6 },
     { id: 'PORTRAIT_fixture_1', type: 'portrait_model', position: { x: 5.35, y: 0.46, z: -4.3 }, target: { x: 4.6, y: 0.46, z: -4.3 }, facing: 0, approach: { x: 5.35, z: -4.3 }, radius: 1.6 },
     { id: 'PORTRAIT_fixture_2', type: 'portrait_model', position: { x: 5.35, y: 0.46, z: -1.7 }, target: { x: 4.6, y: 0.46, z: -1.7 }, facing: Math.PI, approach: { x: 5.35, z: -1.7 }, radius: 1.6 },
     { id: 'TABLE_fixture_SEAT_1', type: 'dine_seat', position: { x: -4.95, y: 0.45, z: 4.25 }, target: { x: -4.95, y: 0.45, z: 3.5 }, facing: Math.PI / 2, approach: { x: -4.95, z: 4.25 }, radius: 1.6 },
@@ -80,11 +84,15 @@ const anchors = [
     { id: 'fixture-telescope', type: 'telescope', position: { x: 3, y: 1.2, z: -9.5 }, target: { x: 3, y: 1.2, z: -10 }, facing: Math.PI, approach: { x: 3, z: -9.5 }, radius: 1.6 },
     { id: 'fixture-memory', type: 'frame', slot: 0, position: { x: 0, y: 1.6, z: -12.6 }, target: { x: 0, y: 1.6, z: -13.95 }, facing: Math.PI, approach: { x: 0, z: -12.6 }, radius: 2.4 },
 ];
-const gift = { him: 'Бат', her: 'Сараа', start: '2024-12-01', letter: 'FIXTURE захидал', frames: [{ title: 'FIXTURE memory #1', date: '2024.12.01', desc: 'Тестийн дурсамж: анх уулзсан өдөр.' }], sculpt: [] };
+const gift = { him: 'Бат', her: 'Сараа', start: '2024-12-01', letter: 'FIXTURE захидал', frames: [{ title: 'FIXTURE memory #1', date: '2024.12.01', desc: 'Тестийн дурсамж: анх уулзсан өдөр.' }, { title: 'FIXTURE video: анхны аялал' }, { title: 'FIXTURE video: шинэ жил' }], sculpt: [] };
+// FIXTURE media: two generated test-pattern videos (ffmpeg testsrc2 / smptebars), never customer media. ?novideo=1 leaves them out.
+const mq = new URLSearchParams(location.search);   // ?badvideo=1: the first film is a missing file (error path)
+const fixtureMedia = mq.has('novideo') ? () => null
+    : i => (i === 1 ? { type: 'video', url: mq.has('badvideo') ? 'fixtures/media/missing.webm' : 'fixtures/media/fixture-memory-a.webm' } : i === 2 ? { type: 'video', url: 'fixtures/media/fixture-memory-b.webm' } : null);
 
 // ?timescale=N runs the restaurant clock N times faster (automated checks only; the palace never sets it)
 const timescale = Math.min(20, Math.max(1, +new URLSearchParams(location.search).get('timescale') || 1)), t0 = performance.now();
-const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, gift, restaurantNow: () => t0 + (performance.now() - t0) * timescale,
+const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, gift, media: fixtureMedia, cinemaScreen: { x: -4.0, y: 1.75, z: -5.9, yaw: 0, width: 2.8, height: 1.575 }, restaurantNow: () => t0 + (performance.now() - t0) * timescale,
     spawn: { x: 0, y: 0, z: 4.5, yaw: Math.PI }, partnerSpawn: { x: 1.2, z: 1 },
     figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
     ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') }, roomName: p => (p.z < -6 ? 'room B gallery' : 'room A rotunda') });

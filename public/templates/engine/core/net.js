@@ -30,7 +30,8 @@ export function validNet(d) {
         case 'note': return Number.isInteger(d.i) && d.i >= 0 && d.i < 8;
         case 'vote': case 'vote-ok': case 'vote-no': case 'act': return true;     // SharedAction.onRemote validates these itself
         case 'rs': case 'ro': case 'rc': case 'rx': case 'rq': case 'rd': return true;   // the restaurant (validRestaurantMessage) validates these itself
-        case 'pt': case 'pimg': return true;                                              // the portrait date (validPortraitMessage) validates these itself
+        case 'pt': case 'pimg': return true;
+        case 'cv': case 'cq': case 'cx': return true;                                     // the cinema (validCinemaMessage) validates these itself                                              // the portrait date (validPortraitMessage) validates these itself
         default: return false;
     }
 }

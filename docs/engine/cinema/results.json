@@ -1,0 +1,108 @@
+{
+ "checks": [
+  {
+   "name": "solo: seated, intro shot on the couple, companion in the seat beside",
+   "ok": true,
+   "detail": "{\"p\":false,\"i\":0,\"t\":0,\"paused\":true,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":1,\"act\":\"cinema\",\"cam\":\"CINEMATIC_PAIR\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+  },
+  {
+   "name": "solo: the first film starts by itself, screen view, room dims",
+   "ok": true,
+   "detail": "{\"p\":true,\"i\":0,\"t\":2.22,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.32,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+  },
+  {
+   "name": "solo: pause",
+   "ok": true,
+   "detail": "{\"p\":false,\"i\":0,\"t\":2.36,\"paused\":true,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.59,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+  },
+  {
+   "name": "solo: seek to 75 % of the 8 s film",
+   "ok": true,
+   "detail": "{\"p\":false,\"i\":0,\"t\":6.01,\"paused\":true,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.75,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+  },
+  {
+   "name": "solo: next film",
+   "ok": true,
+   "detail": "{\"p\":true,\"i\":1,\"t\":0.75,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-b.webm\",\"solo\":true,\"exp\":0.42,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: шинэ жил2 / 2\"}"
+  },
+  {
+   "name": "solo: volume",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "solo: full screen on the film; Esc leaves full screen, not the cinema",
+   "ok": true,
+   "detail": "{\"fs\":true,\"act\":\"cinema\"}"
+  },
+  {
+   "name": "solo: when the last film ends, playback stops (no endless loop)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "solo: Esc leaves; film stopped, lights back, camera first-person, free to walk",
+   "ok": true,
+   "detail": "{\"p\":false,\"i\":0,\"t\":0,\"paused\":true,\"src\":null,\"solo\":true,\"exp\":1,\"cam\":\"FIRST_PERSON\",\"title\":\"FIXTURE video: шинэ жил2 / 2\"}"
+  },
+  {
+   "name": "duo: consent, seats side by side, same film on both screens",
+   "ok": true,
+   "detail": "{\"seats\":[\"SEAT_Cinema_fixture_1\",\"SEAT_Cinema_fixture_2\"],\"a\":1.48,\"b\":1.45}"
+  },
+  {
+   "name": "duo: within the drift limit (0.6 s)",
+   "ok": true,
+   "detail": "1.48 vs 1.45"
+  },
+  {
+   "name": "duo: the guest pauses — the host pauses too",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: the host seeks and plays — the guest follows",
+   "ok": true,
+   "detail": "4.63 vs 4.62"
+  },
+  {
+   "name": "duo: the guest leaves — the host keeps watching from the same second, alone",
+   "ok": true,
+   "detail": "{\"p\":true,\"i\":0,\"t\":5.5,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.33,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+  },
+  {
+   "name": "edge: a film that fails to load is skipped to the next with a message",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "edge: no video memories — a poster and a clear note, controls disabled, nothing plays",
+   "ok": true,
+   "detail": "{\"title\":\"Видео дурсамж хараахан алга — Студид бичлэг нэмээрэй\",\"dis\":true,\"p\":false}"
+  },
+  {
+   "name": "mobile: controls on screen and ≥ 40 px, title clear of them, joystick buttons hidden",
+   "ok": true,
+   "detail": "{\"bar\":[11.71250057220459,378.6875066757202,680,828],\"title\":[16,80.80000305175781],\"w\":390,\"h\":844,\"btns\":[40,40,40,40,40],\"tc\":\"none\"}"
+  },
+  {
+   "name": "mobile: tap pauses",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "shots": [
+  "solo-1-intro.png",
+  "solo-2-playing.png",
+  "duo-1-guest-watching.png",
+  "duo-2-host-after-partner-left.png",
+  "edge-no-videos.png",
+  "mobile-1-watching.png"
+ ],
+ "consoleErrors": []
+}

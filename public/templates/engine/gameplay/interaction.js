@@ -18,7 +18,8 @@ export const ACTIONS = Object.freeze({
     kneel_kiss: { label: 'Kneel and kiss her hand', shared: true, implemented: true, legacy: { kind: 'skill', payload: { kind: 'kneel' } } },
     tiptoe_kiss: { label: 'Tiptoe kiss', shared: true, implemented: true, legacy: { kind: 'skill', payload: { kind: 'tiptoe' } } },
     selfie: { label: 'Selfie together', shared: true, implemented: true, legacy: { kind: 'selfie' } },
-    portrait: { label: 'Portrait date', shared: true, implemented: true, legacy: null },   // engine only; 3d.html has no portrait date
+    portrait: { label: 'Portrait date', shared: true, implemented: true, legacy: null },
+    cinema: { label: 'Private cinema', shared: true, implemented: true, legacy: null },   // engine only   // engine only; 3d.html has no portrait date
     inspect: { label: 'Look closer', shared: false, implemented: true, legacy: null },
     hug: { label: 'Hug', shared: true, implemented: false },
     embrace: { label: 'Embrace', shared: true, implemented: false },
