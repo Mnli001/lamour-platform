@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CollisionWorld } from '../../core/collision.js';
 import { fromBlenderWorld } from '../../contracts/blender-world.js';
 import { neighbours } from '../../contracts/environment.js';
@@ -53,6 +54,14 @@ for (const c of manifest.corridors ?? []) {
 if (manifest.exteriorNav) manifestCollisionToWorld({ id: 'ext', bounds: { min: [-80, -1, -80], max: [80, 30, 70] }, nav: manifest.exteriorNav, collision: { boxes: [] } }, world);
 function xyz(a) { return { x: a[0], y: a[1], z: a[2] }; }
 
+function corridorAt(p) {
+    for (const c of manifest.corridors ?? []) {
+        const a = c.area; if (!a) continue;
+        const dx = p.x - a.center[0], dz = p.z - a.center[2], co = Math.cos(a.yaw ?? 0), si = Math.sin(a.yaw ?? 0);
+        if (Math.abs(dx * co - dz * si) <= a.half_extents[0] + 0.5 && Math.abs(dx * si + dz * co) <= a.half_extents[2] + 0.5) return c;
+    }
+    return null;
+}
 function roomAt(p) {
     let best = null, vol = Infinity;
     for (const r of ROOMS) {
@@ -94,6 +103,34 @@ for (const r of raw.rooms) {
     const l = new THREE.PointLight(0xffd2a0, 60, Math.max(18, (r.size.diameter || Math.max(...r.size)) * 0.9), 1.6);
     l.position.set(r.centre_three[0], Math.min(r.ceiling - 1, 5.5), r.centre_three[2]); scene.add(l); lights.set(r.id, l);
 }
+// static batching: one draw per (material, vertex layout) per room. Rooms are static; only lights and characters move.
+let drawsBefore = 0, drawsAfter = 0;
+function batchStatic(group) {
+    group.updateMatrixWorld(true);
+    const buckets = new Map(), victims = [];
+    group.traverse(o => {
+        if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(o.material) || o.morphTargetInfluences) return;
+        const g = o.geometry, sig = o.material.uuid + '|' + Object.keys(g.attributes).sort().join(',') + '|' + !!g.index;
+        (buckets.get(sig) || buckets.set(sig, []).get(sig)).push(o); drawsBefore++;
+    });
+    for (const list of buckets.values()) {
+        if (list.length < 2) { drawsAfter++; continue; }
+        const geos = list.map(o => { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.morphAttributes)) delete g.morphAttributes[k]; return g; });
+        const merged = mergeGeometries(geos, false);
+        geos.forEach(g => g.dispose());
+        if (!merged) { drawsAfter += list.length; continue; }
+        const m = new THREE.Mesh(merged, list[0].material); m.matrixAutoUpdate = false; m.updateMatrix();
+        group.add(m); victims.push(...list); drawsAfter++;
+    }
+    for (const o of victims) o.removeFromParent();
+}
+if (!q.has('nobatch')) { status('Тоглоом бэлдэж байна…'); for (const g of groups.values()) batchStatic(g); }
+// compile every shader now, not when a room first comes into view (that was a multi-second hitch)
+await renderer.compileAsync(scene, camera);
+{   // upload every texture now too (first use of a big texture otherwise stalls the frame it appears in)
+    const seen = new Set();
+    scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && !seen.has(v)) { seen.add(v); renderer.initTexture(v); } });
+}
 const loadMs = Math.round(performance.now() - t0);
 
 // ---------------------------------------------------------------- session
@@ -111,11 +148,15 @@ const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors
 // room culling: draw the room you are in and its door neighbours (outside: everything)
 let lastRoom;
 function cull() {
-    const r = roomAt(s.player.pos), id = r ? r.id : null;
+    const r = roomAt(s.player.pos);
+    // in a corridor: keep the rooms at both ends; outside: the grounds and the entrance only
+    const cor = r ? null : corridorAt(s.player.pos);
+    const id = r ? r.id : cor ? cor.id : 'outside';
     if (id === lastRoom) return; lastRoom = id;
-    const keep = id ? new Set([id, ...neighbours(manifest, id)]) : null;
-    for (const [rid, g] of groups) g.visible = !keep || keep.has(rid) || (rid === '00' && !!keep && neighbours(manifest, id).includes('00'));
-    for (const [rid, l] of lights) l.visible = !keep || keep.has(rid);
+    const keep = r ? new Set([r.id, ...neighbours(manifest, r.id)]) : cor ? new Set([cor.from, cor.to, ...neighbours(manifest, cor.from), ...neighbours(manifest, cor.to)]) : new Set(['00', '01']);
+    for (const [rid, g] of groups) g.visible = keep.has(rid);
+    // never toggle light.visible: a changed light count recompiles every shader (a 7 s stall on an iGPU)
+    for (const [rid, l] of lights) l.intensity = keep.has(rid) ? 60 : 0;
 }
 
 for (const [b, f] of [['b-sit', s.interact], ['b-hold', () => s.toggleHold()], ['b-pair', s.pairShot], ['b-back', s.back]]) $(b).onclick = () => { f(); canvas.focus(); };
@@ -131,5 +172,5 @@ s.loop.run(window);
         host: u.has('host'), room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
 }
 const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-window.__world = { s, manifest, roomAt, groups, stats: { loadMs, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
+window.__world = { s, manifest, roomAt, groups, stats: { loadMs, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
 console.info('palace loaded', window.__world.stats);
