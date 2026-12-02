@@ -37,13 +37,13 @@ const u01 = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const ease = u => u * u * (3 - 2 * u);
 const lerp = (a, b, u) => a + (b - a) * u;
 
-/** The other seat at the same table: nearest dine_seat within 3.5 m that faces roughly the opposite way. */
+/** The other seat of a pair (dinner table, portrait stations): nearest anchor of the same type within 3.5 m facing roughly the opposite way. */
 export function pairSeat(anchors, a) {
-    if (!a || a.type !== 'dine_seat') return null;
+    if (!a) return null;
     let best = null, bd = 3.5;
     const t = a.target || a.position;
     for (const b of anchors) {
-        if (b === a || b.type !== 'dine_seat') continue;
+        if (b === a || b.type !== a.type) continue;
         const u = b.target || b.position, d = Math.hypot(u.x - t.x, u.z - t.z);
         if (d < bd && Math.cos(b.facing - a.facing) < -0.5) { best = b; bd = d; }
     }

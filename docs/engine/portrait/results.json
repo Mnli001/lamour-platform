@@ -1,0 +1,98 @@
+{
+ "checks": [
+  {
+   "name": "solo: seated at the station, pad open, AI companion opposite, easels placed, seated first-person view",
+   "ok": true,
+   "detail": "{\"st\":\"SITTING\",\"seat\":\"PORTRAIT_fixture_1\",\"cam\":\"FIRST_PERSON_SEATED\",\"step\":\"DRAWING\",\"comp\":true,\"easels\":true}"
+  },
+  {
+   "name": "solo: mouse strokes with colour, size and eraser recorded",
+   "ok": true,
+   "detail": "[[\"#2b2b2b\",8,false],[\"#c25b6e\",18,false],[\"#c25b6e\",18,true]]"
+  },
+  {
+   "name": "solo: undo removes the last stroke, clear empties the paper, undo brings the clear back",
+   "ok": true,
+   "detail": "0 → 2"
+  },
+  {
+   "name": "solo: ready → reveal in the cinematic reveal camera, my portrait and the companion's side by side",
+   "ok": true,
+   "detail": "{\"cam\":\"CINEMATIC_REVEAL\",\"imgs\":[\"data:image/png;base64,\",\"data:image/png;base64,\"],\"caps\":[\"Таны зурсан Сараа\",\"Сараа таныг зурсан\"],\"pad\":true}"
+  },
+  {
+   "name": "solo: download gives a PNG of my portrait",
+   "ok": true,
+   "detail": "lamour-portrait-mine-55k7bm4y.png"
+  },
+  {
+   "name": "solo: closing restores walking, first-person camera, companion and hides pad and easels",
+   "ok": true,
+   "detail": "{\"st\":\"IDLE\",\"seat\":null,\"cam\":\"FIRST_PERSON\",\"step\":\"IDLE\",\"comp\":false,\"easels\":false,\"reveal\":false,\"pad\":true}"
+  },
+  {
+   "name": "regression: the restaurant still starts and ends after a portrait",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: consent, own stations, one session id from the vote",
+   "ok": true,
+   "detail": "[{\"id\":\"rg9dnl3\",\"seat\":\"PORTRAIT_fixture_1\"},{\"id\":\"rg9dnl3\",\"seat\":\"PORTRAIT_fixture_2\"}]"
+  },
+  {
+   "name": "duo: the host is ready, the guest sees it, nothing of the host's drawing has arrived",
+   "ok": true,
+   "detail": "{\"theyReady\":true,\"status\":\"Бат дуусгачихлаа — яарах хэрэггүй\",\"theirs\":null}"
+  },
+  {
+   "name": "duo: simultaneous reveal, each sees the other's portrait exactly as drawn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: privacy on the wire — only phase messages and the final image chunks, no strokes",
+   "ok": true,
+   "detail": "10 portrait messages"
+  },
+  {
+   "name": "duo: the partner leaving after the reveal does not take the host's portraits away",
+   "ok": true,
+   "detail": "{\"reveal\":true,\"imgs\":2,\"act\":\"portrait\"}"
+  },
+  {
+   "name": "duo: Esc closes the reveal and stands up",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: leaving mid-drawing ends it on both screens, both free to walk",
+   "ok": true,
+   "detail": "[{\"st\":\"IDLE\",\"step\":\"IDLE\"},{\"st\":\"IDLE\",\"step\":\"IDLE\"}]"
+  },
+  {
+   "name": "mobile: touch stroke drawn; pad inside the screen with the partner view above it; buttons ≥ 40 px; joystick buttons hidden",
+   "ok": true,
+   "detail": "{\"top\":208.16250610351562,\"bottom\":834.0000305175781,\"left\":11.71250057220459,\"right\":378.6875066757202,\"w\":390,\"h\":844,\"strokes\":1,\"btns\":[40,40,40,40,40,40,40,40],\"tc\":\"none\"}"
+  },
+  {
+   "name": "mobile: both portraits fit the screen in the reveal",
+   "ok": true,
+   "detail": "[true,true]"
+  },
+  {
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "shots": [
+  "solo-1-drawing.png",
+  "solo-2-reveal.png",
+  "duo-1-guest-drawing-partner-ready.png",
+  "duo-2-host-reveal.png",
+  "mobile-1-drawing.png",
+  "mobile-2-reveal.png"
+ ],
+ "consoleErrors": []
+}

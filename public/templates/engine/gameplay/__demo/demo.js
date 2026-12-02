@@ -66,7 +66,13 @@ frame.position.set(0, 1.6, -13.95); scene.add(frame);
         world.addBox({ x: T.x + s * 1.17 - 0.03, y: 0, z: T.z - 0.23 }, { x: T.x + s * 1.17 + 0.03, y: 1, z: T.z + 0.23 });
     }
 }
+// FIXTURE portrait stations in room A: two stools facing each other across z (the easels come from the activity)
+for (const z of [-4.3, -1.7]) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.46, 16), mat('#7a5236')); st.position.set(4.6, 0.23, z); scene.add(st);
+}
 const anchors = [
+    { id: 'PORTRAIT_fixture_1', type: 'portrait_model', position: { x: 5.35, y: 0.46, z: -4.3 }, target: { x: 4.6, y: 0.46, z: -4.3 }, facing: 0, approach: { x: 5.35, z: -4.3 }, radius: 1.6 },
+    { id: 'PORTRAIT_fixture_2', type: 'portrait_model', position: { x: 5.35, y: 0.46, z: -1.7 }, target: { x: 4.6, y: 0.46, z: -1.7 }, facing: Math.PI, approach: { x: 5.35, z: -1.7 }, radius: 1.6 },
     { id: 'TABLE_fixture_SEAT_1', type: 'dine_seat', position: { x: -4.95, y: 0.45, z: 4.25 }, target: { x: -4.95, y: 0.45, z: 3.5 }, facing: Math.PI / 2, approach: { x: -4.95, z: 4.25 }, radius: 1.6 },
     { id: 'TABLE_fixture_SEAT_2', type: 'dine_seat', position: { x: -3.05, y: 0.45, z: 4.25 }, target: { x: -3.05, y: 0.45, z: 3.5 }, facing: -Math.PI / 2, approach: { x: -3.05, z: 4.25 }, radius: 1.6 },
     { id: 'fixture-chair', type: 'seat', position: { x: 3, y: 0.45, z: 3.45 }, target: { x: 3, y: 0.45, z: 3 }, facing: 0, approach: { x: 3, z: 3.45 }, radius: 1.6 },

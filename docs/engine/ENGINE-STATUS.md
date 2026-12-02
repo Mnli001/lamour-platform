@@ -30,7 +30,7 @@
 | Animation runtime | `animation/runtime.js`, `retarget.js` | working, **gated off** | walk on real m1/f1; IK; gameplay keeps capsules until `idle` exists |
 | Session wiring | `gameplay/session.js` | working | shared by `demo.html` (fixture, regression) and `world.html` (palace) |
 | Restaurant date | `gameplay/restaurant.js` (state machine), `restaurant-view.js` (activity, props, waiter, menu book, HUD), `restaurant-menu.js` | **working, placeholder art** | 9 unit tests + 22 browser checks (solo, two tabs, phone); see "Restaurant date" below |
-| Portrait date | `gameplay/portrait.js` | logic only | not wired into the session yet |
+| Portrait date | `gameplay/portrait.js` (state machine, privacy), `portrait-view.js` (activity, pad, easels, reveal) | **working, placeholder easels** | 3 unit tests + 17 browser checks (solo, two tabs, phone); see "Portrait date" below |
 | Audio, HUD/minimap, photo, cinema, observatory | — | not in engine | still only in 3d.html |
 
 State separation (architecture review): `PlayerState` (body), `CameraController` (view), `Companion.mode` / remote
@@ -121,7 +121,7 @@ ends in a free state.
 | 2 | Couple: hold hands (consent online), hug shot, body collision policy, palm IK | done (capsules; IK on GLB characters) | two contexts over PeerJS, IK numbers |
 | 3 | Ballroom waltz: consent, partner joins, turning box at 84 bpm, synthesised waltz, dance camera, Esc | done (stand-in motion) | palace screenshots |
 | 4 | Restaurant date: consent, both seated opposite, waiter, book menu, independent orders, drinks, kitchen countdown, cart service, eat / drink / toast, leave | done (placeholder waiter, food and glasses) | `tests/engine-restaurant.test.mjs`, `scripts/e2e-restaurant.mjs` |
-| 5 | Portrait date | not started in engine (`portrait.js` logic exists) | — |
+| 5 | Portrait date: consent, two stations face to face, private drawing (colours, sizes, eraser, undo, clear), ready handshake, simultaneous cinematic reveal, download | done (placeholder easels) | `tests/engine-portrait-view.test.mjs`, `scripts/e2e-portrait.mjs` |
 | 6 | Piano: sit, keys 1–8 / on-screen keys, partner hears the notes | done | fixture slice (palace bench is blocked, ER-7) |
 | 7 | Cinema | not started | — |
 | 8 | Observatory: telescope view of the moon, days-together card | done | fixture slice (palace telescope blocked, ER-7) |
@@ -207,3 +207,59 @@ Performance on the fixture scene while dining: 60 FPS, JS heap 11 MB. The props 
 - **Not verified on the palace yet:** the palace manifest's restaurant chairs are untested. Rule: both chairs must be `dine_seat` and face each other within 3.5 m. Not checked on real phones, over real PeerJS between two machines, or in Firefox/Safari.
 - **Rejoining:** a partner who reloads mid-dinner is not seated again. The host goes on with the AI companion; the partner can start a new dinner afterwards.
 - **Classic world:** `3d.html` keeps its own `Dine`. Mixed classic/engine pairs are not supported (as before).
+
+
+## Portrait date (2026-12-02)
+Same pattern as the dinner. One activity, `portrait`, on `portrait_model` / `portrait_date` anchors that come in facing pairs (`pairSeat`, now shared with the dinner). `portrait.js` is unchanged; it stays the authority on privacy.
+
+**How it works**
+- **Consent:** `SharedAction` (new action `portrait`). The one who agreed takes the other station.
+- **Session id:** both screens start with the consent vote id (`ctx.sharedId`), at their own moment. Each sends a `hello` when it starts, so a partner who was already "ready" repeats it.
+- **Drawing:**
+  - A 4:5 paper beside the seated first-person view, so the partner stays in sight.
+  - Tools: 8 soft colours, 3 sizes, eraser, undo (also Ctrl+Z), clear (undo brings it back).
+  - Input is mouse, touch and pen through pointer events. Coalesced points are used where the browser gives them.
+  - My easel mirrors my paper. The partner's easel shows its back until the reveal.
+- **Privacy:**
+  - Strokes never leave the machine.
+  - Only `pt` phase messages and, after both are ready and the reveal handshake, the final PNG travels, in chunks.
+  - The browser run checks the keys of every portrait message on the wire.
+- **Reveal:**
+  - The camera goes seated → `CINEMATIC_REVEAL`.
+  - Then a soft overlay shows both portraits side by side: "Таны зурсан …" / "… таныг зурсан".
+  - Each can be downloaded as PNG. A busy drawing is scaled down to stay under the 240 kB cap.
+- **Solo:** the AI companion sits opposite and "draws" a simple sketch of the player, shown in the reveal.
+- **Leaving:**
+  - Mid-drawing, leaving ends the date on both screens.
+  - After the reveal, the partner leaving keeps the portraits on screen.
+  - Esc closes the reveal and stands up. E does nothing at the easel, so you cannot stand up by accident.
+
+**Verified**
+- `npm test` → 169 pass, 0 fail, 62 skipped. `tsc` is clean.
+- `node scripts/e2e-portrait.mjs` → **17/17** (Chromium, fixture). Screenshots are in `docs/engine/portrait/`.
+
+| Run | Checked |
+|---|---|
+| Solo, desktop | Seated, pad and easels, companion opposite; mouse strokes with colour, size and eraser; undo and clear; reveal camera with both portraits; PNG download; closing restores walking, camera and companion; the dinner still works afterwards |
+| Two tabs | One session id from the vote; the guest sees "ready" but no drawing; the simultaneous reveal shows each the other's exact image; only `t/id/ph/i/n/d` keys on the wire; the partner leaving after the reveal keeps the host's portraits; leaving mid-drawing ends both |
+| Phone 390×844 | Touch stroke; pad on screen with the partner above it; buttons ≥ 40 px; joystick buttons hidden; both portraits fit in the reveal |
+
+Fixed during the run (real defects, not harness):
+- The pad overflowed a 600 px-tall window.
+- The pad showed behind the reveal (`[hidden]` was overridden).
+- The joystick buttons were not hidden unless the dinner had been opened first.
+- A stroke was lost when `getCoalescedEvents()` returned an empty list.
+- The easel blocked the view of the partner.
+
+**Limits**
+- **Placeholder easels:** `PLACEHOLDER_easel`, replaceable through `createSession({ portraitAssets: { easel } })`.
+- **No drawing animation:** there are no painter/sitter clips, so the bodies are capsules and nothing animates the hand.
+- **Not saved to the museum:** `persist` stays unset; it needs a server endpoint with authorisation.
+- **Untested:** real phones, a pen, real PeerJS between two machines, the palace's portrait anchors.
+- **No resume after a reload:** a partner who reloads mid-drawing cannot continue. The machine keeps the local drawing on a network blip only.
+
+## Technical debt
+- **Restaurant: a partner who reloads mid-dinner is not seated again.** The host keeps dining with the AI companion and later snapshots are ignored on purpose; a guest's chair is not restored.
+  - Fix: on `hello` from a guest who is not seated, the host offers "join the table". The guest walks to the free chair, and the host sends a snapshot to adopt.
+  - Needs: a `join` path in `restaurant.js` plus a consent prompt.
+- Portrait: the same rule applies to a reload mid-drawing.
