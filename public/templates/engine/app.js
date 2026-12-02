@@ -26,7 +26,7 @@ export async function startPalace(opts = {}) {
     const WORLD = opts.world || q.get('world') || '/art/blender/out/world_manifest.json';
     const BASE = opts.base || q.get('base') || WORLD.replace(/[^/]*$/, 'web/');
     const LOD = q.get('lod') ?? (matchMedia('(pointer: coarse)').matches ? '1' : '0');
-    const $ = id => document.getElementById(id) || stub(id);
+    const $ = id => opts.ui?.[id] || document.getElementById(id) || stub(id);   // 3d.html passes its own elements
     const status = t => { $('loading').textContent = t; };
 
     const canvas = $('c');
