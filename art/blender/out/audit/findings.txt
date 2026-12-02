@@ -1,0 +1,201 @@
+[GA-01] high room all doorways (01,02,03,04,07 + 06,08,09,12,13, front door) | Base_Course (collection Walls, built in stage4_refine.py:258-265) | door blocked
+  EV: Base_Course is one continuous plinth ring round every room (bbox -49.14,-39.14,0 to 76.14,45.14,1.02) with no gaps at doorways. At each of the 22 doorway positions in the manifest, a ray down from z 2.5 hits Base_Course top at z 1.02 and a ray up from z 0.02 hits its underside face at z 0.9, so the doorway is solid stone. Door rays at z 0.4 and 1.0, on axis and at +-0.55 m, all hit Base_Course 1.8
+  FIX: Cut Base_Course at every manifest doorway. For each doorway, add a cutter box 4.6 x 1.0 x 1.3 m (front door at (0,-34): 6.2 x 1.0 x 1.3), centred at the doorway position with z=0.6 and rotated so its long axis is perpendicular to 'outward' (yaw = atan2(outward.y, outward.x) + 90 deg). Apply one Boolean DIFFERENCE on Base_Course, then delete the cutters. Alternatively, delete in bmesh all Base_Course faces whose centre is within 2.3 m (front door 3.1 m) along the wall and within 0.45 m across it 
+
+[GA-02] medium room 07 | brass_vase_01_inst, .001, .002, .003 (LIB_brass_vase_01) | floating
+  EV: Vase bottom z=0.821. The ClassicConsole_01 top directly below it, from a ray down from z 0.79, is at z 0.738, so the vase floats 0.083 m. Positions: (-7.5,25.95), (4.5,25.95), (-7.5,44.05), (4.5,44.05).
+  FIX: Set location.z of all four brass_vase_01_inst* from 0.82 to 0.738.
+
+[GA-03] medium room 02 | S6_02_Bouquet_0 .. S6_02_Bouquet_7 | floating
+  EV: Bouquets are placed at z 2.2 (stage6_dressing.py:296 assumes an urn rim at 2.2), so their bottom is at 2.208. The highest 02_Decor geometry under their footprint is about 1.87 (gap 0.326-0.336 for _0 and _6; floor grid maximum for 02_Decor is 1.87). At the bouquet centre the first surface below is 02_Decor at z 1.0, a 1.2 m gap.
+  FIX: Set location.z of S6_02_Bouquet_0..7 from 2.2 to 1.87 so they sit in the urn rim (in stage6_dressing.py line 296, change 2.2 to 1.87).
+
+[GA-04] low room 02 | 02LD_Sofa_0 / 02LD_Table_0 and 02LD_Sofa_1 / 02LD_Table_1 | overlap
+  EV: The bounding boxes overlap by 0.55 x 0.54 x 0.55 m, and the manifest colliders overlap as well: sofa x -8.4..-6.59, y -8.4..-6.59; side table x -7.11..-6.4, y -7.11..-6.4, and the mirror pair at +x. The sofa is rotated 45 deg, so this may be only an AABB corner overlap and not real interpenetration. Not confirmed with mesh tests.
+  FIX: If it interpenetrates, move 02LD_Table_0 by (+0.35, +0.35, 0) and 02LD_Table_1 by (-0.35, +0.35, 0), i.e. outward from the sofa arm along the diagonal, and shift the side_table_01 colliders in the manifest by the same amount.
+
+[GA-05] low room 07 | 07_Ballroom_Fitout | floor step
+  EV: 224 grid points have a raised surface. The dance floor is at z 0.1 (e.g. (7.5,32)); the highest is 0.6. The ballroom manifest has no nav step or collider for it, so the player capsule will float through or clip the 0.1 m edge.
+  FIX: Add a nav 'raised' box at height 0.1 for the dance floor footprint in the 07 manifest nav, or lower the dance-floor inlay to z 0.01.
+
+CHECKED: I wrote two audit scripts to C:/Users/lenovo/Desktop/lamour-platform/art/blender/out/audit/GA_q.py and GA_q2.py; the raw output is in out/audit/GA_out.txt. The master .blend was not saved. CLEAN: (1) Walkable floor on a 0.5 m grid in 01/02/03/04/07: every hit above 0.05 is a named piece: furniture, columns, the 01 urn plinths (0.9), the 03/04 plinths and display case (0.94-1.05), the fountain, the 02_Decor urns and the piano. No stray slabs or giant objects. No ceiling is below 2.4 m anywhere; the only hits under 2.4 are props. Corridors 02-01/03/04/07 are 5 m wide and free except for Base_Cou 
+=====
+
+[GB-01] high room 06,08,09,12,13 (and every other doorway in the palace) | Base_Course | door_blocked
+  EV: Base_Course (MESH in collection 'Walls', bbox x -49.14..76.14, y -39.14..45.14, z 0..1.02) is hit on all 9 door rays at z 0.4 and 1.0 (axis and +-0.55 m) at the wall plane (depth -0.08..-0.16 m) for doors 06 (-29.27,26.02), 12 (29.27,26.02), 13 (60,0), 08 (-23,-29.64), 09 (26,-28.24). A z sweep shows it blocks every one of the 22 manifest doorways up to z=1.0; z 1.7 is clear. Every room is closed 
+  FIX: Cut Base_Course at each doorway: delete or boolean out a box 4.4 m wide (the doorway width) x 1.4 m deep (+-0.7 m about the wall line, along 'outward') x z -0.05..1.1 at each manifest doorway position. Alternatively, rebuild the plinth so it runs only along the outer facade and not across the room/corridor wall lines. Leave it out of the web colliders until it is cut.
+
+[GB-02] high room 08 | S6_08_Table2_00..07 | floating
+  EV: All 8 stage-6 dining tables have bbox z 0.10..1.01 with origin at z 0: the base floats 0.10 m above the floor (ray under the table hits the floor at 0.0). Measured top surface 0.765.
+  FIX: For each S6_08_Table2_00..07, set location.z=-0.10 and scale.z=1.13 (origin is at z 0). The bottom then sits at about 0.013 and the top at about 0.764, inside the 0.74-0.78 dining range. Or move the base's bottom vertices (z<0.15) down by 0.10 in edit mode.
+
+[GB-03] medium room 08 | S6_08_Bouquet2_00..07 | floating
+  EV: Bottom at z 0.921, but the table top under it measures 0.765-0.768, so each bouquet hovers 0.153 m in the air (8 bouquets, e.g. Bouquet2_00 at (-40.5,-23.03,0.92)).
+  FIX: Set location.z of each S6_08_Bouquet2_00..07 to 0.77 (0.765 after the GB-02 fix).
+
+[GB-04] high room 08 | S6_08_Table2_00..07 + S6_08_Chair2_00_0..07_1 | missing_collider
+  EV: Room 08 has 37 manifest furniture colliders, but none overlaps the 8 stage-6 tables (1.35x1.32x0.91) or their 16 dining_chair_02 instances (0.58x0.43x0.97) at x -40.5/-36/-31.5/-27, y -23.17 and -36.83. Players will walk through them.
+  FIX: Add 'furniture' colliders to the manifest's room 08 collision list: one box per table (1.35x1.32, height 0.78, centred on the table location) and one per chair (0.58x0.43, height 0.97 at the chair location). Or regenerate the manifest colliders from the current scene.
+
+[GB-05] high room 12 | S6_12_Seat_00..11, S6_12_Sofa_0/1, S6_12_Console_0/1, S6_12_Palm_0/1, S6_12_Coffee_Table, S6_12_Tier_Front | missing_collider
+  EV: Room 12's manifest collision has 0 non-wall entries (kinds: ['wall'] only). Visible furniture includes 12 cinema seats (1.41x1.41x1.1 AABB, e.g. Seat_00 at (40.58,32.86)), 2 sofas (1.93x1.84x0.96 at (34.4,28.23) and (32.07,30.85)), consoles (28.67,33.34) and (36.47,24.56), palms (34.72,25.91) and (29.8,31.44), and a coffee table (33.23,29.54). Only the tier steps exist, as nav 'raised'.
+  FIX: Add furniture colliders to room 12: per-seat OBBs (about 0.7x0.7, h 1.1, yaw 2.2974 to match the tiers), sofa boxes 1.9x0.9 h 0.96, consoles at their AABB, palm cylinders r 0.4 h 2.3, and coffee table r 0.35 h 0.5.
+
+[GB-06] medium room 06 | side_table_01_inst (LIB_side_table_01) vs S6_06_Console (LIB_ClassicConsole_01) | overlap
+  EV: Two pieces of furniture interpenetrate: AABB overlap 0.92 x 0.84 x 0.95 m. side_table_01_inst is at (-42.6,29.0,0) and S6_06_Console at (-42.24,28.4,0). S6_06_Bust sits on the console at 0.95.
+  FIX: Delete side_table_01_inst (the stage-6 console replaces it), or move it to (-41.0,26.5,0) facing the room.
+
+[GB-07] medium room 09 | S6_09_Candelabra_2 (LIB_brass_candleholders) vs S6_09_Chaise (LIB_vintage_day_bed) | overlap
+  EV: AABB overlap 0.30 x 0.22 x 1.13 m. The candelabra at (37.68,-23.42) spans x 37.08-38.29 and the chaise at (38.98,-24.62) spans about x 37.9-40.05.
+  FIX: Move S6_09_Candelabra_2 to (37.30,-23.20,0), which clears the chaise by about 0.05 m in x and y.
+
+[GB-08] medium room 06, 09, 13 | S6_06_Chaise, S6_06_Palm_0/1; S6_09_Chaise, S6_09_Candelabra_0/1/2; S6_13_Armchair_2, S6_13_Desk | missing_collider
+  EV: No manifest collider overlaps these floor-standing props. 06: Chaise 0.85x1.97x1.13 at (-29.5,33.2), palms about 1.3x1.4x2.2 at (-29.1,30.7) and (-38.2,24.6). 09: Chaise 2.15x1.48x1.13 at (38.98,-24.62), candelabras up to 2.0x0.69x1.59 at (31.8,-25.7), (36.4,-25.9), (37.68,-23.42). 13: Armchair_2 0.91x0.85x1.0 at (64,4.6), Desk 1.77x0.68x1.09 at (68,-6.95).
+  FIX: Add one 'furniture' box collider per object to the manifest's room collision list, sized to the AABB footprint and height listed. Use cylinders r 0.35 for the palm pots and candelabra bases, not their full canopy AABB.
+
+[GB-09] medium room 08 | S6_08_Bottles_0_*_*, S6_08_Bottles_1_*_* (LIB_wine_bottles_01) | through_wall
+  EV: 30 bottle instances on the west wine racks (y -33.3..-31.2 and -28.8..-26.7, z 1.0-3.2) reach x=-48.70, while the west wall collider's inner face is at x=-48.40. Penetration is 0.07-0.28 m, so up to half of each bottle cluster is buried in the wall. Racks (S6_08_Dressing) are hit at x about -48.2.
+  FIX: Shift every S6_08_Bottles_* instance by +0.30 in x (location.x += 0.30) so the clusters sit within x -48.40..-47.78 on the rack shelves. Check the rack shelf depth after the move.
+
+[GB-10] low room 06 | S6_06_Palm_1 (LIB_potted_plant_01) | through_wall
+  EV: AABB y 24.0-25.2 at (-38.2,24.6) penetrates the curved south wall segment (centre (-38.8,23.76), yaw 5.956) by 0.079 m. That part is foliage, which also overhangs to z 2.03.
+  FIX: Move S6_06_Palm_1 to (-38.05,24.75,0), 0.2 m toward the room centre (-36,32).
+
+[GB-11] low room 12 | S6_12_Seat_00..11 / S6_12_Tier_Front / S6_12_Sofa_0 / S6_12_Coffee_Table | overlap
+  EV: Adjacent seats' AABBs overlap by 0.22-0.35 x 0.07-0.21 m. They are rotated 2.2974 rad, so the AABBs are inflated, and the real meshes may just touch. Sofa_0 vs Tier_Front overlaps 1.93x0.08x0.69, and Coffee_Table vs Tier_Front 0.20x0.70x0.50. Tier_Front is a single merged 5.18x5.81 AABB, so this is inconclusive.
+  FIX: Check visually. If the Sofa_0 back is inside the tier riser, move S6_12_Sofa_0 0.10 m away from the tier along its facing, and S6_12_Coffee_Table 0.2 m the same way.
+
+CHECKED: I ran headless scripts in C:/Users/lenovo/Desktop/lamour-platform/art/blender/out/audit/: GB_q.py writes GB_out.txt (main audit), and GB_q2.py checks the plinth and tables. The master .blend was not saved.
+
+CLEAN:
+- Walkable floors in 06/08/09/12/13 have no slabs or giant objects above 0.05 m. Every hit is named furniture, fit-out or intended raised areas: the 06 dais at 0.3, the 13 dais at 0.4, the 12 tiers at 0.32/0.64, the 08 bar counter at 1.12, and the 09 gift pedestal with glass dome.
+- The round-room walls show a dado ledge at z 1.2 out to r about 8.4 m. It hugs the wall and does not bl 
+=====
+
+[FA-08-01] high room 08 | dining_chair_02_inst .. dining_chair_02_inst.023 (24 chairs at DINE_Table_01..06) | furniture orientation
+  EV: In LIB_dining_chair_02 the backrest is at local +Y (back vertex mean y=+0.243, z 0.86), so the seat front is local -Y. Chair at (-40.62,-32.92) has rz 135, so it faces (+0.71,+0.71), away from table centre (-41.5,-33.8). A diagonal down-ray probe on the table side of dining_chair_02_inst hits the backrest at z 0.97/0.71. All 24 main-table chairs (rz 135/-135/-45/45) face outward, 180 deg from thei
+  FIX: Add 180 deg to rotation_euler.z on each of the 24 instances: rz 135 -> -45, -135 -> 45, -45 -> 135, 45 -> -135 (e.g. dining_chair_02_inst rz=-45, inst.001 rz=45, inst.002 rz=135, inst.003 rz=-135, and the same pattern per table). Keep the locations. With the seat at 1.25 m from the table centre and the round top radius 0.85-0.86, the seat front edge sits 0.145 m from the table edge after the flip (inside 0.1-0.35).
+
+[FA-06-01] high room 06 | SPAWN_06 | spawn blocked
+  EV: SPAWN_06 is at (-36,32,0), the centre of the dais (radius 2.04 m, top z 0.31), inside GreenChair_01_inst. The down-ray hits GreenChair_01 at z 0.74, and 8+ capsule rays at r=0.4 hit GreenChair_01 at 0.24-0.38 m.
+  FIX: Move SPAWN_06 to (-30.77, 27.35, 0) with rotz 138.4 deg: 2.0 m inside DOOR_06_10, facing the dais. The occupancy map cell there is clear floor.
+
+[FA-09-01] high room 09 | SPAWN_09 | spawn blocked
+  EV: SPAWN_09 is at (34,-28,0), the same XY as GIFT_Pedestal. The down-ray hits S6_09_Dressing/dome at z 1.85, capsule rays at r=0.4 hit 09_Gift_Room_Fitout at 0.34 m in all 8 directions, and camera rays hit at 0.43 m.
+  FIX: Move SPAWN_09 to (28.0, -28.0, 0) with rotz 0 (2 m inside DOOR_09_20, facing the lectern and the pedestal). The map cell there is clear.
+
+[FA-06-02] high room 06 | PORTRAIT_Easel_1..3 / PORTRAIT_Painter_1..3 (06_Studio_Fitout easels) | line of sight blocked
+  EV: From each Painter anchor (0.75 m behind its easel), rays to the sitter head (dais centre, z 1.5) hit 06_Studio_Fitout (the easel and canvas) at 0.51-0.65 m for eye heights 1.2/1.4/1.6/1.8. The easel blocks horizontal rays from z 0.3 to 1.9 and only clears at 2.2. Easel-to-dais distance is 5.0 m and painter-to-sitter 5.75 m, against the 2-4 m target. Facing is fine (0 deg error, rotz -120/-50/20 po
+  FIX: Use the two-station face-to-face layout on the dais given in FA-06-03, and retire Easel_3. With the current geometry, a minimal fix is to shift each Painter anchor 0.45 m sideways (perpendicular to the easel axis) so the eye clears the canvas edge, and to move each easel 1.5 m closer to the dais (to 3.5 m from the centre).
+
+[FA-06-03] medium room 06 | Proposed face-to-face portrait layout | layout proposal
+  EV: The activity needs two people facing each other about 3 m apart, each at an easel offset sideways so the canvas does not block the view. The dais is a 2.04 m radius disc, 0.31 m high, centred at (-36,32). It is lit by both studio lamps and the plate camera, and nothing stands on it except GreenChair_01_inst. Camera spots 2.5 m behind each station, (-40.0,32) and (-32.0,32), are clear floor on the 
+  FIX: On the dais (z 0.31): Stool_A at (-37.5,32.0,0.31) rotz 0; Easel_A at (-36.8,32.45,0.31) rotz 0 (canvas faces A, offset +0.45 m in Y); Stool_B at (-34.5,32.0,0.31) rotz 180; Easel_B at (-35.2,31.55,0.31) rotz 180 (offset -0.45 m in Y). Sitter anchors are the stool tops: PORTRAIT_Sitter_A (-37.5,32.0,0.81) rotz 0 and PORTRAIT_Sitter_B (-34.5,32.0,0.81) rotz 180. Eye-to-eye is 3.0 m and each sight line passes about 0.1 m clear of the near canvas edge for a canvas of 0.7 m or less. Set PORTRAIT_Eas
+
+[FA-06-04] medium room 06 | S6_06_Dressing stool for Easel_2 vs studio lamp stand 1 | clash
+  EV: Computed from stage6_dressing.py: each painter stool is placed at easel - out*0.95, that is on the dais side of the easel, between the easel and the sitter, not behind it. The Easel_2 stool lands at about (-38.60,35.10) and studio lamp stand 1 (tripod leg radius 0.45) at about (-38.49,35.18), 0.14 m apart, so they intersect. The lamp also sits about 0.13 m off Easel_2's sight line.
+  FIX: Resolved by FA-06-03. Otherwise, place stools at easel + out*0.75 (on the painter side) and move studio lamp 1 to dais + toward*2.7 + side*3.6.
+
+[FA-08-02] medium room 08 | S6_08_Table2_00..07 (window tables for two) | missing anchors
+  EV: The table top measures 0.765 m and its radius is about 0.53 m (the skirt flares to 0.64 m at the floor). Chairs S6_08_Chair2_*_0/1 sit at tx-0.95/tx+0.95 with rz 90/-90 and face the table correctly. Seat surface is 0.45, and the seat front edge is 0.705 m from the centre, 0.175 m from the table edge. Plates sit 0.23 m and glasses 0.35 m inside the seat-facing edge (within 0.45). No SEAT or DINE an
+  FIX: Add, for each n with (tx,ty) in {(-40.5,-23.17),(-36,-23.17),(-31.5,-23.17),(-27,-23.17),(-40.5,-36.83),(-36,-36.83),(-31.5,-36.83),(-27,-36.83)} for n=00..07: DINE_Table2_n at (tx,ty,0.77) rotz 0; SEAT_Dine2_n_0 at (tx-0.95,ty,0.47) rotz 0; SEAT_Dine2_n_1 at (tx+0.95,ty,0.47) rotz 180.
+
+[FA-08-03] medium room 08 | ClassicConsole_01_inst.004 (+ tea_set_01_inst) | blocks main path
+  EV: DOOR_08_18 is at (-23.0,-29.64) with an opening of about 4.4 m (y -31.84..-27.44). The console spans x -24.24..-23.74, y -30.65..-29.35, 0.8 m high, 0.76 m inside the threshold and centred on the door axis. It splits the entry into 1.19 m and 1.91 m side gaps and stands on the door-to-room-centre path toward SPAWN_08 and the tables.
+  FIX: Move ClassicConsole_01_inst.004 to (-23.95,-33.2,0) rotz 90 and tea_set_01_inst to (-23.95,-33.2,0.82). This is the pier south of the door, clear on the occupancy map. Or delete both.
+
+[FA-06-05] low room 06 | SEAT_GreenChair_01_nst_1 vs PORTRAIT_Model_Seat | anchor orientation
+  EV: Both anchors are on GreenChair_01_inst (rz -180). The seat surface is 0.736, so 0.014 m below the 0.75 anchors, which is fine. The anchor rotations differ by 90 deg (SEAT rotz -90, Model_Seat rotz -180), so at least one is off from the chair facing by 90 deg.
+  FIX: Set SEAT_GreenChair_01_nst_1 rotz to -180 to match PORTRAIT_Model_Seat and the chair. Or delete it if FA-06-03 moves the chair.
+
+[FA-09-02] low room 09 | 09_Letter_Lectern / LOVE_LETTER_Reader | path / ergonomics
+  EV: LOVE_LETTER z 1.09 is in range, with the lectern top at 1.087. LOVE_LETTER_Reader at (31.1,-28) faces +X. The sight line from the 1.6 m eye reaches the letter surface unobstructed (first hit 0.89 m vs 0.88 m distance), and the reader stands 0.72 m from the letter horizontally, 0.5 m from the desk edge. The lectern stands on the door-to-pedestal axis: a ray from DOOR_09_20 inward hits 09_Letter_Lec
+  FIX: Optional: move LOVE_LETTER_Reader to (31.3,-28,0) so the reach is 0.52 m. Leave the lectern; it works as a deliberate stop on the route.
+
+[FA-09-03] low room 09 | GIFT_Pedestal | reach
+  EV: Anchor z 1.1 is in range (0.9-1.2). The pedestal radius is 0.34-0.37 m, with free floor and rug all round (candles at 3.9 m). The top-down ray hits the glass dome at 2.06, so a player at about 0.65 m reaches toward a gift that sits under a closed dome.
+  FIX: In the game, treat the dome as a non-blocking trigger, or add a GIFT_Pedestal_Stand anchor at (33.35,-28,0) rotz 0 for the player stand point.
+
+CHECKED: Clean, measured: all 24 SEAT_Dine_* anchors are within 0.00 m of the chair centres and 0.017 m above the seat surface (0.453). Main tables are round (radius 0.85-0.86) with place settings near each seat edge (within 0.25 m of it), and DINE anchor z 0.77 is consistent with plate tops at 0.80. Aisles are about 2.4 m between chairs of neighbouring tables, 1.77 m between window tables and main tables, and about 3 m from the bar stools to the Table_01 chairs. SPAWN_08 has a clear 0.4 m capsule and clear camera rays. Doors 06, 08 and 09 measure about 4.4 m clear (06 about 2.65 m at the base course), 
+=====
+
+[FB-01] high room 02 | SPAWN_02 | spawn-inside-geometry
+  EV: SPAWN_02 is at (0,-3,0), but the fountain basin (02_Fountain, radius 4.3) is there. A downward ray hits 02_Fountain at z 1.672. Capsule rays at 1.5 m hit 02_Fountain within 0.03-0.05 m in all 16 directions.
+  FIX: Move SPAWN_02 to (0,-7,0) with yaw 90. Capsule there is clear and it lies on the DOOR_02_01-to-fountain axis.
+
+[FB-02] high room 13 | SPAWN_13 | spawn-inside-geometry
+  EV: SPAWN_13 is at (68,0,0), the centre of the 0.40 m platform, directly under the telescope mount (pv 68.14,0.08,2.52). A downward ray hits S6_13_Dressing at z 2.503. Capsule rays at 1.0 and 1.5 m hit 13_Observatory_Fitout at 0.0-0.37 m. The anchor z 0 is also 0.4 m below the platform top.
+  FIX: Move SPAWN_13 to (62.5,0,0) with yaw 0, just inside DOOR_13_15. Capsule there is clear and the floor is at 0.0.
+
+[FB-03] high room 12 | SPAWN_12 | spawn-inside-geometry
+  EV: SPAWN_12 is at (36,32,0), inside S6_12_Tier_Front: the floor surface there is the tier top at z 0.685. Capsule rays at 0.15 and 0.5 m hit the tier at 0.0 m.
+  FIX: Move SPAWN_12 to (33,34,0) with yaw 41.6, facing the screen. The floor there is 0.0 and the 0.4 m capsule is clear.
+
+[FB-04] high room 12 | S6_12_Tier_Front | unreachable-rows
+  EV: Floor profiles behind the rows go 0.0 -> 0.32-0.336 (riser at about 1.75 m behind the row-1 line) -> 0.64-0.656 (at about 3.35 m) -> 0.685 lip, then drop back to 0.0 at 5.0 m. There is no intermediate step at the row ends (1.0 m and 1.6 m beyond the end seats) or in the middle. Flood fill from DOOR_12_12 with steps of 0.2 m or less: row 1 is reachable (40-44 cells within 0.8 m). Rows 2 and 3 (SEAT
+  FIX: Add a 2-riser step block at each end of the tier, beside SEAT_Cinema_R*_1 and R*_4 (each about 1.0 m to the side of the end seat, along the row direction (-0.664,0.747)). Each block is 0.9 m wide, with a 0.16 m-high x 0.35 m-deep tread in front of each 0.32 m riser, so the rises are 0.16 m. Alternatively, raise the game's step-up height to 0.33 m.
+
+[FB-05] high room 13 | 13_Observatory_Fitout walnut platform | no-step
+  EV: The platform top is at 0.40 m from r 0.2 to r 3.0 around (68,0), with a 0.439 lip, then the floor is at 0.0. There is no step at any of the 8 headings sampled. Flood fill from DOOR_13_15 with steps of 0.2 m or less gives 0 reachable cells within 0.8 m of TELESCOPE_Eyepiece.
+  FIX: Add a walnut step box 1.6 x 0.35 x 0.20 m at (64.83,0,0.10) with yaw 0, against the west edge of the platform facing DOOR_13_15. This gives two 0.2 m rises. Alternatively, add a full 0.2 m-high ring step at r 3.0-3.35.
+
+[FB-06] high room 13 | TELESCOPE_Eyepiece / S6_13 telescope | anchor-height-mismatch
+  EV: The visible eyepiece E is at (67.28,-0.4,1.45) and the anchor is at z 0.48. The floor at the natural standing spot (66.97,-0.57), 0.35 m behind E along the tube, is the platform at 0.40. So the eyepiece is only 1.05 m above the standing surface, where 1.35-1.55 m is needed for a 1.6 m eye. The anchor's z 0.48 is neither the feet (0.40) nor the eyepiece.
+  FIX: In stage6_dressing.py, set E = Vector((67.28,-0.4, zp+1.45)), which is 1.85. The tripod feet stay at zp because the legs are built from pv. Set TELESCOPE_Eyepiece to the player's feet at (66.97,-0.57,0.40) with rot z 29.2 deg (the horizontal direction of the tube, atan2(0.85,1.52)).
+
+[FB-07] high room 02 | FOUNTAIN_Rim_1..8 | seat-in-air
+  EV: Rim anchors are at radius 4.55 m, z 0.9, but the 02_Fountain bounds have radius 4.3. A downward ray from z 1.9 at each anchor finds nothing until z 0.05, so the sitter floats about 0.85 m above the floor, 0.25 m outside the rim. A seat height of 0.9 m is also well above 0.42-0.5.
+  FIX: Move each FOUNTAIN_Rim_i to radius 4.1 m (for example Rim_1 at (4.1,0,z)), with z = rim top height, which I could not measure and should be read from 02_Fountain. Keep the outward yaw.
+
+[FB-08] medium room 02 | 02LD_Sofa_0/1, 02LD_Arm_0_-1, 02LD_Arm_0_1, 02LD_Arm_1_-1, 02LD_Arm_1_1 | furniture-facing
+  EV: Rays at 0.75 m from each seat centre find the backrest on the side facing the lounge's side table. 02LD_Sofa_0 (-7.5,-7.5) has its back toward 45 deg, and Table_0 (-6.75,-6.75) is at 45 deg, 1.06 m away. Sofa_1 has its back toward 135 deg, where its table is. The armchairs' backs are at 90/0/180/90 deg, and the tables are 43 deg off their back side. The whole group faces outward with the coffee ta
+  FIX: Rotate by 180 deg about Z: 02LD_Sofa_0 rot z -45 -> 135, 02LD_Sofa_1 45 -> -135. Turn the armchairs to face their table: 02LD_Arm_0_-1 10 -> -127, 02LD_Arm_0_1 -100 -> 37, 02LD_Arm_1_-1 100 -> -37, 02LD_Arm_1_1 -10 -> 127.
+
+[FB-09] medium room 02 | 02LD lounge seats | missing-seat-anchors
+  EV: There are no SEAT_* anchors in room 02 except the fountain rim. The 2 sofas (seat surface z 0.387) and 4 armchairs (seat surface z 0.493) cannot be sat on.
+  FIX: After the FB-08 rotation, add SEAT_02_Sofa_0_L/R, SEAT_02_Sofa_1_L/R (±0.45 m along each sofa's width, 0.1 m toward the front, z 0.45) and SEAT_02_Arm_* at each armchair centre plus 0.1 m toward the front (z 0.5). Set each anchor's yaw to the chair's front, which is rot z - 90.
+
+[FB-10] medium room 12 | S6_12_Sofa_0, S6_12_Sofa_1 | furniture-facing
+  EV: The backrest rays from S6_12_Sofa_0 (34.38,28.27, rot 42) are closest at 112-158 deg (0.27-0.31 m). The coffee table S6_12_Coffee_Table (33.23,29.54) is at 132 deg. Both sofas have their backs to the coffee table they flank (Sofa_1 is the mirror case).
+  FIX: S6_12_Sofa_0 rot z 41.6 -> -138.4; S6_12_Sofa_1 rot z -138.4 -> 41.6.
+
+[FB-11] medium room 12 | 12_Cinema_Fitout screen (S5_screen) | viewing-angle
+  EV: The screen face runs from (43.81,34.66) to (39.55,39.44), z 1.1-4.7, so its centre is at z 2.9. Vertical angle from the seated eye: row 1 is 21.5-24.7 deg, over the 15 deg limit. Row 2 is 13.4-14.7 deg, rows 3 is 8.2-8.8 deg, both fine.
+  FIX: Lower the S5_screen faces (and their frame) by 0.72 m to z 0.38-3.98. The centre at 2.18 gives row 1 14.9 deg and leaves row 3 at about 5 deg. Alternatively, keep the screen and shift all 12 seats and S6_12_Tier_Front 0.9 m away from the screen.
+
+[FB-12] medium room 12 | S6_12_Seat_04..11 vs S6_12_Tier_Front | seat-overhangs-riser
+  EV: Row 2 and 3 seat centres sit 1.6 m and 3.2 m behind the row-1 line, but the risers are at about 1.75 m and 3.35 m. Each raised seat (bottom z 0.32 or 0.64, about 1.0 m deep) has roughly half its depth hanging past the riser edge above the lower tier.
+  FIX: Translate S6_12_Tier_Front by (+0.26,+0.23,0), which is 0.35 m toward the screen along 41.6 deg, so each riser sits under the front edge of its row. Alternatively, move rows 2 and 3 (seats and anchors) 0.4 m away from the screen.
+
+[FB-13] medium room 13 | S6_13_Dressing celestial globe stand, books, hourglass | floating-props
+  EV: The globe is at (63.8,-2.2), r 4.74 from the platform centre, the books at (65.1,-2.7) and the hourglass at (65.55,-2.6), both r about 3.5-4.0. All are off the platform (floor 0.0), but they were built at zp = 0.40: globe stand minimum z 0.387, books minimum z 0.4. An upward ray from z 0.2 hits their undersides at 0.40-0.68, so they float 0.4 m in the air.
+  FIX: In stage6_dressing.py, build the globe, books and hourglass at z 0 instead of zp: use gc.z = 1.18, feet z 0, and bk/hg z 0. Alternatively, move them onto the platform (r < 2.7), for example the globe at (66.2,-1.8).
+
+[FB-14] medium room 13 | SEAT_ArmChair_01_nst_1 | seat-facing
+  EV: Backrest rays from ArmChair_01_inst (65.42,3.57, rot 210) hit at 247-338 deg, so the chair faces about 112-120 deg. The anchor yaw is -60 deg, about 175 deg off: the player would sit facing into the backrest. The anchor is 0.04 m from the seat centre and the surface is 0.008 m above it, which is ok. S6_13_Armchair_2 (64.01,4.57) has no SEAT anchor.
+  FIX: Set SEAT_ArmChair_01_nst_1 rot z to 120 deg. Add SEAT_ArmChair_2 at (64.01,4.57,0.5) with rot z 100 deg, facing the table.
+
+[FB-15] medium room 12 | S6_12_Tier_Front rear edge | fall-edge
+  EV: The tier top is at 0.685 m at 5.0 m behind the row-1 line, then the floor drops straight to 0.0, with no rail or step behind row 3.
+  FIX: Add a 0.9 m-high rail or low wall, 0.05 m thick, along the full rear edge of S6_12_Tier_Front (5.8 m long, on top of the 0.685 lip). Alternatively, add a collider box of the same footprint.
+
+[FB-16] low room 12 | S6_12_Dressing (screen drapes) | sightline-block
+  EV: The top-outer screen corners are blocked by S6_12_Dressing for the end seats: SEAT_Cinema_R2_1 TL hit at 5.62 of 6.00 m, R2_4 TR at 5.63 of 6.00 m, R3_1 TL at 6.94 of 7.29 m, R3_4 TR at 6.95 of 7.28 m. Row 1 and the middle seats are clear.
+  FIX: Pull the S6_12_Dressing drape and pelmet geometry back 0.3 m outward from each screen end (along ±(-0.664,0.747)), or lower the pelmet bottom edge to z 4.75.
+
+[FB-17] low room 02 | FOUNTAIN_Rim_1/3/5/7 | camera-clip
+  EV: A camera 2.5 m behind a rim sitter (who faces outward), at 1.6 m height, is blocked by the central fountain 02_Fountain at 1.52-1.53 m for the four cardinal rim anchors. The diagonal ones (2/4/6/8) are clear.
+  FIX: Rotate the rim anchor set by 22.5 deg (Rim_1 at angle 22.5 deg, and so on), or let the game camera pull in to 1.4 m there.
+
+[FB-18] low room 12 | SEAT_Cinema_R*_* | anchor-height
+  EV: For all 12 cinema anchors, the cushion surface is 0.03 m above the anchor (an upward ray hits S6_12_Seat_xx at +0.03) and the next surface below is 0.15 m down. The anchor sits inside the cushion, not on it.
+  FIX: Raise every SEAT_Cinema_* anchor by 0.04 m: z 0.45 -> 0.49, 0.77 -> 0.81, 1.09 -> 1.13.
+
+CHECKED: Ran 3 headless read-only scripts: C:/Users/lenovo/Desktop/lamour-platform/art/blender/out/audit/FB_q.py, FB_q2.py, FB_q3.py (raw output in out/audit/FB_out.txt). Nothing was saved.
+How I checked:
+- Walkability: 0.1 m grid of downward rays from 2.1 m. A cell is walkable if the surface is below 0.7 m. Steps of 0.2 m or less are allowed. Cells were eroded to 0.9 m and 0.6 m clear widths, then flood-filled from the room's DOOR_ anchors.
+- Spawns: 0.4 m capsule, 16 ray directions at 5 heights, plus a ray up.
+- Camera: ray 2.5 m behind the player's eye at standing height above the floor.
+- Cinema si 
+=====
+

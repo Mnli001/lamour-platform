@@ -312,7 +312,7 @@ for stage in ("stage2_architecture.py", "stage3_luxury.py", "stage4_refine.py"):
         if "----------------" in label: checkpoint(label)
     checkpoint("stage4 done")
 
-for lookdev in ("rotunda_lookdev.py", "stage5_interiors.py", "stage6_dressing.py"):      # per-room look development, also runnable alone on the saved master
+for lookdev in ("rotunda_lookdev.py", "stage5_interiors.py", "stage6_dressing.py", "stage7_gameplay.py"):      # per-room look development, also runnable alone on the saved master
     if os.path.exists(os.path.join(HERE, lookdev)) and "--blockout-only" not in sys.argv:
         bpy.context.view_layer.update(); exec(open(os.path.join(HERE, lookdev), encoding="utf-8").read(), {"__name__": "lookdev", "HERE": HERE})
         checkpoint(lookdev)

@@ -158,12 +158,16 @@ def export(objs, path):
                               export_extras=True, export_lights=False, export_cameras=False, export_gpu_instances=True,
                               export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
                               export_image_format="WEBP", export_image_quality=82)
+    sys.path.insert(0, os.path.dirname(BLEND_DIR)); import glb_fix; glb_fix.fix(path)   # drop textures whose image failed to write
     return round(time.time() - t, 1)
 
 shrink_images()
 report = {"version": VERSION, "generated": time.strftime("%Y-%m-%d %H:%M"), "rooms": {}, "props_shared": None}
+_prev = os.path.join(WEB, "web_manifest.json")
+if ARGS and os.path.exists(_prev):                             # a partial run updates the existing report instead of replacing it
+    _old = json.load(open(_prev)); report["rooms"] = _old.get("rooms", {}); report["props_shared"] = _old.get("props_shared")
 groups, props = assign()
-wanted = [a for a in ARGS if a in groups] or list(groups)
+wanted = [a for a in ARGS if a in groups] if ARGS else list(groups)       # "-- props" alone re-exports only the shared props
 for rid in wanted:
     objs = [o for o in groups[rid] if o.type in ("MESH", "CURVE")]
     if not objs: continue
@@ -202,6 +206,8 @@ if not ARGS or "props" in ARGS:                                # every library a
             for o in c.all_objects:
                 if o.parent is None: o["asset_id"] = c.name[4:]
         pm = dense_decimate(objs, 60000, 0.25)
+        for m in {sl.material for o in objs for sl in o.material_slots if sl.material and sl.material.use_nodes}:   # opacity masks failed to write and left a dangling texture in the GLB
+            for n in [n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and "opacity" in n.image.name.lower()]: m.node_tree.nodes.remove(n)
         f = os.path.join(WEB, "props_shared.glb"); secs = export([o for c in lib.children for o in c.all_objects], f)
         report["props_shared"] = {"file": "props_shared.glb", "assets": [c.name[4:] for c in lib.children], "triangles": tris(objs), "bytes": os.path.getsize(f), "seconds": secs}
         for o, d in pm: o.modifiers.remove(d)

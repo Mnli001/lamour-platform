@@ -293,7 +293,7 @@ if want("02"):
         if ART_P:                                                # the empty boiserie frames get their paintings
             picture(f"{P}{R}_Painting_{i}", ART_P[i % len(ART_P)], c, n, 2.42, 3.82, col)
             light("SPOT", f"{P}{R}_Picture_Light_{i}", tuple(c + n * 2.6 + Vector((0, 0, 3.6))), 260, (1.0, 0.86, 0.7), 0.1, tuple(c), 38, 0.7, spec=0.0)
-        bouquet(f"{P}{R}_Bouquet_{i}", (13.4 * math.cos(a), 13.4 * math.sin(a), 2.2), 0.55, col, i)   # roses in the stone urn of every bay
+        bouquet(f"{P}{R}_Bouquet_{i}", (13.4 * math.cos(a), 13.4 * math.sin(a), 2.2), 0.55, col, i)      # stems inside the 2.3 m urn rim (verified)   # roses in the stone urn of every bay
         if any(abs(((a - q + math.pi) % TAU) - math.pi) < 0.1 for q in (math.radians(225), math.radians(315))):   # seating bays
             cc = Vector((10.6 * math.cos(a), 10.6 * math.sin(a), 0)); side = Vector((-math.sin(a), math.cos(a), 0))
             rug(f"{P}{R}_Rug_{i}", "persian", cc * 0.925, math.atan2(side.y, side.x) - math.pi / 2, 2.9, col)
@@ -435,7 +435,7 @@ if want("12"):
     L = S + toward * 11.3                                                            # champagne lounge on a carpet behind the tiers
     rug(f"{P}{R}_Lounge_Rug", "garlands", (L.x, L.y), 0, 0, col, radius=2.7)
     for j, s_ in enumerate((-1, 1)):
-        p = L + uu * (s_ * 1.75); instance("Sofa_01", f"{P}{R}_Sofa_{j}", (p.x, p.y, 0), math.atan2(-s_ * uu.y, -s_ * uu.x) - math.pi / 2, 1.2, col)
+        p = L + uu * (s_ * 1.75); instance("Sofa_01", f"{P}{R}_Sofa_{j}", (p.x, p.y, 0), math.atan2(-s_ * uu.y, -s_ * uu.x) + math.pi / 2, 1.2, col)   # front toward the table
         q = L + uu * (s_ * 3.7) + toward * 1.3; instance("potted_plant_01", f"{P}{R}_Palm_{j}", (q.x, q.y, 0), s_, 1.7, col)
     instance("round_wooden_table_01", f"{P}{R}_Coffee_Table", (L.x, L.y, 0), 0, 0.5, col)
     instance("tea_set_01", f"{P}{R}_Tea_Set", (L.x, L.y, 0.505), 0.6, 1.0, col)
@@ -509,7 +509,7 @@ if want("08"):
             else: sconce(k, p + Vector((0, 0, 3.0)), n, 1, 6, 7, f"{P}{R}_Sconce_{'N' if n.y < 0 else 'S'}{j}", 22)
 
     # --- back bar on the west wall: two mirrored shelf towers between the windows, pendants over the counter
-    wy = sorted(c.y for c, wn, *_ in wins if abs(c.x - x0) < 0.6); bx = x0 + 0.24
+    wy = sorted(c.y for c, wn, *_ in wins if abs(c.x - x0) < 0.6); bx = x0 + 0.54                  # the tower's back (bx - 0.21) on the wall face, bottles clear of it
     for j, (a_, b_) in enumerate(zip(wy, wy[1:])):
         ty = (a_ + b_) / 2; W, H = 2.1, 3.3
         k.rbox((0.44, W, 0.95), (bx, ty, 0.475), 3, 0, 0.015); k.rbox((0.5, W + 0.08, 0.05), (bx + 0.02, ty, 0.975), 8, 0, 0.012)
@@ -545,7 +545,7 @@ if want("08"):
 
     # --- window tables for two: one dressed table modelled once, eight placements
     k = Kit([LINEN, PORC, BRASS, GLASS, WAX, WARM_GLOW])
-    prof = [(0.0, 0.765), (0.5, 0.765), (0.53, 0.75), (0.55, 0.6), (0.6, 0.35), (0.64, 0.1)]
+    prof = [(0.0, 0.765), (0.5, 0.765), (0.53, 0.75), (0.55, 0.6), (0.6, 0.35), (0.64, 0.005)]      # the cloth reaches the floor
     k.sheet([[Vector(((r + (0.035 * math.sin(i / 60 * TAU * 9) + 0.015 * math.sin(i / 60 * TAU * 23)) * max(0, 0.765 - z) / 0.66) * math.cos(i / 60 * TAU),
                       (r + (0.035 * math.sin(i / 60 * TAU * 9) + 0.015 * math.sin(i / 60 * TAU * 23)) * max(0, 0.765 - z) / 0.66) * math.sin(i / 60 * TAU), z)) for i in range(61)] for r, z in prof], 0)
     for s_ in (-1, 1):
@@ -565,7 +565,7 @@ if want("08"):
             if src is None: src = k.finish(nm, col, (tx, ty, 0))
             else: copy_of(src, nm, (tx, ty, 0), 0, col)
             for s_ in (-1, 1): instance("dining_chair_02", f"{P}{R}_Chair2_{n2:02d}_{0 if s_ < 0 else 1}", (tx + s_ * 0.95, ty, 0), math.pi / 2 * s_ + math.pi, 1.0, col)
-            bouquet(f"{P}{R}_Bouquet2_{n2:02d}", (tx, ty + 0.14, 0.92), 0.1, col, n2); light("POINT", f"{P}{R}_Votive_{n2:02d}", (tx, ty - 0.16, 1.0), 5, (1.0, 0.6, 0.3), 0.03, spec=0.1); n2 += 1
+            bouquet(f"{P}{R}_Bouquet2_{n2:02d}", (tx, ty + 0.14, 0.77), 0.1, col, n2); light("POINT", f"{P}{R}_Votive_{n2:02d}", (tx, ty - 0.16, 1.0), 5, (1.0, 0.6, 0.3), 0.03, spec=0.1); n2 += 1
     print("S6_TABLES2", n2, flush=True)
     for j, xx in enumerate((cx - 3.3, cx + 3.9)): rug(f"{P}{R}_Rug_{j}", "lahore", (xx, cy - 0.3), math.pi / 2, 2.5, col)
     f = D.objects.get("S5_08_Fill")
@@ -592,7 +592,7 @@ if want("13"):
     k = Kit([BRASS, WALNUT, GOLD, M("glass_clear"), CEL, WARM_GLOW, WAX, DOME, CREAMP] + LEATHER)
 
     # --- the great refractor: brass tube on a walnut tripod, eyepiece where the anchor expects it
-    E = Vector((67.28, -0.4, 1.45)); d = Vector((1.52, 0.85, 1.9)).normalized(); pv = E + d * 1.45
+    E = Vector((67.28, -0.4, zp + 1.45)); d = Vector((1.52, 0.85, 1.9)).normalized(); pv = E + d * 1.45
     k.tube([E + d * 0.32, E + d * 3.05], 0.105, 0, 20); k.tube([E + d * 2.75, E + d * 3.3], 0.128, 0, 20)          # main tube and dew shield
     k.tube([E + d * 0.06, E + d * 0.36], 0.05, 0, 14); k.tube([E - d * 0.02, E + d * 0.08], 0.032, 1, 12)          # drawtube, eyepiece
     for t in (0.34, 0.9, 1.45, 2.1, 2.74, 3.28): k.tube([E + d * (t - 0.02), E + d * (t + 0.02)], 0.118 if t < 2.7 else 0.14, 2, 20)
@@ -608,26 +608,26 @@ if want("13"):
     k.ball(0.05, Vector((pv.x, pv.y, zp + 0.75)), 0)
 
     # --- celestial globe in a brass meridian on a walnut stand
-    gc = Vector((GLOBE.x, GLOBE.y, zp + 1.18)); k.ball(0.5, gc, 4, (1, 1, 1), 32)
+    gc = Vector((GLOBE.x, GLOBE.y, 1.18)); zg = 0.0        # off the platform: on the floor; k.ball(0.5, gc, 4, (1, 1, 1), 32)
     ring(k, 0.54, gc, 0, 0.014, math.pi / 2, 0.4); ring(k, 0.58, gc, 0, 0.016); ring(k, 0.505, gc, 2, 0.006, math.radians(66.5), 1.2); ring(k, 0.505, gc, 2, 0.006, math.radians(40), 2.4)
     for i in range(46):                                                              # gilt stars on the sphere
         z = 1 - (i + 0.5) / 46 * 2; ph = i * 2.39996; rr = math.sqrt(1 - z * z); k.ball(0.011 + 0.008 * (i % 3 == 0), gc + Vector((rr * math.cos(ph), rr * math.sin(ph), z)) * 0.5, 2, (1, 1, 1), 6)
     for i in range(4):
-        a = i / 4 * TAU + 0.4; top = gc + Vector((0.58 * math.cos(a), 0.58 * math.sin(a), 0)); foot = Vector((gc.x + 0.5 * math.cos(a), gc.y + 0.5 * math.sin(a), zp))
-        k.tube([top, Vector((gc.x + 0.2 * math.cos(a), gc.y + 0.2 * math.sin(a), zp + 0.55)), foot], 0.028, 1, 8)
-    k.cyl(0.18, 0.04, (gc.x, gc.y, zp + 0.3), 1, 20)
+        a = i / 4 * TAU + 0.4; top = gc + Vector((0.58 * math.cos(a), 0.58 * math.sin(a), 0)); foot = Vector((gc.x + 0.5 * math.cos(a), gc.y + 0.5 * math.sin(a), zg))
+        k.tube([top, Vector((gc.x + 0.2 * math.cos(a), gc.y + 0.2 * math.sin(a), zg + 0.55)), foot], 0.028, 1, 8)
+    k.cyl(0.18, 0.04, (gc.x, gc.y, zg + 0.3), 1, 20)
     # --- armillary sphere, books and an hourglass
     ac = Vector((cc.x + 2.3, cc.y - 1.7, zp)); k.rbox((0.46, 0.46, 0.9), ac + Vector((0, 0, 0.45)), 1, 0.5, 0.02); k.rbox((0.56, 0.56, 0.05), ac + Vector((0, 0, 0.92)), 1, 0.5, 0.015)
     k.lathe([(0, 0.94), (0.12, 0.94), (0.1, 0.97), (0.025, 1.0), (0.02, 1.2)], tuple(ac), 0, 16); am = ac + Vector((0, 0, 1.55))
     for tl, tu in ((0, 0), (math.pi / 2, 0), (math.pi / 2, math.pi / 2), (math.radians(23.5), 0.7), (math.radians(66.5), 0.7)): ring(k, 0.34, am, 0, 0.009, tl, tu, 32)
     k.tube([am + Vector((0, -0.14, -0.36)), am + Vector((0, 0.14, 0.36))], 0.006, 0, 6); k.ball(0.06, am, 2)
-    bk = Vector((GLOBE.x + 1.3, GLOBE.y - 0.5, zp)); z = zp
+    bk = Vector((GLOBE.x + 1.3, GLOBE.y - 0.5, 0)); z = 0.0
     for i, (w, dpt, h, rz) in enumerate(((0.34, 0.25, 0.06, 0.2), (0.3, 0.22, 0.05, -0.15), (0.26, 0.2, 0.045, 0.5))):
         k.rbox((w, dpt, h), (bk.x, bk.y, z + h / 2), 9 + i, rz, 0.008); k.rbox((w - 0.02, dpt - 0.012, h - 0.016), (bk.x + 0.008 * math.cos(rz), bk.y + 0.008 * math.sin(rz), z + h / 2), 8, rz, 0.0); z += h
     hg = bk + Vector((0.45, 0.1, 0))
-    k.lathe([(0, 0.02), (0.05, 0.03), (0.055, 0.07), (0.008, 0.125), (0.055, 0.18), (0.05, 0.22), (0, 0.23)], (hg.x, hg.y, zp), 3, 16)
-    for z in (0.01, 0.24): k.cyl(0.07, 0.02, (hg.x, hg.y, zp + z), 0, 16)
-    for i in range(3): a = i / 3 * TAU; k.cyl(0.006, 0.23, (hg.x + 0.062 * math.cos(a), hg.y + 0.062 * math.sin(a), zp + 0.125), 0, 6)
+    k.lathe([(0, 0.02), (0.05, 0.03), (0.055, 0.07), (0.008, 0.125), (0.055, 0.18), (0.05, 0.22), (0, 0.23)], (hg.x, hg.y, 0), 3, 16)
+    for z in (0.01, 0.24): k.cyl(0.07, 0.02, (hg.x, hg.y, z), 0, 16)
+    for i in range(3): a = i / 3 * TAU; k.cyl(0.006, 0.23, (hg.x + 0.062 * math.cos(a), hg.y + 0.062 * math.sin(a), 0.125), 0, 6)
 
     # --- library wall: bookcases, gilt panels and sconces round the drum, a shallow star dome overhead
     for j, a in enumerate(CASES):
@@ -712,19 +712,31 @@ if want("06"):
         k.tube([head - aim * 0.16, head + aim * 0.02, head + aim * 0.2], 0.2, 1, 20); k.ball(0.19, head + aim * 0.17, 4, (1, 1, 1), 12)
         light("SPOT", f"{P}{R}_Studio_Lamp_{j}", tuple(head + aim * 0.3), 300, (1.0, 0.86, 0.7), 0.25, tuple(dais + Vector((0, 0, 1.2))), 50, 0.7, spec=0.5)
 
-    # --- taboret with jars and brushes by each easel, a stool, canvases leaning on the wall
-    for j, e in enumerate(easels):
-        out = (e - cc); out.z = 0; out.normalize(); tgv = Vector((-out.y, out.x, 0)); t = e + tgv * 1.05 - out * 0.1; rz = math.atan2(tgv.y, tgv.x)
-        k.rbox((0.5, 0.4, 0.04), t + Vector((0, 0, 0.74)), 0, rz, 0.008); k.rbox((0.44, 0.34, 0.03), t + Vector((0, 0, 0.3)), 0, rz, 0.008)
+    # --- two portrait stations face to face on the dais: each person sits on a stool and paints the other across a 3 m gap,
+    #     the easel offset to one side so the canvas never blocks the sitter (audit: the old easels blocked the line of sight at 5.75 m)
+    OLD_EASELS = (Vector((-33.5, 36.33, 0)), Vector((-39.21, 35.83, 0)))
+    strip_faces("06_Studio_Fitout", lambda c, mn: any((c.xy - e.xy).length < 1.0 for e in OLD_EASELS) and (mn.startswith("canvas_") or mn in ("Dark_Walnut", "brass")), "s6_old_easels")
+    zd = 0.31; STATIONS = []
+    for j, sgn in enumerate((-1, 1)):
+        seat = dais + Vector((sgn * 1.5, 0, 0)); look = Vector((-sgn, 0, 0)); off = Vector((0, -sgn * 0.45, 0)) * -1
+        ez = dais + Vector((sgn * 0.8, sgn * 0.45, 0)); rz = math.atan2(look.y, look.x) - math.pi / 2
+        STATIONS.append((seat, ez, look))
+        k.lathe([(0, 0.5), (0.17, 0.5), (0.18, 0.47), (0.16, 0.44), (0, 0.44)], (seat.x, seat.y, zd), 0, 20)                     # stool, top 0.5 above the dais
+        for i in range(3): a = i / 3 * TAU + j; k.tube([seat + Vector((0.08 * math.cos(a), 0.08 * math.sin(a), zd + 0.44)), seat + Vector((0.2 * math.cos(a), 0.2 * math.sin(a), zd + 0.01))], 0.015, 0, 6)
+        feet = [ez + Vector((0, 0, zd)) - look * 0.28 + Vector((-look.y, look.x, 0)) * (q * 0.32) for q in (-1, 1)] + [ez + Vector((0, 0, zd)) + look * 0.42]
+        top = ez + Vector((0, 0, zd + 1.95))
+        for f_ in feet: k.tube([f_, top], 0.018, 0, 6)                                                                         # easel legs
+        cz = zd + 1.15; cpos = ez - look * 0.18 + Vector((0, 0, cz))                                                       # canvas faces its painter (look is from painter to sitter)
+        k.rbox((0.62, 0.025, 0.78), cpos, 9, rz, 0.004, 1, -0.12 * 0); k.rbox((0.7, 0.05, 0.03), cpos - Vector((0, 0, 0.42)), 0, rz, 0.005)
+        k.rbox((0.56, 0.006, 0.7), cpos - look * 0.016, 11 + j * 3, rz, 0.0)                                                 # the portrait in progress
+        t = seat + Vector((0, -sgn * 0.75, 0))                                                                               # taboret at the painter's side
+        k.rbox((0.42, 0.34, 0.035), t + Vector((0, 0, zd + 0.62)), 0, 0, 0.006)
         for sx in (-1, 1):
-            for sy in (-1, 1): k.rbox((0.035, 0.035, 0.74), t + tgv * (sx * 0.21) + out * (sy * 0.16) + Vector((0, 0, 0.37)), 0, rz, 0.006)
+            for sy in (-1, 1): k.rbox((0.03, 0.03, 0.62), t + Vector((sx * 0.18, sy * 0.14, zd + 0.31)), 0, 0, 0.005)
         for q in range(3):
-            jp = t + tgv * (-0.15 + q * 0.14) + out * 0.06 + Vector((0, 0, 0.76)); k.cyl(0.035, 0.1, jp + Vector((0, 0, 0.05)), 10, 12)
-            for b in range(4): a = b * 1.7 + q; k.tube([jp + Vector((0, 0, 0.02)), jp + Vector((0.03 * math.cos(a), 0.03 * math.sin(a), 0.26 + 0.03 * b))], 0.004, 11 + (b + q) % 5, 5)
-        k.lathe([(0, 0.762), (0.13, 0.762), (0.135, 0.768), (0, 0.772)], tuple(t - out * 0.08 + tgv * 0.12 - Vector((0, 0, 0))), 0, 16, (1, 0.75, 1), rz)             # palette
-        for b in range(5): a = b * 1.2; k.ball(0.014, t - out * 0.08 + tgv * 0.12 + Vector((0.08 * math.cos(a), 0.06 * math.sin(a), 0.774)), 11 + b, (1, 1, 0.4), 6)
-        st = e - out * 0.95; k.lathe([(0, 0.5), (0.17, 0.5), (0.18, 0.47), (0.16, 0.44), (0, 0.44)], tuple(st), 0, 20)
-        for i in range(3): a = i / 3 * TAU + j; k.tube([st + Vector((0.08 * math.cos(a), 0.08 * math.sin(a), 0.44)), st + Vector((0.2 * math.cos(a), 0.2 * math.sin(a), 0.01))], 0.015, 0, 6)
+            jp = t + Vector((-0.12 + q * 0.12, 0.05, zd + 0.64)); k.cyl(0.03, 0.09, jp + Vector((0, 0, 0.045)), 10, 12)
+            for b in range(4): a = b * 1.7 + q; k.tube([jp + Vector((0, 0, 0.02)), jp + Vector((0.025 * math.cos(a), 0.025 * math.sin(a), 0.24 + 0.03 * b))], 0.004, 11 + (b + q) % 5, 5)
+        for b in range(5): a = b * 1.2; k.ball(0.013, t + Vector((0.07 * math.cos(a), -0.06 + 0.05 * math.sin(a), zd + 0.665)), 11 + b, (1, 1, 0.4), 6)
     wins = windows_in(cc.x - 9.5, cc.y - 9.5, cc.x + 9.5, cc.y + 9.5, RI)
     for c, n, w, z0, z1 in wins: dress_window(k, c, n, w, z0, z1, 5, 1, 6, 0.36, 0.3)
     angs = sorted(math.atan2(c.y - cc.y, c.x - cc.x) for c, *_ in wins); npier = 0

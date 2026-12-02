@@ -11,7 +11,7 @@ and is retried once with Cycles on the CPU. Results go to out/qa/<camera>.png an
 import bpy, json, os, sys, time
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-force_cycles = "--cycles" in argv
+force_cycles = "--cycles" in argv or "--gpu" in argv
 res = int(argv[argv.index("--res") + 1]) if "--res" in argv else 960
 samples = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 24      # 8 is enough to judge light
 isolate = float(argv[argv.index("--isolate") + 1]) if "--isolate" in argv else None   # hide objects > N m from camera
@@ -24,7 +24,7 @@ def low_spec():
     """preview budget for an integrated GPU: key shadows only, no volumes, cheaper ray tracing"""
     key = ("Sun", "02_Oculus_Light", "09_Gift_Spot", "07_Stage_Light", "06_Key_Light")
     for o in bpy.data.objects:
-        if o.type == "LIGHT": o.data.use_shadow = o.name.startswith(key)
+        if o.type == "LIGHT" and "--gpu" not in argv: o.data.use_shadow = o.name.startswith(key)
         if o.get("preview_optional"): o.hide_render = True
     ee = scene.eevee
     for attr, val in (("taa_render_samples", samples), ("shadow_pool_size", "512"), ("shadow_resolution_scale", 0.5), ("use_volumetric_shadows", False)):
@@ -71,6 +71,15 @@ def render(cam, engine):
     if crop: scene.render.border_min_x, scene.render.border_min_y, scene.render.border_max_x, scene.render.border_max_y = crop
     if engine == "CYCLES":
         scene.cycles.device = "CPU"; scene.cycles.samples = 48; scene.cycles.use_denoising = True
+        if "--gpu" in argv:                                    # NVIDIA RTX: OptiX, more samples, full resolution
+            cp = bpy.context.preferences.addons["cycles"].preferences
+            for kind in ("OPTIX", "CUDA"):
+                try:
+                    cp.compute_device_type = kind; cp.get_devices()
+                    if any(d.type == kind for d in cp.devices): break
+                except Exception: pass
+            for d in cp.devices: d.use = d.type != "CPU"
+            scene.cycles.device = "GPU"; scene.cycles.samples = 256
     path = os.path.join(OUT, f"{cam}{'_cycles' if engine == 'CYCLES' else ''}.png")
     scene.render.filepath = path
     t = time.time(); bpy.ops.render.render(write_still=True)
