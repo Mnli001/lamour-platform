@@ -1,4 +1,4 @@
-# Engine status (2026-12-02)
+# Engine status (2026-12-02, gameplay phase)
 
 ## Branch ownership and integration path
 - Engine work lives on `claude/animation-cd58db`. It was the animation branch; character and animation *assets* moved to
@@ -91,3 +91,75 @@ Simulation (player, companion and collision) costs 0.03–0.07 ms per step. The 
   - Arms in `walk.glb` relaxed (elbows about 10°).
 - **ER-10 Hand contact anchors:** `palm_L` and `palm_R` empties at the palm centre, plus a `hold_grip` hand clip.
 - **ER-11 Dress skinning:** f1's dress shows the hip through it in the walk clip at t=0.55 s.
+
+
+## Gameplay phase (same day, later)
+Branch now also contains `development` (merged at d6ad6ee); `npm test` → 157 pass.
+
+### Production integration decision
+- One engine, no long-lived second one. `public/templates/3d.html` keeps its shell (boot, gift data, IndexedDB, editor,
+  media, gift export, multiplayer room ids). `?engine=1` hands the same `data` and media to `engine/app.js`
+  (`startPalace`) on the Blender palace. The default stays the classic world, so published gifts, media and personalisation
+  are untouched. `tests/engine-integration.test.mjs` guards this.
+- New gameplay goes only into the engine. The classic world gets bug fixes only.
+- When an activity works in the engine, its classic version is frozen. When the parity list below is done, new gifts
+  default to the engine and old gifts are switched only after a visual check.
+- Multiplayer: the engine uses the same PeerJS room ids (`lamour-3d-<slug>-<code>`). Its message format (sequence
+  numbers, sync) is newer, so both partners must run the same mode; mixed classic/engine pairs are not supported.
+- Assets: production hosting of the palace GLBs is not decided (`art/blender/out` is not in git). `?world=` points at the
+  manifest; this has to be settled before the engine can become the default.
+
+### Activity framework (`gameplay/activities.js`)
+Every interaction runs through `ActivityRunner`: detect → prompt → consent (shared + real partner) → nav approach →
+align → enter (state, camera, audio, UI) → update → exit → recover. A failed approach or a throwing exit hook still
+ends in a free state.
+
+| Order | Activity | State | Verified |
+|---|---|---|---|
+| 1 | Museum memory: the couple's photo/video on the real `PHOTO_SLOT_*`, card with title, date and text; video plays on inspect | done | palace, Playwright screenshot |
+| 2 | Couple: hold hands (consent online), hug shot, body collision policy, palm IK | done (capsules; IK on GLB characters) | two contexts over PeerJS, IK numbers |
+| 3 | Ballroom waltz: consent, partner joins, turning box at 84 bpm, synthesised waltz, dance camera, Esc | done (stand-in motion) | palace screenshots |
+| 4 | Restaurant date | not started in engine (`restaurant.js` logic exists) | — |
+| 5 | Portrait date | not started in engine (`portrait.js` logic exists) | — |
+| 6 | Piano: sit, keys 1–8 / on-screen keys, partner hears the notes | done | fixture slice (palace bench is blocked, ER-7) |
+| 7 | Cinema | not started | — |
+| 8 | Observatory: telescope view of the moon, days-together card | done | fixture slice (palace telescope blocked, ER-7) |
+| 9 | Selfie / couple photo: countdown, shutter, flash, polaroid, download; HUD never in the image | done; framing needs work | fixture slice |
+| 10 | Love letter: card with the couple's letter | done (card, no cinematic reveal yet) | unit test |
+| 11 | Garden / terrace: sitting on benches works through `sit` | partly | palace nav reaches both |
+
+### Engine fixes this phase
+- Body-to-body collision with a policy per activity. The two body axes stay at least this far apart: walking 0.54 m,
+  holding hands 0.42 m, dancing 0.30 m, hug 0.24 m. Measured over the network, the minimum distance seen was 0.54 m.
+- Palm IK in 3 height pairs: palm-centre error 0 mm, normals 0°, palms 3.2 cm apart (touching, not intersecting), and
+  the fingers hang down.
+- Companion catch-up: it fully replans after 4 s. Only after 12 s, out of the player's view, does it reposition, and the
+  game says so.
+- Step height is back to 0.30 m. The garden doors (ER-9) get a logged, removable ramp workaround.
+- Room change 1.8 s → 18–178 ms, from a per-room GPU warm-up. The 178 ms is the first entry into the rotunda.
+- Network:
+  - Faults can be injected for tests (latency, jitter, loss). The interpolation delay adapts to jitter and the render
+    clock never runs backwards.
+  - A connection that never opens is retried after 15 s; the host waits for the partner as long as it takes.
+  - Under 120 ms latency, 80 ms jitter and 25 % loss, the partner's position converges to 1–6 mm within 400 ms.
+  - A request interrupted by a disconnect clears on both sides.
+
+### Measured (visible Playwright window, Intel UHD, 1280×720, quality auto, palace)
+94 s walk through 4 rooms:
+
+| Average FPS | p50 | p95 | 1 % low | Worst frame | Room changes | Peak JS heap | Load |
+|---|---|---|---|---|---|---|---|
+| 42.3 | 17.8 ms | 37.8 ms | 12 FPS | 243 ms | 18–178 ms | 374 MB | 9.9 s |
+
+The target of a stable 30 FPS on Intel UHD is **not met** yet: p95 is 37.8 ms. Most frame time is GPU triangles
+(ER-8).
+
+Not measured: real phones, other GPUs, 60 FPS hardware.
+
+### Next
+- Restaurant and portrait date into the activity framework (their logic modules exist).
+- Cinema.
+- Cinematic letter reveal.
+- Room streaming: unload rooms far from the player. Everything is resident today (37 MB of GLB, 374 MB heap).
+- Photo framing.
+- GLB characters as soon as ER-10 delivers `idle`.
