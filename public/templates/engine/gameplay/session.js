@@ -4,6 +4,7 @@
 // Companion.mode (what the partner does), net (who is connected). The session only routes events between them.
 import { CameraController, CAM, hideFromLocalCamera } from '../core/camera.js';
 import { Input } from '../core/input.js';
+import { TouchControls, wantsTouchUI } from '../core/touch-ui.js';
 import { GameLoop } from '../core/loop.js';
 import { NavGrid } from '../core/nav.js';
 import { Player } from './player.js';
@@ -39,7 +40,11 @@ export function sessionAnchor(a) {
 export function createSession(o) {
     const { renderer, scene, camera, canvas, world, ui } = o;
     const nav = new NavGrid(world, { radius: 0.26 });
-    const input = new Input(); input.attach(canvas);
+    const input = new Input();
+    const touch = wantsTouchUI() ? true : false;
+    input.attach(canvas, window, { touch: !touch });
+    const tc = touch ? new TouchControls(input) : null;
+    if (touch) document.body.classList.add('touch');
     const player = new Player({ avatar: { height: 1.75 } });
     Object.assign(player.pos, { x: o.spawn.x, y: o.spawn.y || 0, z: o.spawn.z }); player.yaw = o.spawn.yaw || 0;
     const st = new PlayerState();
@@ -147,9 +152,9 @@ export function createSession(o) {
             near = player.seat || !free ? null : im.nearest(anchors, player.pos, { yaw: player.yaw });
             if (near && Math.abs(near.anchor.position.y - player.pos.y) > 2.5) near = null;   // other floor   // other floor
             const text = toastT > 0 ? toast : player.seat ? 'E — босох' : st.state === PS.INSPECTING ? 'E / Esc — буцах'
-                : near ? `E — ${LABEL[near.anchor.act] || near.prompt}` : partnerNear && st.state !== PS.HOLDING_HANDS ? 'H — гар хөтлөх · C — тэврэх' : '';
-            toastT -= dt; ui.prompt.style.display = text ? 'block' : 'none'; ui.prompt.textContent = text;
-            session.prompt = text;
+                : near ? `E — ${LABEL[near.anchor.act] || near.prompt}` : partnerNear && st.state !== PS.HOLDING_HANDS ? (touch ? 'Хамтрагч хажууд байна' : 'H — гар хөтлөх · C — тэврэх') : '';
+            toastT -= dt; ui.prompt.style.display = text && !(touch && toastT <= 0 && /^E/.test(text)) ? 'block' : 'none'; ui.prompt.textContent = text;   // on phones the action button carries E prompts
+            session.prompt = text; tc?.setPrompt(text);
             const hb = { x: companion.pos.x, y: companion.pos.y + 1.5, z: companion.pos.z };
             cam.update(dt, { eye, a: { x: player.pos.x, y: eye.y - 0.05, z: player.pos.z }, b: hb, aspect: camera.aspect, speed: player.speed, seated: !!player.seat });
             cam.apply(camera);
@@ -169,7 +174,7 @@ export function createSession(o) {
             }
         },
     });
-    const session = { player, st, companion, cam, input, world, nav, loop, anchors, interact, back, toggleHold, pairShot, say,
+    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, say,
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;
 }

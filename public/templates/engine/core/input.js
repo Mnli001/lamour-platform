@@ -16,6 +16,8 @@ export class Input {
         this.lookTouch = null;                 // { id, x, y }
         this.joyRadius = o.joyRadius || 60;
         this.pressed = new Set();              // one-shot actions (e.g. 'interact')
+        this.runToggle = false;                // mobile run button
+        this.sensitivity = 1;                  // settings multiplier for mouse and touch look
         this._off = [];
     }
     keyDown(code) {
@@ -31,13 +33,19 @@ export class Input {
         const L = Math.hypot(x, z);
         return L > 1 ? { x: x / L, z: z / L } : { x, z };
     }
-    get run() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || (this.joy ? Math.hypot(this.joy.x - this.joy.x0, this.joy.y - this.joy.y0) > this.joyRadius * 1.15 : false); }
-    consumeLook() { const r = { dx: this.lookDX, dy: this.lookDY }; this.lookDX = this.lookDY = 0; return r; }
+    get run() { return this.runToggle || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || (this.joy ? Math.hypot(this.joy.x - this.joy.x0, this.joy.y - this.joy.y0) > this.joyRadius * 1.15 : false); }
+    consumeLook() { const r = { dx: this.lookDX * this.sensitivity, dy: this.lookDY * this.sensitivity }; this.lookDX = this.lookDY = 0; return r; }
+    // ---- on-screen controls (core/touch-ui.js) drive these; pixels in, normalised/radians out
+    joyStart(id, x, y) { this.joy = { id, x0: x, y0: y, x, y }; }
+    joyMove(id, x, y) { if (this.joy && this.joy.id === id) { this.joy.x = x; this.joy.y = y; } }
+    joyEnd(id) { if (!this.joy || id == null || this.joy.id === id) this.joy = null; }
+    lookPixels(dx, dy) { this.lookDX -= dx * this.touchSens; this.lookDY -= dy * this.touchSens; }
+    press(action) { this.pressed.add(action); }
     consume(action) { const had = this.pressed.has(action); this.pressed.delete(action); return had; }
-    clear() { this.keys.clear(); this.joy = this.lookTouch = null; this.lookDX = this.lookDY = 0; }
+    clear() { this.keys.clear(); this.joy = this.lookTouch = null; this.lookDX = this.lookDY = 0; this.runToggle = false; }
 
     /** Wire DOM events on a canvas. Returns a detach function. */
-    attach(el, win = globalThis.window) {
+    attach(el, win = globalThis.window, o = {}) {
         const doc = el.ownerDocument;
         const on = (t, ev, fn, opt) => { t.addEventListener(ev, fn, opt); this._off.push(() => t.removeEventListener(ev, fn, opt)); };
         const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName);
@@ -50,6 +58,7 @@ export class Input {
             if (doc.pointerLockElement !== el) return;
             this.lookDX -= e.movementX * this.mouseSens; this.lookDY -= e.movementY * this.mouseSens;
         });
+        if (o.touch === false) return () => { this._off.splice(0).forEach(f => f()); };   // touch-ui.js owns touch
         on(el, 'touchstart', e => {
             for (const t of e.changedTouches) {
                 if (t.clientX < el.clientWidth / 2 && !this.joy) this.joy = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY };
