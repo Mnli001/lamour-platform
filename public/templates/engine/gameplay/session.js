@@ -10,28 +10,26 @@ import { NavGrid } from '../core/nav.js';
 import { Player } from './player.js';
 import { PlayerState, PS } from './state.js';
 import { Companion } from './companion.js';
-import { InteractionManager, SharedAction, PHASE } from './interaction.js';
+import { SharedAction, PHASE } from './interaction.js';
 import { NetSession } from '../core/net.js';
 import { separate, minBodyDistance } from './bodies.js';
+import { ActivityRunner, coreActivities, coupleActivities, makeCard } from './activities.js';
+import { AudioManager, surfaceFor, waltzMusic } from '../core/audio.js';
 
-/** Anchor types the slice can act on, and how. */
-const SIT = new Set(['seat', 'bench', 'dine_seat', 'portrait_model']);
-const LOOK = new Set(['frame', 'sculpture', 'letter', 'letter_reader', 'telescope', 'gift', 'portrait_easel']);
-export const actionOf = type => SIT.has(type) ? 'sit' : LOOK.has(type) ? 'inspect' : null;
-const LABEL = { sit: 'суух', inspect: 'ойроос харах' };
 
 /**
  * Engine manifest anchor (contracts/environment.js: positions [x,y,z], yaw degrees, 0 faces -Z)
  * -> session anchor (player yaw radians, 0 faces +Z).
  */
 export function sessionAnchor(a) {
-    const act = actionOf(a.type); if (!act) return null;
+    if (!a.approach?.position) return null;
     const p = a.character?.position ?? a.approach.position, ap = a.approach.position;
     const yawDeg = a.character?.facing ?? a.approach.yaw;
     const facing = (yawDeg * Math.PI) / 180 + Math.PI;
     // `position` is what prompts measure to: the approach point (a seat on a fountain rim is inside the rim's collider)
-    return { id: a.id, type: a.type, act, actions: [act], position: { x: ap[0], y: p[1], z: ap[2] }, target: { x: p[0], y: p[1], z: p[2] },
-        approach: { x: ap[0], z: ap[2] }, facing, radius: act === 'sit' ? 1.6 : 2.6 };
+    const look = ['frame', 'sculpture', 'letter', 'letter_reader'].includes(a.type);
+    return { id: a.id, type: a.type, slot: a.slot, position: { x: ap[0], y: p[1], z: ap[2] }, target: { x: p[0], y: p[1], z: p[2] },
+        approach: { x: ap[0], z: ap[2] }, facing, radius: look ? 2.6 : 1.6 };
 }
 
 /**
@@ -69,29 +67,45 @@ export function createSession(o) {
     cam.yaw = player.yaw;
     const { me, her } = o.figures;
     hideFromLocalCamera([me.head], camera);
-    const im = new InteractionManager();
     const anchors = o.anchors;
     let near = null, partnerNear = false, toast = '', toastT = 0;
-    function say(t) { toast = t; toastT = 2.5; }
+    function say(t, secs = 2.5) { toast = t; toastT = secs; }
 
-    // ---------------------------------------------------------------- actions
+    // ---------------------------------------------------------------- activities (one framework for every interaction)
+    const audio = new AudioManager();
+    for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => audio.unlock(), { capture: true, passive: true });
+    const card = makeCard();
+    const clockBase = performance.now();
+    const ctx = {
+        player, st, cam, companion, nav, anchors, audio, say, media: o.mediaPlayer || null,
+        remote: () => remote(), holding: () => st.state === PS.HOLDING_HANDS, release: s => toggleHold(s), sendSync: () => sendSync(),
+        get shared() { return shared; }, get net() { return net; }, role: () => net?.role || 'him', clock: () => (performance.now() - clockBase) / 1000,
+        partnerClose: d => Math.hypot(companion.pos.x - player.pos.x, companion.pos.z - player.pos.z) < d,
+        walkRoute: (a, done, cancel) => walkRoute(a, done, cancel),
+        partnerJoin: a => { if (!remote()) companion.goTo(a.target.x, a.target.z, null); },
+        partnerNear: a => { if (remote()) return; const t = a.target || a.position, s = Math.sin(a.facing), c = Math.cos(a.facing);   // stands a step in front, to the side
+            companion.goTo(t.x + s * 1.1 - c * 0.7, t.z + c * 1.1 + s * 0.7, a.facing + Math.PI); },
+        finish: why => runner.cancel(why),
+    };
+    const runner = new ActivityRunner({ ctx, list: [...coreActivities({ gift: o.gift, media: o.media || (() => null), card, touch }),
+        ...coupleActivities({ waltzMusic: () => waltzMusic(audio) }), ...(o.activities || [])] });
+
     function back() {
-        if (player.auto) { player.cancelApproach(); return; }
-        if (st.state === PS.INSPECTING || cam.state === CAM.CINEMATIC_PAIR) { cam.recover(!!player.seat); st.recover(!!player.seat); return; }
+        if (player.auto && !runner.active) { player.cancelApproach(); return; }
+        if (runner.active) { runner.cancel('back'); return; }
+        if (cam.state === CAM.CINEMATIC_PAIR) { cam.recover(!!player.seat); st.recover(!!player.seat); return; }
         if (st.state === PS.HOLDING_HANDS) return toggleHold();
-        if (player.seat) { player.stand(); cam.recover(false); st.recover(false); companion.mode = 'follow'; }
     }
     function interact() {
-        if (player.seat || st.state === PS.INSPECTING) return back();
+        if (shared.phase === PHASE.INCOMING) { shared.accept(); audio.play('ok'); return; }      // say yes to the partner's request
+        if (runner.active) { runner.cancel(player.seat ? 'stand' : 'back'); return; }
         if (!near) return partnerNear ? toggleHold() : undefined;
-        const a = near.anchor;
-        if (st.state === PS.HOLDING_HANDS) toggleHold(true);           // let go before walking up to an object
-        if (!st.set(PS.APPROACHING, { anchor: a.id })) return say('Одоо боломжгүй');
-        walkRoute(a, () => arrive(a));
+        audio.play('soft');
+        runner.start(near.anchor);
     }
     /** Approach along a nav route (around furniture, through doors). An approach point inside furniture
      *  (restaurant chairs) moves to the nearest free cell; sitting then puts the body on the seat. */
-    function walkRoute(a, done) {
+    function walkRoute(a, done, cancel) {
         let goal = { x: a.approach.x, y: player.pos.y, z: a.approach.z };
         const [gx, gz] = nav.toCell(goal);
         if (nav.probe(gx, gz, player.pos.y) === null) { const f = nav.nearestFree(gx, gz, player.pos.y, 6); if (f) goal = nav.center(f[0], f[1], player.pos.y); }
@@ -100,21 +114,9 @@ export function createSession(o) {
         const step = () => {
             if (i >= path.length) return done();
             const w = path[i++], last = i >= path.length;
-            player.approach(w.x, w.z, last ? a.facing : null, step, () => st.recover(false));
+            player.approach(w.x, w.z, last ? a.facing : null, step, cancel || (() => st.recover(false)));
         };
         step();
-    }
-    function arrive(a) {
-        const t = a.target || a.position;
-        if (a.act === 'sit') {
-            player.sit({ id: a.id, position: t, facing: a.facing, floorY: player.pos.y });
-            st.set(PS.SITTING); cam.yaw = player.yaw; cam.pitch = 0; cam.request(CAM.FIRST_PERSON_SEATED);
-            const s = Math.sin(a.facing), c = Math.cos(a.facing);              // partner stands a step in front, to the side
-            companion.goTo(t.x + s * 1.1 - c * 0.7, t.z + c * 1.1 + s * 0.7, a.facing + Math.PI);
-        } else {
-            st.set(PS.INSPECTING, { anchor: a.id });
-            cam.request(CAM.OBJECT_INSPECT, { focus: { x: t.x, y: Math.max(t.y, player.pos.y + 1.2), z: t.z }, distance: 1.7 });
-        }
     }
     function toggleHold(silent) {
         if (st.state === PS.HOLDING_HANDS) {
@@ -137,10 +139,18 @@ export function createSession(o) {
     let net = null, remoteState = null, wasOnline = false;
     const remote = () => !!net && net.online;
     const shared = new SharedAction({ send: d => net?.sendShared(d), online: () => remote(), now: () => performance.now(),
-        on: { run: id => { if (id === 'hold_hands') { shared.finished(); startHold(); } },
-              phase: (ph, sa) => { if (ph === PHASE.INCOMING) say(touch ? 'Хамтрагч гараа сунгаж байна — "Гар" дарна уу' : 'Хамтрагч гараа сунгаж байна — H дарж зөвшөөр'); if (ph === PHASE.ALIGN) sa.aligned(); },
+        on: { run: (id, payload) => {
+                  if (id === 'hold_hands') { shared.finished(); startHold(); return; }
+                  shared.finished();
+                  if (!runner.active) runner.run(id, payload?.anchor) || say('Тэр газар руу хүрч чадсангүй');
+              },
+              phase: (ph, sa) => {
+                  if (ph === PHASE.INCOMING) { audio.play('soft'); say(sa.action === 'hold_hands' ? (touch ? 'Хамтрагч гараа сунгаж байна — "Гар" дарна уу' : 'Хамтрагч гараа сунгаж байна — H дарж зөвшөөр')
+                      : `Хамтрагч урьж байна: ${runner.byId.get(sa.action)?.label || sa.action} — ${touch ? 'товч' : 'E'} дарж зөвшөөр`, 6); }
+                  if (ph === PHASE.ALIGN) sa.aligned();
+              },
               toast: r => say(r === 'declined' ? 'Хамтрагч татгалзлаа' : r === 'timeout' ? 'Хариу ирсэнгүй' : 'Цуцлагдлаа') } });
-    function sendSync() { net?.sendSync({ s: st.state, seat: player.seat?.id ?? null }); }
+    function sendSync() { net?.sendSync({ s: st.state, seat: player.seat?.id ?? null, act: runner?.active?.act.id ?? null }); }
     st.on(() => sendSync());
     /** Connect to the partner. role: 'him'|'her'; room from roomId(slug, code); transport 'peer' (real) or 'local' (two tabs). */
     function connect(o) {
@@ -158,6 +168,31 @@ export function createSession(o) {
         if (!partnerNear && !player.seat) return say('Хамтрагчдаа ойртоно уу');
         if (st.set(PS.IN_COUPLE_ACTION, { action: 'pair_shot' }) && cam.request(CAM.CINEMATIC_PAIR)) say('Тэврэлт (FIXTURE cinematic)');
         else st.recover(!!player.seat);
+    }
+
+    /** Closest anchor in front of the player (within its radius of the approach point) that offers an activity. */
+    function nearestAnchor() {
+        let best = null; const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+        for (const a of anchors) {
+            const dx = a.position.x - player.pos.x, dz = a.position.z - player.pos.z, d = Math.hypot(dx, dz);
+            if (d > a.radius || Math.abs(a.position.y - player.pos.y) > 2.5) continue;
+            if (d > 0.3 && (s * dx + c * dz) / d < 0.2) continue;
+            const label = runner.label(a); if (!label) continue;
+            if (!best || d < best.dist) best = { anchor: a, label, dist: d };
+        }
+        return best;
+    }
+    // footsteps and room ambience
+    let stepDist = 0, partnerStep = 0, lastP = { ...companion.pos };
+    function sounds(dt) {
+        const room = o.roomOf ? o.roomOf(player.pos) : null;
+        audio.ambience(room ?? 'out', room === '11' ? 'garden' : room == null || room === '00' || room === '10' ? 'outdoor' : 'hall');
+        if (!player.seat) { stepDist += player.speed * dt; const stride = player.speed > 2.4 ? 1.1 : 0.72;
+            if (stepDist > stride) { stepDist = 0; audio.step({ x: player.pos.x, y: player.pos.y, z: player.pos.z }, surfaceFor(room), player.speed > 2.4 ? 1.3 : 0.8); } }
+        const pm = Math.hypot(companion.pos.x - lastP.x, companion.pos.z - lastP.z); lastP = { ...companion.pos };
+        partnerStep += pm; if (partnerStep > 0.7) { partnerStep = 0; audio.step({ x: companion.pos.x, y: companion.pos.y, z: companion.pos.z }, surfaceFor(o.roomOf ? o.roomOf(companion.pos) : null), 0.7); }
+        const f = cam.pose.target, p = cam.pose.position, L = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z) || 1;
+        audio.listen(p, { x: (f.x - p.x) / L, y: (f.y - p.y) / L, z: (f.z - p.z) / L });
     }
 
     // ---------------------------------------------------------------- loop
@@ -212,17 +247,18 @@ export function createSession(o) {
             const holding = st.state === PS.HOLDING_HANDS;
             for (const [f, side] of [[me, -1], [her, 1]]) { f.arm.visible = holding; f.arm.position.set(side * 0.3, 0.95, 0.04); f.arm.rotation.z = side * 0.5; }
             const free = [PS.IDLE, PS.WALKING, PS.RUNNING, PS.HOLDING_HANDS].includes(st.state);
-            near = player.seat || !free ? null : im.nearest(anchors, player.pos, { yaw: player.yaw });
-            if (near && Math.abs(near.anchor.position.y - player.pos.y) > 2.5) near = null;   // other floor   // other floor
-            const text = toastT > 0 ? toast : player.seat ? 'E — босох' : st.state === PS.INSPECTING ? 'E / Esc — буцах'
-                : near ? `E — ${LABEL[near.anchor.act] || near.prompt}` : partnerNear && st.state !== PS.HOLDING_HANDS ? (touch ? 'Хамтрагч хажууд байна' : 'H — гар хөтлөх · C — тэврэх') : '';
-            toastT -= dt; ui.prompt.style.display = text && !(touch && toastT <= 0 && /^E/.test(text)) ? 'block' : 'none'; ui.prompt.textContent = text;   // on phones the action button carries E prompts
+            near = player.seat || !free || runner.active ? null : nearestAnchor();
+            runner.update(dt);
+            const text = toastT > 0 ? toast : runner.active?.phase === 'active' ? (player.seat ? 'E — босох' : 'E / Esc — буцах')
+                : near ? `E — ${near.label}` : partnerNear && st.state !== PS.HOLDING_HANDS ? (touch ? 'Хамтрагч хажууд байна' : 'H — гар хөтлөх · C — тэврэх') : '';
+            toastT -= dt; ui.prompt.style.display = text && !(touch && toastT <= 0 && /^E/.test(text)) && (card.el.hidden || toastT > 0) ? 'block' : 'none'; ui.prompt.textContent = text;   // on phones the action button carries E prompts
             session.prompt = text; tc?.setPrompt(text);
             const hb = { x: companion.pos.x, y: companion.pos.y + 1.5, z: companion.pos.z };
             cam.update(dt, { eye, a: { x: player.pos.x, y: eye.y - 0.05, z: player.pos.z }, b: hb, aspect: camera.aspect, speed: player.speed, seated: !!player.seat });
             cam.apply(camera);
             if (cam.isFirstPerson) camera.layers.disable(1); else camera.layers.enable(1);
             if (ui.state) ui.state.textContent = `${st.state} · ${cam.state}`;
+            sounds(dt);
             o.onFrame?.(dt, session);
         },
         render(dt) {
@@ -237,7 +273,7 @@ export function createSession(o) {
             }
         },
     });
-    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, say, connect, shared, net: null, netStatus: 'offline',
+    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, say, connect, shared, runner, audio, card, net: null, netStatus: 'offline',
         get remoteState() { return remoteState; }, get online() { return remote(); },
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;

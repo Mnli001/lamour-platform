@@ -93,9 +93,9 @@ export function composeShot(kind, a, b, aspect, o = {}) {
             return { position: add(p, { x: 0, y: 0.1, z: 0 }), target: b, fov };
         }
         case 'orbit': {
-            const t = o.t || 0, d = fit(0.6), c = Math.cos(t), s = Math.sin(t);
-            const rs = { x: side.x * c + dir.x * s, y: 0, z: side.z * c + dir.z * s };
-            return at(d, 0.35, rs);
+            // world-fixed slow orbit: dancers turn on their own, so a pair-relative orbit would swing behind one of them
+            const t = o.t || 0, d = Math.max(2.4, fit(0.6));
+            return at(d, 0.45, { x: Math.cos(t), y: 0, z: Math.sin(t) });
         }
         default: return at(fit(0.7), 0.15); // 'two-shot'
     }
@@ -221,7 +221,9 @@ export class CameraController {
                 return fpPose();
             case S.OBJECT_INSPECT: {
                 const f = this.focus || add(eye, forward(this.yaw, this.pitch));
-                return { position: add(f, sub(eye, f), Math.min(1, (this.inspectDist || 0.6) / Math.max(0.01, len(sub(eye, f))))), target: f, fov: this.baseFov * 0.8 };
+                // level gaze at the object's height, `inspectDist` in front of it on the side the player stands
+                const h = { x: eye.x - f.x, y: 0, z: eye.z - f.z }, hl = Math.max(0.01, len(h)), d = Math.min(hl, this.inspectDist || 0.6);
+                return { position: { x: f.x + h.x / hl * d, y: f.y, z: f.z + h.z / hl * d }, target: f, fov: this.baseFov * 0.8 };
             }
             case S.INTRO_CINEMATIC: { // slow pull from above down to the eye
                 const k = easeInOut(clamp(this.timeIn / AUTO_EXIT[S.INTRO_CINEMATIC], 0, 1));

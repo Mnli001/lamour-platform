@@ -55,11 +55,12 @@ const tex = (() => { const c = document.createElement('canvas'); c.width = 256; 
 const frame = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: tex }));
 frame.position.set(0, 1.6, -13.95); scene.add(frame);
 const anchors = [
-    { id: 'fixture-chair', type: 'seat', act: 'sit', actions: ['sit'], position: { x: 3, y: 0.45, z: 3 }, facing: 0, approach: { x: 3, z: 3.45 }, radius: 1.6 },
-    { id: 'fixture-memory', type: 'exhibit', act: 'inspect', actions: ['inspect'], position: { x: 0, y: 1.6, z: -13.95 }, facing: Math.PI, approach: { x: 0, z: -12.6 }, radius: 2.4 },
+    { id: 'fixture-chair', type: 'seat', position: { x: 3, y: 0.45, z: 3.45 }, target: { x: 3, y: 0.45, z: 3 }, facing: 0, approach: { x: 3, z: 3.45 }, radius: 1.6 },
+    { id: 'fixture-memory', type: 'frame', slot: 0, position: { x: 0, y: 1.6, z: -12.6 }, target: { x: 0, y: 1.6, z: -13.95 }, facing: Math.PI, approach: { x: 0, z: -12.6 }, radius: 2.4 },
 ];
+const gift = { him: 'Бат', her: 'Сараа', letter: 'FIXTURE захидал', frames: [{ title: 'FIXTURE memory #1', date: '2024.12.01', desc: 'Тестийн дурсамж: анх уулзсан өдөр.' }], sculpt: [] };
 
-const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors,
+const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, gift,
     spawn: { x: 0, y: 0, z: 4.5, yaw: Math.PI }, partnerSpawn: { x: 1.2, z: 1 },
     figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
     ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') }, roomName: p => (p.z < -6 ? 'room B gallery' : 'room A rotunda') });
