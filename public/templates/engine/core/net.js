@@ -31,7 +31,8 @@ export function validNet(d) {
         case 'vote': case 'vote-ok': case 'vote-no': case 'act': return true;     // SharedAction.onRemote validates these itself
         case 'rs': case 'ro': case 'rc': case 'rx': case 'rq': case 'rd': return true;   // the restaurant (validRestaurantMessage) validates these itself
         case 'pt': case 'pimg': return true;
-        case 'cv': case 'cq': case 'cx': return true;                                     // the cinema (validCinemaMessage) validates these itself                                              // the portrait date (validPortraitMessage) validates these itself
+        case 'cv': case 'cq': case 'cx': return true;
+        case 'lv': return true;                                                             // the love letter (validLetterMessage) validates it itself                                     // the cinema (validCinemaMessage) validates these itself                                              // the portrait date (validPortraitMessage) validates these itself
         default: return false;
     }
 }

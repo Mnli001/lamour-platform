@@ -72,7 +72,11 @@ for (const z of [-4.3, -1.7]) {
 }
 // FIXTURE private cinema in room A: two seats side by side facing the -z wall; the screen comes from the activity
 for (const x of [-4.4, -3.6]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.45, 0.6), mat('#5a1a2a')); st.position.set(x, 0.225, -1.5); scene.add(st); }
+// FIXTURE love letter in room B: a lectern by the far wall, the reader spot beside it
+{ const lec = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.4), mat('#6b4a2a')); lec.position.set(4.5, 0.5, -12.9); scene.add(lec); world.addBox({ x: 4.25, y: 0, z: -13.1 }, { x: 4.75, y: 1.0, z: -12.7 }); }
 const anchors = [
+    { id: 'LOVE_LETTER_fixture', type: 'letter', position: { x: 4.5, y: 1.0, z: -12.0 }, target: { x: 4.5, y: 1.0, z: -12.9 }, facing: Math.PI, approach: { x: 4.5, z: -12.0 }, radius: 2.6 },
+    { id: 'LOVE_LETTER_fixture_Reader', type: 'letter_reader', position: { x: 3.4, y: 0, z: -12.1 }, target: { x: 3.4, y: 0, z: -12.6 }, facing: Math.PI, approach: { x: 3.4, z: -12.1 }, radius: 2.6 },
     { id: 'SEAT_Cinema_fixture_1', type: 'seat', position: { x: -5.1, y: 0.45, z: -1.5 }, target: { x: -4.4, y: 0.45, z: -1.5 }, facing: Math.PI, approach: { x: -5.1, z: -1.5 }, radius: 1.6 },
     { id: 'SEAT_Cinema_fixture_2', type: 'seat', position: { x: -2.9, y: 0.45, z: -1.5 }, target: { x: -3.6, y: 0.45, z: -1.5 }, facing: Math.PI, approach: { x: -2.9, z: -1.5 }, radius: 1.6 },
     { id: 'PORTRAIT_fixture_1', type: 'portrait_model', position: { x: 5.35, y: 0.46, z: -4.3 }, target: { x: 4.6, y: 0.46, z: -4.3 }, facing: 0, approach: { x: 5.35, z: -4.3 }, radius: 1.6 },
@@ -84,7 +88,12 @@ const anchors = [
     { id: 'fixture-telescope', type: 'telescope', position: { x: 3, y: 1.2, z: -9.5 }, target: { x: 3, y: 1.2, z: -10 }, facing: Math.PI, approach: { x: 3, z: -9.5 }, radius: 1.6 },
     { id: 'fixture-memory', type: 'frame', slot: 0, position: { x: 0, y: 1.6, z: -12.6 }, target: { x: 0, y: 1.6, z: -13.95 }, facing: Math.PI, approach: { x: 0, z: -12.6 }, radius: 2.4 },
 ];
-const gift = { him: 'Бат', her: 'Сараа', start: '2024-12-01', letter: 'FIXTURE захидал', frames: [{ title: 'FIXTURE memory #1', date: '2024.12.01', desc: 'Тестийн дурсамж: анх уулзсан өдөр.' }, { title: 'FIXTURE video: анхны аялал' }, { title: 'FIXTURE video: шинэ жил' }], sculpt: [] };
+// ?letter=long | none: a long Mongolian letter (paragraphs, line breaks, ~7 000 characters) or no letter at all
+const LONG_LETTER = Array.from({ length: 14 }, (_, k) => `${k + 1}. Хайрт минь, бид хоёрын анх уулзсан тэр өдрийг би одоо ч тод санаж байна. Чиний инээмсэглэл, нүдний гэрэл, \"сайн уу\" гэж хэлсэн хоолой чинь зүрхэнд минь үүрд үлджээ.
+Өдөр бүр чамтай хамт байхдаа би илүү сайн хүн болохыг хичээдэг. Ёстой азтай хүн шүү, Өлзийт өглөө, Үүрийн гэгээ — Ө, Ү, Ё үсгүүд ч бүгд энд байна.
+Чамд хайртай, үргэлж хайртай.`).join('\n\n');
+const letterMode = new URLSearchParams(location.search).get('letter');
+const gift = { him: 'Бат', her: 'Сараа', start: '2024-12-01', letter: letterMode === 'none' ? '' : letterMode === 'long' ? LONG_LETTER : 'Хайрт Сараа минь,\n\nБидний анхны жил ингэж өнгөрлөө. Чамтай хамт өнгөрүүлсэн өдөр бүр миний хамгийн дуртай дурсамж.\n\nЧамд үргэлж хайртай,\nБат', frames: [{ title: 'FIXTURE memory #1', date: '2024.12.01', desc: 'Тестийн дурсамж: анх уулзсан өдөр.' }, { title: 'FIXTURE video: анхны аялал' }, { title: 'FIXTURE video: шинэ жил' }], sculpt: [] };
 // FIXTURE media: two generated test-pattern videos (ffmpeg testsrc2 / smptebars), never customer media. ?novideo=1 leaves them out.
 const mq = new URLSearchParams(location.search);   // ?badvideo=1: the first film is a missing file (error path)
 const fixtureMedia = mq.has('novideo') ? () => null

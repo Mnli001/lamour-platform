@@ -18,6 +18,7 @@ import { AudioManager, surfaceFor, waltzMusic } from '../core/audio.js';
 import { restaurantActivity, RESTAURANT_MSG } from './restaurant-view.js';
 import { portraitActivity, PORTRAIT_MSG } from './portrait-view.js';
 import { cinemaActivity, CINEMA_MSG } from './cinema-view.js';
+import { letterActivity, LETTER_MSG } from './letter-view.js';
 
 
 /**
@@ -94,7 +95,8 @@ export function createSession(o) {
     const dine = restaurantActivity({ THREE: o.THREE, scene, camera, ctx, gift: o.gift, touch, assets: o.restaurantAssets, now: o.restaurantNow });
     const portrait = portraitActivity({ THREE: o.THREE, scene, ctx, gift: o.gift, touch, assets: o.portraitAssets });
     const cinema = cinemaActivity({ THREE: o.THREE, scene, ctx, gift: o.gift, media: o.media, touch, screen: o.cinemaScreen });
-    const runner = new ActivityRunner({ ctx, list: [dine.activity, portrait.activity, cinema.activity, ...placeActivities({ gift: o.gift, card, touch, sky: o.sky }), ...coreActivities({ gift: o.gift, media: o.media || (() => null), card, touch }),
+    const letter = letterActivity({ THREE: o.THREE, scene, ctx, gift: o.gift, touch, assets: o.letterAssets });
+    const runner = new ActivityRunner({ ctx, list: [dine.activity, portrait.activity, cinema.activity, letter.activity, ...placeActivities({ gift: o.gift, card, touch, sky: o.sky }), ...coreActivities({ gift: o.gift, media: o.media || (() => null), card, touch }),
         ...coupleActivities({ waltzMusic: () => waltzMusic(audio) }), ...(o.activities || [])] });
 
     function back() {
@@ -171,7 +173,7 @@ export function createSession(o) {
         net?.close();
         net = new NetSession({ ...o, fault: o.fault, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
             onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
-            onShared: d => { if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
+            onShared: d => { if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (LETTER_MSG.has(d.t)) return void letter.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
         // the guest starts beside the host instead of on the same spawn point (bodies would push each other apart)
         if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; }
         net.connect(); session.net = net; return net;
@@ -314,7 +316,7 @@ export function createSession(o) {
             }
         },
     });
-    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, dine, portrait, cinema, net: null, netStatus: 'offline',
+    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, dine, portrait, cinema, letter, net: null, netStatus: 'offline',
         get remoteState() { return remoteState; }, get online() { return remote(); },
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;

@@ -127,7 +127,7 @@ ends in a free state.
 | 7 | Private cinema: consent, seats side by side, the couple's memory films (photos if no video), play/pause/seek/next/volume/full screen, synced on both screens, room dims while playing | done (placeholder screen) | `tests/engine-cinema.test.mjs`, `scripts/e2e-cinema.mjs` |
 | 8 | Observatory: telescope view of the moon, days-together card | done | fixture slice (palace telescope blocked, ER-7) |
 | 9 | Selfie / couple photo: countdown, shutter, flash, polaroid, download; HUD never in the image | done; framing needs work | fixture slice |
-| 10 | Love letter: card with the couple's letter | done (card, no cinematic reveal yet) | unit test |
+| 10 | Love letter cinematic: consent, lectern + reader spot, composed camera, sealed envelope with the couple's initials, wax seal, opening, the gift's own letter in reading type; seal shared, text never sent | done (placeholder envelope) | `tests/engine-letter.test.mjs`, `scripts/e2e-letter.mjs` |
 | 11 | Garden / terrace: sitting on benches works through `sit` | partly | palace nav reaches both |
 
 ### Engine fixes this phase
@@ -310,6 +310,51 @@ The test server was changed to one that serves byte ranges, as R2 does; python's
 - **No seated couple poses:** leaning on a shoulder or holding hands while seated need character clips.
 - **Room audio:** footsteps and ambience are not ducked while a film plays; the film's own audio is the video element's.
 - **Not tested:** real phones (iOS autoplay and inline video), real PeerJS between two machines, large R2 videos over a slow link.
+
+## Love letter cinematic (2026-12-02)
+`letter` activity on the `letter` (lectern) and `letter_reader` anchors, as in the palace (`LOVE_LETTER`, `LOVE_LETTER_Reader`). It replaces the old letter card in `coreActivities`, so there is one letter path only. Consent goes through `SharedAction` (action `letter`); one partner stands at the lectern, the other at the reader spot. Alone, the AI companion comes and stands beside.
+
+**The moment**
+1. The camera moves into a composed `OBJECT_INSPECT` shot of the lectern, and the room's lights soften to 55 % (restored on exit).
+   - No extra light is added: that would change every shader's light count and recompile.
+2. A warm veil fades in, with a few slow golden motes.
+3. A sealed envelope appears, with a wax seal bearing the couple's initials ("Б♥С").
+4. Tap or click the seal (or press E): the seal breaks, the flap lifts, and the letter rises (2.4 s).
+5. The gift's own letter appears, set in Cormorant/Georgia at 17–20 px with 1.75 line height:
+   - paragraphs come from blank lines, single line breaks are kept;
+   - it scrolls inside the paper and is focused for keyboard reading;
+   - it is inserted as text only, never HTML.
+   - No letter: "Энэ захидал хараахан бичигдээгүй байна."
+6. "Алгасах" (or E again) skips the opening. Esc or "Захидлыг хаах" closes, the text is cleared from the page, and gameplay is restored.
+7. `prefers-reduced-motion`: no motes and no transitions.
+
+**Multiplayer**
+- `letter.js` shares only the moment: `lv {t, id, ph:'seal'|'done'}`. Validation refuses any extra key. The text never travels; both screens have the gift.
+- When one breaks the seal, both envelopes open. A seal that arrives while the partner is still walking is kept and applied when they arrive.
+- Each person closes at their own pace, and the other hears "Хайрт тань захидлаа уншиж дууслаа".
+
+**Verified**
+- `npm test` → 177 pass, 0 fail, 62 skipped. `tsc` is clean.
+- `node scripts/e2e-letter.mjs` → **15/15** (Chromium, fixture lectern in room B). Screenshots are in `docs/engine/letter/`.
+
+| Run | Checked |
+|---|---|
+| Solo | Composed camera, envelope with the initials; the seal opens it; the letter appears in 3 paragraphs and is focused; Esc restores walking and the first-person camera, removes the overlay and clears the text; skip; close button |
+| Long Mongolian letter (~7 000 characters) | 14 paragraphs; scrolls inside the paper; the last paragraph is reachable; Ө/Ү/Ё intact |
+| No letter | The gentle note |
+| Two tabs | She asks from the reader spot and he comes to the lectern; her seal opens his envelope; only `{t,id,ph}` on the wire; she closes and he keeps reading |
+| Phone 390×844, reduced motion | Envelope fits and the motes are off; the long letter fits the width at 17 px, scrolls, and the close button is on screen |
+
+Fixed during the run (real defects):
+- A seal broken by the partner who arrived first was lost.
+- On phones, the joystick buttons showed through the veil.
+- The programmatic focus drew a gold outline around the paper.
+
+**Limits**
+- **Placeholder envelope:** `PLACEHOLDER_envelope` on the lectern, replaceable through `createSession({ letterAssets: { envelope } })`. The envelope animation itself is DOM and CSS by design, for readability and reliability.
+- **No reading pose:** there are no character clips for holding the letter.
+- **Letter content:** no signature or author line. The gift data does not say who wrote it.
+- **Not tested:** real phones or screen readers (dialog roles and labels are set), and the palace's own letter anchors.
 
 ## Technical debt
 - **Restaurant: a partner who reloads mid-dinner is not seated again.** The host keeps dining with the AI companion and later snapshots are ignored on purpose; a guest's chair is not restored.

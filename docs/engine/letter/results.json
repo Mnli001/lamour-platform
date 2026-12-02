@@ -1,0 +1,24 @@
+{
+ "checks": [
+  {
+   "name": "mobile: envelope fits; reduced motion turns the motes off",
+   "ok": true,
+   "detail": "{\"w\":320.125,\"right\":355.26250076293945,\"motes\":\"none\"}"
+  },
+  {
+   "name": "mobile: the long letter fits the width, ≥ 16 px type, scrolls, the close button on screen",
+   "ok": true,
+   "detail": "{\"left\":15.625,\"right\":374.7875061035156,\"top\":79.7249984741211,\"bottom\":704.2749862670898,\"font\":17,\"scroll\":true,\"closeBottom\":764.2750244140625,\"w\":390,\"h\":844}"
+  },
+  {
+   "name": "no console errors",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "shots": [
+  "mobile-1-sealed.png",
+  "mobile-2-reading.png"
+ ],
+ "consoleErrors": []
+}

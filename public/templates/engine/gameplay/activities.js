@@ -121,10 +121,7 @@ export function coreActivities({ gift = null, media = () => null, card = null, t
           focus: a => ({ x: (a.target || a.position).x, y: (a.target || a.position).y + 0.6, z: (a.target || a.position).z }),
           enter: (a) => { const s = gift?.sculpt?.[a.slot]; card?.show(s?.title || 'Уран баримал', s?.sub || '', s?.desc || '', back); },
           exit: () => card?.hide() },
-        { id: 'letter', label: 'захидлыг унших', types: ['letter', 'letter_reader'], state: PS.INSPECTING, camera: CAM.OBJECT_INSPECT, distance: 1.4, sound: 'paper',
-          focus: (a, c) => ({ x: (a.target || a.position).x, y: c.player.pos.y + 1.1, z: (a.target || a.position).z }),
-          enter: () => card?.show('Хайрын захидал', gift ? `${gift.him || ''} ♥ ${gift.her || ''}` : '', gift?.letter || '', back),
-          exit: () => card?.hide() },
+        // the love letter is its own cinematic activity: gameplay/letter-view.js
     ];
 }
 
