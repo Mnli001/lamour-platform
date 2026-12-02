@@ -54,7 +54,7 @@ for sub in ("gpu", "tools", "reference", "assets"): add_tree("platform", f"{B}/{
 add("platform", f"{B}/out/world_manifest.json", "blender/out/world_manifest.json", "chatgpt")
 add_tree("platform", f"{B}/out/web", "blender/out/web", "chatgpt")
 for o in entries:
-    if o["pack"].endswith("out/web/walk.html"): o["owner"] = "claude"
+    if o["pack"].endswith("out/web/walk.html") or o["pack"].startswith("blender/tools/"): o["owner"] = "claude"   # the merge tools stay with the main computer
 for fn in ("findings.txt", "check7.py"): add("platform", f"{B}/out/audit/{fn}", f"blender/out/audit/{fn}", "chatgpt")
 # ---------------------------------------------------------------- characters and animation sources
 add_tree("chars", "art-src/characters", "characters", "chatgpt")

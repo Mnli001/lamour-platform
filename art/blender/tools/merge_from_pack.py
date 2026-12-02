@@ -26,7 +26,8 @@ ROOTS = {"platform": PLATFORM, "chars": os.path.join(DESKTOP, "lamour-chars"), "
 NEW_DIRS = {"blender/": ("platform", "art/blender/"), "characters/": ("chars", "art-src/characters/"),
             "animations/export/": ("anim", "public/assets/anim/"), "animations/": ("anim", "art-src/animations/"), "output/": ("platform", "art/blender/gpu_results/")}
 # the only repository folders a pack may write into, per repository
-WRITABLE = {"platform": ("art/blender/",), "chars": ("art-src/characters/",), "anim": ("art-src/animations/", "public/assets/anim/")}
+WRITABLE = {"platform": ("art/blender/", "docs/3D-STATE.md", "docs/HANDOFF.md", "docs/CHANGE-REQUESTS-ART.md"),   # the art side's three docs, by exact name
+             "chars": ("art-src/characters/",), "anim": ("art-src/animations/", "public/assets/anim/")}
 NEVER = ("art/blender/tools/",)                     # the pack/merge tools: change them by hand, never from a pack
 BAD_PARTS = {"..", ".", ".git", ".claude", "node_modules"}
 TRUSTED = os.path.join(PLATFORM, "art", "blender", "out", "handoff", "PACK_MANIFEST.json")
@@ -64,7 +65,7 @@ def inside(root, rel):
 
 def writable(origin, rel):
     rel = clean_rel(rel)
-    return bool(rel) and origin in WRITABLE and rel.startswith(WRITABLE[origin]) and not (origin == "platform" and rel.startswith(NEVER))
+    return bool(rel) and origin in WRITABLE and any(rel.startswith(w) if w.endswith('/') else rel == w for w in WRITABLE[origin])     # folders by prefix, files by exact name and not (origin == "platform" and rel.startswith(NEVER))
 
 def load_trusted():
     """the trusted manifest, fully checked before anything else happens; raises ValueError on any problem"""
