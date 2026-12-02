@@ -166,8 +166,10 @@ for e in entries:
     try: txt = open(p, encoding="utf-8", errors="ignore").read()
     except Exception: continue
     for m in pat.finditer(txt): hits.append((e["pack"], m.group(0)[:40]))
-json.dump({"created": time.strftime("%Y-%m-%d %H:%M"), "roots": {k: os.path.basename(v) for k, v in ROOTS.items()}, "files": entries},
-          open(os.path.join(DEST, "PACK_MANIFEST.json"), "w", encoding="utf-8"), indent=1)
+PACK_INFO = {"created": time.strftime("%Y-%m-%d %H:%M"), "roots": {k: os.path.basename(v) for k, v in ROOTS.items()}, "files": entries}
+json.dump(PACK_INFO, open(os.path.join(DEST, "PACK_MANIFEST.json"), "w", encoding="utf-8"), indent=1)
+TRUSTED = os.path.join(BLENDER_DIR, "out", "handoff"); os.makedirs(TRUSTED, exist_ok=True)       # the merge trusts only this copy, never the one that comes back
+json.dump(PACK_INFO, open(os.path.join(TRUSTED, "PACK_MANIFEST.json"), "w", encoding="utf-8"), indent=1)
 size = sum(os.path.getsize(os.path.join(DEST, e["pack"])) for e in entries)
 print("PACK_OK", DEST, len(entries), "files", round(size / 1e6), "MB", flush=True)
 print("PACK_SCAN", len(hits), "matches", json.dumps(hits[:30]), flush=True)
