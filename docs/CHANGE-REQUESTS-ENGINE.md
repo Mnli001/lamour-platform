@@ -36,3 +36,49 @@ room's full-detail statics as 214 separate primitives.
 4. Denoise the atlas (OIDN); add `"colorspace": "srgb"` or `"linear"` to the json to say how the PNG was written.
 5. Rooms 08 and 02 have 1700-2100 draw calls: merging static meshes by material in the room GLBs is the biggest frame-time win.
 *Status:* open
+
+## ER-6 [P0 environment] Spawns inside furniture
+*Why:* `SPAWN_03` (-37, 0, 0 three) is inside a 1.56 m tall box (x -37.87..-36.13, z -0.52..0.52); `SPAWN_04` is the same
+kind of case. A player who arrives there is pushed out sideways on the first frame.
+*Want:* every `SPAWN_*` and `door_to_*` point at least 0.6 m from any collision box, on free floor, facing into the room.
+*Check:* engine `world.html` walk test reaches all 13 spawns (it does today only because the engine moves the goal to the nearest free cell).
+*Status:* open
+
+## ER-7 [P0 environment] Anchors with no free approach
+*Why:* the engine nav grid (0.25 m cells, body radius 0.26 m) finds no free cell within 2 m of `PIANO_Bench`'s approach point,
+and the nearest free cell to `TELESCOPE_Eyepiece` is 2.1 m away, so neither can be used. 113 of 115 interaction anchors are fine.
+*Want:* a clear strip at least 0.6 m wide and 0.8 m deep in front of each anchor's `approach_three`, in the collision boxes as well as the
+art; `approach_three` itself on free floor.
+*Status:* open
+
+## ER-8 [P0 environment] Triangle budget and real LOD1
+*Why:* measured in a visible browser on the Intel UHD machine, 1280x720, after the engine merged statics by material (5020 -> 393 draw
+calls for the whole palace): entrance 29-36 FPS at 4.5 M visible triangles, rotunda 23-25 FPS at 4.1 M. The GPU is now limited by
+triangles. `room_03`, `room_04`, `room_10`, `room_11` `lod1` are byte-identical to `lod0`.
+*Want:* LOD1 really reduced (about 30-40 % of LOD0) for every room; visible from any spot under 1.5 M triangles on desktop LOD0 and
+under 300 k on phones (LOD1). This puts numbers on ER-2.
+*Status:* open
+
+## ER-9 [P0 environment] Garden doorway drop
+*Why:* the floor of room 11 (Secret Garden) is 35 cm below the corridor at its doors with nothing in between. The engine raised its step
+limit to 36 cm so players are not trapped, but a 35 cm single step looks and feels wrong and hides real geometry errors.
+*Want:* two risers of at most 18 cm (or a ramp under 10 degrees) at every doorway where the floor height changes; collision and nav
+`raised` areas updated to match. The engine will go back to a 0.25 m step limit once this lands.
+*Status:* open
+
+## ER-10 [next phase, characters/animation] Clips the engine needs before GLB characters replace the stand-ins
+*Want:* `idle`, `run`, `turn_left`, `turn_right`, `hold_hand_walk`, `sit_down`, `sit_idle`, `stand_up`, in place (no root motion),
+30 fps, same rig and export settings as `walk.glb`. In `walk.glb` the elbows are bent ~40 degrees and the hands sit in front of the body:
+relax them to ~10 degrees. Gameplay keeps the capsule stand-ins until at least `idle` and `walk` exist (never a T-pose).
+*Status:* open, next phase
+
+## ER-11 [next phase, characters] Palm contact anchors and a grip pose
+*Why:* hand-holding IK currently puts both wrists on one point, so the hands pass through each other.
+*Want:* on m1 and f1, empties `palm_L` / `palm_R` parented to `wrist.L` / `wrist.R` at the centre of the palm with +Z out of the palm
+and +Y along the middle finger; plus a short `hold_grip_L` / `hold_grip_R` finger-only clip (fingers wrapped around a partner's hand).
+*Status:* open, next phase
+
+## ER-12 [next phase, characters] f1 dress skinning
+*Why:* in `walk.glb` on `female_f1.glb`, the hip shows through the dress at t = 0.55 s (side view).
+*Want:* dress weights follow the pelvis/upper legs smoothly; check walk, sit and waltz extremes.
+*Status:* open, next phase
