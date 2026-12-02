@@ -58,7 +58,12 @@ export class ActivityRunner {
         A.act.enter?.(A.anchor, c);
         c.sendSync();
     }
-    update(dt) { const A = this.active; if (A && A.phase === 'active') { A.t += dt; A.act.update?.(dt, A.anchor, this.ctx); } }
+    update(dt) {
+        const A = this.active; if (!A) return;
+        // the approach gave up (blocked, timed out, or the player walked away): never stay half-started
+        if (A.phase === 'approach' && this.ctx.st.state !== PS.APPROACHING) { this.cancel('approach'); return; }
+        if (A.phase === 'active') { A.t += dt; A.act.update?.(dt, A.anchor, this.ctx); }
+    }
     /** Leave the activity from any phase; always ends in a valid free state and a valid camera. */
     cancel(reason = 'cancel') {
         const c = this.ctx, A = this.active; if (!A) return false;
@@ -145,5 +150,37 @@ export function coupleActivities({ waltzMusic = null } = {}) {
               if (T > 48) c.finish('done');
           },
           exit: (a, c) => { c.player.unlock('dance'); stop?.(); stop = null; } },
+    ];
+}
+
+/**
+ * Place activities: piano (sit at the bench, play with keys 1-8 or the on-screen keys; the partner hears it
+ * through the network), telescope (look up at the moon; shows how many days the couple has been together).
+ */
+export function placeActivities({ gift = null, card = null, touch = false, sky = null } = {}) {
+    const SCALE = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3];   // C major, middle C up
+    let keys = null, onKey = null;
+    const days = () => { const s = new Date(gift?.start || ''); return isNaN(s) ? null : Math.max(0, Math.floor((Date.now() - s) / 86400000)); };
+    return [
+        { id: 'piano', label: 'төгөлдөр хуур тоглох', types: ['seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit',
+          available: a => /PIANO/i.test(a.id),
+          enter: (a, c) => {
+              c.player.sit({ id: a.id, position: a.target || a.position, facing: a.facing, floorY: c.player.pos.y });
+              const play = i => { const at = a.target || a.position; c.audio?.note(SCALE[i], { x: at.x, y: at.y + 0.5, z: at.z }); c.net?.sendShared?.({ t: 'note', i }); };
+              onKey = e => { const i = /^Digit([1-8])$/.exec(e.code); if (i) play(+i[1] - 1); };
+              addEventListener('keydown', onKey);
+              keys = document.createElement('div'); keys.className = 'piano-keys'; keys.setAttribute('aria-label', 'Төгөлдөр хуурын товчлуурууд');
+              keys.style.cssText = 'position:fixed;left:50%;bottom:calc(30% + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;z-index:6';
+              SCALE.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(i + 1);
+                  b.style.cssText = 'width:44px;height:120px;border-radius:0 0 8px 8px;border:1px solid #333;background:#fbf7ef;color:#555;font:600 13px system-ui;align-items:end;display:flex;justify-content:center;padding-bottom:8px;touch-action:none';
+                  b.addEventListener('pointerdown', e => { e.preventDefault(); play(i); }); keys.appendChild(b); });
+              document.body.appendChild(keys);
+              card?.show('Төгөлдөр хуур', touch ? 'Товчлуурууд дээр дарж тоглоно' : '1–8 товчоор тоглоно', '', touch ? '"Буцах" дарж босно' : 'E эсвэл Esc дарж босно');
+          },
+          exit: (a, c) => { removeEventListener('keydown', onKey); keys?.remove(); keys = null; card?.hide(); c.player.stand(); } },
+        { id: 'telescope', label: 'дурангаар харах', types: ['telescope'], state: PS.INSPECTING, camera: CAM.FIRST_PERSON_INTERACTION, sound: 'chime',
+          focus: (a, c) => { const m = sky?.moonDir || { x: 0.3, y: 0.8, z: -0.5 }, p = c.player.pos; return { x: p.x + m.x * 60, y: p.y + 1.6 + m.y * 60, z: p.z + m.z * 60 }; },
+          enter: () => { const d = days(); card?.show('Сар', d != null ? `Та хоёр хамтдаа ${d} өдөр` : '', 'Энэ сар та хоёрын анх уулзсан шөнийнхтэй адилхан гэрэлтэж байна.', touch ? '"Буцах" дарж гарна' : 'E эсвэл Esc дарж гарна'); },
+          exit: () => card?.hide() },
     ];
 }

@@ -36,7 +36,7 @@ export class TouchControls {
           <div class="tc-joy" aria-hidden="true"><div class="tc-knob"></div></div>
           <div class="tc-btns">
             <button class="tc-b" data-a="hold" type="button">Гар</button><button class="tc-b" data-a="pair" type="button">Тэврэх</button>
-            <button class="tc-b" data-a="back" type="button">Буцах</button><button class="tc-b" data-run type="button" aria-pressed="false">Гүйх</button>
+            <button class="tc-b" data-a="photo" type="button">Зураг</button><button class="tc-b" data-a="back" type="button">Буцах</button><button class="tc-b" data-run type="button" aria-pressed="false">Гүйх</button>
             <button class="tc-b tc-act" data-a="interact" type="button" hidden></button>
           </div>`;
         (o.root || doc.body).appendChild(el);

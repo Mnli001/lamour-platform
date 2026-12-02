@@ -13,7 +13,7 @@ import { Companion } from './companion.js';
 import { SharedAction, PHASE } from './interaction.js';
 import { NetSession } from '../core/net.js';
 import { separate, minBodyDistance } from './bodies.js';
-import { ActivityRunner, coreActivities, coupleActivities, makeCard } from './activities.js';
+import { ActivityRunner, coreActivities, coupleActivities, placeActivities, makeCard } from './activities.js';
 import { AudioManager, surfaceFor, waltzMusic } from '../core/audio.js';
 
 
@@ -87,7 +87,7 @@ export function createSession(o) {
             companion.goTo(t.x + s * 1.1 - c * 0.7, t.z + c * 1.1 + s * 0.7, a.facing + Math.PI); },
         finish: why => runner.cancel(why),
     };
-    const runner = new ActivityRunner({ ctx, list: [...coreActivities({ gift: o.gift, media: o.media || (() => null), card, touch }),
+    const runner = new ActivityRunner({ ctx, list: [...placeActivities({ gift: o.gift, card, touch, sky: o.sky }), ...coreActivities({ gift: o.gift, media: o.media || (() => null), card, touch }),
         ...coupleActivities({ waltzMusic: () => waltzMusic(audio) }), ...(o.activities || [])] });
 
     function back() {
@@ -109,7 +109,10 @@ export function createSession(o) {
         let goal = { x: a.approach.x, y: player.pos.y, z: a.approach.z };
         const [gx, gz] = nav.toCell(goal);
         if (nav.probe(gx, gz, player.pos.y) === null) { const f = nav.nearestFree(gx, gz, player.pos.y, 6); if (f) goal = nav.center(f[0], f[1], player.pos.y); }
-        const path = nav.findPath({ ...player.pos }, goal) || [goal];
+        const path = nav.findPath({ ...player.pos }, goal);
+        if (!path || Math.hypot(path[path.length - 1].x - goal.x, path[path.length - 1].z - goal.z) > 1.2) {
+            say('Тэнд хүрэх зам алга'); (cancel || (() => st.recover(false)))(); return;   // ER-7: blocked anchors
+        }
         let i = 1;
         const step = () => {
             if (i >= path.length) return done();
@@ -158,10 +161,35 @@ export function createSession(o) {
         net?.close();
         net = new NetSession({ ...o, fault: o.fault, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
             onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
-            onShared: d => shared.onRemote(d), onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
+            onShared: d => { if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
         // the guest starts beside the host instead of on the same spawn point (bodies would push each other apart)
         if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; }
         net.connect(); session.net = net; return net;
+    }
+    /** Couple photo: frame both, 3-2-1, shutter, polaroid with download. The HUD is DOM, so it is never in the picture. */
+    let photoBusy = false;
+    async function photo() {
+        if (photoBusy || runner.active) return;
+        if (!partnerNear && !player.seat) return say('Хамтрагчтайгаа ойрхон зогсож зураг авна');
+        if (!st.set(PS.PHOTOGRAPHING)) return say('Одоо боломжгүй');
+        photoBusy = true; cam.request(CAM.PHOTO_MODE, { shot: 'two-shot' });
+        for (const n of ['3', '2', '1']) { say(n, 0.9); audio.play('soft'); await new Promise(r => setTimeout(r, 900)); }
+        renderer.render(scene, camera); audio.play('shutter');
+        const url = renderer.domElement.toDataURL('image/jpeg', 0.92);
+        const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:.85;z-index:8;transition:opacity .5s'; document.body.appendChild(flash);
+        requestAnimationFrame(() => { flash.style.opacity = '0'; setTimeout(() => flash.remove(), 600); });
+        const pol = document.createElement('figure'); pol.setAttribute('role', 'dialog');
+        pol.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-2deg);background:#fffdf8;padding:12px 12px 44px;box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:9;margin:0;max-width:min(480px,86vw)';
+        const img = document.createElement('img'); img.src = url; img.alt = 'Хосын зураг'; img.style.cssText = 'display:block;width:100%';
+        const cap = document.createElement('figcaption'); cap.style.cssText = 'font:italic 18px Georgia,serif;color:#5a3d45;text-align:center;margin-top:10px';
+        cap.textContent = o.gift ? `${o.gift.him || ''} ♥ ${o.gift.her || ''} · ${new Date().toLocaleDateString('mn-MN')}` : new Date().toLocaleDateString();
+        const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:10px';
+        const dl = document.createElement('a'); dl.href = url; dl.download = 'lamour-photo.jpg'; dl.textContent = 'Татах'; dl.style.cssText = 'background:#e85d8f;color:#fff;padding:6px 14px;border-radius:14px;text-decoration:none;font:14px system-ui';
+        const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Хаах'; close.style.cssText = 'background:#444;color:#fff;border:0;padding:6px 14px;border-radius:14px;font:14px system-ui';
+        row.append(dl, close); pol.append(img, cap, row); document.body.appendChild(pol); close.focus();
+        await new Promise(r => { close.onclick = r; const k = e => { if (e.code === 'Escape') { removeEventListener('keydown', k); r(); } }; addEventListener('keydown', k); });
+        pol.remove(); cam.recover(!!player.seat); st.recover(!!player.seat); photoBusy = false;
+        session.lastPhoto = url;
     }
     function pairShot() {
         if (cam.state === CAM.CINEMATIC_PAIR) { cam.recover(!!player.seat); st.recover(!!player.seat); return; }
@@ -203,6 +231,7 @@ export function createSession(o) {
             if (input.consume('back')) back();
             if (input.consume('hold')) toggleHold();
             if (input.consume('pair')) pairShot();
+            if (input.consume('photo')) photo();
         },
         fixed(h) {
             const t0 = performance.now();
@@ -273,7 +302,7 @@ export function createSession(o) {
             }
         },
     });
-    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, say, connect, shared, runner, audio, card, net: null, netStatus: 'offline',
+    const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, net: null, netStatus: 'offline',
         get remoteState() { return remoteState; }, get online() { return remote(); },
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;

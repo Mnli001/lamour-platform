@@ -59,6 +59,15 @@ export class AudioManager {
             case 'shutter': noise(1500, 0.06, 0.4); noise(3000, 0.05, 0.25); break;
         }
     }
+    /** A soft piano-like note (additive partials, fast attack, long decay) at `pos`. */
+    note(freq, pos, vel = 1) {
+        if (!this.ready) return; const c = this.ctx, t = c.currentTime, out = this._out(pos), g = c.createGain();
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * vel, t + 0.008); g.gain.exponentialRampToValueAtTime(0.03 * vel, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0005, t + 2.6);
+        g.connect(out);
+        for (const [m, a, type] of [[1, 1, 'triangle'], [2, 0.35, 'sine'], [3, 0.12, 'sine'], [4, 0.05, 'sine']]) {
+            const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = freq * m * (1 + (m - 1) * 0.0008); og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + 2.7);
+        }
+    }
     /** Room ambience: low filtered noise ("room tone") + a soft warm drone; crossfades over 1.5 s on room change. */
     ambience(room, kind = 'hall') {
         if (!this.ready || room === this.ambRoom) return; this.ambRoom = room;

@@ -25,13 +25,18 @@ export async function startPalace(opts = {}) {
     const q = new URLSearchParams(location.search);
     const WORLD = opts.world || q.get('world') || '/art/blender/out/world_manifest.json';
     const BASE = opts.base || q.get('base') || WORLD.replace(/[^/]*$/, 'web/');
-    const LOD = q.get('lod') ?? (matchMedia('(pointer: coarse)').matches ? '1' : '0');
+    const LOD = q.get('lod') ?? (matchMedia('(pointer: coarse)').matches || (opts.quality || q.get('quality')) === 'low' ? '1' : '0');
     const $ = id => opts.ui?.[id] || document.getElementById(id) || stub(id);   // 3d.html passes its own elements
     const status = t => { $('loading').textContent = t; };
 
     const canvas = $('c');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(q.has('dpr') ? +q.get('dpr') : 1.5, devicePixelRatio));
+    // quality presets: ?quality=low|medium|high|ultra|auto (default auto). auto starts at medium and adapts the render
+    // resolution to hold the frame time (target 30 FPS on weak GPUs, 60 where there is headroom).
+    const QUALITY = { low: { dpr: 0.75, lod: '1' }, medium: { dpr: 1, lod: '0' }, high: { dpr: 1.5, lod: '0' }, ultra: { dpr: 2, lod: '0' } };
+    const qname = opts.quality || q.get('quality') || 'auto', preset = QUALITY[qname] || QUALITY.medium;
+    let dpr = Math.min(q.has('dpr') ? +q.get('dpr') : preset.dpr, devicePixelRatio);
+    renderer.setPixelRatio(dpr);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#2a2238');
@@ -209,13 +214,33 @@ export async function startPalace(opts = {}) {
     const start = manifest.rooms.find(r => r.id === (q.get('room') || manifest.defaultRoom));
     const sp = start.spawns.find(s => /^SPAWN/.test(s.id)) || start.spawns[0];
     const spawn = { x: sp.position[0], y: sp.position[1], z: sp.position[2], yaw: (sp.yaw * Math.PI) / 180 + Math.PI };
+    // the moon the observatory telescope looks at (also visible from the terrace and gardens)
+    const moonDir = new THREE.Vector3(0.35, 0.72, -0.6).normalize();
+    { const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 32, 16), new THREE.MeshBasicMaterial({ color: 0xfff3d6, fog: false }));
+      moon.position.copy(moonDir).multiplyScalar(320); scene.add(moon);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffe9c0, transparent: true, opacity: 0.25, depthWrite: false }));
+      halo.scale.setScalar(40); halo.position.copy(moon.position); scene.add(halo); }
     const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, spawn, gift: opts.gift, media: opts.media, mediaPlayer,
+        sky: { moonDir },
         roomOf: p => roomAt(p)?.id ?? (corridorAt(p) ? null : '00'),
         partnerSpawn: { x: spawn.x + Math.cos(spawn.yaw) * 0.9, z: spawn.z - Math.sin(spawn.yaw) * 0.9 },
         figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
         ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') },
         roomName: p => { const r = roomAt(p); return r ? `${r.id} ${r.name}` : 'гадна / коридор'; },
-        onFrame: () => cull() });
+        onFrame: dt => { cull(); adapt(dt); } });
+    // adaptive resolution: watch the frame time; step the pixel ratio down fast when slow, up slowly when there is room
+    const STEPS = [0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2].filter(v => v <= devicePixelRatio + 1e-6);
+    let win = [], since = 0;
+    function adapt(dt) {
+        if (qname !== 'auto' || q.has('dpr')) return;
+        if (dt > 0.25 || document.hidden) return;   // a throttled or hidden tab says nothing about the GPU
+        win.push(dt * 1000); since += dt; if (win.length > 90) win.shift();
+        if (since < 2 || win.length < 60) return;
+        const sorted = [...win].sort((a, b) => a - b), p90 = sorted[Math.floor(sorted.length * 0.9)];
+        let i = STEPS.findIndex(v => v >= dpr - 1e-6); if (i < 0) i = STEPS.length - 1;
+        if (p90 > 36 && i > 0) i--; else if (p90 < 18 && i < STEPS.length - 1 && STEPS[i + 1] <= 1.5) i++; else return;
+        dpr = STEPS[i]; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); since = 0; win = [];
+    }
 
     // room culling: draw the room you are in and its door neighbours (outside: everything)
     let lastRoom;
@@ -245,7 +270,7 @@ export async function startPalace(opts = {}) {
             room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
     }
     const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-    const api = { s, manifest, roomAt, groups, stats: { loadMs, assetWorkarounds, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
+    const api = { get dpr() { return dpr; }, quality: qname, s, manifest, roomAt, groups, stats: { loadMs, assetWorkarounds, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
     console.info('palace loaded', api.stats);
     window.__world = api;
     return api;

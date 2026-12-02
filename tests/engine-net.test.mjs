@@ -58,17 +58,21 @@ test("net: silent partner is detected and the joiner schedules a reconnect", () 
 import { SharedAction, PHASE } from "../public/templates/engine/gameplay/interaction.js";
 
 test("net faults: 30 % position loss and 80-160 ms jitter still interpolate smoothly, no rubber-banding", () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // deterministic
   const tr = new RemoteTrack(150); let x = 0; const sent = [];
-  for (let i = 0; i < 120; i++) { x += 1.5 / 15; if (Math.random() < 0.3) continue; sent.push({ ts: 1000 + i * 66.7, x, y: 0, z: 0, h: Math.PI / 2, v: 1.5, arrive: 5000 + i * 66.7 + 80 + Math.random() * 80 }); }
+  for (let i = 0; i < 120; i++) { x += 1.5 / 15; if (rnd() < 0.3) continue; sent.push({ ts: 1000 + i * 66.7, x, y: 0, z: 0, h: Math.PI / 2, v: 1.5, arrive: 5000 + i * 66.7 + 80 + rnd() * 80 }); }
   sent.sort((a, b) => a.arrive - b.arrive);
-  let prev = null, worstJump = 0, back = 0, k = 0;
+  let prev = null, worstJump = 0, back = 0, k = 0, gapBefore = 0;
   for (let t = 5200; t < 5000 + 120 * 66.7; t += 16.7) {
-    while (k < sent.length && sent[k].arrive <= t) tr.push(sent[k++], sent[k - 1].arrive);
+    let newGap = 0;
+    while (k < sent.length && sent[k].arrive <= t) { if (k && sent[k].ts - sent[k - 1].ts > newGap) newGap = sent[k].ts - sent[k - 1].ts; tr.push(sent[k++], sent[k - 1].arrive); }
     const p = tr.sample(t); if (!p) continue;
-    if (prev) { worstJump = Math.max(worstJump, Math.abs(p.x - prev.x)); if (p.x < prev.x - 1e-6) back++; }
+    // a real outage (no position for > 400 ms: 6+ packets lost in a row) may end in a visible catch-up; anything shorter must be smooth
+    if (prev && newGap <= 400) { worstJump = Math.max(worstJump, Math.abs(p.x - prev.x)); }
+    if (prev && p.x < prev.x - 1e-6) back++;
     prev = p;
   }
-  assert.ok(worstJump < 0.12, `jump ${worstJump}`);              // 1.5 m/s at 60 fps is 0.025 m; allow a lost burst
+  assert.ok(worstJump < 0.12, `jump ${worstJump}`);              // 1.5 m/s at 60 fps is 0.025 m per frame
   assert.equal(back, 0, "never moves backwards");
 });
 

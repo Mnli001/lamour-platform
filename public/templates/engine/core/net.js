@@ -27,6 +27,7 @@ export function validNet(d) {
         case 'hello': return (d.role === 'him' || d.role === 'her') && typeof d.sid === 'string' && d.sid.length <= 24;
         case 'ping': case 'pong': return finite(d.ts, 1e12);
         case 'bye': return true;
+        case 'note': return Number.isInteger(d.i) && d.i >= 0 && d.i < 8;
         case 'vote': case 'vote-ok': case 'vote-no': case 'act': return true;     // SharedAction.onRemote validates these itself
         default: return false;
     }
@@ -34,17 +35,21 @@ export function validNet(d) {
 
 /** Snapshot buffer with interpolation `delay` ms behind the newest data, short extrapolation after it. */
 export class RemoteTrack {
-    constructor(delay = 100) { this.delay = delay; this.buf = []; this.offset = null; }
+    constructor(delay = 100) { this.baseDelay = this.delay = delay; this.buf = []; this.offset = null; this.jit = 0; }
     push(s, now) {
         // clock offset from the first sample, then the smallest seen (network delay only adds)
         const off = now - s.ts; this.offset = this.offset == null ? off : Math.min(this.offset, off);
+        // adaptive playout delay: stay behind the late packets of a jittery or lossy link (decays back when it calms)
+        this.jit = Math.max(off - this.offset, (this.jit || 0) * 0.98);
+        this.delay = Math.max(this.baseDelay, Math.min(400, this.jit + 70));
         if (this.buf.length && s.ts <= this.buf[this.buf.length - 1].ts) return false;
         this.buf.push(s); if (this.buf.length > 30) this.buf.shift(); return true;
     }
     /** Interpolated {x,y,z,h,v} at local time now, or null with no data. */
     sample(now) {
         const b = this.buf; if (!b.length) return null;
-        const t = now - this.offset - this.delay;
+        // monotonic render clock: a faster packet lowering the offset must not move the partner backwards in time
+        const t = this.lastT = Math.max(this.lastT ?? -Infinity, now - this.offset - this.delay);
         if (t <= b[0].ts) return { ...b[0] };
         for (let i = 1; i < b.length; i++) if (b[i].ts >= t) {
             const a = b[i - 1], c = b[i], k = (t - a.ts) / (c.ts - a.ts || 1);
@@ -54,7 +59,7 @@ export class RemoteTrack {
         return { x: l.x + Math.sin(l.h) * l.v * ex, y: l.y, z: l.z + Math.cos(l.h) * l.v * ex, h: l.h, v: l.v };
     }
     get age() { return this.buf.length ? this.buf[this.buf.length - 1].ts : -Infinity; }
-    clear() { this.buf = []; this.offset = null; }
+    clear() { this.buf = []; this.offset = null; this.lastT = null; }
 }
 const wrap = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 
