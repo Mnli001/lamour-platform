@@ -18,7 +18,7 @@
   EV: 224 grid points have a raised surface. The dance floor is at z 0.1 (e.g. (7.5,32)); the highest is 0.6. The ballroom manifest has no nav step or collider for it, so the player capsule will float through or clip the 0.1 m edge.
   FIX: Add a nav 'raised' box at height 0.1 for the dance floor footprint in the 07 manifest nav, or lower the dance-floor inlay to z 0.01.
 
-CHECKED: I wrote two audit scripts to C:/Users/lenovo/Desktop/lamour-platform/art/blender/out/audit/GA_q.py and GA_q2.py; the raw output is in out/audit/GA_out.txt. The master .blend was not saved. CLEAN: (1) Walkable floor on a 0.5 m grid in 01/02/03/04/07: every hit above 0.05 is a named piece: furniture, columns, the 01 urn plinths (0.9), the 03/04 plinths and display case (0.94-1.05), the fountain, the 02_Decor urns and the piano. No stray slabs or giant objects. No ceiling is below 2.4 m anywhere; the only hits under 2.4 are props. Corridors 02-01/03/04/07 are 5 m wide and free except for Base_Cou 
+CHECKED: I wrote two audit scripts to art/blender/out/audit/GA_q.py and GA_q2.py; the raw output is in out/audit/GA_out.txt. The master .blend was not saved. CLEAN: (1) Walkable floor on a 0.5 m grid in 01/02/03/04/07: every hit above 0.05 is a named piece: furniture, columns, the 01 urn plinths (0.9), the 03/04 plinths and display case (0.94-1.05), the fountain, the 02_Decor urns and the piano. No stray slabs or giant objects. No ceiling is below 2.4 m anywhere; the only hits under 2.4 are props. Corridors 02-01/03/04/07 are 5 m wide and free except for Base_Cou 
 =====
 
 [GB-01] high room 06,08,09,12,13 (and every other doorway in the palace) | Base_Course | door_blocked
@@ -65,7 +65,7 @@ CHECKED: I wrote two audit scripts to C:/Users/lenovo/Desktop/lamour-platform/ar
   EV: Adjacent seats' AABBs overlap by 0.22-0.35 x 0.07-0.21 m. They are rotated 2.2974 rad, so the AABBs are inflated, and the real meshes may just touch. Sofa_0 vs Tier_Front overlaps 1.93x0.08x0.69, and Coffee_Table vs Tier_Front 0.20x0.70x0.50. Tier_Front is a single merged 5.18x5.81 AABB, so this is inconclusive.
   FIX: Check visually. If the Sofa_0 back is inside the tier riser, move S6_12_Sofa_0 0.10 m away from the tier along its facing, and S6_12_Coffee_Table 0.2 m the same way.
 
-CHECKED: I ran headless scripts in C:/Users/lenovo/Desktop/lamour-platform/art/blender/out/audit/: GB_q.py writes GB_out.txt (main audit), and GB_q2.py checks the plinth and tables. The master .blend was not saved.
+CHECKED: I ran headless scripts in art/blender/out/audit/: GB_q.py writes GB_out.txt (main audit), and GB_q2.py checks the plinth and tables. The master .blend was not saved.
 
 CLEAN:
 - Walkable floors in 06/08/09/12/13 have no slabs or giant objects above 0.05 m. Every hit is named furniture, fit-out or intended raised areas: the 06 dais at 0.3, the 13 dais at 0.4, the 12 tiers at 0.32/0.64, the 08 bar counter at 1.12, and the 09 gift pedestal with glass dome.
@@ -191,7 +191,7 @@ CHECKED: Clean, measured: all 24 SEAT_Dine_* anchors are within 0.00 m of the ch
   EV: For all 12 cinema anchors, the cushion surface is 0.03 m above the anchor (an upward ray hits S6_12_Seat_xx at +0.03) and the next surface below is 0.15 m down. The anchor sits inside the cushion, not on it.
   FIX: Raise every SEAT_Cinema_* anchor by 0.04 m: z 0.45 -> 0.49, 0.77 -> 0.81, 1.09 -> 1.13.
 
-CHECKED: Ran 3 headless read-only scripts: C:/Users/lenovo/Desktop/lamour-platform/art/blender/out/audit/FB_q.py, FB_q2.py, FB_q3.py (raw output in out/audit/FB_out.txt). Nothing was saved.
+CHECKED: Ran 3 headless read-only scripts: art/blender/out/audit/FB_q.py, FB_q2.py, FB_q3.py (raw output in out/audit/FB_out.txt). Nothing was saved.
 How I checked:
 - Walkability: 0.1 m grid of downward rays from 2.1 m. A cell is walkable if the surface is below 0.7 m. Steps of 0.2 m or less are allowed. Cells were eroded to 0.9 m and 0.6 m clear widths, then flood-filled from the room's DOOR_ anchors.
 - Spawns: 0.4 m capsule, 16 ray directions at 5 heights, plus a ray up.

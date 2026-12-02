@@ -11,6 +11,21 @@ not include `GLTFLoader`, `DRACOLoader`, `KTX2Loader` or `MeshoptDecoder`. Ship 
 `public/assets/three.r170.loaders.<hash>.js`, built from `three/examples/jsm` (MIT) with the same bundler that
 produced the core file. Never load them from a CDN: the template CSP allows `script-src 'self'` only.
 
+## 0. Current state against this contract (2026-12-02)
+
+This document is the **target** (manifest version 2). The export that exists today is the interim format below.
+Both sides build against the interim format until a change request moves a part of it to the target.
+
+| Topic | Target (sections 1-11) | Today (`art/blender/export_web.py`) |
+|---|---|---|
+| Manifest | `public/museum/manifest.<hash>.json`, integer `version: 2`, `lods[]` per room | `art/blender/out/world_manifest.json` v"1.3" (rooms, anchors, collision, nav) + `out/web/web_manifest.json` (props, sizes) |
+| Files | `rooms/<room_id>.lod<n>.<hash8>.glb`, names like `rotunda` | `room_<two-digit id>_lod<0|1>.glb`, ids `00`-`13` |
+| Compression | meshopt + KTX2 | Draco level 6 + WebP 82, textures at most 1024 px |
+| Root and anchor nodes | `ROOM_<id>`, `INTERACT_*`, `ENTRY_*` in the GLB | anchors live only in the manifest; the GLB holds geometry |
+| Library props | — | `props_shared.glb`, one node per asset with `extras.asset_id`, placed from `web_manifest.rooms[id].props` |
+| Lighting | baked | not baked yet; lightmaps come from `art/blender/gpu/job_bake_lightmaps.py` (TEXCOORD_1) |
+| Checks | section 10 | `art/blender/validate_web.py` (6 open problems, `docs/3D-STATE.md`) |
+
 ## 1. Naming and manifest
 
 Output tree (published copy of `art/blender/export/`):

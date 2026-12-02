@@ -19,6 +19,9 @@ BAKE_SAMPLES = 512
 KEY = ("Sun", "02_Oculus_Light", "09_Gift_Spot", "07_Stage_Light", "06_Key_Light")
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if "--density" in argv: SURFEL_DENSITY = float(argv[argv.index("--density") + 1])   # an 8 GB RTX takes 10-12
+if "--samples" in argv: BAKE_SAMPLES = int(argv[argv.index("--samples") + 1])
+argv = [a for i, a in enumerate(argv) if not a.startswith("--") and not (i and argv[i - 1] in ("--density", "--samples"))]
 bpy.context.preferences.filepaths.save_version = 0
 vols = sorted((o for o in bpy.data.objects if o.type == "LIGHT_PROBE" and o.data.type == "VOLUME"), key=lambda o: o.name)
 if argv: vols = [o for o in vols if o.name.split("_")[0] in argv]
