@@ -156,14 +156,53 @@ export class CharacterAnimator {
     }
     /** IK target interface: hands (and later feet/head) reach world points after the animation pose. */
     setHandTarget(side, target, weight = 1, pole = null) { if (target) this.ik.set(side, { target, weight, pole }); else this.ik.delete(side); }
+    /**
+     * Palm-based IK: put the palm centre (not the wrist) on `position` with the palm facing `normal` (world, unit).
+     * Until the rig has palm_L/R anchors (ER-11) the palm is estimated: halfway from the wrist to the middle finger's
+     * first joint, normal from the knuckle line. Pass null to release.
+     */
+    setPalmTarget(side, t, weight = 1, pole = null) { if (t) this.ik.set(side, { palm: t, weight, pole }); else this.ik.delete(side); }
+    /** World palm centre, palm normal (out of the palm) and finger direction for side 'left'|'right'. */
+    palm(side) {
+        const V = this.THREE.Vector3, s = side === 'left' ? 'L' : 'R', B = n => this.ch.bones.get(sanitizeBoneName(n));
+        const anchor = this.ch.root.getObjectByName(`palm_${s}`);
+        const w = B(`wrist.${s}`).getWorldPosition(new V()), mid = B(`finger3-1.${s}`).getWorldPosition(new V());
+        const idx = B(`finger2-1.${s}`).getWorldPosition(new V()), lit = B(`finger5-1.${s}`).getWorldPosition(new V());
+        const along = mid.clone().sub(w).normalize(), across = (s === 'L' ? lit.clone().sub(idx) : idx.clone().sub(lit)).normalize();
+        const normal = new V().crossVectors(across, along).normalize();
+        const centre = anchor ? anchor.getWorldPosition(new V()) : w.clone().lerp(mid, 0.5);
+        return { centre, normal, along };
+    }
     update(dt) {
         this.mixer.update(dt);
         this.ch.root.updateMatrixWorld(true);
         const B = n => this.ch.bones.get(sanitizeBoneName(n));
         for (const [side, k] of this.ik) {
             const s = side === 'left' ? 'L' : 'R';
+            if (k.palm) { this._palmIK(side, k); continue; }
             // a few passes: twist helper bones between the joints make one analytic pass land a few cm off
             for (let i = 0; i < (k.weight >= 1 ? 4 : 1); i++) solveTwoBone(this.THREE, B(`upperarm01.${s}`), B(`lowerarm01.${s}`), B(`wrist.${s}`), k.target, k.pole, k.weight);
+        }
+    }
+    _palmIK(side, k) {
+        const T = this.THREE, s = side === 'left' ? 'L' : 'R', B = n => this.ch.bones.get(sanitizeBoneName(n));
+        const wrist = B(`wrist.${s}`);
+        // 1) turn the hand so the palm faces the wanted way (blend by weight), remember that world orientation
+        const p0 = this.palm(side), q = new T.Quaternion().setFromUnitVectors(p0.normal, k.palm.normal.clone().normalize());
+        q.slerp(new T.Quaternion(), 1 - k.weight);
+        applyWorldRotation(T, wrist, q);
+        if (k.palm.fingers) {     // twist about the palm normal so the fingers point the wanted way (down-forward when walking)
+            const n = k.palm.normal.clone().normalize(), a = this.palm(side).along.projectOnPlane(n).normalize(), b = k.palm.fingers.clone().projectOnPlane(n).normalize();
+            if (a.lengthSq() > 0.5 && b.lengthSq() > 0.5) applyWorldRotation(T, wrist, new T.Quaternion().setFromUnitVectors(a, b).slerp(new T.Quaternion(), 1 - k.weight));
+        }
+        const keep = wrist.getWorldQuaternion(new T.Quaternion());
+        // 2) reach: the wrist goes where the palm centre lands on the target
+        for (let i = 0; i < (k.weight >= 1 ? 4 : 1); i++) {
+            const off = this.palm(side).centre.sub(wrist.getWorldPosition(new T.Vector3()));
+            solveTwoBone(T, B(`upperarm01.${s}`), B(`lowerarm01.${s}`), wrist, k.palm.position.clone().sub(off), k.pole, k.weight);
+            // 3) the arm moved the hand: put the hand orientation back
+            const pw = wrist.parent.getWorldQuaternion(new T.Quaternion());
+            wrist.quaternion.copy(pw.invert().multiply(keep)); wrist.updateMatrixWorld(true);
         }
     }
     dispose() { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.ch.root); }
@@ -182,4 +221,17 @@ export function handContact(THREE, shoulderA, reachA, shoulderB, reachB, drop = 
     const slack = Math.max(0, Math.min(reachA, reachB) * 0.9 - d * Math.min(k, 1 - k));
     p.y -= Math.min(drop, slack);                       // lower the joined hands only as far as both arms allow
     return { point: p, reachable: d <= (reachA + reachB) * 0.95 };
+}
+
+/**
+ * Palm-to-palm contact for holding hands: both palms meet at `point`, facing each other across the line between
+ * the bodies, offset by half a hand's thickness so the hands touch instead of passing through each other.
+ * @returns {{ a:{position:any, normal:any}, b:{position:any, normal:any} }}
+ */
+export function palmContact(THREE, point, bodyA, bodyB, halfThickness = 0.016, forward = null) {
+    const n = new THREE.Vector3(bodyB.x - bodyA.x, 0, bodyB.z - bodyA.z).normalize();   // from A toward B
+    // fingers hang down and a little forward (walking direction), like a relaxed hand-in-hand
+    const fingers = new THREE.Vector3(0, -1, 0).addScaledVector(forward || new THREE.Vector3(), 0.6).normalize();
+    return { a: { position: point.clone().addScaledVector(n, -halfThickness), normal: n.clone(), fingers },
+             b: { position: point.clone().addScaledVector(n, halfThickness), normal: n.clone().negate(), fingers: fingers.clone() } };
 }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CollisionWorld } from '../../core/collision.js';
+import { CollisionWorld, trianglesFromArrays } from '../../core/collision.js';
 import { fromBlenderWorld } from '../../contracts/blender-world.js';
 import { neighbours } from '../../contracts/environment.js';
 import { manifestCollisionToWorld } from '../../assets/collision-adapter.js';
@@ -52,6 +52,22 @@ for (const c of manifest.corridors ?? []) {
     if (c.area) world.addObb(xyz(c.area.center), xyz(c.area.half_extents), c.area.yaw ?? 0);          // corridor floor
 }
 if (manifest.exteriorNav) manifestCollisionToWorld({ id: 'ext', bounds: { min: [-80, -1, -80], max: [80, 30, 70] }, nav: manifest.exteriorNav, collision: { boxes: [] } }, world);
+// Asset defect workaround, listed and logged, not hidden in the step height: doorways whose floor jumps more than a
+// step (ER-9: garden doors drop 35 cm) get an invisible 1.5 m ramp into the room. Remove when ER-9 is fixed in the art.
+const assetWorkarounds = [];
+for (const r of ROOMS) {
+    const f = r.nav?.floor; if (!Number.isFinite(f)) continue;
+    const c = [(r.bounds.min[0] + r.bounds.max[0]) / 2, (r.bounds.min[2] + r.bounds.max[2]) / 2];
+    for (const d of r.doorways ?? []) {
+        const y0 = d.position[1] ?? 0; if (Math.abs(f - y0) <= 0.3) continue;
+        let dx = c[0] - d.position[0], dz = c[1] - d.position[2]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+        const hw = (d.width || 2) / 2, px = -dz * hw, pz = dx * hw, len = 1.5, ox = d.position[0] - dx * 0.3, oz = d.position[2] - dz * 0.3;
+        const P = [ox + px, y0, oz + pz, ox - px, y0, oz - pz, ox - px + dx * len, f, oz - pz + dz * len, ox + px + dx * len, f, oz + pz + dz * len];
+        world.addTriangles(trianglesFromArrays(P, [0, 1, 2, 0, 2, 3]));
+        assetWorkarounds.push(`ER-9 ramp: room ${r.id} doorway ${d.id} drops ${(y0 - f).toFixed(2)} m`);
+    }
+}
+if (assetWorkarounds.length) console.warn('asset workarounds active (remove when the art is fixed):', assetWorkarounds);
 function xyz(a) { return { x: a[0], y: a[1], z: a[2] }; }
 
 function corridorAt(p) {
@@ -131,6 +147,23 @@ await renderer.compileAsync(scene, camera);
     const seen = new Set();
     scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && !seen.has(v)) { seen.add(v); renderer.initTexture(v); } });
 }
+// warm-up: draw once from inside every room so each room's buffers are on the GPU before the player walks in
+// (the first view of a room used to stall 1.8 s on an iGPU). Done at a small size behind the loading screen.
+{
+    status('Өрөөнүүдийг бэлдэж байна…');
+    const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
+    renderer.setPixelRatio(1); renderer.setSize(320, 180, false);
+    for (const r of manifest.rooms) {
+        const sp = r.spawns[0]; if (!sp) continue;
+        const keep = new Set([r.id, ...neighbours(manifest, r.id)]);
+        for (const [rid, g] of groups) g.visible = keep.has(rid);
+        camera.position.set(sp.position[0], sp.position[1] + 1.6, sp.position[2]);
+        for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { camera.rotation.set(0, yaw, 0); renderer.render(scene, camera); }
+        await new Promise(res => setTimeout(res, 0));   // keep the page responsive
+    }
+    renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false);
+    for (const g of groups.values()) g.visible = true;
+}
 const loadMs = Math.round(performance.now() - t0);
 
 // ---------------------------------------------------------------- session
@@ -169,8 +202,9 @@ s.loop.run(window);
 {
     const u = new URLSearchParams(location.search);
     if (u.get('net')) s.connect({ transport: u.get('net') === 'local' ? 'local' : 'peer', role: u.get('role') === 'her' ? 'her' : 'him',
-        host: u.has('host'), room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
+        host: u.has('host'), fault: u.get('netfault') ? (([l, j, p]) => ({ latency: +l || 0, jitter: +j || 0, loss: +p || 0 }))(u.get('netfault').split(',')) : null,
+        room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
 }
 const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-window.__world = { s, manifest, roomAt, groups, stats: { loadMs, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
+window.__world = { s, manifest, roomAt, groups, stats: { loadMs, assetWorkarounds, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
 console.info('palace loaded', window.__world.stats);

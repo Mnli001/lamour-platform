@@ -7,7 +7,7 @@ export class NavGrid {
     /** @param {import('./collision.js').CollisionWorld} world @param {{cell?:number, radius?:number, step?:number, height?:number, maxNodes?:number}} [o] */
     constructor(world, o = {}) {
         this.world = world; this.cell = o.cell || 0.25; this.radius = o.radius || 0.28;
-        this.step = o.step != null ? o.step : 0.36; this.height = o.height || 1.6; this.maxNodes = o.maxNodes || 150000;
+        this.step = o.step != null ? o.step : 0.3; this.height = o.height || 1.6; this.maxNodes = o.maxNodes || 150000;
         this.cache = new Map();               // "ix,iz,floorBand" -> ground y | null
     }
     key(ix, iz) { return ix + ',' + iz; }

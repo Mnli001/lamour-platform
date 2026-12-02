@@ -62,7 +62,9 @@ export class Companion {
         // stuck far away with no route for 6 s: ask the game to reposition (it fades, never a silent jump)
         const far = Math.hypot(leader.pos.x - this.pos.x, leader.pos.z - this.pos.z) > 6;
         this.lostT = far && this.follower?.failed ? this.lostT + dt : 0;
-        if (this.lostT > 6 && this.onCatchUp) { this.lostT = 0; this.onCatchUp(this); }
+        // first try again from scratch (fresh nav cache, new route); only after 12 s does the game get asked to reposition
+        if (this.lostT > 4 && this.lostT - dt <= 4 && this.follower) { this.nav.invalidate(); this.follower.goal = null; this.follower.failed = false; }
+        if (this.lostT > 12 && this.onCatchUp && this.onCatchUp(this)) this.lostT = 0;
         let tx = 0, tz = 0, faceYaw = null;
         if (tgt) {
             const dx = tgt.x - this.pos.x, dz = tgt.z - this.pos.z, d = Math.hypot(dx, dz);
@@ -87,7 +89,7 @@ export class Companion {
             this.yaw = wrapAngle(this.yaw + Math.max(-m, Math.min(m, dy)));
         }
         if (world) {
-            const r = moveCapsule(world, this.pos, this.vel, dt, { radius: this.radius, height: this.height, stepHeight: 0.36, grounded: this.grounded });
+            const r = moveCapsule(world, this.pos, this.vel, dt, { radius: this.radius, height: this.height, stepHeight: 0.3, grounded: this.grounded });
             this.grounded = r.grounded;
         } else { this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; }
     }

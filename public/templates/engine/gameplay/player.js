@@ -11,7 +11,7 @@ export class Player {
         this.yaw = 0; this.pitch = 0;
         this.walk = o.walk || 1.7; this.runSpeed = o.run || 3.6;
         this.accel = o.accel || 10; this.decel = o.decel || 14;
-        this.radius = o.radius || 0.28; this.stepHeight = o.stepHeight != null ? o.stepHeight : 0.36;   // palace v1.3 has 35 cm floor changes at the garden doors
+        this.radius = o.radius || 0.28; this.stepHeight = o.stepHeight != null ? o.stepHeight : 0.3;   // real stairs are <= 18 cm; bigger drops are asset errors (ER-9)
         this.grounded = true;
         this.locks = new Set();                // 'seated' | 'interaction' | anything else that freezes walking
         this.seat = null;                      // { position, facing, y }

@@ -54,3 +54,44 @@ test("net: silent partner is detected and the joiner schedules a reconnect", () 
   assert.equal(b.status, "reconnecting"); assert.equal(b.online, false);
   clearTimeout(b._rt);
 });
+
+import { SharedAction, PHASE } from "../public/templates/engine/gameplay/interaction.js";
+
+test("net faults: 30 % position loss and 80-160 ms jitter still interpolate smoothly, no rubber-banding", () => {
+  const tr = new RemoteTrack(150); let x = 0; const sent = [];
+  for (let i = 0; i < 120; i++) { x += 1.5 / 15; if (Math.random() < 0.3) continue; sent.push({ ts: 1000 + i * 66.7, x, y: 0, z: 0, h: Math.PI / 2, v: 1.5, arrive: 5000 + i * 66.7 + 80 + Math.random() * 80 }); }
+  sent.sort((a, b) => a.arrive - b.arrive);
+  let prev = null, worstJump = 0, back = 0, k = 0;
+  for (let t = 5200; t < 5000 + 120 * 66.7; t += 16.7) {
+    while (k < sent.length && sent[k].arrive <= t) tr.push(sent[k++], sent[k - 1].arrive);
+    const p = tr.sample(t); if (!p) continue;
+    if (prev) { worstJump = Math.max(worstJump, Math.abs(p.x - prev.x)); if (p.x < prev.x - 1e-6) back++; }
+    prev = p;
+  }
+  assert.ok(worstJump < 0.12, `jump ${worstJump}`);              // 1.5 m/s at 60 fps is 0.025 m; allow a lost burst
+  assert.equal(back, 0, "never moves backwards");
+});
+
+test("net faults: interrupted shared action recovers on both sides", () => {
+  let t = 0; const now = () => t, wire = [];
+  const mk = () => new SharedAction({ send: d => wire.push([who, d]), now, online: () => online, on: {} });
+  let who = "a", online = true; const a = mk(); who = "b"; const b = mk();
+  const deliver = () => { while (wire.length) { const [from, d] = wire.shift(); (from === "a" ? b : a).onRemote(JSON.parse(JSON.stringify(d))); } };
+  who = "a"; a.request("hold_hands"); deliver(); assert.equal(b.phase, PHASE.INCOMING);
+  who = "b"; b.accept(); deliver(); assert.equal(a.phase, PHASE.ALIGN);
+  // the link drops while aligning: both give up without sending, nothing hangs
+  online = false; t += 100; a.tick(); b.tick();
+  assert.equal(a.phase, PHASE.IDLE); assert.equal(b.phase, PHASE.IDLE);
+  // a late message about the dead action is ignored after reconnect
+  online = true; assert.equal(b.onRemote({ t: "act", id: a.id ?? "x", ph: "align" }), false);
+});
+
+test("net faults: latency delays but keeps order of reliable messages", async () => {
+  const got = [];
+  const s = new NetSession({ role: "him", host: true, room: "r", transport: "test", fault: { latency: 30, jitter: 0 } });
+  s.conn = { send: d => got.push(d.q) }; s.status = "open";
+  for (let i = 0; i < 5; i++) s.sendSync({ s: "IDLE", seat: null });
+  assert.equal(got.length, 0);
+  await new Promise(r => setTimeout(r, 60));
+  assert.deepEqual(got, [1, 2, 3, 4, 5]);
+});

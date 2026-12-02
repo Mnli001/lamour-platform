@@ -84,15 +84,22 @@ export class NetSession {
         this.track = new RemoteTrack(100);
         this.lastSend = 0; this.lastRecv = 0; this.rtt = null; this.retries = 0; this.stats = { sent: 0, bytes: 0, dropped: 0 };
         this.syncState = null;
+        // fault injection for tests and ?netfault=latency,jitter,loss: delays every message, drops only position updates
+        // (the data channel is reliable; 'st' loss models a congested link where stale positions are worthless)
+        this.fault = o.fault || null;
     }
     _status(s) { if (this.status !== s) { this.status = s; this.cb.onStatus(s); } }
     connect() {
         this._status('connecting');
+        // a connection that never opens (signalling down, NAT) is retried, never left hanging (3d.html waits 12 s)
+        clearTimeout(this._ct);
+        this._ct = setTimeout(() => { if (this.status === 'connecting') { this.peer?.destroy(); this.peer = null; this.status = 'reconnecting'; this.cb.onStatus('reconnecting'); this._retry(); } }, 15000);
         if (this.kind === 'local') return this._attach(localTransport(this.room));
         const Peer = globalThis.Peer; if (typeof Peer !== 'function') return this._status('no-library');
         this.peer?.destroy();
         if (this.host) {
             this.peer = new Peer(this.room, PEER_OPTS);
+            this.peer.on('open', () => { clearTimeout(this._ct); if (this.status === 'connecting') this._status('waiting'); });   // room is up: wait for the partner as long as it takes
             this.peer.on('connection', c => { if (this.conn?.open) { try { c.close(); } catch { /* already closed */ } return; } this._attach(c); });  // one partner only
         } else {
             this.peer = new Peer(PEER_OPTS);
@@ -102,7 +109,7 @@ export class NetSession {
     }
     _attach(c) {
         this.conn = c;
-        const open = () => { this.retries = 0; this._status('open'); this.lastRecv = this.now(); this._send({ t: 'hello', role: this.role, sid: this.sid }); if (this.syncState) this.sendSync(this.syncState); };
+        const open = () => { clearTimeout(this._ct); this.retries = 0; this._status('open'); this.lastRecv = this.now(); this._send({ t: 'hello', role: this.role, sid: this.sid }); if (this.syncState) this.sendSync(this.syncState); };
         if (c.open && this.kind !== 'local') open(); else c.on('open', open);
         c.on('data', d => this._recv(d));
         c.on('close', () => this._lost()); c.on('error', () => this._lost());
@@ -111,12 +118,21 @@ export class NetSession {
         if (this.status === 'closed') return;
         this.conn = null; this.track.clear(); this.remoteSid = null;
         this._status('reconnecting');
-        if (this.host && this.kind === 'peer') return;           // the host keeps its room open; the joiner comes back
+        if (this.host && this.kind === 'peer' && this.peer && !this.peer.destroyed) return;   // the host keeps its room open; the joiner comes back
+        this._retry();
+    }
+    _retry() {
         const wait = Math.min(8000, 1000 * 2 ** this.retries++);
         clearTimeout(this._rt); this._rt = setTimeout(() => this.status === 'reconnecting' && this.connect(), wait);
     }
-    close() { this._send({ t: 'bye' }); this._status('closed'); clearTimeout(this._rt); try { this.conn?.close(); } catch { /* gone */ } this.peer?.destroy(); this.conn = null; }
-    _send(d) { if (!this.conn) return; try { this.conn.send(d); this.stats.sent++; this.stats.bytes += JSON.stringify(d).length; } catch { /* dropped */ } }
+    close() { this._send({ t: 'bye' }); this._status('closed'); clearTimeout(this._rt); clearTimeout(this._ct); try { this.conn?.close(); } catch { /* gone */ } this.peer?.destroy(); this.conn = null; }
+    _send(d) {
+        if (!this.conn) return;
+        const f = this.fault, conn = this.conn;
+        if (f && d.t === 'st' && Math.random() < (f.loss || 0)) return;
+        const go = () => { try { conn.send(d); this.stats.sent++; this.stats.bytes += JSON.stringify(d).length; } catch { /* dropped */ } };
+        if (f && (f.latency || f.jitter)) setTimeout(go, (f.latency || 0) + Math.random() * (f.jitter || 0)); else go();
+    }
     get online() { return this.status === 'open' && this.remoteSid != null; }
 
     _recv(d) {

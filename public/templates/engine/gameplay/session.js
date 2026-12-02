@@ -12,6 +12,7 @@ import { PlayerState, PS } from './state.js';
 import { Companion } from './companion.js';
 import { InteractionManager, SharedAction, PHASE } from './interaction.js';
 import { NetSession } from '../core/net.js';
+import { separate, minBodyDistance } from './bodies.js';
 
 /** Anchor types the slice can act on, and how. */
 const SIT = new Set(['seat', 'bench', 'dine_seat', 'portrait_model']);
@@ -39,6 +40,7 @@ export function sessionAnchor(a) {
  *   ui:{ state?:HTMLElement, prompt:HTMLElement, debug?:HTMLElement }, roomName?:(p)=>string, figures:{ me:any, her:any }, onFrame?:Function }} o
  */
 export function createSession(o) {
+    const o0 = o;
     const { renderer, scene, camera, canvas, world, ui } = o;
     const nav = new NavGrid(world, { radius: 0.26 });
     const input = new Input();
@@ -49,9 +51,16 @@ export function createSession(o) {
     const player = new Player({ avatar: { height: 1.75 } });
     Object.assign(player.pos, { x: o.spawn.x, y: o.spawn.y || 0, z: o.spawn.z }); player.yaw = o.spawn.yaw || 0;
     const st = new PlayerState();
-    const companion = new Companion({ height: 1.6, nav, onCatchUp: c => {     // last resort, announced, behind the player
-        const s = Math.sin(player.yaw), k = Math.cos(player.yaw);
-        Object.assign(c.pos, { x: player.pos.x - s * 1.2, y: player.pos.y, z: player.pos.z - k * 1.2 }); c.vel.x = c.vel.z = 0; say('Хамтрагч тань ирлээ');
+    const companion = new Companion({ height: 1.6, nav, onCatchUp: c => {
+        // last resort after the route failed for a long time: only while neither the partner nor the arrival spot is in view,
+        // on a free nav cell behind the player, and announced. Returns false (try again later) otherwise.
+        const s = Math.sin(player.yaw), k = Math.cos(player.yaw), inView = (x, z) => ((x - player.pos.x) * s + (z - player.pos.z) * k) > 0;
+        if (inView(c.pos.x, c.pos.z)) return false;
+        const [ix, iz] = nav.toCell({ x: player.pos.x - s * 1.2, z: player.pos.z - k * 1.2 });
+        const f = nav.probe(ix, iz, player.pos.y) !== null ? [ix, iz] : nav.nearestFree(ix, iz, player.pos.y, 4);
+        if (!f) return false;
+        const p = nav.center(f[0], f[1], player.pos.y); if (inView(p.x, p.z)) return false;
+        Object.assign(c.pos, p); c.vel.x = c.vel.z = 0; say('Хамтрагч тань ирлээ'); return true;
     } });
     const ps = o.partnerSpawn || { x: o.spawn.x + 1.2, z: o.spawn.z + 1 };
     Object.assign(companion.pos, { x: ps.x, y: o.spawn.y || 0, z: ps.z }); companion.yaw = player.yaw + Math.PI;
@@ -135,10 +144,13 @@ export function createSession(o) {
     st.on(() => sendSync());
     /** Connect to the partner. role: 'him'|'her'; room from roomId(slug, code); transport 'peer' (real) or 'local' (two tabs). */
     function connect(o) {
+        o = { spawnHint: { x: o0.spawn.x, z: o0.spawn.z }, ...o };
         net?.close();
-        net = new NetSession({ ...o, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
+        net = new NetSession({ ...o, fault: o.fault, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
             onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
             onShared: d => shared.onRemote(d), onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
+        // the guest starts beside the host instead of on the same spawn point (bodies would push each other apart)
+        if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; }
         net.connect(); session.net = net; return net;
     }
     function pairShot() {
@@ -175,6 +187,12 @@ export function createSession(o) {
             }
             shared.tick();
             st.update(h, player.speed, input.run);
+            // bodies never pass through each other; the policy decides how close the current activity lets them come
+            const min = minBodyDistance(st.state, remote() ? remoteState?.s : st.state === PS.HOLDING_HANDS ? PS.HOLDING_HANDS : companion.mode === 'still' ? PS.SITTING : PS.IDLE);
+            if (!player.seat && separate(player.pos, companion.pos, min, 1, remote() ? 0 : 1) > 0) {
+                world.depenetrate(player.pos, player.radius, player.height, player.stepHeight);
+                if (!remote()) world.depenetrate(companion.pos, companion.radius, companion.height, 0.3);
+            }
             const d = Math.hypot(companion.pos.x - player.pos.x, companion.pos.z - player.pos.z);
             partnerNear = d < 1.6;
             // hand-holding never drags: a partner stuck more than 1.4 m away lets go
