@@ -14,7 +14,7 @@ import net from "node:net";
 import path from "node:path";
 import vm from "node:vm";
 import { PGlite } from "@electric-sql/pglite";
-import { matchesMuseumContract, isMediaURL } from "../src/lib/museum-contract.mjs";
+import { matchesMuseumContract, isMediaURL, avatarWithLook } from "../src/lib/museum-contract.mjs";
 import { redact } from "../src/lib/ops.ts";
 import { productionConfigProblems } from "../src/lib/config-check.ts";
 import { planOwners } from "../scripts/backfill-media-owners.mjs";
@@ -135,7 +135,7 @@ test("legacy files: owners come from stored data; a published museum wins; recor
 async function sqlDb() {
   const db = new PGlite();
   await db.exec("create role anon; create role authenticated; create role service_role;");
-  for (const f of ["schema.sql", "migrations/003_payment_attempts.sql", "migrations/004_confirm_attach_race.sql", "migrations/005_media.sql", "migrations/006_security.sql"]) {
+  for (const f of ["schema.sql", "migrations/003_payment_attempts.sql", "migrations/004_confirm_attach_race.sql", "migrations/005_media.sql", "migrations/006_security.sql", "migrations/007_atomic_save.sql", "migrations/008_character_avatar.sql"]) {
     await db.exec(readFileSync(path.join(ROOT, "supabase", f), "utf8"));
   }
   return db;
@@ -216,6 +216,12 @@ function jsonStore(dir) {
     async expireSessions() { const s = read(); for (const v of Object.values(s.adminSessions || {})) v.expires_at = new Date(Date.now() - 1000).toISOString(); write(s); },
     async ageDraft(id, days) { const s = read(); s.museums[id].updated_at = new Date(Date.now() - days * DAY).toISOString(); write(s); },
     async draftSlug(id) { return read().museums[id].slug; },
+    async publish(id, slug) {
+      const s = read();
+      s.published[slug] = { slug, museum_id: id, invoice_id: "inv_" + id, tier: s.museums[id].draft.tier, payment_state: "paid",
+        config: { ...s.museums[id].draft, giftMode: true }, published_at: new Date().toISOString() };
+      write(s);
+    },
   };
 }
 
@@ -385,6 +391,18 @@ async function appScenario(t, makeStore) {
         assert.ok(r.status === 404 || r.status === 200);
         assert.ok(!(await r.text()).includes("<img src=x onerror=alert(91)>"), "not reflected as HTML");
       }
+    });
+    await t.test("characters: a paid gift keeps the appearance it was bought with; other edits still save", { skip: !store.publish && "JSON store only" }, async () => {
+      const id = `mus_sec_${randomUUID().slice(0, 8)}`, token = randomUUID(), slug = `sec-av-${id.slice(-8)}`;
+      const d = draft(id, { slug, tier: "3d" });
+      assert.equal((await saveMuseum(d, token)).status, 200);
+      await store.publish(id, slug);
+      assert.equal((await saveMuseum({ ...d, letter: "шинэ" }, token)).status, 200, "text edits stay allowed");
+      const av = avatarWithLook(d.look);
+      assert.equal((await saveMuseum({ ...d, avatar: av }, token)).status, 200, "the same look written as an avatar is no change");
+      av.her.morph.jaw = 0.5;
+      assert.equal((await saveMuseum({ ...d, avatar: av }, token)).status, 409, "morph change refused");
+      assert.equal((await saveMuseum({ ...d, look: { ...d.look, suit: 2 } }, token)).status, 409, "outfit change refused");
     });
   } finally {
     app.stop();

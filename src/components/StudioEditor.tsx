@@ -144,6 +144,7 @@ export default function StudioEditor({
                 setPreviewZoom={setPreviewZoom}
                 avatarTab={avatarTab}
                 setAvatarTab={setAvatarTab}
+                locked={isPublished}
               />
               <LetterEditor letter={draft.letter} setDraft={setDraft} />
               <StepButtons back={{ label: "Буцах", onClick: () => setStep(1) }} next={{ label: "Дараах: 12 Зураг оруулах", onClick: () => setStep(3) }} />

@@ -75,7 +75,7 @@ export class SlugTakenError extends Error {
   }
 }
 
-const CONTRACT_KEYS = ["v", "id", "tier", "slug", "him", "her", "start", "letter", "creatorRole", "giftMode", "look", "frames", "sculpt"] as const;
+const CONTRACT_KEYS = ["v", "id", "tier", "slug", "him", "her", "start", "letter", "creatorRole", "giftMode", "look", "frames", "sculpt", "avatar"] as const;
 /** Only the contract's keys reach the database, which rejects anything else. */
 export function contractOnly(d: MuseumData): MuseumData {
   return Object.fromEntries(CONTRACT_KEYS.map(k => [k, d[k]])) as unknown as MuseumData;
