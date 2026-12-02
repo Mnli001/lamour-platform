@@ -34,11 +34,13 @@ const handsOf = h => isVec3(h) ? { left: h, right: h }
   : isRecord(h) ? Object.fromEntries(Object.entries(h).filter(([, v]) => isVec3(v)).map(([k, v]) => [k.replace(/_three$/, ""), v])) : null;
 
 /** Blender anchor kind -> engine anchor type. Unlisted kinds are reported as adapter errors. */
+// v1.3 renamed the restaurant table kind from dine_table to table; both map to dine_table.
 export const ANCHOR_KIND = Object.freeze({
-  dance: "dance_floor", dine_table: "dine_table", dine: "dine_seat", seat: "seat", piano: "piano",
+  dance: "dance_floor", dine_table: "dine_table", table: "dine_table", dine: "dine_seat", seat: "seat", piano: "piano",
   portrait: "portrait_date", portrait_easel: "portrait_easel", portrait_model: "portrait_model", portrait_painter: "portrait_painter",
   gift: "gift", telescope: "telescope", doorway: "door", stairs: "stairs",
-  sculpture: "sculpture", letter: "letter", letter_reader: "letter_reader"
+  sculpture: "sculpture", letter: "letter", letter_reader: "letter_reader",
+  portrait_sitter: "portrait_model"   // v1.3: the two facing portrait-date seats
 });
 const TWO = new Set(["dance_floor", "dine_seat", "dine_table", "portrait_date", "portrait_model", "letter", "letter_reader", "gift"]);
 const LOCAL = new Set(["door", "stairs", "inspect", "telescope", "portrait_easel", "portrait_painter"]);
@@ -126,6 +128,8 @@ export function fromBlenderWorld(world, opts = {}) {
     if (!room || !isVec3(pos)) return errors.push(`anchor ${a.id}: unknown room "${a.room}" or no position`);
     const yaw = yawOf(a), c = isRecord(a.contact) ? { ...a, ...a.contact } : a;
     if (a.kind === "spawn") return room.spawns.push({ id: a.id, position: pos, yaw });
+    // v1.3 "stand": where to stand for another anchor (a.target); that anchor's own approach already covers it
+    if (a.kind === "stand") return warnings.push(`anchor ${a.id}: stand point for ${a.target} not used`);
     let type = ANCHOR_KIND[a.kind];
     if (!type) return errors.push(`anchor ${a.id}: unknown kind "${a.kind}"`);
     if (type === "seat" && /dine/i.test(`${a.seat ?? ""} ${a.id}`)) type = "dine_seat";

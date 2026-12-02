@@ -1,6 +1,7 @@
 // Steering for the second character: solo companion (AI) and hand-holding partner.
 // Arrive-steering with smooth turning, collision through the same capsule mover as the player. Never teleports.
 import { moveCapsule } from '../core/collision.js';
+import { PathFollower } from '../core/nav.js';
 
 const TAU = Math.PI * 2;
 export const wrapAngle = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -20,6 +21,20 @@ export class Companion {
         this.goal = null;                          // { x, z, facing?, onArrive? }
         this.grounded = true;
         this.side = -1;                            // hold: -1 = player's right, +1 = left
+        this.nav = o.nav || null;                  // NavGrid: route around furniture and through doors
+        this.follower = this.nav ? new PathFollower(this.nav) : null;
+        this.lostT = 0;                            // seconds with no route while far away
+        this.onCatchUp = o.onCatchUp || null;      // last-resort reposition (called, not silent)
+    }
+    /** Route to `t` through the nav grid when the straight line is blocked. Returns the point to steer at. */
+    _route(t, dt) {
+        if (!this.nav) return t;
+        const from = { x: this.pos.x, y: this.pos.y, z: this.pos.z }, to = { x: t.x, y: this.pos.y, z: t.z };
+        if (this.nav.clear(from, to)) { this.follower.clear(); return t; }
+        const g = this.follower.goal;
+        if (!g || Math.hypot(g.x - to.x, g.z - to.z) > 0.6) this.follower.setGoal(from, to);
+        const w = this.follower.next(from, dt);
+        return w ? { x: w.x, z: w.z, slack: 0.05, via: true } : t;
     }
     get speed() { return Math.hypot(this.vel.x, this.vel.z); }
     goTo(x, z, facing, onArrive) { this.mode = 'goto'; this.goal = { x, z, facing, onArrive }; }
@@ -42,16 +57,21 @@ export class Companion {
 
     /** @param {number} dt @param {{pos:{x,z}, yaw:number, speed?:number}} leader @param {import('../core/collision.js').CollisionWorld} [world] */
     update(dt, leader, world) {
-        const tgt = this._target(leader);
+        let tgt = this._target(leader);
+        if (tgt && this.mode !== 'hold') tgt = { ...tgt, ...this._route(tgt, dt) };
+        // stuck far away with no route for 6 s: ask the game to reposition (it fades, never a silent jump)
+        const far = Math.hypot(leader.pos.x - this.pos.x, leader.pos.z - this.pos.z) > 6;
+        this.lostT = far && this.follower?.failed ? this.lostT + dt : 0;
+        if (this.lostT > 6 && this.onCatchUp) { this.lostT = 0; this.onCatchUp(this); }
         let tx = 0, tz = 0, faceYaw = null;
         if (tgt) {
             const dx = tgt.x - this.pos.x, dz = tgt.z - this.pos.z, d = Math.hypot(dx, dz);
             if (d > tgt.slack) {
                 // arrive: slow down inside 1 m; in hold mode match the leader's speed plus a correction
-                const v = this.mode === 'hold' ? Math.min(this.run, (leader.speed || 0) + d * 4)
+                const v = tgt.via ? this.walk : this.mode === 'hold' ? Math.min(this.run, (leader.speed || 0) + d * 4)
                     : (d > 4 ? this.run : this.walk) * Math.min(1, d / 1.0);
                 tx = dx / d * v; tz = dz / d * v;
-            } else if (this.mode === 'goto' && this.goal) {
+            } else if (!tgt.via && this.mode === 'goto' && this.goal) {
                 const g = this.goal; this.goal = null; this.mode = 'still';
                 if (g.facing != null) faceYaw = g.facing;
                 g.onArrive?.();
@@ -67,7 +87,7 @@ export class Companion {
             this.yaw = wrapAngle(this.yaw + Math.max(-m, Math.min(m, dy)));
         }
         if (world) {
-            const r = moveCapsule(world, this.pos, this.vel, dt, { radius: this.radius, height: this.height, stepHeight: 0.3, grounded: this.grounded });
+            const r = moveCapsule(world, this.pos, this.vel, dt, { radius: this.radius, height: this.height, stepHeight: 0.36, grounded: this.grounded });
             this.grounded = r.grounded;
         } else { this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; }
     }

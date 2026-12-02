@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>L'AMOUR — ордон (engine slice)</title>
+<style>
+html,body{margin:0;height:100%;background:#120c10;color:#f4e9ee;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;left:12px;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#hud>*{pointer-events:auto}
+.tag{background:#ffd60a;color:#000;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:.08em}
+.pill{background:rgba(0,0,0,.55);padding:5px 10px;border-radius:14px}
+button{font:inherit;background:#e85d8f;color:#fff;border:0;border-radius:14px;padding:6px 12px;cursor:pointer}
+button:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
+#prompt{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:16px;display:none}
+#debug{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:12px/1.4 ui-monospace,monospace;white-space:pre}
+#help{position:fixed;left:12px;bottom:12px;opacity:.8;font-size:12px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Ордон, нэгдүгээр биеийн харагдац"></canvas>
+<div id="hud">
+  <span class="tag">ENGINE</span>
+  <span class="pill" id="state">FIRST_PERSON</span>
+  <button id="b-sit" type="button">Харилцах (E)</button>
+  <button id="b-hold" type="button">Гар хөтлөх (H)</button>
+  <button id="b-pair" type="button">Тэврэх (C)</button>
+  <button id="b-back" type="button">Буцах (Esc)</button>
+</div>
+<div id="prompt" role="status" aria-live="polite"></div>
+<pre id="debug"></pre>
+<div id="loading" role="status" aria-live="polite" style="position:fixed;inset:0;display:grid;place-items:center;background:#120c10;font-size:18px">Ачаалж байна…</div>
+<div id="help">Дарж харах · WASD хөдлөх · Shift гүйх · E харилцах · H гар хөтлөх · C тэврэх · Esc буцах · F3 debug · утас: зүүн тал хөдөлгөөн, баруун тал харц</div>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<script type="module" src="gameplay/__demo/world.js"></script>
+</body>
+</html>

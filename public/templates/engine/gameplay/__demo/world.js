@@ -1,0 +1,128 @@
+// Palace slice: the Blender world manifest + room GLBs + shared props, played with the same session as the fixture.
+// Asset versions are swapped by URL, never by code: ?world=<world_manifest.json>&base=<folder with room_XX_lodN.glb>.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { CollisionWorld } from '../../core/collision.js';
+import { fromBlenderWorld } from '../../contracts/blender-world.js';
+import { neighbours } from '../../contracts/environment.js';
+import { manifestCollisionToWorld } from '../../assets/collision-adapter.js';
+import { createSession, figure, sessionAnchor } from '../session.js';
+
+const q = new URLSearchParams(location.search);
+const WORLD = q.get('world') || '/art/blender/out/world_manifest.json';
+const BASE = q.get('base') || WORLD.replace(/[^/]*$/, 'web/');
+const LOD = q.get('lod') ?? (matchMedia('(pointer: coarse)').matches ? '1' : '0');
+const $ = id => document.getElementById(id);
+const status = t => { $('loading').textContent = t; };
+
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(q.has('dpr') ? +q.get('dpr') : 1.5, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2a2238');
+scene.add(new THREE.HemisphereLight('#ffe9f0', '#40303a', 1.4));
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
+
+const draco = new DRACOLoader(); draco.setDecoderPath(new URL('../../vendor/draco/', import.meta.url).href);
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const t0 = performance.now();
+let bytes = 0;
+async function glb(url) {
+    const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    const buf = await r.arrayBuffer(); bytes += buf.byteLength;
+    return loader.parseAsync(buf, url.replace(/[^/]*$/, ''));
+}
+
+status('Ордны manifest уншиж байна…');
+const [raw, web] = await Promise.all([fetch(WORLD).then(r => r.json()), fetch(BASE + 'web_manifest.json').then(r => r.ok ? r.json() : { rooms: {} })]);
+const { manifest, errors, warnings } = fromBlenderWorld(raw);
+if (errors.length) console.warn('world manifest contract breaks', errors);
+if (warnings.length) console.info('world manifest adapter notes', warnings);
+
+// ---------------------------------------------------------------- collision: rooms, corridors, exterior
+const world = new CollisionWorld({ cell: 2 });
+const ROOMS = manifest.rooms.filter(r => r.id !== '00');
+for (const r of manifest.rooms) manifestCollisionToWorld(r, world);
+for (const c of manifest.corridors ?? []) {
+    for (const b of c.collision?.boxes ?? []) world.addObb(xyz(b.obb.center), xyz(b.obb.half_extents), b.obb.yaw ?? 0);
+    if (c.area) world.addObb(xyz(c.area.center), xyz(c.area.half_extents), c.area.yaw ?? 0);          // corridor floor
+}
+if (manifest.exteriorNav) manifestCollisionToWorld({ id: 'ext', bounds: { min: [-80, -1, -80], max: [80, 30, 70] }, nav: manifest.exteriorNav, collision: { boxes: [] } }, world);
+function xyz(a) { return { x: a[0], y: a[1], z: a[2] }; }
+
+function roomAt(p) {
+    let best = null, vol = Infinity;
+    for (const r of ROOMS) {
+        const { min, max } = r.bounds;
+        if (p.x < min[0] || p.x > max[0] || p.z < min[2] || p.z > max[2] || p.y < min[1] - 0.5 || p.y > max[1]) continue;
+        const v = (max[0] - min[0]) * (max[2] - min[2]); if (v < vol) { vol = v; best = r; }
+    }
+    return best;
+}
+
+// ---------------------------------------------------------------- visuals: room GLBs (one group per room) + shared props
+const groups = new Map();
+let done = 0;
+const ids = manifest.rooms.map(r => r.id);
+await Promise.all(ids.map(async id => {
+    const g = new THREE.Group(); g.name = 'room_' + id; groups.set(id, g); scene.add(g);
+    try { const gl = await glb(`${BASE}room_${id}_lod${LOD}.glb`); g.add(gl.scene); }
+    catch (e) { console.warn('room missing', id, e.message); }
+    status(`Өрөө ачаалж байна… ${++done}/${ids.length}`);
+}));
+let propCount = 0;
+try {
+    status('Тавилга ачаалж байна…');
+    const props = await glb(BASE + 'props_shared.glb'), byAsset = {};
+    props.scene.traverse(o => { const id = o.userData?.asset_id; if (id) (byAsset[id] ||= []).push(o); });
+    for (const [rid, room] of Object.entries(web.rooms || {})) for (const p of room.props || []) {
+        const parts = byAsset[p.asset]; if (!parts) continue;
+        if (/jacaranda|shrub/.test(p.asset) && !q.get('trees')) continue;   // 73 full trees cost ~15M triangles; ?trees=1 adds them
+        const g = new THREE.Group(); g.position.set(...p.position_three); g.rotation.y = p.yaw; g.scale.setScalar(p.scale);
+        const off = new THREE.Vector3(...(p.offset_three || [0, 0, 0]));
+        for (const part of parts) { const c = part.clone(); c.position.sub(off); g.add(c); }
+        (groups.get(rid) || scene).add(g); propCount++;
+    }
+} catch (e) { console.warn('props missing', e.message); }
+// runtime lighting until the lighting contract lands: one warm light per interior room, only near rooms are lit
+const lights = new Map();
+for (const r of raw.rooms) {
+    if (r.open_air || r.id === '00') continue;
+    const l = new THREE.PointLight(0xffd2a0, 60, Math.max(18, (r.size.diameter || Math.max(...r.size)) * 0.9), 1.6);
+    l.position.set(r.centre_three[0], Math.min(r.ceiling - 1, 5.5), r.centre_three[2]); scene.add(l); lights.set(r.id, l);
+}
+const loadMs = Math.round(performance.now() - t0);
+
+// ---------------------------------------------------------------- session
+const anchors = ROOMS.flatMap(r => r.anchors).map(sessionAnchor).filter(Boolean);
+const start = manifest.rooms.find(r => r.id === (q.get('room') || manifest.defaultRoom));
+const sp = start.spawns.find(s => /^SPAWN/.test(s.id)) || start.spawns[0];
+const spawn = { x: sp.position[0], y: sp.position[1], z: sp.position[2], yaw: (sp.yaw * Math.PI) / 180 + Math.PI };
+const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, spawn,
+    partnerSpawn: { x: spawn.x + Math.cos(spawn.yaw) * 0.9, z: spawn.z - Math.sin(spawn.yaw) * 0.9 },
+    figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
+    ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') },
+    roomName: p => { const r = roomAt(p); return r ? `${r.id} ${r.name}` : 'гадна / коридор'; },
+    onFrame: () => cull() });
+
+// room culling: draw the room you are in and its door neighbours (outside: everything)
+let lastRoom;
+function cull() {
+    const r = roomAt(s.player.pos), id = r ? r.id : null;
+    if (id === lastRoom) return; lastRoom = id;
+    const keep = id ? new Set([id, ...neighbours(manifest, id)]) : null;
+    for (const [rid, g] of groups) g.visible = !keep || keep.has(rid) || (rid === '00' && !!keep && neighbours(manifest, id).includes('00'));
+    for (const [rid, l] of lights) l.visible = !keep || keep.has(rid);
+}
+
+for (const [b, f] of [['b-sit', s.interact], ['b-hold', () => s.toggleHold()], ['b-pair', s.pairShot], ['b-back', s.back]]) $(b).onclick = () => { f(); canvas.focus(); };
+addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); $('debug').hidden = !$('debug').hidden; } });
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+$('loading').style.display = 'none';
+s.loop.run(window);
+const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
+window.__world = { s, manifest, roomAt, groups, stats: { loadMs, megabytes: +(bytes / 1048576).toFixed(1), props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
+console.info('palace loaded', window.__world.stats);

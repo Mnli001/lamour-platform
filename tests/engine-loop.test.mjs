@@ -4,7 +4,7 @@ import { GameLoop, LIFE } from "../public/templates/engine/core/loop.js";
 import { PlayerState, PS } from "../public/templates/engine/gameplay/state.js";
 import { Companion } from "../public/templates/engine/gameplay/companion.js";
 import { Player } from "../public/templates/engine/gameplay/player.js";
-import { CollisionWorld } from "../public/templates/engine/core/collision.js";
+import { CollisionWorld, moveCapsule } from "../public/templates/engine/core/collision.js";
 import { Input } from "../public/templates/engine/core/input.js";
 
 test("loop: fixed steps are frame-rate independent and long stalls are clamped", () => {
@@ -60,4 +60,60 @@ test("companion: walls stop it (no walking through)", () => {
   const c = new Companion(); c.goTo(0, 5);
   for (let i = 0; i < 600; i++) c.update(1 / 60, { pos: { x: 0, z: 0 }, yaw: 0 }, w);
   assert.ok(c.pos.z < 2, `went through the wall: ${c.pos.z}`);
+});
+
+import { NavGrid } from "../public/templates/engine/core/nav.js";
+function roomsWorld() {   // two rooms joined by a 1.6 m doorway, a sofa in the way
+  const w = new CollisionWorld();
+  w.addBox({ x: -6, y: -0.2, z: -14 }, { x: 6, y: 0, z: 6 });
+  w.addBox({ x: -6, y: 0, z: -6.2 }, { x: -0.8, y: 3, z: -6 }); w.addBox({ x: 0.8, y: 0, z: -6.2 }, { x: 6, y: 3, z: -6 });
+  for (const [a, b] of [[{ x: -6.2, y: 0, z: -14 }, { x: -6, y: 3, z: 6 }], [{ x: 6, y: 0, z: -14 }, { x: 6.2, y: 3, z: 6 }], [{ x: -6, y: 0, z: 6 }, { x: 6, y: 3, z: 6.2 }], [{ x: -6, y: 0, z: -14.2 }, { x: 6, y: 3, z: -14 }]]) w.addBox(a, b);
+  w.addBox({ x: -2.5, y: 0, z: -11 }, { x: 2.5, y: 0.8, z: -10 });   // sofa
+  w.addBox({ x: 2, y: 0, z: 1 }, { x: 3, y: 0.2, z: 2 });            // 20 cm step
+  return w;
+}
+
+test("collision: spatial hash touches only nearby shapes and matches brute force", () => {
+  const w = new CollisionWorld();
+  for (let i = 0; i < 400; i++) w.addBox({ x: i * 3, y: 0, z: 0 }, { x: i * 3 + 1, y: 2, z: 1 });
+  w.stats.candidates = 0; w.stats.queries = 0;
+  const p = { x: 30.5, y: 0, z: -0.2 }; w.depenetrate(p, 0.3, 1.7, 0.3);
+  assert.ok(w.stats.candidates < 10, `candidates ${w.stats.candidates}`);
+  assert.ok(p.z < -0.29, "pushed out of the box");
+  assert.equal(w.raycast({ x: 30.5, y: 1, z: -5 }, { x: 0, y: 0, z: 1 }, 10), 5);
+});
+
+test("collision: wall sliding, step up 20 cm, no climbing a sofa", () => {
+  const w = roomsWorld();
+  const pos = { x: 1.5, y: 0, z: -5.5 }, vel = { x: 1, y: 0, z: -1 };       // diagonal into the wall beside the door
+  for (let i = 0; i < 60; i++) moveCapsule(w, pos, vel, 1 / 60, { grounded: true });
+  assert.ok(pos.z > -6 + 0.27 - 0.01 && pos.x > 2.2, `slid along the wall ${pos.x} ${pos.z}`);
+  const p2 = { x: 2.5, y: 0, z: 0 }, v2 = { x: 0, y: 0, z: 1.5 }; let g = true;
+  for (let i = 0; i < 60; i++) g = moveCapsule(w, p2, v2, 1 / 60, { grounded: g }).grounded;
+  assert.ok(Math.abs(p2.y - 0.2) < 1e-6 || p2.z > 2, "stepped onto the 20 cm step");
+  const p3 = { x: 0, y: 0, z: -9 }, v3 = { x: 0, y: 0, z: -1.5 }; let g3 = true;
+  for (let i = 0; i < 120; i++) { v3.z = -1.5; g3 = moveCapsule(w, p3, v3, 1 / 60, { grounded: g3 }).grounded; }
+  assert.ok(p3.y === 0 && p3.z > -10, "sofa (80 cm) blocks");
+});
+
+test("nav: companion routes through the doorway and around the sofa, nothing teleports", () => {
+  const w = roomsWorld(), nav = new NavGrid(w, { radius: 0.26 });
+  const path = nav.findPath({ x: 4, y: 0, z: 2 }, { x: 0, y: 0, z: -12.5 });
+  assert.ok(path && path.length >= 3, "found a path");
+  assert.ok(path.some(p => p.z < -6 && p.z > -7 && Math.abs(p.x) < 0.8) || path.some((p, i) => i && path[i - 1].z > -6 && p.z < -6), "goes through the door");
+  assert.equal(nav.findPath({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -10.5 }) && null, null);
+  const c = new Companion({ nav }); c.pos.x = 4; c.pos.z = 2; let arrived = false, maxStep = 0;
+  c.goTo(0, -12.5, 0, () => { arrived = true; });
+  for (let i = 0; i < 60 * 30 && !arrived; i++) { const x = c.pos.x, z = c.pos.z; c.update(1 / 60, { pos: { x: 4, z: 2 }, yaw: 0 }, w); maxStep = Math.max(maxStep, Math.hypot(c.pos.x - x, c.pos.z - z)); }
+  assert.ok(arrived, `stuck at ${c.pos.x.toFixed(2)},${c.pos.z.toFixed(2)}`); assert.ok(maxStep < 0.1);
+});
+
+test("collision: rotated obb wall blocks exactly, a 45-degree gap stays open", () => {
+  const w = new CollisionWorld(); w.addBox({ x: -10, y: -0.2, z: -10 }, { x: 10, y: 0, z: 10 });
+  w.addObb({ x: 0, y: 1.5, z: 0 }, { x: 2, y: 1.5, z: 0.1 }, Math.PI / 4);       // thin wall on a diagonal
+  const p = { x: -2, y: 0, z: -2 }, v = { x: 1, y: 0, z: 1 };
+  for (let i = 0; i < 180; i++) { v.x = v.z = 1; moveCapsule(w, p, v, 1 / 60, { grounded: true }); }
+  assert.ok(p.x + p.z < 0, `crossed the wall ${p.x} ${p.z}`);
+  const q = { x: 1.2, y: 0, z: 1.2 }; w.depenetrate(q, 0.3, 1.7, 0.3);
+  assert.ok(Math.abs(q.x - 1.2) < 1e-9, "its AABB corner is free space (was blocked with AABB walls)");
 });

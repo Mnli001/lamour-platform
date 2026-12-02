@@ -13,8 +13,12 @@ const CIRCLE_STRIPS = 8;   // shortcut: circles become 8 axis-aligned strips jus
  */
 export function manifestCollisionToWorld(room, world) {
   let walls = 0, ground = 0;
-  // shortcut: obb walls (round rooms' 48 chords) go in as their AABB, slightly fatter on diagonals; use obb when core supports it
-  for (const b of room.collision?.boxes ?? []) { world.addBox(xyz(b.min), xyz(b.max)); walls++; }
+  // rotated walls (round rooms' chords) go in exactly when the world supports obbs, else as their AABB
+  for (const b of room.collision?.boxes ?? []) {
+    if (b.obb && world.addObb) world.addObb(xyz(b.obb.center), xyz(b.obb.half_extents), b.obb.yaw ?? 0);
+    else world.addBox(xyz(b.min), xyz(b.max));
+    walls++;
+  }
 
   const nav = room.nav;
   if (!nav || !Number.isFinite(nav.floor)) return { walls, ground };

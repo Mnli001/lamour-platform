@@ -60,22 +60,64 @@ export function closestOnTri(p, t) {
     return addS(addS(a, ab, vb * den), ac, vc * den);
 }
 
-/** A collision world. Brute force with bounds rejection. */
+/** A collision world. Shapes live in a uniform xz grid (spatial hash), so queries only touch nearby cells. */
 export class CollisionWorld {
-    constructor() { /** @type {AABB[]} */ this.boxes = []; /** @type {Tri[]} */ this.tris = []; }
-    addBox(min, max) { this.boxes.push({ min, max }); return this; }
-    addTriangles(list) { for (const t of list) this.tris.push(t); return this; }
-    // shortcut: brute force over all shapes; fine for one room (a few thousand tris), add a grid if rooms get bigger.
+    /** @param {{cell?:number}} [o] cell: grid size in metres */
+    constructor(o = {}) {
+        /** @type {AABB[]} */ this.boxes = []; /** @type {Tri[]} */ this.tris = [];
+        this.cell = o.cell || 2;
+        this.grid = new Map();                 // "ix,iz" -> { b: AABB[], t: Tri[] }
+        this._stamp = 0;
+        this.stats = { queries: 0, candidates: 0 };   // for the debug overlay and perf tests
+    }
+    _cells(minX, minZ, maxX, maxZ, fn) {
+        const c = this.cell, x0 = Math.floor(minX / c), x1 = Math.floor(maxX / c), z0 = Math.floor(minZ / c), z1 = Math.floor(maxZ / c);
+        // shortcut: a shape spanning > 4096 cells (a 128 m floor slab) is still inserted cell by cell; fine for rooms
+        for (let ix = x0; ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) fn(ix + ',' + iz);
+    }
+    _bucket(k) { let b = this.grid.get(k); if (!b) this.grid.set(k, b = { b: [], t: [] }); return b; }
+    addBox(min, max) { const b = { min, max, _s: 0 }; this.boxes.push(b); this._cells(min.x, min.z, max.x, max.z, k => this._bucket(k).b.push(b)); return this; }
+    /**
+     * Oriented box (manifest obb: yaw about +Y, local x' = dx cos - dz sin, z' = dx sin + dz cos) as 12 triangles,
+     * so rotated walls (round rooms) are exact instead of a fat AABB. Axis-aligned ones stay boxes (cheaper).
+     */
+    addObb(center, half, yaw) {
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        if (Math.abs(s) < 1e-4 || Math.abs(c) < 1e-4) {
+            const hx = Math.abs(c) > 0.5 ? half.x : half.z, hz = Math.abs(c) > 0.5 ? half.z : half.x;
+            return this.addBox({ x: center.x - hx, y: center.y - half.y, z: center.z - hz }, { x: center.x + hx, y: center.y + half.y, z: center.z + hz });
+        }
+        const P = [];
+        for (const [lx, ly, lz] of [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]) {
+            const x = lx * half.x, z = lz * half.z;
+            P.push(center.x + x * c + z * s, center.y + ly * half.y, center.z - x * s + z * c);
+        }
+        const I = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
+        return this.addTriangles(trianglesFromArrays(P, I));
+    }
+    addTriangles(list) { for (const t of list) { t._s = 0; this.tris.push(t); this._cells(t.minX, t.minZ, t.maxX, t.maxZ, k => this._bucket(k).t.push(t)); } return this; }
+    /** Boxes and triangles whose xz bounds may overlap the rectangle, each once. */
+    query(minX, minZ, maxX, maxZ) {
+        const s = ++this._stamp, boxes = [], tris = [];
+        this._cells(minX, minZ, maxX, maxZ, k => {
+            const b = this.grid.get(k); if (!b) return;
+            for (const x of b.b) if (x._s !== s) { x._s = s; boxes.push(x); }
+            for (const x of b.t) if (x._s !== s) { x._s = s; tris.push(x); }
+        });
+        this.stats.queries++; this.stats.candidates += boxes.length + tris.length;
+        return { boxes, tris };
+    }
 
     /** Highest walkable surface under (x,z) between yTop and yBottom, or null. */
     groundAt(x, z, yTop, yBottom) {
         let best = null;
-        for (const b of this.boxes) {
+        const q = this.query(x, z, x, z);
+        for (const b of q.boxes) {
             if (x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z) continue;
             const y = b.max.y;
             if (y <= yTop + 1e-6 && y >= yBottom && (best === null || y > best)) best = y;
         }
-        for (const t of this.tris) {
+        for (const t of q.tris) {
             if (t.n.y < WALKABLE_NY && t.n.y > -WALKABLE_NY) continue;
             if (x < t.minX || x > t.maxX || z < t.minZ || z > t.maxZ) continue;
             const y = triHeightAt(t, x, z);
@@ -87,8 +129,11 @@ export class CollisionWorld {
     /** Ray against everything; returns hit distance or Infinity. Used for camera pull-in. */
     raycast(o, d, maxDist = Infinity) {
         let best = maxDist;
-        for (const b of this.boxes) { const t = rayBox(o, d, b); if (t !== null && t < best) best = t; }
-        for (const t of this.tris) { const h = rayTri(o, d, t); if (h !== null && h < best) best = h; }
+        // finite rays (camera pull-in, line of sight) only look at the cells around the segment
+        const q = Number.isFinite(maxDist) ? this.query(Math.min(o.x, o.x + d.x * maxDist), Math.min(o.z, o.z + d.z * maxDist),
+            Math.max(o.x, o.x + d.x * maxDist), Math.max(o.z, o.z + d.z * maxDist)) : { boxes: this.boxes, tris: this.tris };
+        for (const b of q.boxes) { const t = rayBox(o, d, b); if (t !== null && t < best) best = t; }
+        for (const t of q.tris) { const h = rayTri(o, d, t); if (h !== null && h < best) best = h; }
         return best < maxDist ? best : Infinity;
     }
 
@@ -99,9 +144,10 @@ export class CollisionWorld {
     depenetrate(pos, r, h, stepHeight) {
         const y0 = pos.y + stepHeight + r, y1 = Math.max(y0, pos.y + h - r);
         let nx = 0, nz = 0, hit = false;
+        const q = this.query(pos.x - r - 0.5, pos.z - r - 0.5, pos.x + r + 0.5, pos.z + r + 0.5);   // 0.5 m slack covers the pushes below
         for (let iter = 0; iter < 4; iter++) {
             let moved = false;
-            for (const b of this.boxes) {
+            for (const b of q.boxes) {
                 if (b.max.y <= pos.y + stepHeight + 1e-4 || b.min.y >= pos.y + h) continue;
                 const qx = clamp(pos.x, b.min.x, b.max.x), qz = clamp(pos.z, b.min.z, b.max.z);
                 const dy = Math.max(0, Math.max(b.min.y - y1, y0 - b.max.y));
@@ -114,8 +160,8 @@ export class CollisionWorld {
                 const pen = r - Math.hypot(d, dy);
                 if (pen > 0 && dy < r) { dx /= d; dz /= d; pos.x += dx * pen; pos.z += dz * pen; nx += dx; nz += dz; moved = hit = true; }
             }
-            for (const t of this.tris) {
-                if (t.n.y >= WALKABLE_NY) continue; // floors and ramps: ground probe
+            for (const t of q.tris) {
+                if (Math.abs(t.n.y) >= WALKABLE_NY) continue; // floors, ramps, box tops/undersides: ground probe
                 if (t.maxY <= pos.y + stepHeight + 1e-4 || t.minY >= pos.y + h) continue;
                 if (pos.x + r < t.minX || pos.x - r > t.maxX || pos.z + r < t.minZ || pos.z - r > t.maxZ) continue;
                 // closest points between a vertical segment and the triangle: a few alternations converge
