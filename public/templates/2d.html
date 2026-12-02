@@ -4037,7 +4037,7 @@ MP.send = (o) => { try { if (MP.conn && MP.open) MP.conn.send(o); } catch (e) { 
 function mpAttach(conn) {
     MP.conn = conn;
     conn.on('open', () => {
-        MP.open = true;
+        MP.open = true; clearTimeout(MP.joinTimer);
         $('mp-pill').classList.remove('hidden'); $('chat-bar').classList.remove('hidden'); $('mp-dis-wrap').classList.remove('hidden'); $('btn-mp').classList.add('on');
         $('mp-modal').classList.add('hidden');
         MP.send({ t: 'hello', role: me === HIM ? 'him' : 'her' });
@@ -4053,6 +4053,7 @@ function mpAttach(conn) {
         else if (d.t === 'sit') { const b = BENCHES[d.b]; if (b && !Sit.on) sitDown(b, true); }
         else if (d.t === 'stand') standUp(true);
         else if (d.t === 'skill') startSkill(true, d.kind);
+        else if (d.t === 'full') { MP.open = false; conn.close(); showToast('Энэ өрөө дүүрсэн байна. Өөр код ашиглана уу.'); }
     });
     conn.on('close', mpReset); conn.on('error', mpReset);
 }
@@ -4074,7 +4075,7 @@ function setupMP() {
         $('mp-created').classList.remove('hidden'); $('mp-code').textContent = code; $('mp-wait').textContent = 'Хүлээж байна...';
         MP.peer.on('open', () => showToast('Өрөө үүслээ! Код: ' + code));
         // one partner per room: a second connection is refused, never swapped in
-        MP.peer.on('connection', c => { if (MP.conn) { try { c.close(); } catch (e) { } return; } $('mp-wait').textContent = 'Холбогдлоо!'; mpAttach(c); });
+        MP.peer.on('connection', c => { if (MP.conn) { c.on('open', () => { try { c.send({ t: 'full' }); } catch (e) { } setTimeout(() => { try { c.close(); } catch (e) { } }, 500); }); return; } $('mp-wait').textContent = 'Холбогдлоо!'; mpAttach(c); });
         MP.peer.on('error', () => showToast('Холболтын алдаа гарлаа. Дахин оролдоно уу.'));
     };
     $('mp-join').onclick = () => {
@@ -4086,6 +4087,8 @@ function setupMP() {
         MP.peer = new Peer();
         MP.peer.on('open', () => mpAttach(MP.peer.connect(mpRoom(code), { reliable: true })));
         MP.peer.on('error', () => showToast('Өрөө олдсонгүй'));
+        clearTimeout(MP.joinTimer);
+        MP.joinTimer = setTimeout(() => { if (!MP.open) showToast('Холбогдож чадсангүй. Кодоо шалгаад дахин оролдоно уу.'); }, 15000);
     };
     $('mp-dis').onclick = () => { if (MP.conn) MP.conn.close(); if (MP.peer) MP.peer.destroy(); mpReset(); $('mp-modal').classList.add('hidden'); };
     $('chat-form').addEventListener('submit', e => {
@@ -4131,7 +4134,8 @@ function setupUI() {
     $('i-prev').onclick = () => inspectStep(-1); $('i-next').onclick = () => inspectStep(1);
     $('i-sound').onclick = () => { const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { m.el.muted = !m.el.muted; if (!m.el.muted) m.el.play().catch(() => { }); updateSoundBtn(); } };
     $('l-close').onclick = closeLetter;
-    $('letter').addEventListener('click', e => { if (e.target.id === 'letter') closeLetter(); });
+    // backdrop closes; a tap on the letter itself finishes the typing at once
+    $('letter').addEventListener('click', e => { if (e.target.id === 'letter') closeLetter(); else { clearInterval(Letter.timer); $('l-body').textContent = data.letter || ''; } });
     $('prompt-btn').onclick = () => doInteract(curInter);
     $('btn-action').onclick = () => { if (Insp.on) closeInspect(); else if (Letter.on) closeLetter(); else doInteract(curInter); };
     $('btn-dance-m').onclick = toggleDance;
