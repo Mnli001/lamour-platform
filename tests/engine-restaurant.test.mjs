@@ -117,14 +117,19 @@ test('dine activity: offered only at a seat with a partner chair; the agreeing p
     assert.ok(runner.run('dine', 'T1_S1', { initiator: false })); assert.equal(walked.id, 'T1_S2', 'the partner takes the other chair');
 });
 
-test('a guest that is not at the table answers a host snapshot with leave (no ghost dinner)', () => {
+test('a guest whose walk to the table failed answers a host snapshot with leave (no ghost dinner); a freshly loaded page stays silent', () => {
     const sent = [];
     const ctx = { anchors: seats, remote: () => true, runnerActive: () => null, net: { sendShared: m => sent.push(m) } };
     const view = restaurantActivity({ THREE: {}, scene: {}, camera: {}, ctx });
+    // a page that just loaded (the partner reloaded): silent at any step, the host invites it back
+    assert.equal(view.onRemote({ t: 'rs', id: 'abc12', st: 0, seq: 1, c: { him: false, her: false } }), false);
+    assert.equal(sent.length, 0);
+    // this page agreed and walked to the other chair, but never sat: tell the host while the dinner is only starting
+    view.activity.resolve(seats[0], ctx, { initiator: false });
     assert.equal(view.onRemote({ t: 'rs', id: 'abc12', st: 0, seq: 1, c: { him: false, her: false } }), false);
     assert.deepEqual(sent, [{ t: 'rx', id: 'abc12' }]);
     assert.equal(view.machine.step, STEP.IDLE);
-    // mid-dinner (a partner who reloaded): silent, the host keeps dining with the AI companion
+    // mid-dinner: silent, the host keeps dining with the AI companion
     assert.equal(view.onRemote({ t: 'rs', id: 'abc12', st: 8, seq: 9, c: { him: true, her: true } }), false);
     assert.equal(sent.length, 1);
 });

@@ -15,7 +15,8 @@ import { ensureTokens } from '../ui/tokens.js';
  *   enter?: (anchor:any, ctx:any) => void, update?: (dt:number, anchor:any, ctx:any) => void,
  *   exit?: (anchor:any, ctx:any, reason:string) => void, focus?: (anchor:any, ctx:any) => any,
  *   resolve?: (anchor:any, ctx:any, opts:{initiator?:boolean}) => any,   // which anchor this player walks to (e.g. the other chair)
- *   interact?: (anchor:any, ctx:any) => void, back?: (anchor:any, ctx:any) => boolean, prompt?: () => string
+ *   interact?: (anchor:any, ctx:any) => void, back?: (anchor:any, ctx:any) => boolean, prompt?: () => string,
+ *   rejoin?: () => string|null, rejoined?: () => void   // host: the session a reloaded partner is invited back into
  * }} Activity
  */
 export class ActivityRunner {

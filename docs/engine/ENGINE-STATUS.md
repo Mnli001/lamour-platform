@@ -32,7 +32,7 @@
 | Restaurant date | `gameplay/restaurant.js` (state machine), `restaurant-view.js` (activity, props, waiter, menu book, HUD), `restaurant-menu.js` | **working, placeholder art** | 9 unit tests + 22 browser checks (solo, two tabs, phone); see "Restaurant date" below |
 | Portrait date | `gameplay/portrait.js` (state machine, privacy), `portrait-view.js` (activity, pad, easels, reveal) | **working, placeholder easels** | 3 unit tests + 17 browser checks (solo, two tabs, phone); see "Portrait date" below |
 | Private cinema | `gameplay/cinema.js` (playback sync), `cinema-view.js` (activity, screen, playlist, controls, lights) | **working, placeholder screen** | 5 unit tests + 19 browser checks; see "Private cinema" below |
-| Audio, HUD/minimap | — | not in engine | still only in 3d.html |
+| HUD, minimap, chat, tour, settings | `ui/hud.js`, `ui/state.js`, `ui/tokens.js`, `ui/loading.js` | **working** | 20 browser checks + palace and `3d.html?engine=1`; see "Unified HUD" and "Palace integration" below |
 
 State separation (architecture review): `PlayerState` (body), `CameraController` (view), `Companion.mode` / remote
 snapshots (partner), `NetSession.status` (link), `SharedAction.phase` (consent), `CharacterAnimator.state` (clips).
@@ -409,13 +409,68 @@ Fixed during the run (real defects):
 - **No voice recording:** the "voice lines" are the quick chat lines and the existing sound cues.
 - **Quality setting:** it changes only the pixel ratio in the palace, and does nothing in the demo.
 - **Minimap:** north-up only, and it does not rotate with the camera.
-- **Not tested:** real phones, screen readers (roles and labels are set), and the HUD inside 3d.html.
+- **Not tested:** real phones and screen readers (roles and labels are set). The HUD inside `3d.html?engine=1` is now checked; see "Palace integration".
+
+## Palace integration (2026-12-02)
+Until now every activity and the HUD had been checked only on the fixture. They are now checked on the real Blender palace and through the production entry `3d.html?engine=1`. `scripts/e2e-palace.mjs` serves `/art/blender/out/` read-only from the main checkout, because the palace GLBs are not in git.
+
+**Verified:** `node scripts/e2e-palace.mjs` → **17/17**. Screenshots are in `docs/engine/palace/`.
+
+| Run | Checked |
+|---|---|
+| Activities | The palace offers each of them: dine on 40 seats, portrait on the sitter pair, cinema on 2 seats, the letter on the lectern and the reader spot. Each one walks there, starts with its own interface, and Esc brings back walking, the first-person camera, the HUD and canvas focus, with nothing left on screen. |
+| HUD | Names and "N дахь өдөр", the minimap from the room bounds, the loading screen gone. The guided tour walks 56 m to the first memory and inspects it (about 33 s). |
+| Phone 390×844 | Names and tools stay on screen without overlapping. |
+| `3d.html?engine=1` | The palace starts with the HUD, and both loading screens (the page's and the engine's) are gone. |
+
+Fixed during the run (real defects found only on the palace):
+- **Lectern and portrait stools:** these v1.2 anchors have no `approach_three`, so the approach point was the object itself.
+  - The adapter now places the person in front of the object, along `facing_three`.
+  - The lectern spot moves 0.65 m to the side of its reader spot, so the couple stands side by side.
+- **Portrait pairing:** the old `PORTRAIT_Model_Seat` took `Sitter_A` away from `Sitter_B`.
+  - The manifest's `partner` field now travels to the anchor as `pair`.
+  - `pairSeat` follows a named pair and never splits one.
+- **Cinema screen:** static batching drops node names, so no `SCREEN_*` mesh was found. A placeholder was put 6 m ahead, behind the palace's own screen.
+  - The screen is now found by its material (`S5_screen`, the nearest one within 25 m), with glTF UVs (no flip).
+  - The couple's photos and films now play on the palace screen.
+- **Cinema poster font:** an inline comment I had added swallowed the poster's `g.font` statement; fixed.
+- **Guided tour:** a long route was walked at walking speed (over a minute to the first memory). Routes over 10 m are now run, with the last leg walked; short approaches are unchanged.
+
+Harness issues, not gameplay: the test first placed the player at the object's height, and read the tour index 0 as "no tour".
+
+**Limits**
+- The palace has its own easels and the portrait date still adds its placeholder easels, so the room shows both. Placeholder art was left as it is.
+- The palace's own 3d.html gift data (names, media) was not checked against a real published gift. This run used the page's default data.
+
+## Rejoin after a reload (2026-12-02)
+A partner who reloads the page in the middle of the dinner, the portrait or the cinema is invited back. The host never stopped.
+
+**How it works**
+- A new page has a new net `sid`. When the host's `hello` handler sees one while the host is in a shared activity, it waits 1.5 s, then sends that activity as a `SharedAction` request with `{anchor, sid, rejoin:1}`.
+- The partner sees the usual invitation. On accepting, they walk to the free seat (`resolve`, `initiator:false`) and start with the running session's id.
+- Each activity declares this through two hooks:
+  - `rejoin()` returns the session id, or `null` when there is nothing to join: solo, the dinner already leaving, or the portrait past its reveal.
+  - `rejoined()` is the host's side.
+- What each activity does on the way back:
+  - **Restaurant:** the host pushes a snapshot at once, and the guest adopts it at the current step.
+  - **Portrait:** the guest says `hello`, and the host repeats its ready state.
+  - **Cinema:** the guest asks with `cq` and catches up to the second.
+- A brief network drop keeps the same `sid`, so nothing is offered: the existing resync covers it.
+- **Restaurant change:** a freshly loaded page no longer answers the host's snapshots with `rx`. Only a page that tried to join a table and failed does that. Before, a reload during the early steps ended the host's dinner.
+- No session id is stored in sessionStorage; the invitation carries it.
+
+**Verified:** `node scripts/e2e-rejoin.mjs` → **10/10**, two tabs on the fixture. For each activity:
+- the host stays in it, and the reloaded partner is invited;
+- the partner returns to the free seat with the same session id;
+- dine: both screens are at the same step;
+- portrait: both get ready and receive each other's drawing;
+- cinema: the same film, within 0.1 s.
+
+**Limits**
+- Only the host invites. If the host reloads, the guest's dinner or portrait ends as before (host-authoritative), and the cinema guest carries on alone.
+- An activity that started solo (no partner online) is not offered to a partner who arrives later.
+- The love letter is not included: each partner reads at their own pace, and a reloaded partner can simply open it again.
 
 ## Technical debt
-- **Restaurant: a partner who reloads mid-dinner is not seated again.** The host keeps dining with the AI companion and later snapshots are ignored on purpose; a guest's chair is not restored.
-  - Fix: on `hello` from a guest who is not seated, the host offers "join the table". The guest walks to the free chair, and the host sends a snapshot to adopt.
-  - Needs: a `join` path in `restaurant.js` plus a consent prompt.
-- Portrait: the same rule applies to a reload mid-drawing.
-- **Shared activities in general:** a partner who reloads the page mid-activity comes back with a new session and cannot rejoin. The only exception is the cinema, where `cq` brings a guest that is still connected back to the shared state.
-  - Restaurant and portrait need a `join` path (host offers the free seat, then sends a snapshot).
-  - All three need the session id to survive a reload, for example in sessionStorage.
+- **Host reload:** see the rejoin limits above. Making a guest take over as host needs state hand-over in `restaurant.js` and `portrait.js`.
+- **Late partner:** a partner who arrives during a solo activity is not invited. This needs a solo-to-shared switch in each machine.

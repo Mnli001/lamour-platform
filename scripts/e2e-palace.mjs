@@ -16,7 +16,7 @@ const ART = process.env.ART || [path.join(ROOT, 'art/blender/out'), path.join(RO
 if (!ART) { console.log('SKIP: no palace build (set ART=<folder with world_manifest.json>)'); process.exit(0); }
 const OUT = path.join(ROOT, 'docs/engine/palace'); mkdirSync(OUT, { recursive: true });
 const PORT = 8796, only = process.env.ONLY;
-const results = { art: ART, checks: [], shots: [], consoleErrors: [] };
+const results = { art: path.relative(ROOT, ART).split(path.sep).join('/'), checks: [], shots: [], consoleErrors: [] };
 const check = (name, ok, detail = '') => { results.checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css', '.wasm': 'application/wasm', '.webm': 'video/webm' };
 const PUB = path.join(ROOT, 'public');

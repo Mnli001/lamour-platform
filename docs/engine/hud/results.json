@@ -8,7 +8,7 @@
   {
    "name": "solo: the minimap is drawn and follows the player",
    "ok": true,
-   "detail": "{\"m0\":{\"h\":2021589023,\"n\":8640},\"m1\":{\"h\":2254224284,\"n\":8640}}"
+   "detail": "{\"m0\":{\"h\":590072893,\"n\":8640},\"m1\":{\"h\":151939901,\"n\":8640}}"
   },
   {
    "name": "solo: settings (text size, volume, look sensitivity) survive a reload and are applied",
@@ -78,7 +78,7 @@
   {
    "name": "duo: chat reaches the partner as plain text (no HTML), with a bubble",
    "ok": true,
-   "detail": "{\"log\":[{\"who\":\"partner\",\"text\":\"<b>сайн уу</b> хайрт минь\",\"t\":1796223911075}],\"bubble\":\"&lt;b&gt;сайн уу&lt;/b&gt; хайрт минь\",\"b\":false}"
+   "detail": "{\"log\":[{\"who\":\"partner\",\"text\":\"<b>сайн уу</b> хайрт минь\",\"t\":1796226312698}],\"bubble\":\"&lt;b&gt;сайн уу&lt;/b&gt; хайрт минь\",\"b\":false}"
   },
   {
    "name": "mobile: names, tool buttons, minimap and touch buttons never overlap; buttons ≥ 44 px",

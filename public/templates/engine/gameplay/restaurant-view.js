@@ -583,6 +583,7 @@ export function restaurantActivity(o) {
     }
 
     // ------------------------------------------------------------------ the activity
+    let attempted = false;   // this page walked to a table for a shared dinner
     function seatCompanion() {
         if (ctx.remote() || !theirs) { ctx.companion.seated = false; return; }
         const t = theirs.target || theirs.position, c = ctx.companion;
@@ -592,7 +593,10 @@ export function restaurantActivity(o) {
         id: 'dine', ownUI: true, label: 'ширээнд хамт суух', types: ['dine_seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
         available: a => !!pairSeat(ctx.anchors, a),
         /** The partner who agreed takes the other chair of the same table. */
-        resolve: (a, c, opts) => (opts && opts.initiator === false ? pairSeat(c.anchors, a) || a : a),
+        resolve: (a, c, opts) => { attempted = true; return opts && opts.initiator === false ? pairSeat(c.anchors, a) || a : a; },
+        /** Partner came back (page reload): the session to rejoin, while the host's dinner is still on. */
+        rejoin: () => (R.active && R.host && !R.solo && R.step !== STEP.LEAVING ? R.id : null),
+        rejoined: () => R.reconnect(),   // host: push a snapshot now; the guest adopts it
         enter: (a, c) => {
             mine = a; theirs = pairSeat(c.anchors, a);
             c.player.sit({ id: a.id, position: a.target || a.position, facing: a.facing, floorY: c.player.pos.y });
@@ -640,7 +644,8 @@ export function restaurantActivity(o) {
             // the guest never made it: tell the host so it does not wait. Later (a partner who reloaded mid-dinner) stay
             // silent: the host keeps dining with the AI companion in the empty chair.
             if (d?.t === 'rs' && !R.active && !ctx.runnerActive?.()) {
-                if (typeof d.id === 'string' && Number.isInteger(d.st) && d.st <= SHARED_STEPS.indexOf('ORDERING')) ctx.net?.sendShared?.({ t: 'rx', id: d.id });
+                // only a page that tried to join and failed answers; a freshly loaded page stays silent and is invited back
+                if (attempted && typeof d.id === 'string' && Number.isInteger(d.st) && d.st <= SHARED_STEPS.indexOf('ORDERING')) ctx.net?.sendShared?.({ t: 'rx', id: d.id });
                 return false;
             }
             return R.onRemote(d);

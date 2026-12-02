@@ -23,7 +23,7 @@
   {
    "name": "solo: download gives a PNG of my portrait",
    "ok": true,
-   "detail": "lamour-portrait-mine-6lfp6pbl.png"
+   "detail": "lamour-portrait-mine-rxnz4gqm.png"
   },
   {
    "name": "solo: closing restores walking, first-person camera, companion and hides pad and easels",
@@ -33,12 +33,12 @@
   {
    "name": "regression: the restaurant still starts and ends after a portrait",
    "ok": true,
-   "detail": ""
+   "detail": "IDLE"
   },
   {
    "name": "duo: consent, own stations, one session id from the vote",
    "ok": true,
-   "detail": "[{\"id\":\"aqqk5b1\",\"seat\":\"PORTRAIT_fixture_1\"},{\"id\":\"aqqk5b1\",\"seat\":\"PORTRAIT_fixture_2\"}]"
+   "detail": "[{\"id\":\"2774umx\",\"seat\":\"PORTRAIT_fixture_1\"},{\"id\":\"2774umx\",\"seat\":\"PORTRAIT_fixture_2\"}]"
   },
   {
    "name": "duo: the host is ready, the guest sees it, nothing of the host's drawing has arrived",
@@ -53,7 +53,7 @@
   {
    "name": "duo: privacy on the wire — only phase messages and the final image chunks, no strokes",
    "ok": true,
-   "detail": "10 portrait messages"
+   "detail": "11 portrait messages"
   },
   {
    "name": "duo: the partner leaving after the reveal does not take the host's portraits away",

@@ -272,6 +272,7 @@ export function portraitActivity(o) {
     }
     const activity = {
         id: 'portrait', ownUI: true, label: 'хамтдаа хөрөг зурах', types: ['portrait_model', 'portrait_date'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
+        rejoin: () => (P.host && !P.solo && (P.step === PSTEP.DRAWING || P.step === PSTEP.READY) ? P.id : null),   // partner reloaded: same drawing session
         available: a => !!pairSeat(ctx.anchors, a),
         resolve: (a, c, opts) => (opts && opts.initiator === false ? pairSeat(c.anchors, a) || a : a),
         enter: (a, c) => {
@@ -285,6 +286,7 @@ export function portraitActivity(o) {
             // both screens start the same session: the consent vote id (online), a local id (alone)
             const id = solo ? Math.random().toString(36).slice(2, 10) : String(c.sharedId || '').toLowerCase();
             if (!P.begin({ id, host: solo || !!c.net?.host, solo })) { c.say('Зураг эхлүүлж чадсангүй'); c.finish('error'); return; }
+            if (!solo && !P.host) P.reconnect();   // hello: a host already drawing repeats its ready state (partner came back)
             if (!solo) P.reconnect();                     // hello: the partner repeats its ready state if it started first
             wasOnline = c.remote();
             keys = e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && P.drawing.undo()) { e.preventDefault(); redraw(); mirrorToEasel(); render(); } };

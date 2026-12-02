@@ -1,6 +1,66 @@
 {
-  "art": "C:\\Users\\lenovo\\Desktop\\01_Folders\\lamour-platform\\art\\blender\\out",
+  "art": "../../../art/blender/out",
   "checks": [
+    {
+      "name": "palace offers dine",
+      "ok": true,
+      "detail": "SEAT_Dine2_00_0, SEAT_Dine2_00_1, SEAT_Dine2_01_0, SEAT_Dine2_01_1 … (40)"
+    },
+    {
+      "name": "palace offers portrait",
+      "ok": true,
+      "detail": "PORTRAIT_Sitter_A, PORTRAIT_Sitter_B"
+    },
+    {
+      "name": "palace offers cinema",
+      "ok": true,
+      "detail": "SEAT_Cinema_R1_2, SEAT_Cinema_R1_3"
+    },
+    {
+      "name": "palace offers letter",
+      "ok": true,
+      "detail": "LOVE_LETTER, LOVE_LETTER_Reader"
+    },
+    {
+      "name": "dine: walks to SEAT_Dine2_00_0 and starts in the palace",
+      "ok": true,
+      "detail": "{\"own\":true,\"cam\":\"FIRST_PERSON_SEATED\",\"st\":\"SITTING\",\"worldHud\":false,\"y\":0}"
+    },
+    {
+      "name": "dine: Esc leaves; free to walk, first person, HUD back, nothing left on screen",
+      "ok": true,
+      "detail": "{\"active\":false,\"st\":\"IDLE\",\"cam\":\"FIRST_PERSON\",\"own\":false,\"focus\":\"CANVAS\",\"leftovers\":[]}"
+    },
+    {
+      "name": "portrait: walks to PORTRAIT_Sitter_A and starts in the palace",
+      "ok": true,
+      "detail": "{\"own\":true,\"cam\":\"FIRST_PERSON_SEATED\",\"st\":\"SITTING\",\"worldHud\":false,\"y\":0.3}"
+    },
+    {
+      "name": "portrait: Esc leaves; free to walk, first person, HUD back, nothing left on screen",
+      "ok": true,
+      "detail": "{\"active\":false,\"st\":\"IDLE\",\"cam\":\"FIRST_PERSON\",\"own\":false,\"focus\":\"CANVAS\",\"leftovers\":[]}"
+    },
+    {
+      "name": "cinema: walks to SEAT_Cinema_R1_2 and starts in the palace",
+      "ok": true,
+      "detail": "{\"own\":true,\"cam\":\"CINEMATIC_PAIR\",\"st\":\"SITTING\",\"worldHud\":false,\"y\":0}"
+    },
+    {
+      "name": "cinema: Esc leaves; free to walk, first person, HUD back, nothing left on screen",
+      "ok": true,
+      "detail": "{\"active\":false,\"st\":\"IDLE\",\"cam\":\"FIRST_PERSON\",\"own\":false,\"focus\":\"CANVAS\",\"leftovers\":[]}"
+    },
+    {
+      "name": "letter: walks to LOVE_LETTER and starts in the palace",
+      "ok": true,
+      "detail": "{\"own\":true,\"cam\":\"OBJECT_INSPECT\",\"st\":\"INSPECTING\",\"worldHud\":false,\"y\":0}"
+    },
+    {
+      "name": "letter: Esc leaves; free to walk, first person, HUD back, nothing left on screen",
+      "ok": true,
+      "detail": "{\"active\":false,\"st\":\"IDLE\",\"cam\":\"FIRST_PERSON\",\"own\":false,\"focus\":\"CANVAS\",\"leftovers\":[]}"
+    },
     {
       "name": "palace HUD: couple names and day counter, minimap, loading gone",
       "ok": true,
@@ -9,7 +69,17 @@
     {
       "name": "palace tour: walks to the first memory and inspects it",
       "ok": true,
-      "detail": "{\"walked\":56.3,\"st\":\"INSPECTING\",\"act\":\"memory\",\"bar\":true,\"seconds\":32.5}"
+      "detail": "{\"walked\":56.3,\"st\":\"INSPECTING\",\"act\":\"memory\",\"bar\":true,\"seconds\":30.3}"
+    },
+    {
+      "name": "palace phone: names and tools do not overlap and stay on screen",
+      "ok": true,
+      "detail": "{\"couple\":true,\"tools\":true,\"overlap\":false,\"inView\":true}"
+    },
+    {
+      "name": "3d.html?engine=1: the palace starts with the HUD; both loading screens are gone",
+      "ok": true,
+      "detail": "{\"hud\":true,\"pageLoading\":\"0\",\"engineLoading\":[\"none\",\"none\"],\"prompt\":\"none\"}"
     },
     {
       "name": "no console errors",
@@ -18,8 +88,16 @@
     }
   ],
   "shots": [
+    "dine-1.png",
+    "portrait-1.png",
+    "cinema-1.png",
+    "cinema-2-playing.png",
+    "letter-1.png",
+    "letter-2-open.png",
     "hud-1.png",
-    "hud-2-tour.png"
+    "hud-2-tour.png",
+    "mobile-1.png",
+    "shell-1.png"
   ],
   "consoleErrors": []
 }

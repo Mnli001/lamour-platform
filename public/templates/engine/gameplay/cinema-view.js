@@ -216,6 +216,7 @@ export function cinemaActivity(o) {
     }
     const activity = {
         id: 'cinema', ownUI: true, label: 'хамтдаа кино үзэх', types: ['seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
+        rejoin: () => (sync.active && sync.host && !sync.solo ? sync.id : null),   // partner reloaded: the same film session (they ask for the state)
         available: a => /cinema/i.test(a.id) && !!adjacentSeat(ctx.anchors, a),
         resolve: (a, c, opts) => (opts && opts.initiator === false ? adjacentSeat(c.anchors, a) || a : a),
         enter: (a, c) => {

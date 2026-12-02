@@ -57,7 +57,7 @@ try {
         check('solo: seated, intro shot on the couple, companion in the seat beside', intro.cam === 'CINEMATIC_PAIR' && (await S(page, () => window.__demo.companion.seated && Math.abs(window.__demo.companion.pos.x + 3.6) < 0.01)), JSON.stringify(intro));
         await sleep(400); await shot(page, 'solo-1-intro');
         await page.waitForFunction(() => window.__demo.cinema.sync.p && window.__demo.cinema.video.currentTime > 1, null, { timeout: 15000 });
-        await sleep(1200);
+        await page.waitForFunction(() => window.__demo.cinema.exposure < 0.6, null, { timeout: 6000 }).catch(() => {});   // the lights dim over ~2 s; slower under load
         const s1 = await state(page);
         check('solo: the first film starts by itself, screen view, room dims', s1.p && !s1.paused && s1.cam === 'FIRST_PERSON_SEATED' && s1.exp < 0.6 && /fixture-memory-a/.test(s1.src) && /анхны аялал/.test(s1.title), JSON.stringify(s1));
         await shot(page, 'solo-2-playing');

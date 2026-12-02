@@ -8,22 +8,22 @@
   {
    "name": "solo: the first film starts by itself, screen view, room dims",
    "ok": true,
-   "detail": "{\"p\":true,\"i\":0,\"t\":2.21,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.32,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+   "detail": "{\"p\":true,\"i\":0,\"t\":1.02,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.42,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
   },
   {
    "name": "solo: pause",
    "ok": true,
-   "detail": "{\"p\":false,\"i\":0,\"t\":2.46,\"paused\":true,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.6,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+   "detail": "{\"p\":false,\"i\":0,\"t\":1.17,\"paused\":true,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.65,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
   },
   {
    "name": "solo: seek to 75 % of the 8 s film",
    "ok": true,
-   "detail": "{\"p\":false,\"i\":0,\"t\":6.01,\"paused\":true,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.77,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+   "detail": "{\"p\":false,\"i\":0,\"t\":6.01,\"paused\":true,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.79,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
   },
   {
    "name": "solo: next film",
    "ok": true,
-   "detail": "{\"p\":true,\"i\":1,\"t\":0.73,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-b.webm\",\"solo\":true,\"exp\":0.42,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: шинэ жил2 / 2\"}"
+   "detail": "{\"p\":true,\"i\":1,\"t\":0.73,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-b.webm\",\"solo\":true,\"exp\":0.43,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: шинэ жил2 / 2\"}"
   },
   {
    "name": "solo: volume",
@@ -48,12 +48,12 @@
   {
    "name": "duo: consent, seats side by side, same film on both screens",
    "ok": true,
-   "detail": "{\"seats\":[\"SEAT_Cinema_fixture_1\",\"SEAT_Cinema_fixture_2\"],\"a\":1.56,\"b\":1.42}"
+   "detail": "{\"seats\":[\"SEAT_Cinema_fixture_1\",\"SEAT_Cinema_fixture_2\"],\"a\":1.5,\"b\":1.44}"
   },
   {
    "name": "duo: within the drift limit (0.6 s)",
    "ok": true,
-   "detail": "1.56 vs 1.42"
+   "detail": "1.5 vs 1.44"
   },
   {
    "name": "duo: the guest pauses — the host pauses too",
@@ -63,12 +63,12 @@
   {
    "name": "duo: the host seeks and plays — the guest follows",
    "ok": true,
-   "detail": "4.59 vs 4.59"
+   "detail": "4.58 vs 4.59"
   },
   {
    "name": "duo: the guest leaves — the host keeps watching from the same second, alone",
    "ok": true,
-   "detail": "{\"p\":true,\"i\":0,\"t\":6.68,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.3,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
+   "detail": "{\"p\":true,\"i\":0,\"t\":5.53,\"paused\":false,\"src\":\"fixtures/media/fixture-memory-a.webm\",\"solo\":true,\"exp\":0.33,\"act\":\"cinema\",\"cam\":\"FIRST_PERSON_SEATED\",\"title\":\"FIXTURE video: анхны аялал1 / 2\"}"
   },
   {
    "name": "edge: a film that fails to load is skipped to the next with a message",

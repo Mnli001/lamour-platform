@@ -159,8 +159,10 @@ export function createSession(o) {
         on: { run: (id, payload, initiator) => {
                   if (id === 'hold_hands') { shared.finished(); startHold(); return; }
                   const sa_id = shared.id; shared.finished();
-                  ctx.sharedId = sa_id;                                   // both screens know the vote id: shared sessions use it
-                  if (!runner.active) runner.run(id, payload?.anchor, { initiator }) || say('Тэр газар руу хүрч чадсангүй');
+                  if (runner.active) { if (payload?.rejoin && runner.active.act.id === id) runner.active.act.rejoined?.(); return; }   // the host is in it already
+                  // both screens know the vote id: shared sessions use it; a partner coming back takes the running session's id
+                  ctx.sharedId = payload?.rejoin && /^[a-z0-9]{1,16}$/.test(String(payload.sid)) ? String(payload.sid) : sa_id;
+                  runner.run(id, payload?.anchor, { initiator }) || say('Тэр газар руу хүрч чадсангүй');
               },
               phase: (ph, sa) => {
                   if (ph === PHASE.INCOMING) audio.play('soft');   // the HUD shows the invitation with Accept / Decline
@@ -169,13 +171,21 @@ export function createSession(o) {
               toast: r => say(r === 'declined' ? 'Хамтрагч татгалзлаа' : r === 'timeout' ? 'Хариу ирсэнгүй' : 'Цуцлагдлаа') } });
     function sendSync() { net?.sendSync({ s: st.state, seat: player.seat?.id ?? null, act: runner?.active?.act.id ?? null }); }
     st.on(() => sendSync());
+    /** A partner who (re)loaded the page while the host is in a shared activity is invited back into it (their seat is free). */
+    function offerRejoin() {
+        setTimeout(() => {   // give the fresh page a moment to finish its first frames
+            const A = runner.active, sid = A?.phase === 'active' && A.act.rejoin?.();
+            if (!remote() || !net?.host || !sid || shared.phase !== PHASE.IDLE) return;
+            shared.request(A.act.id, { anchor: A.anchor.id, sid, rejoin: 1 }); say(`${A.act.label}: хамтрагчаа дахин урьж байна`);
+        }, 1500);
+    }
     /** Connect to the partner. role: 'him'|'her'; room from roomId(slug, code); transport 'peer' (real) or 'local' (two tabs). */
     function connect(o) {
         o = { spawnHint: { x: o0.spawn.x, z: o0.spawn.z }, ...o };
         net?.close();
         net = new NetSession({ ...o, fault: o.fault, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
             onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
-            onShared: d => { if (d.t === 'ch') return void hud.onChat(d); if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (LETTER_MSG.has(d.t)) return void letter.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); } });
+            onShared: d => { if (d.t === 'ch') return void hud.onChat(d); if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (LETTER_MSG.has(d.t)) return void letter.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); offerRejoin(); } });
         // the guest starts beside the host instead of on the same spawn point (bodies would push each other apart)
         if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; }
         net.connect(); session.net = net; return net;
