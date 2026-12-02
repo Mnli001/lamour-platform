@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animation runtime check (m1/f1 + walk.glb)</title>
+<style>html,body{margin:0;height:100%;background:#1d1418;color:#fff;font:13px system-ui}canvas{display:block;width:100%;height:100%}#i{position:fixed;left:8px;top:8px;white-space:pre;background:rgba(0,0,0,.5);padding:6px}</style>
+</head><body><canvas id="c"></canvas><div id="i">loading…</div>
+<script type="importmap">{"imports":{"three":"../../vendor/three/build/three.module.min.js","three/addons/":"../../vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { loadCharacter, ClipLibrary, CharacterAnimator } from '../runtime.js';
+const q = new URLSearchParams(location.search);
+const CH = q.get('chars') || '../../../../../art-src/characters/build/', ANIM = q.get('anim') || '../../../../assets/anim/';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#2a2228');
+scene.add(new THREE.HemisphereLight('#fff', '#444', 2)); const sun = new THREE.DirectionalLight('#fff', 2); sun.position.set(2, 4, 3); scene.add(sun);
+scene.add(new THREE.GridHelper(10, 20, '#666', '#333'));
+const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 100);
+const draco = new DRACOLoader(); draco.setDecoderPath(new URL('../../vendor/draco/', import.meta.url).href);
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const lib = new ClipLibrary(THREE, loader);
+const [m1, f1] = await Promise.all([loadCharacter(loader, CH + 'male_m1.glb'), loadCharacter(loader, CH + 'female_f1.glb')]);
+await lib.add('walk', ANIM + 'walk.glb');
+m1.root.position.x = -0.45; f1.root.position.x = 0.45; scene.add(m1.root, f1.root);
+const A = { m1: new CharacterAnimator(THREE, m1, lib, 'm1'), f1: new CharacterAnimator(THREE, f1, lib, 'f1') };
+A.m1.play('walk', 0); A.f1.play('walk', 0);
+function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const view = (q.get('view') || 'side');
+function place() { if (view === 'side') { cam.position.set(4.2, 1.0, 0); cam.lookAt(0, 0.85, 0); } else { cam.position.set(0, 1.1, 4.2); cam.lookAt(0, 0.85, 0); } }
+place();
+let manual = q.has('t');
+function frame(dt) { A.m1.update(dt); A.f1.update(dt); r.render(scene, cam); }
+window.__anim = { THREE, A, m1, f1, lib, frame, setTime(t) { for (const a of Object.values(A)) { const act = a.actions.get('walk'); act.time = t; a.mixer.update(0); a.ch.root.updateMatrixWorld(true); } r.render(scene, cam); }, cam, place };
+document.getElementById('i').textContent = `walk on m1 + f1 (retargeted through world deltas)\nready (idle+walk present): m1 ${A.m1.ready} f1 ${A.f1.ready} · missing: ${A.m1.missing.join(', ') || '-'}`;
+if (manual) __anim.setTime(+q.get('t')); else { let last = performance.now(); r.setAnimationLoop(now => { const dt = (now - last) / 1000; last = now; frame(Math.min(dt, 0.1)); }); }
+</script></body></html>
