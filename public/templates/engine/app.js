@@ -148,7 +148,7 @@ export async function startPalace(opts = {}) {
         return loaded.get(id);
     }
     const centre = id => { const b = manifest.rooms.find(r => r.id === id)?.bounds; return b ? [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2] : [0, 0]; };
-    const start = manifest.rooms.find(r => r.id === (q.get('room') || manifest.defaultRoom));
+    const start = manifest.rooms.find(r => r.id === q.get('room')) || manifest.rooms.find(r => r.id === manifest.defaultRoom);   // ?room= is also the 8-digit together code
     const first = [...new Set([start.id, ...neighbours(manifest, start.id), ...(start.id === '01' ? ['00'] : [])])];
     let propCount = 0;
     try {
