@@ -285,6 +285,17 @@ test("Blender world v1.2: slots, sculptures, letters, corridors, lighting; only 
   assert.ok(m.conventions);
 });
 
+test("Blender world: anchors without approach_three are approached in front of the object, never on it", () => {
+  const { manifest } = fromBlenderWorld(json("blender-world.v1.2.json"));
+  const all = manifest.rooms.flatMap(x => x.anchors), byId = id => all.find(a => a.id === id);
+  const L = byId("LOVE_LETTER"), R = byId("LOVE_LETTER_Reader");
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  assert.ok(d(L.approach.position, L.character.position) > 0.5, "the lectern is not a place to stand");
+  assert.ok(d(L.approach.position, R.approach.position) > 0.5, "the couple does not share one spot");
+  assert.ok(d(R.approach.position, R.character.position) < 1e-9, "the reader spot is a stand point already");
+  for (const a of all.filter(x => x.type === "portrait_model")) assert.ok(d(a.approach.position, a.character.position) > 0.5, a.id);
+});
+
 test("Blender world v1.2: legacy global photo slot names (04_11..20) are rejected", () => {
   const world = json("blender-world.v1.2.json");
   world.photo_slots.find(s => s.id === "PHOTO_SLOT_04_01").id = "PHOTO_SLOT_04_11";

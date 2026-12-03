@@ -4,11 +4,12 @@
 import { PortraitDate, PSTEP, validPng } from './portrait.js';
 import { pairSeat, tableFrame } from './restaurant-view.js';
 import { PS } from './state.js';
+import { ensureTokens } from '../ui/tokens.js';
 import { CAM } from '../core/camera.js';
 
 export const PORTRAIT_MSG = new Set(['pt', 'pimg']);
 /** Soft palette: charcoal, sepia, rose, blush, gold, sky, sage, paper white. */
-export const PALETTE = ['#2b2b2b', '#6b4a3a', '#c25b6e', '#f2b5c0', '#d8ad62', '#7fa7d6', '#8fb08a', '#fbf6ec'];
+export const PALETTE = ['#2b2b2b', '#6b4a3a', '#c25b6e', '#f2b5c0', 'var(--eng-gold)', '#7fa7d6', '#8fb08a', '#fbf6ec'];
 export const SIZES = [{ label: 'Нарийн', v: 3 }, { label: 'Дунд', v: 8 }, { label: 'Бүдүүн', v: 18 }];
 export const PAPER = '#fbf6ec';
 const PW = 512, PH = 640;          // portrait paper 4:5; stroke sizes are pixels at this width
@@ -57,8 +58,6 @@ export function companionSketch(doc = document) {
 const CSS = `
 .pd-pad{position:fixed;z-index:7;right:calc(18px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(420px,44vw,calc((100vh - 240px) * .8));
   display:flex;flex-direction:column;gap:10px;align-items:stretch}
-body.rs-dining .tc-btns,body.rs-dining .tc-hint{display:none}
-.pd-pad[hidden]{display:none}
 .pd-paper{position:relative;aspect-ratio:4/5;border-radius:6px;background:${PAPER};box-shadow:0 18px 40px rgba(0,0,0,.45);overflow:hidden;touch-action:none}
 .pd-paper canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
 .pd-paper.locked canvas{cursor:default;filter:saturate(.85)}
@@ -66,24 +65,24 @@ body.rs-dining .tc-btns,body.rs-dining .tc-hint{display:none}
 .pd-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:8px;border-radius:14px;background:rgba(26,12,18,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .pd-sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);padding:0;cursor:pointer}
 .pd-sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px rgba(246,223,174,.9)}
-.pd-tools button.t,.pd-row button,.pd-reveal button{min-height:40px;border-radius:999px;border:1px solid rgba(240,207,150,.4);background:rgba(22,10,15,.8);color:#fff4e6;
-  font:600 13px system-ui,sans-serif;padding:6px 12px;cursor:pointer;touch-action:manipulation}
-.pd-tools button.t[aria-pressed=true]{background:#f6dfae;color:#2a1218}
+.pd-tools button.t,.pd-row button,.pd-reveal button{min-height:40px;border-radius:999px;border:1px solid var(--eng-line);background:var(--eng-surface-strong);color:var(--eng-ink);
+  font:600 13px var(--eng-font);padding:6px 12px;cursor:pointer;touch-action:manipulation}
+.pd-tools button.t[aria-pressed=true]{background:var(--eng-gold-soft);color:#2a1218}
 .pd-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.pd-row button.gold,.pd-reveal button.gold{background:linear-gradient(180deg,#f6dfae,#d8ad62);color:#2a1218;border-color:transparent}
+.pd-row button.gold,.pd-reveal button.gold{background:linear-gradient(180deg,var(--eng-gold-soft),var(--eng-gold));color:#2a1218;border-color:transparent}
 .pd-pad button:disabled{opacity:.45;cursor:default}
-.pd-pad button:focus-visible,.pd-reveal button:focus-visible,.pd-sw:focus-visible{outline:2px solid #f6dfae;outline-offset:2px}
-.pd-status{margin:0;text-align:center;color:#fff4e6;font:14px/1.4 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.pd-pad button:focus-visible,.pd-reveal button:focus-visible,.pd-sw:focus-visible{outline:2px solid var(--eng-gold-soft);outline-offset:2px}
+.pd-status{margin:0;text-align:center;color:var(--eng-ink);font:14px/1.4 var(--eng-font);text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .pd-reveal{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;
   background:radial-gradient(ellipse at center,rgba(60,20,32,.55),rgba(10,4,8,.82));opacity:0;transition:opacity 1.2s ease}
 .pd-reveal.on{opacity:1}
-.pd-reveal h2{margin:0;color:#f6dfae;font:600 26px/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.06em;text-align:center}
+.pd-reveal h2{margin:0;color:var(--eng-gold-soft);font:600 26px/1.2 var(--eng-serif);letter-spacing:.06em;text-align:center}
 .pd-pair{display:flex;gap:min(4vw,36px);align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .pd-pair figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateY(16px) rotate(var(--r,0deg));opacity:0;transition:transform 1.4s cubic-bezier(.2,.8,.2,1),opacity 1.4s}
 .pd-reveal.on .pd-pair figure{transform:translateY(0) rotate(var(--r,0deg));opacity:1}
 .pd-pair img,.pd-pair .pd-wait{width:min(260px,40vw);aspect-ratio:4/5;object-fit:cover;background:${PAPER};padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
 .pd-pair .pd-wait{display:flex;align-items:center;justify-content:center;color:#7a5a46;font:14px Georgia,serif;text-align:center;box-sizing:border-box}
-.pd-pair figcaption{color:#fff4e6;font:italic 16px Georgia,serif;text-align:center}
+.pd-pair figcaption{color:var(--eng-ink);font:italic 16px Georgia,serif;text-align:center}
 @media (max-width:700px){.pd-pad{left:50%;right:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(380px,94vw)}
   .pd-paper{max-height:46vh;aspect-ratio:auto;height:46vh}.pd-sw{width:26px;height:26px}
   .pd-pair img,.pd-pair .pd-wait{width:40vw}.pd-reveal h2{font-size:21px}}
@@ -161,8 +160,8 @@ export function portraitActivity(o) {
     // ------------------------------------------------------------------ drawing pad
     function buildUI() {
         if (ui) return ui;
-        const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-        const pad = document.createElement('section'); pad.className = 'pd-pad'; pad.hidden = true; pad.setAttribute('aria-label', 'Зургийн цаас');
+        ensureTokens(); const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+        const pad = document.createElement('section'); pad.className = 'pd-pad eng-ui'; pad.hidden = true; pad.setAttribute('aria-label', 'Зургийн цаас');
         pad.innerHTML = `<p class="pd-status" aria-live="polite"></p><div class="pd-paper"><canvas aria-label="Хамтрагчаа зурах цаас" role="img"></canvas></div>
           <div class="pd-tools" role="toolbar" aria-label="Багаж"></div><div class="pd-row"></div>`;
         document.body.appendChild(pad);
@@ -202,7 +201,6 @@ export function portraitActivity(o) {
         const act = ctx.runnerActive?.() === 'portrait' && (P.step === PSTEP.DRAWING || P.step === PSTEP.READY);
         if (!ui && !act) return;
         buildUI();
-        document.body.classList.toggle('rs-dining', ctx.runnerActive?.() === 'portrait');   // hides the joystick buttons (same rule as the dinner)
         const wasHidden = ui.pad.hidden; ui.pad.hidden = !act;
         if (!act) return;
         if (wasHidden) requestAnimationFrame(fitCanvas);
@@ -234,7 +232,7 @@ export function portraitActivity(o) {
         if (reveal) return;
         ui && (ui.pad.hidden = true);
         ctx.audio?.play('chime', ctx.player.pos);
-        const el = document.createElement('section'); el.className = 'pd-reveal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Хөргүүд');
+        const el = document.createElement('section'); el.className = 'pd-reveal eng-ui'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Хөргүүд');
         const h = document.createElement('h2'); h.textContent = 'Бие биенийхээ нүдээр';
         const pair = document.createElement('div'); pair.className = 'pd-pair';
         const row = document.createElement('div'); row.className = 'pd-row';
@@ -273,7 +271,8 @@ export function portraitActivity(o) {
         c.stop(); c.seated = true; c.pos.x = t.x; c.pos.z = t.z; c.yaw = theirs.facing; c.vel.x = c.vel.z = 0;
     }
     const activity = {
-        id: 'portrait', label: 'хамтдаа хөрөг зурах', types: ['portrait_model', 'portrait_date'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
+        id: 'portrait', ownUI: true, label: 'хамтдаа хөрөг зурах', types: ['portrait_model', 'portrait_date'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,
+        rejoin: () => (P.host && !P.solo && (P.step === PSTEP.DRAWING || P.step === PSTEP.READY) ? P.id : null),   // partner reloaded: same drawing session
         available: a => !!pairSeat(ctx.anchors, a),
         resolve: (a, c, opts) => (opts && opts.initiator === false ? pairSeat(c.anchors, a) || a : a),
         enter: (a, c) => {
@@ -283,11 +282,11 @@ export function portraitActivity(o) {
             frame = tableFrame(mine, theirs, c.player.pos.y);
             images = { mine: null, theirs: null }; partner = { ready: false, online: c.remote() }; tool = { color: PALETTE[0], size: SIZES[1].v, eraser: false };
             placeEasels(); seatCompanion();
-            document.exitPointerLock?.();
             const solo = !c.remote();
             // both screens start the same session: the consent vote id (online), a local id (alone)
             const id = solo ? Math.random().toString(36).slice(2, 10) : String(c.sharedId || '').toLowerCase();
             if (!P.begin({ id, host: solo || !!c.net?.host, solo })) { c.say('Зураг эхлүүлж чадсангүй'); c.finish('error'); return; }
+            if (!solo && !P.host) P.reconnect();   // hello: a host already drawing repeats its ready state (partner came back)
             if (!solo) P.reconnect();                     // hello: the partner repeats its ready state if it started first
             wasOnline = c.remote();
             keys = e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && P.drawing.undo()) { e.preventDefault(); redraw(); mirrorToEasel(); render(); } };
@@ -301,7 +300,6 @@ export function portraitActivity(o) {
             if (P.step !== PSTEP.IDLE) P.cancel();
             closeReveal(); render();
             if (ui) ui.pad.hidden = true;
-            document.body.classList.remove('rs-dining');
             if (easels) easels.g.visible = false;
             c.companion.seated = false; if (!c.remote()) c.companion.mode = 'follow';
             c.player.stand(); c.audio?.play('stand', c.player.pos);

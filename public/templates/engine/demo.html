@@ -8,7 +8,7 @@
 <style>
 html,body{margin:0;height:100%;background:#120c10;color:#f4e9ee;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:fixed;left:12px;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#hud{position:fixed;left:8px;bottom:8px;display:flex;gap:6px;align-items:center;pointer-events:none;opacity:.55;font-size:11px;z-index:1}
 #hud>*{pointer-events:auto}
 .tag{background:#ffd60a;color:#000;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:.08em}
 .pill{background:rgba(0,0,0,.55);padding:5px 10px;border-radius:14px}
@@ -18,23 +18,15 @@ button:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
 #debug{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:6px;font:12px/1.4 ui-monospace,monospace;white-space:pre}
 @media (pointer:coarse){#hud button,#help{display:none}}
 .touch #hud button,.touch #help{display:none}
-#hud{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)}
+#hud{padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left)}
+.touch #hud{display:none}
 #help{position:fixed;left:12px;bottom:12px;opacity:.8;font-size:12px}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Fixture room, first-person view"></canvas>
-<div id="hud">
-  <span class="tag">FIXTURE</span>
-  <span class="pill" id="state">FIRST_PERSON</span>
-  <button id="b-sit" type="button">Харилцах (E)</button>
-  <button id="b-hold" type="button">Гар хөтлөх (H)</button>
-  <button id="b-pair" type="button">Тэврэх (C)</button>
-  <button id="b-back" type="button">Буцах (Esc)</button>
-</div>
-<div id="prompt" role="status" aria-live="polite"></div>
+<div id="hud" aria-hidden="true"><span class="tag">FIXTURE</span> <span class="pill" id="state">FIRST_PERSON</span></div>
 <pre id="debug" hidden></pre>
-<div id="help">Дарж харах · WASD хөдлөх · Shift гүйх · E харилцах · H гар хөтлөх · C тэврэх · Esc буцах · F3 debug · утас: зүүн тал хөдөлгөөн, баруун тал харц</div>
 <script src="../../assets/three.r170.lamour.js"></script>
 <script src="../../assets/peerjs.1.5.4.min.js"></script>
 <script type="module" src="gameplay/__demo/demo.js"></script>

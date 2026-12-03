@@ -1,6 +1,66 @@
 {
  "checks": [
   {
+   "name": "solo: composed camera on the lectern, sealed envelope with the couple's initials",
+   "ok": true,
+   "detail": "{\"step\":\"SEALED\",\"act\":\"letter\",\"st\":\"INSPECTING\",\"cam\":\"OBJECT_INSPECT\",\"open\":true,\"paras\":0,\"text\":\"\",\"scroll\":[0,0]}"
+  },
+  {
+   "name": "solo: breaking the seal opens the envelope",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "solo: the gift's own letter in three paragraphs, focused for reading",
+   "ok": true,
+   "detail": "{\"step\":\"READING\",\"act\":\"letter\",\"st\":\"INSPECTING\",\"cam\":\"OBJECT_INSPECT\",\"open\":true,\"paras\":3,\"text\":\"Бат ♥ СарааЗӨВХӨН ЧАМДХайрт Сараа минь,Бидний анхны жил ингэж өнгөрлөө. Чамтай х\",\"scroll\":[407,407]}"
+  },
+  {
+   "name": "solo: Esc closes the letter; walking, first-person camera, overlay gone, text cleared",
+   "ok": true,
+   "detail": "{\"step\":\"IDLE\",\"st\":\"IDLE\",\"cam\":\"FIRST_PERSON\",\"open\":false,\"paras\":0,\"text\":\"\",\"scroll\":[0,0]}"
+  },
+  {
+   "name": "solo: \"skip\" goes straight to the letter",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "solo: the close button ends it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "long letter: 14 paragraphs, scrolls inside the paper, the last one reachable, Ө/Ү/Ё intact",
+   "ok": true,
+   "detail": "{\"paras\":14,\"scroll\":[4372,533],\"last\":{\"t\":\"14. Хайрт минь, бид хоёрын анх уулзсан т\",\"visible\":true,\"ok\":true}}"
+  },
+  {
+   "name": "no letter: a gentle note instead of an empty page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: consent; she reads at the reader spot, he comes to the lectern",
+   "ok": true,
+   "detail": "[\"LOVE_LETTER_fixture\",\"LOVE_LETTER_fixture_Reader\"]"
+  },
+  {
+   "name": "duo: she breaks the seal — his envelope opens too",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "duo: only the moment travels (lv {t,id,ph}), never a word of the letter",
+   "ok": true,
+   "detail": "[{\"t\":\"lv\",\"id\":\"bftj6ny\",\"ph\":\"seal\"}]"
+  },
+  {
+   "name": "duo: she closes hers — he keeps reading",
+   "ok": true,
+   "detail": "{\"step\":\"READING\",\"act\":\"letter\",\"st\":\"INSPECTING\",\"cam\":\"OBJECT_INSPECT\",\"open\":true,\"paras\":3,\"text\":\"Бат ♥ СарааЗӨВХӨН ЧАМДХайрт Сараа минь,Бидний анхны жил ингэж өнгөрлөө. Чамтай х\",\"scroll\":[366,366]}"
+  },
+  {
    "name": "mobile: envelope fits; reduced motion turns the motes off",
    "ok": true,
    "detail": "{\"w\":320.125,\"right\":355.26250076293945,\"motes\":\"none\"}"
@@ -17,6 +77,12 @@
   }
  ],
  "shots": [
+  "solo-1-sealed.png",
+  "solo-2-opening.png",
+  "solo-3-reading.png",
+  "long-1-reading-end.png",
+  "none-1-note.png",
+  "duo-1-reading-together.png",
   "mobile-1-sealed.png",
   "mobile-2-reading.png"
  ],

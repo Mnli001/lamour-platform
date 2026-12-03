@@ -5,6 +5,7 @@
 // the player stuck in a half state.
 import { PS } from './state.js';
 import { CAM } from '../core/camera.js';
+import { ensureTokens } from '../ui/tokens.js';
 
 /**
  * @typedef {{
@@ -14,7 +15,8 @@ import { CAM } from '../core/camera.js';
  *   enter?: (anchor:any, ctx:any) => void, update?: (dt:number, anchor:any, ctx:any) => void,
  *   exit?: (anchor:any, ctx:any, reason:string) => void, focus?: (anchor:any, ctx:any) => any,
  *   resolve?: (anchor:any, ctx:any, opts:{initiator?:boolean}) => any,   // which anchor this player walks to (e.g. the other chair)
- *   interact?: (anchor:any, ctx:any) => void, back?: (anchor:any, ctx:any) => boolean, prompt?: () => string
+ *   interact?: (anchor:any, ctx:any) => void, back?: (anchor:any, ctx:any) => boolean, prompt?: () => string,
+ *   rejoin?: () => string|null, rejoined?: () => void   // host: the session a reloaded partner is invited back into
  * }} Activity
  */
 export class ActivityRunner {
@@ -86,18 +88,17 @@ export class ActivityRunner {
 
 /** Card overlay for memories, letters, sculptures: one element, text only (never innerHTML with gift data). */
 export function makeCard(doc = document) {
-    const el = doc.createElement('section'); el.className = 'act-card'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
+    const el = doc.createElement('section'); el.className = 'act-card eng-ui eng-surface'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite');
     const h = doc.createElement('h2'), meta = doc.createElement('p'), body = doc.createElement('p'), hint = doc.createElement('p');
     meta.className = 'meta'; body.className = 'body'; hint.className = 'hint'; el.append(h, meta, body, hint);
+    ensureTokens(doc);
     const st = doc.createElement('style');
-    st.textContent = `.act-card{position:fixed;left:50%;bottom:calc(14% + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(560px,90vw);
-      background:rgba(24,14,20,.82);color:#f7eef2;border:1px solid rgba(255,214,10,.35);border-radius:14px;padding:14px 18px;z-index:6;
-      font:15px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45);animation:actin .35s ease-out}
-      .act-card h2{margin:0 0 2px;font:600 20px/1.25 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em}
-      .act-card .meta{margin:0 0 8px;opacity:.75;font-size:13px}.act-card .body{margin:0;white-space:pre-wrap;max-height:40vh;overflow:auto}
-      .act-card .hint{margin:8px 0 0;font-size:12px;opacity:.6}
-      @keyframes actin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
-      @media (prefers-reduced-motion:reduce){.act-card{animation:none}}`;
+    st.textContent = `.act-card{position:fixed;left:50%;bottom:calc(14% + var(--eng-safe-b));transform:translateX(-50%);max-width:min(560px,90vw);box-sizing:border-box;
+      padding:14px 18px;z-index:6;background:var(--eng-surface-strong);box-shadow:0 8px 30px rgba(0,0,0,.45);animation:actin .35s var(--eng-ease)}
+      .act-card h2{margin:0 0 2px;font:600 calc(20px*var(--eng-scale))/1.25 var(--eng-serif);letter-spacing:.02em}
+      .act-card .meta{margin:0 0 8px;color:var(--eng-ink-soft);font-size:calc(13px*var(--eng-scale))}.act-card .body{margin:0;white-space:pre-wrap;max-height:40vh;overflow:auto;font-size:calc(15px*var(--eng-scale))}
+      .act-card .hint{margin:8px 0 0;font-size:calc(12px*var(--eng-scale));color:var(--eng-ink-faint)}
+      @keyframes actin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}`;
     doc.head.appendChild(st); doc.body.appendChild(el);
     return { el, show(title, metaText, bodyText, hintText) { h.textContent = title || ''; meta.textContent = metaText || ''; body.textContent = bodyText || ''; hint.textContent = hintText || ''; el.hidden = false; }, hide() { el.hidden = true; } };
 }
@@ -169,7 +170,7 @@ export function placeActivities({ gift = null, card = null, touch = false, sky =
               const play = i => { const at = a.target || a.position; c.audio?.note(SCALE[i], { x: at.x, y: at.y + 0.5, z: at.z }); c.net?.sendShared?.({ t: 'note', i }); };
               onKey = e => { const i = /^Digit([1-8])$/.exec(e.code); if (i) play(+i[1] - 1); };
               addEventListener('keydown', onKey);
-              keys = document.createElement('div'); keys.className = 'piano-keys'; keys.setAttribute('aria-label', 'Төгөлдөр хуурын товчлуурууд');
+              keys = document.createElement('div'); keys.className = 'piano-keys eng-ui'; keys.setAttribute('aria-label', 'Төгөлдөр хуурын товчлуурууд');
               keys.style.cssText = 'position:fixed;left:50%;bottom:calc(30% + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;z-index:6';
               SCALE.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(i + 1);
                   b.style.cssText = 'width:44px;height:120px;border-radius:0 0 8px 8px;border:1px solid #333;background:#fbf7ef;color:#555;font:600 13px system-ui;align-items:end;display:flex;justify-content:center;padding-bottom:8px;touch-action:none';

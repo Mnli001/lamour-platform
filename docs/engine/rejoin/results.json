@@ -1,0 +1,63 @@
+{
+  "checks": [
+    {
+      "name": "dine: the host stays in the activity and invites the reloaded partner back",
+      "ok": true,
+      "detail": "{\"hostStayed\":true,\"invited\":true}"
+    },
+    {
+      "name": "dine: the partner walks back to the free seat and joins the same session",
+      "ok": true,
+      "detail": "{\"back\":true,\"seat\":\"TABLE_fixture_SEAT_2\",\"id\":\"yawun0nj\",\"host\":\"yawun0nj\"}"
+    },
+    {
+      "name": "dine: both screens are at the same step of the dinner",
+      "ok": true,
+      "detail": "{\"host\":\"ORDERING\",\"guest\":\"ORDERING\"}"
+    },
+    {
+      "name": "portrait: the host stays in the activity and invites the reloaded partner back",
+      "ok": true,
+      "detail": "{\"hostStayed\":true,\"invited\":true}"
+    },
+    {
+      "name": "portrait: the partner walks back to the free seat and joins the same session",
+      "ok": true,
+      "detail": "{\"back\":true,\"seat\":\"PORTRAIT_fixture_2\",\"id\":\"rhhxzs8\",\"host\":\"rhhxzs8\"}"
+    },
+    {
+      "name": "portrait: after the rejoin both get ready and see each other's drawing",
+      "ok": true,
+      "detail": "[\"DONE\",\"DONE\"]"
+    },
+    {
+      "name": "cinema: the host stays in the activity and invites the reloaded partner back",
+      "ok": true,
+      "detail": "{\"hostStayed\":true,\"invited\":true}"
+    },
+    {
+      "name": "cinema: the partner walks back to the free seat and joins the same session",
+      "ok": true,
+      "detail": "{\"back\":true,\"seat\":\"SEAT_Cinema_fixture_2\",\"id\":\"l6lphyk\",\"host\":\"l6lphyk\"}"
+    },
+    {
+      "name": "cinema: the same film at the same second on both screens",
+      "ok": true,
+      "detail": "{\"host\":{\"i\":1,\"p\":true,\"pos\":4.46289999999851,\"remote\":false},\"guest\":{\"i\":1,\"p\":true,\"pos\":4.42970000000298,\"remote\":false}}"
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "shots": [
+    "dine-1-invited-back.png",
+    "dine-2-rejoined.png",
+    "portrait-1-invited-back.png",
+    "portrait-2-rejoined.png",
+    "cinema-1-invited-back.png",
+    "cinema-2-rejoined.png"
+  ],
+  "consoleErrors": []
+}

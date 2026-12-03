@@ -4,6 +4,7 @@
 // The 3D envelope on the lectern is replaceable: pass `assets.envelope`.
 import { LetterMoment, LSTEP, letterParagraphs } from './letter.js';
 import { PS } from './state.js';
+import { ensureTokens } from '../ui/tokens.js';
 import { CAM } from '../core/camera.js';
 
 export const LETTER_MSG = new Set(['lv']);
@@ -20,11 +21,10 @@ const initial = s => (typeof s === 'string' && s.trim() ? [...s.trim()][0].toUpp
 
 const CSS = `
 .lv-stage{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;box-sizing:border-box}
-.lv-stage[hidden]{display:none}
 .lv-veil{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(70,28,36,.35),rgba(12,5,8,.78) 70%);opacity:0;transition:opacity 1.4s ease}
 .lv-stage.on .lv-veil{opacity:1}
 .lv-motes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.lv-motes i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:#f6dfae;opacity:0;filter:blur(.4px);animation:lvMote 9s linear infinite}
+.lv-motes i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:var(--eng-gold-soft);opacity:0;filter:blur(.4px);animation:lvMote 9s linear infinite}
 @keyframes lvMote{0%{transform:translate(0,0);opacity:0}12%{opacity:.55}100%{transform:translate(var(--dx),-108vh);opacity:0}}
 .lv-env{position:relative;width:min(400px,82vw);aspect-ratio:1.6;perspective:1200px;opacity:0;transform:translateY(24px) scale(.96);transition:opacity 1.1s ease .3s,transform 1.1s cubic-bezier(.2,.8,.2,1) .3s}
 .lv-stage.on .lv-env{opacity:1;transform:none}
@@ -34,28 +34,27 @@ const CSS = `
 .lv-front{inset:0;background:linear-gradient(160deg,#f1e6d1,#e3d3b6);clip-path:polygon(0 30%,50% 64%,100% 30%,100% 100%,0 100%)}
 .lv-flap{left:0;right:0;top:0;height:64%;background:linear-gradient(180deg,#e6d7bb,#d9c7a6);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transition:transform .9s cubic-bezier(.5,.1,.3,1) .25s;z-index:2}
 .lv-seal{position:absolute;left:50%;top:64%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:0;cursor:pointer;z-index:3;
-  background:radial-gradient(circle at 38% 34%,#c2475e,#8a1f33 62%,#5e1222);color:#f4cfa0;font:600 19px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em;
+  background:radial-gradient(circle at 38% 34%,#c2475e,#8a1f33 62%,#5e1222);color:#f4cfa0;font:600 19px/1 var(--eng-serif);letter-spacing:.02em;
   box-shadow:0 4px 10px rgba(60,10,20,.5),inset 0 -3px 6px rgba(0,0,0,.25);transition:transform .25s,opacity .5s}
 .lv-seal:hover{transform:scale(1.05)}
-.lv-seal:focus-visible{outline:2px solid #f6dfae;outline-offset:4px}
+.lv-seal:focus-visible{outline:2px solid var(--eng-gold-soft);outline-offset:4px}
 .lv-stage.opening .lv-seal{transform:scale(1.25) rotate(-8deg);opacity:0}
 .lv-stage.opening .lv-flap{transform:rotateX(180deg)}
 .lv-stage.opening .lv-peek{transform:translateY(-58%)}
-.lv-hint{position:relative;margin:0;color:#fff4e6;font:15px/1.4 system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.7);opacity:.85}
+.lv-hint{position:relative;margin:0;color:var(--eng-ink);font:15px/1.4 var(--eng-font);text-shadow:0 1px 4px rgba(0,0,0,.7);opacity:.85}
 .lv-paper{position:relative;box-sizing:border-box;width:min(640px,92vw);max-height:min(74vh,820px);overflow:auto;padding:clamp(22px,5vw,48px) clamp(20px,6vw,56px);
   background:linear-gradient(180deg,#fdf9f1,#f7efe0);color:#3b2128;border-radius:4px;box-shadow:0 26px 60px rgba(0,0,0,.55);
-  font:clamp(17px,1.6vw,20px)/1.75 "Cormorant Garamond",Georgia,"Times New Roman",serif;opacity:0;transform:translateY(18px) scale(.985);
+  font:clamp(17px,1.6vw,20px)/1.75 var(--eng-serif);opacity:0;transform:translateY(18px) scale(.985);
   transition:opacity 1.2s ease,transform 1.2s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
 .lv-paper.on{opacity:1;transform:none}
 .lv-paper:focus{outline:none}
-body.rs-dining .tc-btns,body.rs-dining .tc-hint{display:none}
-.lv-paper h2{margin:0 0 4px;text-align:center;font:600 clamp(22px,2.4vw,28px)/1.2 "Cormorant Garamond",Georgia,serif;color:#6b1a2c;letter-spacing:.04em}
-.lv-paper .lv-sub{margin:0 0 22px;text-align:center;font:13px system-ui,sans-serif;color:#8a6a58;letter-spacing:.08em}
+.lv-paper h2{margin:0 0 4px;text-align:center;font:600 clamp(22px,2.4vw,28px)/1.2 var(--eng-serif);color:#6b1a2c;letter-spacing:.04em}
+.lv-paper .lv-sub{margin:0 0 22px;text-align:center;font:13px var(--eng-font);color:#8a6a58;letter-spacing:.08em}
 .lv-paper p{margin:0 0 1em;white-space:pre-line;overflow-wrap:anywhere}
 .lv-paper .lv-none{text-align:center;color:#8a6a58;font-style:italic}
 .lv-actions{position:relative;display:flex;gap:10px}
-.lv-actions button{min-height:42px;border-radius:999px;padding:8px 18px;border:1px solid rgba(240,207,150,.4);background:rgba(22,10,15,.7);color:#fff4e6;font:600 14px system-ui,sans-serif;cursor:pointer}
-.lv-actions button:focus-visible{outline:2px solid #f6dfae;outline-offset:2px}
+.lv-actions button{min-height:42px;border-radius:999px;padding:8px 18px;border:1px solid var(--eng-line);background:var(--eng-surface-strong);color:var(--eng-ink);font:600 14px var(--eng-font);cursor:pointer}
+.lv-actions button:focus-visible{outline:2px solid var(--eng-gold-soft);outline-offset:2px}
 .lv-stage.reading .lv-env,.lv-stage.reading .lv-hint{display:none}
 @media (prefers-reduced-motion:reduce){.lv-motes{display:none}.lv-veil,.lv-env,.lv-flap,.lv-peek,.lv-paper,.lv-seal{transition:none!important}}
 `;
@@ -107,8 +106,8 @@ export function letterActivity(o) {
     // ------------------------------------------------------------------ DOM: envelope, letter
     function buildUI() {
         if (ui) return ui;
-        const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-        const stage = document.createElement('section'); stage.className = 'lv-stage'; stage.hidden = true; stage.setAttribute('role', 'dialog'); stage.setAttribute('aria-modal', 'true'); stage.setAttribute('aria-label', 'Хайрын захидал');
+        ensureTokens(); const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+        const stage = document.createElement('section'); stage.className = 'lv-stage eng-ui'; stage.hidden = true; stage.setAttribute('role', 'dialog'); stage.setAttribute('aria-modal', 'true'); stage.setAttribute('aria-label', 'Хайрын захидал');
         const veil = document.createElement('div'); veil.className = 'lv-veil';
         const motes = document.createElement('div'); motes.className = 'lv-motes'; motes.setAttribute('aria-hidden', 'true');
         for (let i = 0; i < 16; i++) { const m = document.createElement('i'); m.style.left = `${(i * 37) % 100}%`; m.style.animationDelay = `${(i * 0.61) % 9}s`; m.style.setProperty('--dx', `${((i * 53) % 60) - 30}px`); motes.append(m); }
@@ -147,7 +146,7 @@ export function letterActivity(o) {
 
     // ------------------------------------------------------------------ the activity
     const activity = {
-        id: 'letter', label: 'захидлыг нээх', types: ['letter', 'letter_reader'], state: PS.INSPECTING, camera: CAM.OBJECT_INSPECT, distance: 1.35, sound: 'paper', shared: true,
+        id: 'letter', ownUI: true, label: 'захидлыг нээх', types: ['letter', 'letter_reader'], state: PS.INSPECTING, camera: CAM.OBJECT_INSPECT, distance: 1.35, sound: 'paper', shared: true,
         focus: (a, c) => ({ x: (a.target || a.position).x, y: c.player.pos.y + 1.05, z: (a.target || a.position).z }),
         resolve: (a, c, opts) => (opts && opts.initiator === false ? letterPair(c.anchors, a) || a : a),
         enter: (a, c) => {
@@ -156,10 +155,9 @@ export function letterActivity(o) {
             if (!c.remote()) c.partnerNear(a);                                     // the companion comes and stands beside
             const solo = !c.remote();
             const id = solo ? Math.random().toString(36).slice(2, 10) : String(c.sharedId || '').toLowerCase();
-            document.exitPointerLock?.();
             ui.stage.classList.remove('opening', 'reading', 'on'); ui.paper.hidden = true; ui.paper.classList.remove('on'); ui.close.hidden = true; ui.skip.hidden = false;
             ui.seal.textContent = initial(g.him) && initial(g.her) ? `${initial(g.him)}♥${initial(g.her)}` : '♥';
-            ui.stage.hidden = false; requestAnimationFrame(() => ui.stage.classList.add('on')); document.body.classList.add('rs-dining');
+            ui.stage.hidden = false; requestAnimationFrame(() => ui.stage.classList.add('on'));
             if (!M.begin({ id, solo })) M.begin({ id: Math.random().toString(36).slice(2, 10), solo: true });
             ui.seal.focus({ preventScroll: true });
         },
@@ -170,7 +168,7 @@ export function letterActivity(o) {
         exit: () => {
             M.close();
             if (ui) { ui.stage.hidden = true; ui.stage.classList.remove('on', 'opening', 'reading'); ui.paper.classList.remove('on'); ui.paper.textContent = ''; }
-            stageLights(false); document.body.classList.remove('rs-dining');
+            stageLights(false);
             if (!ctx.remote() && ctx.companion.mode === 'still') ctx.companion.mode = 'follow';
         },
         interact: () => { if (M.step === LSTEP.SEALED) M.seal(); else if (M.step === LSTEP.OPENING) M.skip(); },

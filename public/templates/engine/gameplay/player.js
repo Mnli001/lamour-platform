@@ -24,7 +24,7 @@ export class Player {
     get locked() { return this.locks.size > 0; }
 
     /** Walk on its own to (x, z), then turn to `facing`. Any movement input cancels it. */
-    approach(x, z, facing, onArrive, onCancel) { this.auto = { x, z, facing, onArrive, onCancel }; }
+    approach(x, z, facing, onArrive, onCancel, fast = false) { this.auto = { x, z, facing, onArrive, onCancel, fast }; }
     cancelApproach() { const a = this.auto; this.auto = null; a?.onCancel?.(); }
 
     /** Sit on a seat {position:{x,y,z}, facing:radians}. Feet go to the seat; walking is locked. */
@@ -75,7 +75,7 @@ export class Player {
                 if (d > 0.3) this.yaw += Math.sign(dy) * Math.min(Math.abs(dy), 4 * dt);   // look where we walk
             }
         }
-        const target = (input.run ? this.runSpeed : this.walk);
+        const target = (input.run || this.auto?.fast ? this.runSpeed : this.walk);
         const tx = ax * target, tz = az * target;
         const rate = (ax || az) ? this.accel : this.decel;
         const k = 1 - Math.exp(-rate * dt);

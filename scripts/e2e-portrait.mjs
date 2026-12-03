@@ -89,8 +89,9 @@ try {
         await page.waitForFunction(() => window.__demo.near?.anchor.id === 'TABLE_fixture_SEAT_1', null, { timeout: 5000 });
         await S(page, () => window.__demo.interact());
         await page.waitForFunction(() => window.__demo.dine.machine.step === 'SEATED', null, { timeout: 15000 });
-        await page.keyboard.press('Escape'); await sleep(400);
-        check('regression: the restaurant still starts and ends after a portrait', (await S(page, () => window.__demo.st.state)) === 'IDLE');
+        await page.keyboard.press('Escape');
+        const left = await page.waitForFunction(() => window.__demo.st.state === 'IDLE', null, { timeout: 5000 }).then(() => true, () => false);   // the stand-up takes a moment under load
+        check('regression: the restaurant still starts and ends after a portrait', left, await S(page, () => window.__demo.st.state));
         await ctx.close();
     }
 

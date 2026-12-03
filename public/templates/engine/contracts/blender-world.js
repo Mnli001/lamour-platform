@@ -44,6 +44,10 @@ export const ANCHOR_KIND = Object.freeze({
 });
 const TWO = new Set(["dance_floor", "dine_seat", "dine_table", "portrait_date", "portrait_model", "letter", "letter_reader", "gift"]);
 const LOCAL = new Set(["door", "stairs", "inspect", "telescope", "portrait_easel", "portrait_painter"]);
+// v1.2 anchors with no approach_three sit on or in furniture (stools, the lectern): the person stands this far in front
+// of them along facing_three, never on the object itself (a route into a collider fails at once).
+const STAND_OFF = Object.freeze({ portrait_model: 0.6, portrait_painter: 0.6, letter: 0.75 });
+const standFor = (type, pos, f) => (STAND_OFF[type] && isVec3(f) ? [pos[0] + f[0] * STAND_OFF[type], 0, pos[2] + f[2] * STAND_OFF[type]] : pos);
 
 const obbAabb = ({ center: c, half_extents: h, yaw }) => {
   const ex = Math.abs(Math.cos(yaw)) * h[0] + Math.abs(Math.sin(yaw)) * h[2], ez = Math.abs(Math.sin(yaw)) * h[0] + Math.abs(Math.cos(yaw)) * h[2];
@@ -140,13 +144,24 @@ export function fromBlenderWorld(world, opts = {}) {
       extra.slot = slot;
     }
     const hands = handsOf(c.hands_three);
+    if (typeof a.partner === "string" && a.partner) extra.pair = a.partner;   // v1.3: the seat facing this one (portrait date)
     room.anchors.push({ id: a.id, type, node: a.id, ...extra,
-      approach: { position: c.approach_three ?? pos, yaw }, character: { position: pos, facing: yaw },
+      approach: { position: c.approach_three ?? standFor(type, pos, a.facing_three), yaw }, character: { position: pos, facing: yaw },
       ...(isVec3(c.hips_three) ? { seat: { height: c.hips_three[1], position: c.hips_three } } : {}),
       ...(hands ? { hands } : {}),
       ...(Number.isFinite(c.surface_height) ? { surfaceHeight: c.surface_height } : {}),
       participants: { min: 1, max: TWO.has(type) ? 2 : 1 }, sync: LOCAL.has(type) ? "local" : "consent" });
   });
+
+  // the lectern's stand point lands on its reader spot: the reader keeps it, the lectern side moves 0.65 m aside, so the
+  // couple stands side by side in front of the letter
+  for (const r of [...rooms.values(), exterior]) for (const L of r.anchors) {
+    if (L.type !== "letter") continue;
+    const ap = L.approach.position, R = r.anchors.find(b => b.type === "letter_reader" && Math.hypot(b.approach.position[0] - ap[0], b.approach.position[2] - ap[2]) < 0.45);
+    if (!R) continue;
+    const t = L.character.position, dx = ap[0] - t[0], dz = ap[2] - t[2], n = Math.hypot(dx, dz) || 1;
+    L.approach.position = [ap[0] - dz / n * 0.65, ap[1], ap[2] + dx / n * 0.65];
+  }
 
   const decorative = [];
   (world.photo_slots ?? []).forEach(s => {

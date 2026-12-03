@@ -29,6 +29,9 @@ test("state: conflicting states are refused, timeouts recover", () => {
   s.update(0.1, 1.2, false); assert.equal(s.state, PS.WALKING);
   s.update(0.1, 3.0, true); assert.equal(s.state, PS.RUNNING);
   s.set(PS.APPROACHING); assert.equal(s.update(9), "timeout"); assert.equal(s.state, PS.IDLE);
+  // a long walk keeps going while it moves (tour across rooms); stuck for 8 s it still ends
+  s.set(PS.APPROACHING); for (let i = 0; i < 20; i++) assert.equal(s.update(1, 1.3), null); assert.equal(s.state, PS.APPROACHING);
+  assert.equal(s.update(9, 0), "timeout"); assert.equal(s.state, PS.IDLE);
   assert.throws(() => s.set("FLYING"));
 });
 
