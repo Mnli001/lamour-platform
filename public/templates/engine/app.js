@@ -34,12 +34,14 @@ export async function startPalace(opts = {}) {
     const status = (t, p) => loading.set(t, p);
 
     const canvas = $('c');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // phones: no MSAA (its cost scales with the 2-3x screen density) and a lower starting resolution on small-memory devices
+    const phone = matchMedia('(pointer: coarse)').matches, weak = phone && (navigator.deviceMemory || 4) <= 4;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });
     // quality presets: ?quality=low|medium|high|ultra|auto (default auto). auto starts at medium and adapts the render
     // resolution to hold the frame time (target 30 FPS on weak GPUs, 60 where there is headroom).
     const QUALITY = { low: { dpr: 0.75, lod: '1' }, medium: { dpr: 1, lod: '0' }, high: { dpr: 1.5, lod: '0' }, ultra: { dpr: 2, lod: '0' } };
     let qname = opts.quality || q.get('quality') || 'auto'; const preset = QUALITY[qname] || QUALITY.medium;
-    let dpr = Math.min(q.has('dpr') ? +q.get('dpr') : preset.dpr, devicePixelRatio);
+    let dpr = Math.min(q.has('dpr') ? +q.get('dpr') : qname === 'auto' && weak ? 0.8 : preset.dpr, devicePixelRatio);
     renderer.setPixelRatio(dpr);
     renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(q.get('exposure') || 0.84); renderer.outputColorSpace = THREE.SRGBColorSpace;   // as the Blender renders: AgX, exposure -0.25
     const scene = new THREE.Scene();
@@ -109,41 +111,44 @@ export async function startPalace(opts = {}) {
         return best;
     }
 
-    // ---------------------------------------------------------------- visuals: room GLBs (one group per room) + shared props
-    const groups = new Map();
-    let done = 0;
-    const ids = manifest.rooms.map(r => r.id);
-    await Promise.all(ids.map(async id => {
-        const g = new THREE.Group(); g.name = 'room_' + id; groups.set(id, g); scene.add(g);
-        try { const gl = await glb(`${BASE}room_${id}_lod${LOD}.glb`); g.add(gl.scene); }
-        catch (e) { console.warn('room missing', id, e.message); }
-        status(`Өрөө ачаалж байна… ${++done}/${ids.length}`, done / ids.length * 0.8);
-    }));
-    // ---------------------------------------------------------------- baked light (art/blender/gpu/job_bake_lightmaps.py + lightmap_post.py)
-    // lightmaps/room_<id>_lm.json -> the room's static geometry with a second UV set and its light atlas. Those rooms draw as
-    // colour x baked light (MeshBasicMaterial: no light or shadow maths on the GPU); ?lm=0 shows the unbaked room.
-    const baked = new Set();
+    // ---------------------------------------------------------------- visuals: one group per room, loaded room by room
+    // The start room and its door neighbours load behind the loading screen; every other room streams in afterwards, nearest
+    // first, so a phone downloads ~2 rooms before the first frame instead of the whole palace.
+    // Baked rooms (art/blender/gpu/job_bake_lightmaps.py + lightmap_post.py) load lightmaps/room_<id>_lm.glb instead of the
+    // plain room: its static geometry with a second UV set and a light atlas, drawn as colour x baked light (MeshBasicMaterial:
+    // no light or shadow maths on the GPU). ?lm=0 shows the unbaked rooms.
+    const groups = new Map(), baked = new Set(), loaded = new Map();
+    for (const r of manifest.rooms) { const g = new THREE.Group(); g.name = 'room_' + r.id; groups.set(r.id, g); scene.add(g); }
     const lmIndex = q.get('lm') === '0' ? {} : await fetch(`${BASE}lightmaps/index.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    await Promise.all(Object.entries(lmIndex).map(async ([id, meta]) => {
-        if (!groups.has(id)) return;
-        try {
-            const [gl, tex] = await Promise.all([glb(`${BASE}lightmaps/${meta.glb}`), new THREE.TextureLoader().loadAsync(`${BASE}lightmaps/${meta.lightmap}`)]);
-            tex.flipY = false; tex.channel = meta.uv ?? 1; tex.colorSpace = meta.colorspace === 'srgb' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-            const gain = (meta.intensity ?? 1) * +(q.get('lmgain') || 1);
-            gl.scene.traverse(o => {
-                if (!o.isMesh) return;
-                const mats = [].concat(o.material).map(m => {
-                    if (/^PHOTO_SLOT_/.test(m.name)) return m;          // the couple's photos keep their own material
-                    const b = new THREE.MeshBasicMaterial({ name: m.name, color: (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)).multiplyScalar(gain),
-                        map: m.map || null, lightMap: tex, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
-                    if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex()) { b.lightMap = null; b.color = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity)); }   // lamps and screens glow
-                    return b;
-                });
-                o.material = mats.length === 1 ? mats[0] : mats;
+    async function bakedRoom(id, meta) {
+        const [gl, tex] = await Promise.all([glb(`${BASE}lightmaps/${meta.glb}`), new THREE.TextureLoader().loadAsync(`${BASE}lightmaps/${meta.lightmap}`)]);
+        tex.flipY = false; tex.channel = meta.uv ?? 1; tex.colorSpace = meta.colorspace === 'srgb' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        const gain = (meta.intensity ?? 1) * +(q.get('lmgain') || 1);
+        gl.scene.traverse(o => {
+            if (!o.isMesh || !o.geometry.attributes.uv1) return;            // small props have no atlas UVs: they keep their lit material
+            const mats = [].concat(o.material).map(m => {
+                if (/^PHOTO_SLOT_/.test(m.name)) return m;          // the couple's photos keep their own material
+                const b = new THREE.MeshBasicMaterial({ name: m.name, color: (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)).multiplyScalar(gain),
+                    map: m.map || null, lightMap: tex, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
+                if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex()) { b.lightMap = null; b.color = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity)); }   // lamps and screens glow
+                return b;
             });
-            const g = groups.get(id); g.clear(); g.add(gl.scene); baked.add(id);
-        } catch (e) { console.warn('lightmap', id, e.message); }
-    }));
+            o.material = mats.length === 1 ? mats[0] : mats;
+        });
+        baked.add(id); return gl;
+    }
+    function loadRoom(id) {
+        if (!loaded.has(id)) loaded.set(id, (async () => {
+            const g = groups.get(id); let gl = null;
+            if (lmIndex[id]) try { gl = await bakedRoom(id, lmIndex[id]); } catch (e) { console.warn('lightmap', id, e.message); }
+            if (!gl) try { gl = await glb(`${BASE}room_${id}_lod${LOD}.glb`); } catch (e) { console.warn('room missing', id, e.message); return; }
+            g.add(gl.scene); applyMedia(g); if (!q.has('nobatch')) batchStatic(g);
+        })());
+        return loaded.get(id);
+    }
+    const centre = id => { const b = manifest.rooms.find(r => r.id === id)?.bounds; return b ? [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2] : [0, 0]; };
+    const start = manifest.rooms.find(r => r.id === (q.get('room') || manifest.defaultRoom));
+    const first = [...new Set([start.id, ...neighbours(manifest, start.id), ...(start.id === '01' ? ['00'] : [])])];
     let propCount = 0;
     try {
         status('Тавилга ачаалж байна…');
@@ -180,20 +185,22 @@ export async function startPalace(opts = {}) {
     // ---------------------------------------------------------------- museum: the couple's photos and videos on the memory slots
     // Slot materials are named PHOTO_SLOT_<room>_<n> and the manifest maps each to memory_index 0..11. Empty memories keep
     // the public-domain default art baked into the GLB. Videos are muted until inspected (autoplay rules), then play with sound.
-    const slotMats = new Map();
-    for (const g of groups.values()) g.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && /^PHOTO_SLOT_/.test(o.material.name)) slotMats.set(o.material.name, o.material); });
     const videos = new Map();
-    for (const ps of raw.photo_slots || []) {
-        if (ps.role !== 'memory' || !Number.isInteger(ps.memory_index)) continue;
-        const m = opts.media ? opts.media(ps.memory_index) : null, mat = slotMats.get(ps.material || ps.id);
-        if (!m || !mat || !m.url) continue;
-        let tex;
-        if (m.type === 'video') {
-            const v = document.createElement('video'); v.src = m.url; v.muted = true; v.loop = true; v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'metadata';
-            tex = new THREE.VideoTexture(v); videos.set(ps.memory_index, v);
-        } else { tex = new THREE.TextureLoader().load(m.url); }
-        tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
-        mat.map = tex; mat.color?.set(0xffffff); mat.emissive?.set(0x000000); mat.needsUpdate = true;
+    function applyMedia(group) {
+        const slotMats = new Map();
+        group.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && /^PHOTO_SLOT_/.test(o.material.name)) slotMats.set(o.material.name, o.material); });
+        for (const ps of raw.photo_slots || []) {
+            if (ps.role !== 'memory' || !Number.isInteger(ps.memory_index)) continue;
+            const m = opts.media ? opts.media(ps.memory_index) : null, mat = slotMats.get(ps.material || ps.id);
+            if (!m || !mat || !m.url) continue;
+            let tex;
+            if (m.type === 'video') {
+                const v = document.createElement('video'); v.src = m.url; v.muted = true; v.loop = true; v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'metadata';
+                tex = new THREE.VideoTexture(v); videos.set(ps.memory_index, v);
+            } else { tex = new THREE.TextureLoader().load(m.url); }
+            tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
+            mat.map = tex; mat.color?.set(0xffffff); mat.emissive?.set(0x000000); mat.needsUpdate = true;
+        }
     }
     const mediaPlayer = { play(i) { const v = videos.get(i); if (v) { v.muted = false; v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } },
         pause(i) { const v = videos.get(i); if (v) { v.pause(); v.muted = true; } } };
@@ -219,7 +226,9 @@ export async function startPalace(opts = {}) {
         }
         for (const o of victims) o.removeFromParent();
     }
-    if (!q.has('nobatch')) { status('Тоглоом бэлдэж байна…'); for (const g of groups.values()) batchStatic(g); }
+    // (here, after applyMedia and batchStatic exist)
+    let done = 0;
+    await Promise.all(first.map(id => loadRoom(id).then(() => status(`Өрөө ачаалж байна… ${++done}/${first.length}`, done / first.length * 0.8))));
     // compile every shader now, not when a room first comes into view (that was a multi-second hitch)
     await renderer.compileAsync(scene, camera);
     {   // upload every texture now too (first use of a big texture otherwise stalls the frame it appears in)
@@ -232,7 +241,7 @@ export async function startPalace(opts = {}) {
         status('Өрөөнүүдийг бэлдэж байна…');
         const size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
         renderer.setPixelRatio(1); renderer.setSize(320, 180, false);
-        for (const r of manifest.rooms) {
+        for (const r of manifest.rooms.filter(r => first.includes(r.id))) {
             const sp = r.spawns[0]; if (!sp) continue;
             const keep = new Set([r.id, ...neighbours(manifest, r.id)]);
             for (const [rid, g] of groups) g.visible = keep.has(rid);
@@ -253,7 +262,6 @@ export async function startPalace(opts = {}) {
         const o = (raw.photo_slots || []).find(p => p.id === a.id)?.position_three || (a.type !== 'frame' && objectAt.get(a.id));
         if (o) a.target = { x: o[0], y: o[1], z: o[2] };
     }
-    const start = manifest.rooms.find(r => r.id === (q.get('room') || manifest.defaultRoom));
     const sp = start.spawns.find(s => /^SPAWN/.test(s.id)) || start.spawns[0];
     const spawn = { x: sp.position[0], y: sp.position[1], z: sp.position[2], yaw: (sp.yaw * Math.PI) / 180 + Math.PI };
     // the moon the observatory telescope looks at (also visible from the terrace and gardens)
@@ -301,7 +309,7 @@ export async function startPalace(opts = {}) {
         if (since < 2 || win.length < 60) return;
         const sorted = [...win].sort((a, b) => a - b), p90 = sorted[Math.floor(sorted.length * 0.9)];
         let i = STEPS.findIndex(v => v >= dpr - 1e-6); if (i < 0) i = STEPS.length - 1;
-        if (p90 > 36 && i > 0) i--; else if (p90 < 18 && i < STEPS.length - 1 && STEPS[i + 1] <= 1.5) i++; else return;
+        if (p90 > 36 && i > 0) i--; else if (p90 < 18 && i < STEPS.length - 1 && STEPS[i + 1] <= (phone ? 1.25 : 1.5)) i++; else return;   // phones stop at 1.25: sharper costs battery and heat
         dpr = STEPS[i]; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); since = 0; win = [];
     }
 
@@ -315,6 +323,7 @@ export async function startPalace(opts = {}) {
         if (id === lastRoom) return; lastRoom = id;
         const keep = r ? new Set([r.id, ...neighbours(manifest, r.id)]) : cor ? new Set([cor.from, cor.to, ...neighbours(manifest, cor.from), ...neighbours(manifest, cor.to)]) : new Set(['00', '01']);
         for (const [rid, g] of groups) g.visible = keep.has(rid);
+        for (const rid of keep) if (groups.has(rid)) loadRoom(rid).then(() => warm(rid));   // walked faster than the streaming: load it now
         // never toggle light.visible: a changed light count recompiles every shader (a 7 s stall on an iGPU)
         for (const [rid, l] of lights) l.intensity = keep.has(rid) ? 60 : 0;
     }
@@ -325,6 +334,17 @@ export async function startPalace(opts = {}) {
     addEventListener('resize', resize); resize();
     loading.done();
     s.loop.run(window);
+    // stream the other rooms in, nearest first; one at a time so the frame rate and the network stay free for the player
+    const warmed = new Set(first);
+    async function warm(id) { if (warmed.has(id)) return; warmed.add(id);
+        const g = groups.get(id); await renderer.compileAsync(g, camera).catch(() => {});
+        g.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture) renderer.initTexture(v); }); }
+    (async () => {
+        const [sx, sz] = centre(start.id);
+        const rest = [...groups.keys()].filter(id => !first.includes(id)).sort((a, b) => Math.hypot(...centre(a).map((v, i) => v - [sx, sz][i])) - Math.hypot(...centre(b).map((v, i) => v - [sx, sz][i])));
+        for (const id of rest) { await loadRoom(id); await warm(id); await new Promise(r => setTimeout(r, 50)); }
+        api.stats.streamedMB = +(bytes / 1048576).toFixed(1); api.stats.streamMs = Math.round(performance.now() - t0);
+    })();
     // multiplayer: ?net=peer|local&room=<8 digits>&role=him|her&host=1  (local = two tabs on this machine)
     {
         const u = new URLSearchParams(location.search);

@@ -9,7 +9,7 @@ Per room writes output/lightmaps/:
 three.js: material.lightMap = texture (colorSpace NoColorSpace, channel 1), lightMapIntensity from the json.
 The scene file is never saved: joins and UVs happen on copies inside this process.
 """
-import bpy, bmesh, json, math, os, sys
+import bpy, bmesh, json, math, os, re, sys
 import numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,15 +37,21 @@ def room_meshes(r):
         if o.name.startswith(("SCALE_Human", "Label_", "KIT_", "02_Light_Shaft")): continue
         bb = [o.matrix_world @ Vector(b) for b in o.bound_box]; c = sum(bb, Vector()) / 8
         if max(o.dimensions) > 45: continue                       # palace-wide pieces belong to no single room
-        if inside(r, c) and c.z < r.get("ceiling", 6.0) + 0.5: out.append(o)        # not the roof and parapet above the room
+        if re.search(r"jacaranda|tree|shrub|_LOD\d", o.name, re.I) or len(o.data.polygons) > 50000: continue   # library foliage: instanced by the engine
+        if inside(r, c) and (o.name.startswith(r["id"] + "_") or min(b.z for b in bb) < r.get("ceiling", 6.0) + 0.5): out.append(o)   # the room's own pieces (inner dome, oculus) stay; roof and parapet above do not
     return out
+
+def area(o):
+    s = o.matrix_world.to_scale(); return sum(p.area for p in o.data.polygons) * abs(s.x * s.y * s.z) ** (2 / 3)
 
 ok = bad = 0
 for r in ROOMS:
     rid = r["id"]
     if done("lightmaps", rid): log("skip (already baked)", rid); continue
     try:
-        src = room_meshes(r)
+        allm = room_meshes(r)
+        src = [o for o in allm if area(o) >= 2.0]                  # floors, walls, dome, columns: ~99% of the area in a few objects
+        small = [o for o in allm if o not in src]                  # small props: thousands of tiny islands would only speckle the atlas; exported as-is, lit at runtime
         if not src: log("no meshes", rid); continue
         dg = bpy.context.evaluated_depsgraph_get()
         me = bpy.data.meshes.new(f"LM_{rid}"); bm = bmesh.new(); mats = []
@@ -53,6 +59,10 @@ for r in ROOMS:
             e = o.evaluated_get(dg); tmp = e.to_mesh(); tmp.transform(o.matrix_world)
             base = len(mats); mats += [s.material for s in o.material_slots] or [None]
             for p in tmp.polygons: p.material_index += base
+            if tmp.uv_layers:                                      # bmesh merges UV sets by name: give every object's texture UVs one name, or they export as zeros
+                keep = next((u for u in tmp.uv_layers if u.active_render), tmp.uv_layers[0]).name
+                for u in [u for u in tmp.uv_layers if u.name != keep]: tmp.uv_layers.remove(u)
+                tmp.uv_layers[0].name = "UVMap"
             bm.from_mesh(tmp); e.to_mesh_clear()
         bm.to_mesh(me); bm.free()
         for m in mats: me.materials.append(m)
@@ -61,7 +71,7 @@ for r in ROOMS:
         bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = lm; lm.select_set(True)
         me.uv_layers.active = uv
         bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004, area_weight=0.0, correct_aspect=True, scale_to_bounds=True)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.01, area_weight=0.0, correct_aspect=True, scale_to_bounds=True)
         bpy.ops.object.mode_set(mode="OBJECT")
         img = bpy.data.images.new(f"room_{rid}_lightmap", SIZE, SIZE, float_buffer=True)
         for m in {m for m in mats if m}:                           # every material bakes into the one atlas through an active image node
@@ -70,24 +80,28 @@ for r in ROOMS:
         for o in src: o.hide_render = True                         # the joined copy stands in for them; everything else still casts light and shadow
         bk = sc.render.bake; bk.use_pass_direct = bk.use_pass_indirect = True; bk.use_pass_color = False; bk.margin = 4; bk.use_clear = False
         img.pixels.foreach_set(np.full(SIZE * SIZE * 4, -1.0, np.float32))   # -1 marks texels no surface covers (mask for lightmap_post.py)
-        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer="Lightmap", margin=4)
+        npy = os.path.join(D, f"room_{rid}_lightmap.npy")
+        reuse = "--reuse" in ARGS and os.path.exists(npy)          # re-export only: smart_project is deterministic, so the saved atlas still fits
+        if not reuse: bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer="Lightmap", margin=4)
         for o in src: o.hide_render = False
         px = np.empty(SIZE * SIZE * 4, np.float32); img.pixels.foreach_get(px)
-        np.save(os.path.join(D, f"room_{rid}_lightmap.npy"), px.reshape(SIZE, SIZE, 4))   # raw linear light; lightmap_post.py denoises and encodes it
-        img.filepath_raw = os.path.join(D, f"room_{rid}_lightmap.png")
+        if not reuse: np.save(npy, px.reshape(SIZE, SIZE, 4))   # raw linear light; lightmap_post.py denoises and encodes it
         for m in {m for m in mats if m}:                           # leave the materials as they were before exporting
             for nm in ("LM_target",):
                 n = m.node_tree.nodes.get(nm)
                 if n: m.node_tree.nodes.remove(n)
             for n in [n for n in m.node_tree.nodes if n.type == "UVMAP" and n.uv_map == "Lightmap"]: m.node_tree.nodes.remove(n)
         bpy.ops.object.select_all(action="DESELECT"); lm.select_set(True)
+        vl = bpy.context.view_layer.objects
+        for o in small:
+            if o.name in vl: o.select_set(True)                    # hidden-collection helpers cannot be selected or exported
         glb = os.path.join(D, f"room_{rid}_lm.glb")
         bpy.ops.export_scene.gltf(filepath=glb, use_selection=True, export_format="GLB", export_yup=True, export_texcoords=True,
                                   export_draco_mesh_compression_enable=True, export_image_format="WEBP", export_image_quality=82)
-        json.dump({"room": rid, "glb": os.path.basename(glb), "lightmap": os.path.basename(img.filepath_raw), "uv": 1, "intensity": 1.0, "size": SIZE, "samples": SAMPLES},
+        json.dump({"room": rid, "glb": os.path.basename(glb), "lightmap": f"room_{rid}_lightmap.webp", "uv": 1, "intensity": 1.0, "size": SIZE, "samples": SAMPLES},
                   open(os.path.join(D, f"room_{rid}_lm.json"), "w"), indent=1)
         bpy.data.objects.remove(lm, do_unlink=True); bpy.data.meshes.remove(me); bpy.data.images.remove(img)
-        mark("lightmaps", rid, {"objects": len(src), "size": SIZE}); ok += 1; log("baked", rid, len(src), "objects")
+        mark("lightmaps", rid, {"objects": len(src), "small": len(small), "size": SIZE}); ok += 1; log("baked", rid, len(src), "objects", len(small), "small")
     except Exception as e:
         bad += 1; log("FAILED", rid, repr(e))
         try: bpy.ops.object.mode_set(mode="OBJECT")

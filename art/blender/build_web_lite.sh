@@ -6,7 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 T="npx -y @gltf-transform/cli@4.5.1"
-SRC=out/web; DST=out/web_lite; LM=${LAMOUR_PACK:-.}/output/lightmaps
+P=${LAMOUR_PACK:-.}   # the art pack (out/, output/) may live outside this checkout
+SRC=$P/out/web; DST=$P/out/web_lite; LM=$P/output/lightmaps
 mkdir -p "$DST/lightmaps"
 q() { grep -vE "npm warn|Decoded KHR_draco" || true; }
 # props keep their node tree: the engine finds each asset by node userData.asset_id
