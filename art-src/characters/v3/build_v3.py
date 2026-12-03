@@ -200,6 +200,7 @@ obj.modifiers.new("Rig", "ARMATURE").object = rig
 
 # ------------------------------------------------------------------ 4b. Face controls: 52 face units (ARKit names) + 22 visemes, CC0 MakeHuman packs
 import glob
+from collections import Counter
 import numpy as np
 
 ASSETS = os.path.abspath(argv[3])
@@ -320,6 +321,81 @@ def fit(I, W, O, scales, K):
 PROXIES = {}  # object name -> (object, mhmat path)
 
 
+def boundary_loops(faces):
+    ec = Counter(tuple(sorted((f[i], f[(i + 1) % len(f)]))) for f in faces for i in range(len(f)))
+    adj = {}
+    for (a, b), n in ec.items():
+        if n == 1:
+            adj.setdefault(a, []).append(b)
+            adj.setdefault(b, []).append(a)
+    loops, seen = [], set()
+    for s in adj:
+        if s in seen:
+            continue
+        loop, prev, v = [], None, s
+        while v not in seen:
+            seen.add(v)
+            loop.append(v)
+            nxt = [u for u in adj[v] if u != prev and u not in seen]
+            if not nxt:
+                break
+            prev, v = v, nxt[0]
+        loops.append(loop)
+    return loops
+
+
+def close_gap(co, faces, pick, z_full, z_open, R=0.06):
+    """Zip a garment opening shut: the boundary run chosen by pick() is split at its z-apex into two edges,
+    matched by z; pairs meet fully past z_full and stay as they are past z_open. Returns a per-vertex delta."""
+    D = np.zeros_like(co)
+    for loop in boundary_loops(faces):
+        flags = [pick(co[v]) for v in loop]
+        if all(flags) or not any(flags):
+            continue
+        k = flags.index(False)
+        loop, flags = loop[k:] + loop[:k], flags[k:] + flags[:k]
+        runs, cur = [], []
+        for v, f in zip(loop + [None], flags + [False]):
+            if f:
+                cur.append(v)
+            elif cur:
+                runs.append(cur)
+                cur = []
+        run = max(runs, key=len)
+        if len(run) < 4:
+            continue
+        zs = co[run, 2]
+        ap = int(np.argmax(zs)) if zs[0] < zs.mean() else int(np.argmin(zs))
+        A, B = np.array(run[:ap]), np.array(run[ap + 1:])
+        if not len(A) or not len(B):
+            continue
+        for side, other in ((A, B), (B, A)):
+            for v in side:
+                o = other[np.argmin(np.abs(co[other, 2] - co[v, 2]))]
+                t = min(max((z_open - co[v, 2]) / (z_open - z_full), 0.0), 1.0)
+                D[v] = t * (co[o] - co[v]) / 2
+    moved = np.nonzero(np.abs(D).sum(1) > 1e-6)[0]
+    assert len(moved), "close_gap found nothing to close"
+    kd = KDTree(len(moved))
+    for i, v in enumerate(moved):
+        kd.insert(co[v], i)
+    kd.balance()
+    for v in range(len(co)):
+        if not D[v].any():
+            _, i, d = kd.find(co[v])
+            if d < R:
+                D[v] = D[moved[i]] * (1 - d / R) ** 2
+    return D
+
+
+# per-garment fixes (Basis-space deltas, also added to every morph key)
+EDITS = {
+    "elvs_evening_gown1": lambda co, faces: (
+        close_gap(co, faces, lambda p: p[1] < -0.02 and p[2] < 1.32, z_full=1.19, z_open=1.27)   # deep V -> modest
+        + close_gap(co, faces, lambda p: p[2] > 0.30, z_full=0.62, z_open=0.40)),                 # slit -> below knee
+}
+
+
 def proxy(objname, mhclo_name, face=False):
     path = find_asset(mhclo_name, "mhclo")
     refs, scales, dele, info = load_mhclo(path)
@@ -328,6 +404,8 @@ def proxy(objname, mhclo_name, face=False):
     W = np.array([r[1] for r in refs])
     O = np.array([r[2] for r in refs])
     co0 = fit(I, W, O, scales, KEYS["Basis"])
+    D = EDITS[mhclo_name](co0, faces) if mhclo_name in EDITS else 0
+    co0 = co0 + D
     pm = bpy.data.meshes.new(objname)
     pm.from_pydata([tuple(p) for p in co0], [], faces)
     pm.update()
@@ -340,7 +418,7 @@ def proxy(objname, mhclo_name, face=False):
     scene.collection.objects.link(po)
     po.shape_key_add(name="Basis")
     for kn in CORE_KEYS + (FACE_KEYS if face else []):
-        c = fit(I, W, O, scales, KEYS[kn])
+        c = fit(I, W, O, scales, KEYS[kn]) + D
         if kn in FACE_SET and np.abs(c - co0).max() < 1e-5:
             continue
         k = po.shape_key_add(name=kn, from_mix=False)
@@ -370,7 +448,8 @@ def proxy(objname, mhclo_name, face=False):
 
 CHAR = {  # first outfit set is the default GLB; each other set gets <tag>_<set>.glb
     "m": dict(skin="young_asian_male", eyes="brownlight", hair="short02", brows="eyebrow001", lashes="eyelashes01",
-              sets={"formal": ("suit3", "shoes04"), "evening": ("suit_dinner_jacket", "shoes04")}),
+              sets={"cocktail": ("suit3", "shoes04"), "evening": ("jacket_bowtie_pants", "shoes04"),
+                    "gown": ("male_elegantsuit01", "shoes04"), "white": ("suit_dinner_jacket", "shoes04")}),
     "f": dict(skin="young_asian_female", eyes="brownlight", hair="long01", brows="eyebrow010", lashes="eyelashes02",
               sets={"cocktail": ("cocktaildress", "peeptoepumps"), "evening": ("f_dress_09", "peeptoepumps"),
                     "gown": ("elvs_evening_gown1", "peeptoepumps"), "white": ("elvs_goddessdress1", "peeptoepumps")}),

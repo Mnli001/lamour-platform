@@ -9,7 +9,7 @@ export const BASES = { male: "m1", female: "f1" };  // = AVATAR_BASES him/her
 /** Real base files from the character session (lamour-chars 2e1c3cd, art-src/characters/build/), Draco-compressed. */
 export const BASE_FILES = Object.freeze({ m1: "male_m1.glb", f1: "female_f1.glb" });
 /** Extra outfits: the same body in another outfit, one file each (default outfit is BASE_FILES). */
-export const OUTFIT_FILES = Object.freeze({ m1: ["male_m1_evening.glb"], f1: ["female_f1_evening.glb", "female_f1_gown.glb", "female_f1_white.glb"] });
+export const OUTFIT_FILES = Object.freeze({ m1: ["male_m1_evening.glb", "male_m1_gown.glb", "male_m1_white.glb"], f1: ["female_f1_evening.glb", "female_f1_gown.glb", "female_f1_white.glb"] });
 
 // Avatar morphs (museum contract AVATAR_MORPHS, 13): `height` is a uniform root scale; the other 12 are signed mesh morphs,
 // each shipped as a pair `<name>` (value > 0) and `<name>_neg` (value < 0).
