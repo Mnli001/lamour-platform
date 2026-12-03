@@ -124,7 +124,7 @@ export async function startPalace(opts = {}) {
     async function bakedRoom(id, meta) {
         const [gl, tex] = await Promise.all([glb(`${BASE}lightmaps/${meta.glb}`), new THREE.TextureLoader().loadAsync(`${BASE}lightmaps/${meta.lightmap}`)]);
         tex.flipY = false; tex.channel = meta.uv ?? 1; tex.colorSpace = meta.colorspace === 'srgb' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        const gain = (meta.intensity ?? 1) * +(q.get('lmgain') || 1);
+        const gain = (meta.intensity ?? 1) * +(q.get('lmgain') || 1.35);   // 1.35: matches the Blender render CAM_R1 under AgX at exposure 0.84
         gl.scene.traverse(o => {
             if (!o.isMesh || !o.geometry.attributes.uv1) return;            // small props have no atlas UVs: they keep their lit material
             const mats = [].concat(o.material).map(m => {
@@ -334,6 +334,41 @@ export async function startPalace(opts = {}) {
     addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); $('debug').hidden = !$('debug').hidden; } });
     function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
     addEventListener('resize', resize); resize();
+    // map travel: tap the minimap, tap a room, the screen fades out, you both arrive at its entrance, it fades back in
+    const travel = (() => {
+        const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#0d0a10;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:20';
+        const sheet = document.createElement('div'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Өрөө рүү очих');
+        sheet.style.cssText = 'position:fixed;inset:0;z-index:19;background:rgba(13,10,16,.82);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:15px system-ui;color:#f3e9dc';
+        const plan = document.createElement('div'); plan.style.cssText = 'position:relative;width:min(92vw,560px);aspect-ratio:1';
+        const hint = document.createElement('p'); hint.textContent = 'Очих өрөөгөө сонгоорой'; hint.style.margin = '0';
+        const close = document.createElement('button'); close.textContent = 'Хаах'; close.style.cssText = 'padding:10px 22px;border-radius:22px;border:1px solid #c9a46a;background:none;color:inherit;font:inherit';
+        sheet.append(hint, plan, close); document.body.append(sheet, veil);
+        const rooms = manifest.rooms.filter(r => r.bounds && r.id !== '00' && r.spawns?.length);
+        const xs = rooms.flatMap(r => [r.bounds.min[0], r.bounds.max[0]]), zs = rooms.flatMap(r => [r.bounds.min[2], r.bounds.max[2]]);
+        const x0 = Math.min(...xs), z0 = Math.min(...zs), span = Math.max(Math.max(...xs) - x0, Math.max(...zs) - z0) || 1, pc = v => (v / span * 100).toFixed(2) + '%';
+        for (const r of rooms) {
+            const b = document.createElement('button'), { min, max } = r.bounds;
+            b.textContent = r.name || r.id; b.title = r.name || r.id;
+            b.style.cssText = `position:absolute;left:${pc(min[0] - x0)};top:${pc(min[2] - z0)};width:${pc(max[0] - min[0])};height:${pc(max[2] - min[2])};min-width:44px;min-height:44px;` +
+                'border-radius:8px;border:1px solid rgba(201,164,106,.7);background:rgba(201,164,106,.14);color:inherit;font:12px system-ui;padding:2px;overflow:hidden';
+            b.onclick = () => go(r); plan.append(b);
+        }
+        const open = () => { if (s.player.seat) return s.say?.('Эхлээд босоорой'); document.exitPointerLock?.(); sheet.style.display = 'flex'; };
+        close.onclick = () => { sheet.style.display = 'none'; };
+        async function go(r) {
+            sheet.style.display = 'none'; veil.style.opacity = '1';
+            await Promise.all([new Promise(res => setTimeout(res, 380)), loadRoom(r.id)]);
+            const sp = r.spawns.find(x => /^SPAWN/.test(x.id)) || r.spawns[0], yaw = (sp.yaw * Math.PI) / 180 + Math.PI;
+            Object.assign(s.player.pos, { x: sp.position[0], y: sp.position[1], z: sp.position[2] }); s.player.yaw = yaw;
+            if (!s.online) { Object.assign(s.companion.pos, { x: sp.position[0] + Math.cos(yaw) * 0.9, y: sp.position[1], z: sp.position[2] - Math.sin(yaw) * 0.9 }); s.companion.yaw = yaw; }
+            requestAnimationFrame(() => requestAnimationFrame(() => { veil.style.opacity = '0'; }));   // two frames: the new room is drawn before the fade-in
+        }
+        const mini = document.querySelector('.hud-map');
+        if (mini) { mini.style.cursor = 'pointer'; mini.setAttribute('role', 'button'); mini.setAttribute('aria-label', 'Газрын зураг — дарж өрөө рүү очих'); mini.tabIndex = 0;
+            mini.addEventListener('click', open); mini.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') open(); }); }
+        addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.target.closest?.('input,textarea')) sheet.style.display === 'none' ? open() : (sheet.style.display = 'none'); });
+        return { open, go };
+    })();
     loading.done();
     s.loop.run(window);
     // stream the other rooms in, nearest first; one at a time so the frame rate and the network stay free for the player
@@ -355,7 +390,7 @@ export async function startPalace(opts = {}) {
             room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
     }
     const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-    const api = { get dpr() { return dpr; }, quality: qname, s, view, camera, manifest, roomAt, groups, stats: { loadMs, assetWorkarounds, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), baked: [...baked], props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
+    const api = { get dpr() { return dpr; }, quality: qname, s, view, camera, travel, manifest, roomAt, groups, stats: { loadMs, assetWorkarounds, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), baked: [...baked], props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
     console.info('palace loaded', api.stats);
     window.__world = api;
     return api;
