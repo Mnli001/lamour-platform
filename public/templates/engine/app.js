@@ -10,6 +10,7 @@ import { neighbours } from './contracts/environment.js';
 import { manifestCollisionToWorld } from './assets/collision-adapter.js';
 import { roomId } from './core/net.js';
 import { createSession, figure, sessionAnchor } from './gameplay/session.js';
+import { attachCouple } from './gameplay/couple.js';
 import { createLoading } from './ui/loading.js';
 
 // Missing HUD elements (3d.html provides its own) become detached stand-ins, so the engine never throws on them.
@@ -282,7 +283,8 @@ export async function startPalace(opts = {}) {
         // graphics quality from the HUD settings: a fixed pixel ratio, or auto (the adaptive loop below); LOD stays as loaded
         setQuality: qn => { if (qn === qname || q.has('dpr') || !QUALITY[qn] && qn !== 'auto') return; qname = qn;
             if (qn !== 'auto') { dpr = Math.min(QUALITY[qn].dpr, devicePixelRatio); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); } },
-        onFrame: dt => { cull(); adapt(dt); if (viewCam) applyView(); } });
+        onFrame: dt => { cull(); adapt(dt); couple.update(dt, s); if (viewCam) applyView(); } });
+    const couple = attachCouple({ THREE, figures: { me: figuresMe, her: figuresHer }, camera, look: opts.gift?.look || {}, localRole: q.get('role') === 'her' ? 'her' : 'him' });
     // look-dev: put the camera exactly where a Blender render camera stood (art/blender/out/plan/cameras_three.json) to compare
     // the web room with the render side by side: __world.view('CAM_R1') or ?cam=CAM_R1; __world.view(null) gives control back
     let viewCam = null;
@@ -353,7 +355,7 @@ export async function startPalace(opts = {}) {
             room: roomId(u.get('slug') || 'engine-demo', (u.get('room') || '').replace(/\D/g, '').slice(0, 8) || '00000000') });
     }
     const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-    const api = { get dpr() { return dpr; }, quality: qname, s, view, manifest, roomAt, groups, stats: { loadMs, assetWorkarounds, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), baked: [...baked], props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
+    const api = { get dpr() { return dpr; }, quality: qname, s, view, camera, manifest, roomAt, groups, stats: { loadMs, assetWorkarounds, drawsBefore, drawsAfter, megabytes: +(bytes / 1048576).toFixed(1), baked: [...baked], props: propCount, colliders: world.boxes.length + world.tris.length, anchors: anchors.length, heapMB: mem } };
     console.info('palace loaded', api.stats);
     window.__world = api;
     return api;
