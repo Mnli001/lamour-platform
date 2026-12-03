@@ -149,13 +149,25 @@ export async function startPalace(opts = {}) {
         status('Тавилга ачаалж байна…');
         const props = await glb(BASE + 'props_shared.glb'), byAsset = {};
         props.scene.traverse(o => { const id = o.userData?.asset_id; if (id) (byAsset[id] ||= []).push(o); });
+        // every copy of a prop in a room shares one GPU mesh: one InstancedMesh per (room, mesh part)
+        const inst = new Map();   // rid|mesh uuid -> { mesh, matrices[] }
         for (const [rid, room] of Object.entries(web.rooms || {})) for (const p of room.props || []) {
             const parts = byAsset[p.asset]; if (!parts) continue;
-            if (/jacaranda|shrub/.test(p.asset) && !q.get('trees')) continue;   // 73 full trees cost ~15M triangles; ?trees=1 adds them
+            if (/jacaranda|shrub/.test(p.asset) && !q.get('trees')) continue;   // full trees: ?trees=1 (too heavy for phones as exported)
             const g = new THREE.Group(); g.position.set(...p.position_three); g.rotation.y = p.yaw; g.scale.setScalar(p.scale);
             const off = new THREE.Vector3(...(p.offset_three || [0, 0, 0]));
             for (const part of parts) { const c = part.clone(); c.position.sub(off); g.add(c); }
-            (groups.get(rid) || scene).add(g); propCount++;
+            g.updateMatrixWorld(true);
+            g.traverse(o => { if (!o.isMesh) return; const k = rid + '|' + o.geometry.uuid + '|' + [].concat(o.material).map(m => m.uuid).join();
+                (inst.get(k) || inst.set(k, { rid, src: o, matrices: [] }).get(k)).matrices.push(o.matrixWorld.clone()); });
+            propCount++;
+        }
+        for (const { rid, src, matrices } of inst.values()) {
+            let geo = src.geometry;
+            if (Object.keys(geo.morphAttributes).length) { geo = geo.clone(); geo.morphAttributes = {}; }   // props never morph; leftover shape keys break instancing
+            const m = new THREE.InstancedMesh(geo, src.material, matrices.length);
+            matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.computeBoundingSphere(); m.name = src.name;
+            (groups.get(rid) || scene).add(m);
         }
     } catch (e) { console.warn('props missing', e.message); }
     // runtime lighting until the lighting contract lands: one warm light per interior room, only near rooms are lit
