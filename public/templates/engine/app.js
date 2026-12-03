@@ -131,7 +131,7 @@ export async function startPalace(opts = {}) {
                 if (/^PHOTO_SLOT_/.test(m.name)) return m;          // the couple's photos keep their own material
                 const b = new THREE.MeshBasicMaterial({ name: m.name, color: (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)).multiplyScalar(gain),
                     map: m.map || null, lightMap: tex, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
-                if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex()) { b.lightMap = null; b.color = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity)); }   // lamps and screens glow
+                if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex()) { b.lightMap = null; b.map = m.emissiveMap || m.map || null; b.color = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity)); }   // lamps, screens and the starry ceiling glow with their own texture
                 return b;
             });
             o.material = mats.length === 1 ? mats[0] : mats;
@@ -327,7 +327,7 @@ export async function startPalace(opts = {}) {
         for (const [rid, g] of groups) g.visible = keep.has(rid);
         for (const rid of keep) if (groups.has(rid)) loadRoom(rid).then(() => warm(rid));   // walked faster than the streaming: load it now
         // never toggle light.visible: a changed light count recompiles every shader (a 7 s stall on an iGPU)
-        for (const [rid, l] of lights) l.intensity = keep.has(rid) ? 60 : 0;
+        for (const [rid, l] of lights) l.intensity = keep.has(rid) ? (baked.has(rid) ? 15 : 60) : 0;   // baked rooms: the lamp only lifts the small props a little
     }
 
     for (const [b, f] of [['b-sit', s.interact], ['b-hold', () => s.toggleHold()], ['b-pair', s.pairShot], ['b-back', s.back]]) $(b).onclick = () => { f(); canvas.focus(); };
