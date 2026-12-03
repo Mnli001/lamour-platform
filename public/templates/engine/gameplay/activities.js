@@ -161,6 +161,18 @@ export function coupleActivities({ waltzMusic = null } = {}) {
 export function placeActivities({ gift = null, card = null, touch = false, sky = null } = {}) {
     const SCALE = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3];   // C major, middle C up
     let keys = null, onKey = null;
+    let wishForm = null;
+    const back = touch ? '"Буцах" дарж гарна' : 'E эсвэл Esc дарж гарна';
+    /** a one-line input above the activity card (wishes, the gift code); Enter or the button submits */
+    function form(label, action, submit, autocomplete = 'off') {
+        const f = document.createElement('form'); f.style.cssText = 'position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:flex;gap:8px;width:min(92vw,420px)';
+        const i = document.createElement('input'); i.maxLength = 120; i.placeholder = label; i.setAttribute('aria-label', label); i.autocomplete = autocomplete;
+        i.style.cssText = 'flex:1;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #c9a46a;background:rgba(20,15,24,.85);color:#f3e9dc;font:16px system-ui';
+        const b = document.createElement('button'); b.textContent = action; b.style.cssText = 'min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#c9a46a;color:#1b1420;font:600 14px system-ui';
+        f.append(i, b); f.addEventListener('submit', e => { e.preventDefault(); submit(i.value); });
+        for (const t of ['keydown', 'keyup']) i.addEventListener(t, e => { if (e.key !== 'Escape') e.stopPropagation(); });   // typing never walks the player
+        document.body.appendChild(f); return f;
+    }
     const days = () => { const s = new Date(gift?.start || ''); return isNaN(s) ? null : Math.max(0, Math.floor((Date.now() - s) / 86400000)); };
     return [
         { id: 'piano', label: 'төгөлдөр хуур тоглох', types: ['seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit',
@@ -181,7 +193,24 @@ export function placeActivities({ gift = null, card = null, touch = false, sky =
           exit: (a, c) => { removeEventListener('keydown', onKey); keys?.remove(); keys = null; card?.hide(); c.player.stand(); } },
         { id: 'telescope', label: 'дурангаар харах', types: ['telescope'], state: PS.INSPECTING, camera: CAM.FIRST_PERSON_INTERACTION, sound: 'chime',
           focus: (a, c) => { const m = sky?.moonDir || { x: 0.3, y: 0.8, z: -0.5 }, p = c.player.pos; return { x: p.x + m.x * 60, y: p.y + 1.6 + m.y * 60, z: p.z + m.z * 60 }; },
-          enter: () => { const d = days(); card?.show('Сар', d != null ? `Та хоёр хамтдаа ${d} өдөр` : '', 'Энэ сар та хоёрын анх уулзсан шөнийнхтэй адилхан гэрэлтэж байна.', touch ? '"Буцах" дарж гарна' : 'E эсвэл Esc дарж гарна'); },
-          exit: () => card?.hide() },
+          enter: () => {   // stars and wishes: whisper a wish to the sky; the last ones stay on this device
+              const d = days(), key = 'lamour-wishes-' + (gift?.slug || gift?.id || 'demo');
+              const list = () => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
+              const show = () => card?.show('Сар ба одод', d != null ? `Та хоёр хамтдаа ${d} өдөр` : '',
+                  list().slice(-3).map(w => '✦ ' + w).join(' · ') || 'Од руу хүслээ шивнээрэй. Хоёулаа харж байх хооронд.', back);
+              show();
+              wishForm = form('Хүсэл', 'Од руу илгээх', v => { const w = v.trim().slice(0, 120); if (!w) return; try { localStorage.setItem(key, JSON.stringify([...list(), w].slice(-20))); } catch {} wishForm.querySelector('input').value = ''; show(); });
+          },
+          exit: () => { card?.hide(); wishForm?.remove(); wishForm = null; } },
+        // the gift box (room 09): opens on the code the giver chose (data.giftCode), or straight away when there is none
+        { id: 'gift', label: 'бэлгийг нээх', types: ['gift'], state: PS.INSPECTING, camera: CAM.OBJECT_INSPECT, sound: 'chime',
+          enter: () => {
+              const code = String(gift?.giftCode || '').trim(), from = gift?.creatorRole === 'her' ? gift?.her : gift?.him;
+              const reveal = () => card?.show('Бэлэг', from ? `${from}-аас` : '', gift?.giftNote || 'Энэ өрөө бүхэлдээ чиний бэлэг. Дурсамж бүр нь чамд зориулагдсан.', back);
+              if (!code) return reveal();
+              card?.show('Бэлэг', 'Код оруулж нээнэ', '', back);
+              wishForm = form('Бэлгийн код', 'Нээх', v => { if (v.trim() === code) { wishForm.remove(); wishForm = null; reveal(); } else wishForm.querySelector('input').value = ''; }, 'one-time-code');
+          },
+          exit: () => { card?.hide(); wishForm?.remove(); wishForm = null; } },
     ];
 }
