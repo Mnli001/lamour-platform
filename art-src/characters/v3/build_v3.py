@@ -91,19 +91,14 @@ add(base, f"macrodetails/asian-{g}-young.target", 1.0)
 add(base, f"macrodetails/proportions/{g}-young-averagemuscle-averageweight-idealproportions.target", 1.0)
 add(base, f"macrodetails/height/{g}-young-averagemuscle-averageweight-maxheight.target", 0.18)
 
-if FEM:  # soft oval, slim cheeks, lifted eyes, fuller lips, refined nose
+if FEM:  # the first face: the user preferred its structure over every later tweak
     FACE = {
-        "head/head-oval.target": 0.45, "head/head-fat-decr.target": 0.35,
-        "chin/chin-width-decr.target": 0.30, "chin/chin-prominent-incr.target": 0.10,
-        "cheek/l-cheek-bones-incr.target": 0.30, "cheek/r-cheek-bones-incr.target": 0.30,
-        "cheek/l-cheek-volume-decr.target": 0.25, "cheek/r-cheek-volume-decr.target": 0.25,
-        "nose/nose-hump-decr.target": 0.35, "nose/nose-width1-decr.target": 0.20,
-        "nose/nose-point-width-decr.target": 0.30, "nose/nose-scale-horiz-decr.target": 0.15, "nose/nose-point-up.target": 0.15,
-        "mouth/mouth-cupidsbow-incr.target": 0.35, "mouth/mouth-angles-up.target": 0.18,
-        "mouth/mouth-upperlip-volume-incr.target": 0.20, "mouth/mouth-lowerlip-volume-incr.target": 0.25,
-        "mouth/mouth-scale-depth-decr.target": 0.30,
-        "eyes/l-eye-scale-incr.target": 0.15, "eyes/r-eye-scale-incr.target": 0.15,
-        "eyes/l-eye-corner2-up.target": 0.25, "eyes/r-eye-corner2-up.target": 0.25,
+        "head/head-oval.target": 0.25,
+        "cheek/l-cheek-bones-incr.target": 0.25, "cheek/r-cheek-bones-incr.target": 0.25,
+        "nose/nose-hump-decr.target": 0.35, "nose/nose-width1-decr.target": 0.15,
+        "mouth/mouth-cupidsbow-incr.target": 0.30, "mouth/mouth-angles-up.target": 0.18,
+        "mouth/mouth-upperlip-volume-decr.target": 0.08, "mouth/mouth-scale-depth-decr.target": 0.25,
+        "eyes/l-eye-scale-incr.target": 0.12, "eyes/r-eye-scale-incr.target": 0.12,
         "eyebrows/eyebrows-trans-up.target": 0.10,
     }
 else:  # leaner, defined jaw and chin, less boyish
