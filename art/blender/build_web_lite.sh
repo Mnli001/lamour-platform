@@ -18,6 +18,7 @@ for f in "$SRC"/room_*_lod1.glb; do
     --texture-compress webp --texture-size 512 2>&1 | q | tail -1
 done
 cp "$SRC/web_manifest.json" "$DST/"
+( cd tools_js && { [ -d node_modules ] || npm i --silent; } && node lite_trees.mjs )   # trees and shrubs down to phone weight
 for j in "$LM"/room_*_lm.json; do
   [ -e "$j" ] || continue
   id=$(basename "$j" | cut -c6-7); lmimg=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['lightmap'])" "$j")

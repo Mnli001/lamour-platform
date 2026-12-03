@@ -153,7 +153,7 @@ export async function startPalace(opts = {}) {
         const inst = new Map();   // rid|mesh uuid -> { mesh, matrices[] }
         for (const [rid, room] of Object.entries(web.rooms || {})) for (const p of room.props || []) {
             const parts = byAsset[p.asset]; if (!parts) continue;
-            if (/jacaranda|shrub/.test(p.asset) && !q.get('trees')) continue;   // full trees: ?trees=1 (too heavy for phones as exported)
+            if (/jacaranda|shrub/.test(p.asset) && q.get('trees') === '0') continue;   // web_lite trees are cut to ~4k triangles (tools_js/lite_trees.mjs)
             const g = new THREE.Group(); g.position.set(...p.position_three); g.rotation.y = p.yaw; g.scale.setScalar(p.scale);
             const off = new THREE.Vector3(...(p.offset_three || [0, 0, 0]));
             for (const part of parts) { const c = part.clone(); c.position.sub(off); g.add(c); }
