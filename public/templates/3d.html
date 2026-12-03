@@ -8158,6 +8158,7 @@ async function startEngineMode() {
         + '<div role="status" aria-live="polite" style="position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;padding:8px 14px;border-radius:16px;display:none;z-index:4"></div>'
         + '<div role="status" style="position:fixed;inset:0;display:grid;place-items:center;background:#120c10;color:#f4e9ee;font:18px system-ui;z-index:9">Ачаалж байна…</div>';
     document.body.appendChild(ui);
+    $('stage').style.display = 'none';   // the classic world's empty layer sits above the canvas and swallowed the click that locks the mouse
     const [canvas, prompt, loading] = ui.children;
     const { startPalace } = await import('./engine/app.js');
     $('loading').classList.add('out');

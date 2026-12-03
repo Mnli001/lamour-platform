@@ -53,9 +53,10 @@ export class Input {
         on(win, 'keyup', e => this.keyUp(e.code));
         on(win, 'blur', () => this.clear());
         on(doc, 'visibilitychange', () => { if (doc.hidden) this.clear(); });   // no stuck keys after a tab switch
-        on(el, 'click', () => { if (!matchMedia('(pointer: coarse)').matches && doc.pointerLockElement !== el) el.requestPointerLock?.(); });
+        on(el, 'click', () => { if (!matchMedia('(pointer: coarse)').matches && doc.pointerLockElement !== el) el.requestPointerLock?.()?.catch?.(() => {}); });   // refused in embedded views: drag still looks
+        // mouse look: locked pointer, or dragging with a held button where the browser refuses the lock (embedded views)
         on(doc, 'mousemove', e => {
-            if (doc.pointerLockElement !== el) return;
+            if (doc.pointerLockElement !== el && !(e.buttons & 1 && e.target === el)) return;
             this.lookDX -= e.movementX * this.mouseSens; this.lookDY -= e.movementY * this.mouseSens;
         });
         if (o.touch === false) return () => { this._off.splice(0).forEach(f => f()); };   // touch-ui.js owns touch
