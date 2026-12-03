@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clip contact sheet (every outfit of one character, cols x rows clips per page, mid-clip pose)</title>
+<style>html,body{margin:0;height:100%;background:#2a2228;color:#fff;font:12px system-ui;overflow:hidden}canvas{display:block;width:100%;height:100%}.l{position:fixed;background:rgba(0,0,0,.55);padding:1px 4px}</style>
+</head><body><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../../vendor/three/build/three.module.min.js","three/addons/":"../../vendor/three/examples/jsm/"}}</script>
+<script type="module">
+// ?tag=f1|m1&page=0..&cols=3&rows=2&at=0.5 (fraction of the clip)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { loadCharacter, ClipLibrary, CharacterAnimator } from '../runtime.js';
+import { OUTFIT_FILES, BASE_FILES, ANIMATION_CLIPS } from '../../contracts/character.js';
+const q = new URLSearchParams(location.search), tag = q.get('tag') || 'f1', page = +(q.get('page') || 0), at = +(q.get('at') || 0.5);
+const COLS = +(q.get('cols') || 3), ROWS = +(q.get('rows') || 2), per = COLS * ROWS, clips = ANIMATION_CLIPS.slice(page * per, page * per + per);
+const CH = '../../../../assets/chars/', ANIM = '../../../../assets/anim/';
+const files = [BASE_FILES[tag], ...OUTFIT_FILES[tag]];
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.outputColorSpace = THREE.SRGBColorSpace;
+r.setSize(innerWidth, innerHeight, false); r.setScissorTest(true);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#2a2228');
+scene.add(new THREE.HemisphereLight('#fff', '#444', 2)); const sun = new THREE.DirectionalLight('#fff', 2); sun.position.set(2, 4, 3); scene.add(sun);
+const draco = new DRACOLoader(); draco.setDecoderPath(new URL('../../vendor/draco/', import.meta.url).href);
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const lib = new ClipLibrary(THREE, loader);
+const chars = await Promise.all(files.map(f => loadCharacter(loader, CH + f)));
+await Promise.all(clips.map(c => lib.add(c, ANIM + c + '.glb')));
+const A = chars.map((c, i) => { c.root.position.x = (i - 1.5) * 1.05; scene.add(c.root); return new CharacterAnimator(THREE, c, lib, tag); });
+const tw = innerWidth / COLS, th = innerHeight / ROWS;
+const cam = new THREE.PerspectiveCamera(30, tw / th, 0.05, 100);
+const d = 2.15 / (Math.tan(THREE.MathUtils.degToRad(15)) * cam.aspect); cam.position.set(d * 0.3, 0.95, d); cam.lookAt(0, 0.82, 0);
+clips.forEach((c, k) => {
+    for (const a of A) { a.mixer.stopAllAction(); const act = a.action(c); if (!act) continue; act.reset().play(); act.time = act.getClip().duration * at; a.mixer.update(0); }
+    scene.updateMatrixWorld(true);
+    const x = (k % COLS) * tw, y = innerHeight - (Math.floor(k / COLS) + 1) * th;
+    r.setViewport(x, y, tw, th); r.setScissor(x, y, tw, th); r.render(scene, cam);
+    const l = document.createElement('div'); l.className = 'l'; l.textContent = c; l.style.left = x + 'px'; l.style.top = (innerHeight - y - th) + 'px'; document.body.append(l);
+});
+document.title += ' ready';
+</script></body></html>
