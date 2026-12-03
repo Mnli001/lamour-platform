@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Outfit motion check (all outfit sets of one character on one clip)</title>
-<style>html,body{margin:0;height:100%;background:#1d1418;color:#fff;font:13px system-ui}canvas{display:block;width:100%;height:100%}#i{position:fixed;left:8px;top:8px;background:rgba(0,0,0,.5);padding:6px}</style>
-</head><body><canvas id="c"></canvas><div id="i">loading…</div>
+<style>html,body{margin:0;height:100%;background:#1d1418;color:#fff;font:13px system-ui}canvas{display:block;width:100%;height:100%}#i{position:fixed;left:8px;top:8px;background:rgba(0,0,0,.5);padding:6px}#p{position:fixed;right:8px;top:8px;display:flex;gap:6px}#p select{font:15px system-ui;padding:4px}</style>
+</head><body><canvas id="c"></canvas><div id="i">loading…</div><div id="p"><select id="sTag" aria-label="Дүр"><option value="f1">Эмэгтэй</option><option value="m1">Эрэгтэй</option></select><select id="sClip" aria-label="Хөдөлгөөн"></select></div>
 <script type="importmap">{"imports":{"three":"../../vendor/three/build/three.module.min.js","three/addons/":"../../vendor/three/examples/jsm/"}}</script>
 <script type="module">
 // ?tag=f1|m1&clip=sit_idle&t=1.2&view=front|side&only=<outfit index>&dist=<camera distance>&h=<look-at height>  (t omitted = play live)
@@ -10,9 +10,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { loadCharacter, ClipLibrary, CharacterAnimator } from '../runtime.js';
-import { OUTFIT_FILES } from '../../contracts/character.js';
+import { OUTFIT_FILES, ANIMATION_CLIPS } from '../../contracts/character.js';
 const q = new URLSearchParams(location.search);
+const go = (k, v) => { q.set(k, v); q.delete('t'); location.search = q; };
 const tag = q.get('tag') || 'f1', clip = q.get('clip') || 'walk';
+const sTag = document.getElementById('sTag'), sClip = document.getElementById('sClip');
+sClip.innerHTML = ANIMATION_CLIPS.map(c => `<option>${c}</option>`).join('');
+sTag.value = tag; sClip.value = clip;
+sTag.onchange = () => go('tag', sTag.value); sClip.onchange = () => go('clip', sClip.value);
 const CH = '../../../../assets/chars/', ANIM = '../../../../assets/anim/';
 const base = tag === 'f1' ? 'female_f1.glb' : 'male_m1.glb';
 const all = [base, ...OUTFIT_FILES[tag]], files = q.has('only') ? [all[+q.get('only')]] : all;
@@ -29,8 +34,12 @@ const A = chars.map((c, i) => { c.root.position.x = (i - (chars.length - 1) / 2)
 const view = q.get('view') || 'front';
 function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
-const d = +(q.get('dist') || 7.5), h = +(q.get('h') || 0.8);
-if (view === 'side') { cam.position.set(d * 0.9, h + 0.2, d * 0.45); } else { cam.position.set(0, h + 0.2, d); } cam.lookAt(0, h, 0);
+const h = +(q.get('h') || 0.8), halfW = files.length * 0.55 + 0.3;
+function place() {  // fit every character across the window unless ?dist is given
+    const d = +(q.get('dist') || Math.max(5, halfW / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect)));
+    if (view === 'side') { cam.position.set(d * 0.9, h + 0.2, d * 0.45); } else { cam.position.set(0, h + 0.2, d); } cam.lookAt(0, h, 0);
+}
+place(); addEventListener('resize', place);
 const setTime = t => { for (const a of A) { const act = a.actions.get(clip); act.time = t; a.mixer.update(0); a.ch.root.updateMatrixWorld(true); } r.render(scene, cam); };
 window.__o = { setTime, dur: A[0].actions.get(clip).getClip().duration, A };
 document.getElementById('i').textContent = `${tag} · ${clip} · ${files.join(', ')}`;
