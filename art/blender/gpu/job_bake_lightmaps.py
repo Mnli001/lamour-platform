@@ -3,13 +3,14 @@ Web lightmaps: per room, the full light of the scene (direct + indirect, without
 into one atlas, so three.js shows real light falloff, bounce and contact shadow with no runtime lights.
   blender -b blender/out/LAMOUR_GRAND_MUSEUM.blend --python gpu/job_bake_lightmaps.py -- [room ids] [--size 2048] [--samples 256] [--force]
 Per room writes output/lightmaps/:
-  room_<id>_lightmap.png     the atlas (linear light, 16-bit)
+  room_<id>_lightmap.npy     the raw atlas (linear float light, -1 where nothing was baked); run lightmap_post.py to get the .png
   room_<id>_lm.glb           the room's static geometry joined into one mesh, with the atlas UVs as TEXCOORD_1
   room_<id>_lm.json          {"glb", "lightmap", "intensity", "uv": 1}
 three.js: material.lightMap = texture (colorSpace NoColorSpace, channel 1), lightMapIntensity from the json.
 The scene file is never saved: joins and UVs happen on copies inside this process.
 """
 import bpy, bmesh, json, math, os, sys
+import numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gpu_common import ARGS, out_dir, done, mark, log, setup_gpu
@@ -67,11 +68,13 @@ for r in ROOMS:
             m.use_nodes = True; n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; n.name = "LM_target"; m.node_tree.nodes.active = n
             uvn = m.node_tree.nodes.new("ShaderNodeUVMap"); uvn.uv_map = "Lightmap"; m.node_tree.links.new(uvn.outputs["UV"], n.inputs["Vector"])
         for o in src: o.hide_render = True                         # the joined copy stands in for them; everything else still casts light and shadow
-        bk = sc.render.bake; bk.use_pass_direct = bk.use_pass_indirect = True; bk.use_pass_color = False; bk.margin = 4; bk.use_clear = True
+        bk = sc.render.bake; bk.use_pass_direct = bk.use_pass_indirect = True; bk.use_pass_color = False; bk.margin = 4; bk.use_clear = False
+        img.pixels.foreach_set(np.full(SIZE * SIZE * 4, -1.0, np.float32))   # -1 marks texels no surface covers (mask for lightmap_post.py)
         bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer="Lightmap", margin=4)
         for o in src: o.hide_render = False
-        img.filepath_raw = os.path.join(D, f"room_{rid}_lightmap.png"); img.file_format = "PNG"
-        img.save()
+        px = np.empty(SIZE * SIZE * 4, np.float32); img.pixels.foreach_get(px)
+        np.save(os.path.join(D, f"room_{rid}_lightmap.npy"), px.reshape(SIZE, SIZE, 4))   # raw linear light; lightmap_post.py denoises and encodes it
+        img.filepath_raw = os.path.join(D, f"room_{rid}_lightmap.png")
         for m in {m for m in mats if m}:                           # leave the materials as they were before exporting
             for nm in ("LM_target",):
                 n = m.node_tree.nodes.get(nm)

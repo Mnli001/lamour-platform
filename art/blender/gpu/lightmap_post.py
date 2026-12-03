@@ -1,0 +1,49 @@
+"""
+Lightmap post step (system Python, no Blender): output/lightmaps/room_<id>_lightmap.npy -> a small web lightmap.
+  python gpu/lightmap_post.py [room ids]        (default: every .npy in output/lightmaps)
+Per room writes output/lightmaps/:
+  room_<id>_lightmap.webp   denoised light, divided by `intensity`, sRGB-encoded 8-bit (three.js: colorSpace SRGB, channel 1)
+  room_<id>_lm.json         updated with lightmap, intensity, colorspace "srgb"
+Steps: fill uncovered texels from their neighbours (so filtering never pulls in black), edge-aware denoise, encode.
+"""
+import json, os, sys
+import numpy as np, cv2
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+D = os.path.join(os.environ.get("LAMOUR_PACK") or os.path.abspath(os.path.join(HERE, "..")), "output", "lightmaps")
+
+def fill_holes(rgb, mask, rounds=12):
+    """grow covered texels into uncovered ones (push-pull light), so blur and mipmaps never mix in black"""
+    rgb = rgb.copy(); m = mask.astype(np.float32)
+    k = np.ones((3, 3), np.float32)
+    for _ in range(rounds):
+        if m.min() > 0: break
+        s = cv2.filter2D(rgb * m[..., None], -1, k, borderType=cv2.BORDER_REPLICATE)
+        c = cv2.filter2D(m, -1, k, borderType=cv2.BORDER_REPLICATE)
+        new = (c > 0) & (m == 0)
+        rgb[new] = s[new] / c[new][:, None]; m[new] = 1
+    return rgb
+
+def post(rid):
+    raw = np.load(os.path.join(D, f"room_{rid}_lightmap.npy"))[::-1]        # Blender pixels start at the bottom row
+    rgb, mask = np.maximum(raw[..., :3], 0), raw[..., 0] >= 0
+    rgb = fill_holes(rgb, mask)
+    lum = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    scale = float(np.percentile(lum[mask], 99.5)) or 1.0                      # brightest 0.5% (lamp hot spots) clip
+    enc = np.clip(rgb / scale, 0, 1) ** (1 / 2.2)
+    u8 = (enc * 255 + 0.5).astype(np.uint8)
+    bgr = cv2.cvtColor(u8, cv2.COLOR_RGB2BGR)
+    bgr = cv2.fastNlMeansDenoisingColored(bgr, None, h=9, hColor=7, templateWindowSize=7, searchWindowSize=21)
+    bgr = cv2.bilateralFilter(bgr, 7, 18, 3)
+    out = os.path.join(D, f"room_{rid}_lightmap.webp")
+    cv2.imwrite(out, bgr, [cv2.IMWRITE_WEBP_QUALITY, 92])
+    jp = os.path.join(D, f"room_{rid}_lm.json")
+    meta = json.load(open(jp)) if os.path.exists(jp) else {"room": rid, "glb": f"room_{rid}_lm.glb", "uv": 1}
+    meta.update({"lightmap": os.path.basename(out), "intensity": round(scale, 4), "colorspace": "srgb", "coverage": round(float(mask.mean()), 3)})
+    json.dump(meta, open(jp, "w"), indent=1)
+    print("LM_POST", rid, "scale", round(scale, 3), "coverage", meta["coverage"], os.path.getsize(out) // 1024, "KB")
+    assert os.path.getsize(out) > 1000 and 0 < scale < 1e4
+
+if __name__ == "__main__":
+    ids = [a for a in sys.argv[1:] if a.isdigit()] or sorted(f[5:7] for f in os.listdir(D) if f.endswith("_lightmap.npy"))
+    for rid in ids: post(rid)

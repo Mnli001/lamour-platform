@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Phone build of the palace: out/web (Blender export) -> out/web_lite (what 3d.html?engine=1 loads by default).
+#   bash build_web_lite.sh            (run from art/blender; needs Node, fetches @gltf-transform/cli once)
+# Rooms and shared props: geometry simplified, textures max 512 px WebP, Draco. Baked rooms (output/lightmaps, made by
+# gpu/job_bake_lightmaps.py + gpu/lightmap_post.py) are copied with their lightmap and shrunk the same way.
+set -euo pipefail
+cd "$(dirname "$0")"
+T="npx -y @gltf-transform/cli@4.5.1"
+SRC=out/web; DST=out/web_lite; LM=${LAMOUR_PACK:-.}/output/lightmaps
+mkdir -p "$DST/lightmaps"
+q() { grep -vE "npm warn|Decoded KHR_draco" || true; }
+# props keep their node tree: the engine finds each asset by node userData.asset_id
+$T optimize "$SRC/props_shared.glb" "$DST/props_shared.glb" --compress draco --flatten false --join false --instance false \
+  --palette false --simplify-ratio 0.15 --simplify-error 0.004 --texture-compress webp --texture-size 512 2>&1 | q | tail -1
+for f in "$SRC"/room_*_lod1.glb; do
+  # --palette false: PHOTO_SLOT_* materials must keep their names (the couple's photos are put on them by name)
+  $T optimize "$f" "$DST/$(basename "$f")" --compress draco --palette false --simplify-ratio 0.3 --simplify-error 0.002 \
+    --texture-compress webp --texture-size 512 2>&1 | q | tail -1
+done
+cp "$SRC/web_manifest.json" "$DST/"
+for j in "$LM"/room_*_lm.json; do
+  [ -e "$j" ] || continue
+  id=$(basename "$j" | cut -c6-7); lmimg=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['lightmap'])" "$j")
+  [ -e "$LM/$lmimg" ] || { echo "skip $id: run gpu/lightmap_post.py first"; continue; }
+  # light lives in the second UV set: weld and simplify gently so the baked shadows stay where they were baked
+  $T optimize "$LM/room_${id}_lm.glb" "$DST/lightmaps/room_${id}_lm.glb" --compress draco --palette false --flatten false --join false \
+    --instance false --simplify-ratio 0.5 --simplify-error 0.0005 --texture-compress webp --texture-size 512 2>&1 | q | tail -1
+  cp "$LM/$lmimg" "$j" "$DST/lightmaps/"
+done
+# one index so the engine asks for lightmaps only where they exist
+python -c "import json,glob,os,sys;d=sys.argv[1];json.dump({json.load(open(f))['room']:json.load(open(f)) for f in sorted(glob.glob(os.path.join(d,'room_*_lm.json')))},open(os.path.join(d,'index.json'),'w'),indent=1)" "$DST/lightmaps"
+du -sh "$DST"
