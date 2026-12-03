@@ -91,16 +91,36 @@ add(base, f"macrodetails/asian-{g}-young.target", 1.0)
 add(base, f"macrodetails/proportions/{g}-young-averagemuscle-averageweight-idealproportions.target", 1.0)
 add(base, f"macrodetails/height/{g}-young-averagemuscle-averageweight-maxheight.target", 0.18)
 
-if FEM:  # the first face: the user preferred its structure over every later tweak
-    FACE = {
-        "head/head-oval.target": 0.25,
-        "cheek/l-cheek-bones-incr.target": 0.25, "cheek/r-cheek-bones-incr.target": 0.25,
-        "nose/nose-hump-decr.target": 0.35, "nose/nose-width1-decr.target": 0.15,
-        "mouth/mouth-cupidsbow-incr.target": 0.30, "mouth/mouth-angles-up.target": 0.18,
-        "mouth/mouth-upperlip-volume-decr.target": 0.08, "mouth/mouth-scale-depth-decr.target": 0.25,
-        "eyes/l-eye-scale-incr.target": 0.12, "eyes/r-eye-scale-incr.target": 0.12,
-        "eyebrows/eyebrows-trans-up.target": 0.10,
+FIRST_F = {  # the first face: the user preferred its structure over the later tweaks
+    "head/head-oval.target": 0.25,
+    "cheek/l-cheek-bones-incr.target": 0.25, "cheek/r-cheek-bones-incr.target": 0.25,
+    "nose/nose-hump-decr.target": 0.35, "nose/nose-width1-decr.target": 0.15,
+    "mouth/mouth-cupidsbow-incr.target": 0.30, "mouth/mouth-angles-up.target": 0.18,
+    "mouth/mouth-upperlip-volume-decr.target": 0.08, "mouth/mouth-scale-depth-decr.target": 0.25,
+    "eyes/l-eye-scale-incr.target": 0.12, "eyes/r-eye-scale-incr.target": 0.12,
+    "eyebrows/eyebrows-trans-up.target": 0.10,
+}
+
+
+def kpop(k):  # K-pop small face: flat (not wide) cheekbones, slim V-line jaw, small chin, big eyes, straight brows, small nose
+    lr = lambda stem, w: {stem.replace("*", "l"): w, stem.replace("*", "r"): w}
+    face = {n: w for n, w in FIRST_F.items() if "cheek-bones" not in n}   # wide cheekbones are the opposite of the idol ideal
+    return {**face,
+        "head/head-oval.target": 0.40, "head/head-age-decr.target": 0.40 * k, "head/head-fat-decr.target": 0.35 * k,
+        "head/head-scale-horiz-decr.target": 0.10 * k,
+        **lr("cheek/*-cheek-bones-decr.target", 0.45 * k), **lr("cheek/*-cheek-volume-incr.target", 0.10 * k),
+        "chin/chin-triangle.target": 0.45 * k, "chin/chin-bones-decr.target": 0.65 * k,
+        "chin/chin-width-decr.target": 0.50 * k, "chin/chin-height-decr.target": 0.10 * k,
+        **lr("eyes/*-eye-scale-incr.target", 0.12 + 0.25 * k), **lr("eyes/*-eye-height2-incr.target", 0.30 * k),
+        "eyebrows/eyebrows-angle-down.target": 0.20 * k,
+        "nose/nose-scale-horiz-decr.target": 0.30 * k, "nose/nose-scale-vert-decr.target": 0.20 * k,
+        "nose/nose-point-up.target": 0.25 * k, "nose/nose-flaring-decr.target": 0.30 * k,
+        "mouth/mouth-scale-horiz-decr.target": 0.20 * k, "mouth/mouth-lowerlip-volume-incr.target": 0.15 * k,
     }
+
+
+if FEM:
+    FACE = kpop(1.2)
 else:  # leaner, defined jaw and chin, less boyish
     FACE = {
         "head/head-square.target": 0.20, "head/head-fat-decr.target": 0.45, "head/head-age-incr.target": 0.20,
