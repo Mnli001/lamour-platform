@@ -1,6 +1,6 @@
 # Asset Licenses & Provenance (`LICENSES.md`)
 
-All delivered 3D character meshes, textures, rigs, shape keys, and animation clips are 100% commercially redistributable under **CC0 1.0 Universal (Public Domain)** or **MIT/Apache-compatible original project code**. Zero paid plugins, Mixamo animations, or third-party proprietary packs were used.
+All delivered character files are free for commercial use. Most are **CC0** (public domain); the garments marked **CC-BY** below require the author's name in the site credits. Zero paid plugins, Mixamo animations, or third-party proprietary packs were used.
 
 ## Source Provenance
 
@@ -11,3 +11,17 @@ All delivered 3D character meshes, textures, rigs, shape keys, and animation cli
 | Stylized outfits, dress shoes, layered hair cards, `palm_L`/`palm_R` anchors (`build_mh.py`) | Programmatically generated in Blender 5.3 from scratch (`art-src/characters/build_mh.py`) | **Original Work (CC0 / Project Repo)** | Reproducible via `art-src/characters/build_mh.py` |
 | All 42 animation clips (`public/assets/anim/*.glb`) | Programmatically authored and IK-baked from scratch in Blender 5.3 (`art-src/animations/author_clips.py`) | **Original Work (CC0 / Project Repo)** | Reproducible via `art-src/animations/author_clips.py` |
 | Three.js / Draco / WebP runtime dependencies | Existing repository vendor bundles (`three.r170`, Google Draco decoder) | **MIT / Apache 2.0** | Already shipped in repo `public/templates/engine/vendor/` |
+
+## v3 characters (MakeHuman CC0 base + MakeHuman community garments)
+
+Built by `art-src/characters/v3/build_v3.py`: base mesh, rig, targets, skins, eyes, hair, brows, lashes, face units and visemes
+are MakeHuman CC0 asset packs (static.makehumancommunity.org/assets/assetpacks.html). Shoes `shoes04` are CC0 system assets.
+Community garments used (CC-BY items need on-site credit):
+
+- Suit with Dinner Jacket — MargaretToigo — CC0 — http://www.makehumancommunity.org/node/1746
+- Men's Suit 3 — MargaretToigo — CC0 — http://www.makehumancommunity.org/node/1733
+- Elvs Evening Gown1 — Elvaerwyn — CC-BY — http://www.makehumancommunity.org/node/1419
+- Peep-toe Pumps — MargaretToigo — CC0 — http://www.makehumancommunity.org/node/1039
+- black cocktail dress — punkduck — CC-BY — http://www.makehumancommunity.org/node/379
+- F Dress 09 — Mindfront — CC-BY — http://www.makehumancommunity.org/node/1424
+- Elvs Goddess Dress1 — Elvaerwyn — CC-BY — http://www.makehumancommunity.org/node/2558

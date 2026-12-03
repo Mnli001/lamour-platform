@@ -8,6 +8,8 @@ export const SUPPORTED_MAJOR = 1;
 export const BASES = { male: "m1", female: "f1" };  // = AVATAR_BASES him/her
 /** Real base files from the character session (lamour-chars 2e1c3cd, art-src/characters/build/), Draco-compressed. */
 export const BASE_FILES = Object.freeze({ m1: "male_m1.glb", f1: "female_f1.glb" });
+/** Extra outfits: the same body in another outfit, one file each (default outfit is BASE_FILES). */
+export const OUTFIT_FILES = Object.freeze({ m1: ["male_m1_evening.glb"], f1: ["female_f1_evening.glb", "female_f1_gown.glb", "female_f1_white.glb"] });
 
 // Avatar morphs (museum contract AVATAR_MORPHS, 13): `height` is a uniform root scale; the other 12 are signed mesh morphs,
 // each shipped as a pair `<name>` (value > 0) and `<name>_neg` (value < 0).
@@ -16,8 +18,24 @@ export const MESH_MORPHS = Object.freeze(["build", "head", "faceWidth", "jaw", "
   "noseWidth", "noseLength", "lipFull", "browHeight"]);
 export const EXTRA_MORPHS = Object.freeze(["lid_mono", "lid_hooded", "smile"]);   // lids follow avatar `lid`; smile is expression
 export const REQUIRED_MORPH_TARGETS = Object.freeze(MESH_MORPHS.flatMap(n => [n, `${n}_neg`]));
+/** Facial expression controls (MakeHuman CC0 "faceunits01", ARKit names): blink, smile, brows, jaw, mouth shapes. */
+export const FACE_MORPHS = Object.freeze([
+  "browDownLeft", "browDownRight", "browInnerUp", "browOuterUpLeft", "browOuterUpRight", "cheekPuff",
+  "cheekSquintLeft", "cheekSquintRight", "eyeBlinkLeft", "eyeBlinkRight", "eyeLookDownLeft", "eyeLookDownRight",
+  "eyeLookInLeft", "eyeLookInRight", "eyeLookOutLeft", "eyeLookOutRight", "eyeLookUpLeft", "eyeLookUpRight",
+  "eyeSquintLeft", "eyeSquintRight", "eyeWideLeft", "eyeWideRight", "jawForward", "jawLeft", "jawOpen", "jawRight",
+  "mouthClose", "mouthDimpleLeft", "mouthDimpleRight", "mouthFrownLeft", "mouthFrownRight", "mouthFunnel",
+  "mouthLeft", "mouthLowerDownLeft", "mouthLowerDownRight", "mouthPressLeft", "mouthPressRight", "mouthPucker",
+  "mouthRight", "mouthRollLower", "mouthRollUpper", "mouthShrugLower", "mouthShrugUpper", "mouthSmileLeft",
+  "mouthSmileRight", "mouthStretchLeft", "mouthStretchRight", "mouthUpperUpLeft", "mouthUpperUpRight",
+  "noseSneerLeft", "noseSneerRight", "tongueOut"]);
+/** Lip-sync mouth shapes (MakeHuman CC0 "visemes01"). */
+export const VISEME_MORPHS = Object.freeze([
+  "vis_aa_02", "vis_aa_ah_ax_01", "vis_ao_03", "vis_aw_09", "vis_ay_11", "vis_d_t_n_19", "vis_er_05",
+  "vis_ey_eh_uh_04", "vis_f_v_18", "vis_h_12", "vis_k_g_ng_20", "vis_l_14", "vis_ow_08", "vis_oy_10", "vis_p_b_m_21",
+  "vis_r_13", "vis_s_z_15", "vis_sh_ch_jh_zh_16", "vis_sil_00", "vis_th_dh_17", "vis_w_uw_07", "vis_y_iy_ih_ix_06"]);
 /** Every morph target name a base mesh carries (glTF `extras.targetNames`). */
-export const MORPH_TARGETS = Object.freeze([...REQUIRED_MORPH_TARGETS, ...EXTRA_MORPHS]);
+export const MORPH_TARGETS = Object.freeze([...REQUIRED_MORPH_TARGETS, ...EXTRA_MORPHS, ...FACE_MORPHS, ...VISEME_MORPHS]);
 // shortcut: the character session gave no height range; +-6% at avatar height -1..1 until they specify one
 export const HEIGHT_SCALE_RANGE = 0.06;
 

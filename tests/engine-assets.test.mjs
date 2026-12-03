@@ -97,7 +97,10 @@ test("character manifest: fixture validates; morphs and bases mirror the avatar 
   // 13 avatar morphs = 12 signed mesh morphs (pos/_neg pairs) + height as a root scale
   assert.deepEqual([...SCALE_MORPHS, ...MESH_MORPHS].sort(), [...AVATAR_MORPHS].sort());
   assert.equal(REQUIRED_MORPH_TARGETS.length, 24);
-  assert.deepEqual(MORPH_TARGETS.slice(-3), ["lid_mono", "lid_hooded", "smile"]);
+  assert.deepEqual(MORPH_TARGETS.slice(24, 27), ["lid_mono", "lid_hooded", "smile"]);
+  // then 52 face units (blink, smile, …) and 22 visemes for lip-sync
+  assert.equal(MORPH_TARGETS.length, 27 + 52 + 22);
+  assert.ok(MORPH_TARGETS.includes("eyeBlinkLeft") && MORPH_TARGETS.includes("mouthSmileRight") && MORPH_TARGETS.includes("vis_p_b_m_21"));
   assert.deepEqual([BASES.male, BASES.female], [AVATAR_BASES.him, AVATAR_BASES.her]);
   const c = json("character.fixture.json");
   const r = validateCharacterManifest(c, { exists });
