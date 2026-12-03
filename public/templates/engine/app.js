@@ -10,6 +10,7 @@ import { neighbours } from './contracts/environment.js';
 import { manifestCollisionToWorld } from './assets/collision-adapter.js';
 import { roomId } from './core/net.js';
 import { createSession, figure, sessionAnchor } from './gameplay/session.js';
+import { attachCharacters } from './gameplay/characters.js';
 
 // Missing HUD elements (3d.html provides its own) become detached stand-ins, so the engine never throws on them.
 const stubs = new Map();
@@ -220,14 +221,21 @@ export async function startPalace(opts = {}) {
       moon.position.copy(moonDir).multiplyScalar(320); scene.add(moon);
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffe9c0, transparent: true, opacity: 0.25, depthWrite: false }));
       halo.scale.setScalar(40); halo.position.copy(moon.position); scene.add(halo); }
+    let chars = null;   // real characters, once loaded
+    const figuresMe = figure(THREE, scene, '#2b2f45', '#e8bfa0'), figuresHer = figure(THREE, scene, '#d9b3c4', '#f1c9a8');
     const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, spawn, gift: opts.gift, media: opts.media, mediaPlayer,
         sky: { moonDir },
         roomOf: p => roomAt(p)?.id ?? (corridorAt(p) ? null : '00'),
         partnerSpawn: { x: spawn.x + Math.cos(spawn.yaw) * 0.9, z: spawn.z - Math.sin(spawn.yaw) * 0.9 },
-        figures: { me: figure(THREE, scene, '#2b2f45', '#e8bfa0'), her: figure(THREE, scene, '#d9b3c4', '#f1c9a8') },
+        figures: { me: figuresMe, her: figuresHer },
         ui: { state: $('state'), prompt: $('prompt'), debug: $('debug') },
         roomName: p => { const r = roomAt(p); return r ? `${r.id} ${r.name}` : 'гадна / коридор'; },
-        onFrame: dt => { cull(); adapt(dt); } });
+        onFrame: dt => { cull(); adapt(dt); chars?.update(dt, s); } });
+    // the couple: real characters replace the capsules once they load (?chars= / ?anim= point at other asset folders)
+    attachCharacters({ THREE, loader, figures: { me: figuresMe, her: figuresHer }, camera, look: opts.gift?.look,
+        localRole: q.get('role') === 'her' ? 'her' : 'him',
+        chars: q.get('chars') || new URL('../../assets/chars/', import.meta.url).href, anim: q.get('anim') || new URL('../../assets/anim/', import.meta.url).href })
+        .then(c => { chars = c; }, e => console.warn('characters: keeping the stand-ins', e));
     // adaptive resolution: watch the frame time; step the pixel ratio down fast when slow, up slowly when there is room
     const STEPS = [0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2].filter(v => v <= devicePixelRatio + 1e-6);
     let win = [], since = 0;

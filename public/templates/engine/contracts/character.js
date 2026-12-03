@@ -16,12 +16,13 @@ export function outfitFile(base, index = 0) {
     const n = Math.trunc(Number(index)) || 0;
     return all[((n % all.length) + all.length) % all.length];
 }
-/** CC-BY garments: the site must show this credit wherever these outfits appear (CC0 items need none). */
-export const OUTFIT_CREDITS = Object.freeze([
-    "Black cocktail dress — punkduck (CC-BY)",
-    "F Dress 09 — Mindfront (CC-BY)",
-    "Elvs Evening Gown1, Elvs Goddess Dress1 — Elvaerwyn (CC-BY)",
-]);
+/** CC-BY garments by file: the site must show the credit wherever that outfit appears (CC0 outfits need none). */
+export const OUTFIT_CREDITS = Object.freeze({
+    "female_f1.glb": "Black cocktail dress — punkduck (CC-BY)",
+    "female_f1_evening.glb": "F Dress 09 — Mindfront (CC-BY)",
+    "female_f1_gown.glb": "Elvs Evening Gown1 — Elvaerwyn (CC-BY)",
+    "female_f1_white.glb": "Elvs Goddess Dress1 — Elvaerwyn (CC-BY)",
+});
 
 // Avatar morphs (museum contract AVATAR_MORPHS, 13): `height` is a uniform root scale; the other 12 are signed mesh morphs,
 // each shipped as a pair `<name>` (value > 0) and `<name>_neg` (value < 0).

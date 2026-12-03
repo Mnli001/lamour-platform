@@ -322,5 +322,15 @@ test("outfitFile maps a look's outfit index onto the shipped outfit sets, wrappi
   assert.equal(outfitFile("m1", "x"), BASE_FILES.m1);
   for (const f of [...Object.values(BASE_FILES), ...Object.values(OUTFIT_FILES).flat()])
     assert.ok(existsSync(fileURLToPath(new URL(`../public/assets/chars/${f}`, import.meta.url))), f);
-  assert.ok(OUTFIT_CREDITS.length >= 3);
+  for (const f of [BASE_FILES.f1, ...OUTFIT_FILES.f1]) assert.match(OUTFIT_CREDITS[f], /CC-BY/, f);   // every dress is CC-BY
+});
+
+test("clipFor picks sit, dance by role, hand-in-hand walk, else leaves it to locomotion", async () => {
+  const { clipFor } = await import("../public/templates/engine/gameplay/characters.js");
+  assert.equal(clipFor({ seated: true, state: "DANCING", speed: 0, lead: true }), "sit_idle");
+  assert.equal(clipFor({ seated: false, state: "DANCING", speed: 0, lead: true }), "waltz_lead");
+  assert.equal(clipFor({ seated: false, state: "DANCING", speed: 0, lead: false }), "waltz_follow");
+  assert.equal(clipFor({ seated: false, state: "HOLDING_HANDS", speed: 1, lead: false }), "hold_hand_walk");
+  assert.equal(clipFor({ seated: false, state: "HOLDING_HANDS", speed: 0, lead: false }), null);
+  assert.equal(clipFor({ seated: false, state: "WALKING", speed: 1.2, lead: true }), null);
 });
