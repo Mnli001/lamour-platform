@@ -41,7 +41,13 @@ export async function startPalace(opts = {}) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#2a2238');
-    scene.add(new THREE.HemisphereLight('#ffe9f0', '#40303a', 1.4));
+    scene.add(new THREE.HemisphereLight('#ffe9f0', '#40303a', 0.9));
+    scene.environment = warmRoomEnvironment(THREE, renderer); scene.environmentIntensity = 0.8;   // soft fill + reflections on marble and gold, no baking
+    // one soft shadow-casting ceiling light over the room you are in (moved by cull()); off on ?quality=low
+    renderer.shadowMap.enabled = qname !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const key = new THREE.SpotLight(0xfff0dc, 0, 40, Math.PI / 3, 0.7, 1.2);
+    key.castShadow = renderer.shadowMap.enabled; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
+    scene.add(key, key.target);
     const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
 
     const draco = new DRACOLoader(); draco.setDecoderPath(new URL('./vendor/draco/', import.meta.url).href);
@@ -179,6 +185,7 @@ export async function startPalace(opts = {}) {
         for (const o of victims) o.removeFromParent();
     }
     if (!q.has('nobatch')) { status('Тоглоом бэлдэж байна…'); for (const g of groups.values()) batchStatic(g); }
+    for (const g of groups.values()) g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     // compile every shader now, not when a room first comes into view (that was a multi-second hitch)
     await renderer.compileAsync(scene, camera);
     {   // upload every texture now too (first use of a big texture otherwise stalls the frame it appears in)
@@ -262,6 +269,12 @@ export async function startPalace(opts = {}) {
         for (const [rid, g] of groups) g.visible = keep.has(rid);
         // never toggle light.visible: a changed light count recompiles every shader (a 7 s stall on an iGPU)
         for (const [rid, l] of lights) l.intensity = keep.has(rid) ? 60 : 0;
+        if (r) {   // the key light hangs under the ceiling and covers the whole floor of this room
+            const { min, max } = r.bounds, cx = (min[0] + max[0]) / 2, cz = (min[2] + max[2]) / 2;
+            const h = Math.min(max[1] - 0.4, min[1] + 7), half = Math.hypot(max[0] - min[0], max[2] - min[2]) / 2;
+            key.position.set(cx, h, cz); key.target.position.set(cx, min[1], cz);
+            key.angle = Math.min(Math.atan2(half, h - min[1]), 1.3); key.distance = (h - min[1]) * 3 + half; key.intensity = 90;
+        } else key.intensity = 0;
     }
 
     for (const [b, f] of [['b-sit', s.interact], ['b-hold', () => s.toggleHold()], ['b-pair', s.pairShot], ['b-back', s.back]]) $(b).onclick = () => { f(); canvas.focus(); };
@@ -283,4 +296,17 @@ export async function startPalace(opts = {}) {
     window.__world = api;
     return api;
 
+}
+
+/** A tiny warm "room" (cream walls, bright ceiling panels, golden side lamps) pre-filtered once into an environment map. */
+function warmRoomEnvironment(THREE, renderer) {
+    const env = new THREE.Scene(), box = new THREE.BoxGeometry(1, 1, 1);
+    const room = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: '#6b5a52', side: THREE.BackSide }));
+    room.scale.set(20, 10, 20); room.position.y = 4; env.add(room);
+    const lamp = (color, s, p) => { const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color })); m.scale.set(...s); m.position.set(...p); env.add(m); };
+    lamp('#fff3e0', [6, 0.1, 6], [0, 8.9, 0]);                                   // skylight
+    for (const x of [-9.9, 9.9]) lamp('#ffcf8a', [0.1, 3, 5], [x, 4, 0]);          // warm wall lamps
+    lamp('#ffe2c0', [5, 3, 0.1], [0, 4, -9.9]);
+    const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.04).texture;
+    pm.dispose(); return tex;
 }
