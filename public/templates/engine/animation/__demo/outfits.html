@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outfit motion check (all outfit sets of one character on one clip)</title>
+<style>html,body{margin:0;height:100%;background:#1d1418;color:#fff;font:13px system-ui}canvas{display:block;width:100%;height:100%}#i{position:fixed;left:8px;top:8px;background:rgba(0,0,0,.5);padding:6px}</style>
+</head><body><canvas id="c"></canvas><div id="i">loading…</div>
+<script type="importmap">{"imports":{"three":"../../vendor/three/build/three.module.min.js","three/addons/":"../../vendor/three/examples/jsm/"}}</script>
+<script type="module">
+// ?tag=f1|m1&clip=sit_idle&t=1.2&view=front|side&only=<outfit index>&dist=<camera distance>&h=<look-at height>  (t omitted = play live)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { loadCharacter, ClipLibrary, CharacterAnimator } from '../runtime.js';
+import { OUTFIT_FILES } from '../../contracts/character.js';
+const q = new URLSearchParams(location.search);
+const tag = q.get('tag') || 'f1', clip = q.get('clip') || 'walk';
+const CH = '../../../../assets/chars/', ANIM = '../../../../assets/anim/';
+const base = tag === 'f1' ? 'female_f1.glb' : 'male_m1.glb';
+const all = [base, ...OUTFIT_FILES[tag]], files = q.has('only') ? [all[+q.get('only')]] : all;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#2a2228');
+scene.add(new THREE.HemisphereLight('#fff', '#444', 2)); const sun = new THREE.DirectionalLight('#fff', 2); sun.position.set(2, 4, 3); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
+const draco = new DRACOLoader(); draco.setDecoderPath(new URL('../../vendor/draco/', import.meta.url).href);
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const lib = new ClipLibrary(THREE, loader);
+const chars = await Promise.all(files.map(f => loadCharacter(loader, CH + f)));
+await lib.add('idle', ANIM + 'idle.glb'); await lib.add(clip, ANIM + clip + '.glb');
+const A = chars.map((c, i) => { c.root.position.x = (i - (chars.length - 1) / 2) * 1.1; scene.add(c.root); const a = new CharacterAnimator(THREE, c, lib, tag); a.play(clip, 0); return a; });
+const view = q.get('view') || 'front';
+function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const d = +(q.get('dist') || 7.5), h = +(q.get('h') || 0.8);
+if (view === 'side') { cam.position.set(d * 0.9, h + 0.2, d * 0.45); } else { cam.position.set(0, h + 0.2, d); } cam.lookAt(0, h, 0);
+const setTime = t => { for (const a of A) { const act = a.actions.get(clip); act.time = t; a.mixer.update(0); a.ch.root.updateMatrixWorld(true); } r.render(scene, cam); };
+window.__o = { setTime, dur: A[0].actions.get(clip).getClip().duration, A };
+document.getElementById('i').textContent = `${tag} · ${clip} · ${files.join(', ')}`;
+if (q.has('t')) setTime(+q.get('t')); else { let last = performance.now(); r.setAnimationLoop(now => { const dt = (now - last) / 1000; last = now; A.forEach(a => a.update(Math.min(dt, 0.1))); r.render(scene, cam); }); }
+</script></body></html>

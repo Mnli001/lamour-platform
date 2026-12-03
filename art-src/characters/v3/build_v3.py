@@ -88,28 +88,36 @@ g = "female" if FEM else "male"
 base = [v.copy() for v in verts]
 add(base, f"macrodetails/universal-{g}-young-averagemuscle-averageweight.target", 1.0)
 add(base, f"macrodetails/asian-{g}-young.target", 1.0)
-add(base, f"macrodetails/proportions/{g}-young-averagemuscle-averageweight-idealproportions.target", 0.6)
+add(base, f"macrodetails/proportions/{g}-young-averagemuscle-averageweight-idealproportions.target", 1.0)
 add(base, f"macrodetails/height/{g}-young-averagemuscle-averageweight-maxheight.target", 0.18)
 
-if FEM:
+if FEM:  # soft oval, slim cheeks, lifted eyes, fuller lips, refined nose
     FACE = {
-        "head/head-oval.target": 0.25,
-        "cheek/l-cheek-bones-incr.target": 0.25, "cheek/r-cheek-bones-incr.target": 0.25,
-        "nose/nose-hump-decr.target": 0.35, "nose/nose-width1-decr.target": 0.15,
-        "mouth/mouth-cupidsbow-incr.target": 0.30, "mouth/mouth-angles-up.target": 0.18,
-        "mouth/mouth-upperlip-volume-decr.target": 0.08, "mouth/mouth-scale-depth-decr.target": 0.25,
-        "eyes/l-eye-scale-incr.target": 0.12, "eyes/r-eye-scale-incr.target": 0.12,
+        "head/head-oval.target": 0.45, "head/head-fat-decr.target": 0.35,
+        "chin/chin-width-decr.target": 0.30, "chin/chin-prominent-incr.target": 0.10,
+        "cheek/l-cheek-bones-incr.target": 0.30, "cheek/r-cheek-bones-incr.target": 0.30,
+        "cheek/l-cheek-volume-decr.target": 0.25, "cheek/r-cheek-volume-decr.target": 0.25,
+        "nose/nose-hump-decr.target": 0.35, "nose/nose-width1-decr.target": 0.20,
+        "nose/nose-point-width-decr.target": 0.30, "nose/nose-scale-horiz-decr.target": 0.15, "nose/nose-point-up.target": 0.15,
+        "mouth/mouth-cupidsbow-incr.target": 0.35, "mouth/mouth-angles-up.target": 0.18,
+        "mouth/mouth-upperlip-volume-incr.target": 0.20, "mouth/mouth-lowerlip-volume-incr.target": 0.25,
+        "mouth/mouth-scale-depth-decr.target": 0.30,
+        "eyes/l-eye-scale-incr.target": 0.15, "eyes/r-eye-scale-incr.target": 0.15,
+        "eyes/l-eye-corner2-up.target": 0.25, "eyes/r-eye-corner2-up.target": 0.25,
         "eyebrows/eyebrows-trans-up.target": 0.10,
     }
-else:
+else:  # leaner, defined jaw and chin, less boyish
     FACE = {
-        "head/head-oval.target": 0.15,
-        "cheek/l-cheek-bones-incr.target": 0.20, "cheek/r-cheek-bones-incr.target": 0.20,
-        "nose/nose-hump-decr.target": 0.30,
-        "mouth/mouth-angles-up.target": 0.12,
-        "mouth/mouth-lowerlip-volume-decr.target": 0.18, "mouth/mouth-upperlip-volume-decr.target": 0.22,
-        "mouth/mouth-scale-depth-decr.target": 0.25,
-        "eyebrows/eyebrows-trans-up.target": 0.08,
+        "head/head-square.target": 0.20, "head/head-fat-decr.target": 0.45, "head/head-age-incr.target": 0.20,
+        "chin/chin-prominent-incr.target": 0.30, "chin/chin-height-incr.target": 0.20, "chin/chin-width-incr.target": 0.10,
+        "cheek/l-cheek-bones-incr.target": 0.30, "cheek/r-cheek-bones-incr.target": 0.30,
+        "cheek/l-cheek-volume-decr.target": 0.35, "cheek/r-cheek-volume-decr.target": 0.35,
+        "nose/nose-hump-decr.target": 0.25, "nose/nose-scale-horiz-decr.target": 0.15, "nose/nose-point-width-decr.target": 0.20,
+        "mouth/mouth-scale-horiz-incr.target": 0.20, "mouth/mouth-scale-depth-decr.target": 0.40,
+        "mouth/mouth-lowerlip-volume-decr.target": 0.25, "mouth/mouth-upperlip-volume-decr.target": 0.20,
+        "mouth/mouth-trans-backward.target": 0.30, "mouth/mouth-angles-up.target": 0.10,
+        "eyes/l-eye-corner2-up.target": 0.10, "eyes/r-eye-corner2-up.target": 0.10,
+        "eyes/l-eye-scale-incr.target": 0.08, "eyes/r-eye-scale-incr.target": 0.08,
     }
 for rel, w in FACE.items():
     add(base, rel, w)
@@ -396,7 +404,22 @@ EDITS = {
 }
 
 
-def proxy(objname, mhclo_name, face=False):
+def skirt_weights(acc, z, blend):
+    """Below the hips a long skirt shares the two legs' weights, so a hem stretched between a leg forward
+    and a leg back (kneel, waltz) stays in one piece instead of tearing into spikes."""
+    s = blend * min(max((0.55 - z) / 0.4, 0.0), 1.0)   # thighs keep their own leg, the hem below the knee shares
+    if not s:
+        return acc
+    out = {}
+    for g, w in acc.items():
+        side = g[-2:]
+        m = g[:-2] + {".L": ".R", ".R": ".L"}[side] if side in (".L", ".R") else g
+        out[g] = out.get(g, 0.0) + w * (1 - s / 2)
+        out[m] = out.get(m, 0.0) + w * s / 2
+    return out
+
+
+def proxy(objname, mhclo_name, face=False, skirt=0.0):
     path = find_asset(mhclo_name, "mhclo")
     refs, scales, dele, info = load_mhclo(path)
     uvs, faces, fuv = load_obj(info["obj_file"])
@@ -431,6 +454,8 @@ def proxy(objname, mhclo_name, face=False):
                 continue
             for gname, w in VW[I[vi, j]]:
                 acc[gname] = acc.get(gname, 0.0) + W[vi, j] * w
+        if skirt:
+            acc = skirt_weights(acc, co0[vi, 2], skirt)
         for gname, w in acc.items():
             if w > 1e-4:
                 if gname not in groups:
@@ -447,13 +472,14 @@ def proxy(objname, mhclo_name, face=False):
 
 
 CHAR = {  # first outfit set is the default GLB; each other set gets <tag>_<set>.glb
-    "m": dict(skin="young_asian_male", eyes="brownlight", hair="short02", brows="eyebrow001", lashes="eyelashes01",
+    "m": dict(skin="young_asian_male", eyes="brown", hair="short02", brows="eyebrow001", lashes="eyelashes01",
               sets={"cocktail": ("suit3", "shoes04"), "evening": ("jacket_bowtie_pants", "shoes04"),
                     "gown": ("male_elegantsuit01", "shoes04"), "white": ("suit_dinner_jacket", "shoes04")}),
-    "f": dict(skin="young_asian_female", eyes="brownlight", hair="long01", brows="eyebrow010", lashes="eyelashes02",
+    "f": dict(skin="young_asian_female", eyes="brown", hair="long01", brows="eyebrow010", lashes="eyelashes02",
               sets={"cocktail": ("cocktaildress", "peeptoepumps"), "evening": ("f_dress_09", "peeptoepumps"),
                     "gown": ("elvs_evening_gown1", "peeptoepumps"), "white": ("elvs_goddessdress1", "peeptoepumps")}),
 }[SEX]
+SKIRT = {"f_dress_09": 0.7, "elvs_evening_gown1": 0.7, "elvs_goddessdress1": 0.7}  # long dresses only
 SHOE_TINT = {"peeptoepumps": (0.06, 0.05, 0.05)}
 # ------------------------------------------------------------------ 5. Split parts (keep Lashes & Tights helper!)
 part_of = {
@@ -513,7 +539,7 @@ hair_obj, _ = proxy("Hair", CHAR["hair"])
 OUTFITS, SET_DEL = {}, []
 for n, (set_name, (dress, shoes)) in enumerate(CHAR["sets"].items()):
     sfx = "" if n == 0 else "_" + set_name.capitalize()
-    o1, d1 = proxy("Outfit" + sfx, dress)
+    o1, d1 = proxy("Outfit" + sfx, dress, skirt=SKIRT.get(dress, 0.0))
     o2, d2 = proxy("Shoes" + sfx, shoes)
     OUTFITS[set_name] = [o1, o2]
     SET_DEL.append(d1 | d2)
@@ -682,7 +708,7 @@ def apply_mhmat(o, path, rough=0.6, alpha=None, cutoff=0.5, double=False, tint=N
         nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
 
 
-apply_mhmat(body, find_asset(CHAR["skin"], "mhmat"), rough=0.5)
+apply_mhmat(body, find_asset(CHAR["skin"], "mhmat"), rough=0.5, tint=(1.0, 0.93, 0.87))  # warmer, less chalky
 apply_mhmat(PROXIES["Eyes"][0], find_asset(CHAR["eyes"], "mhmat"), rough=0.1, alpha="CLIP", cutoff=0.5)
 apply_mhmat(PROXIES["Brows"][0], PROXIES["Brows"][1], rough=0.8, alpha="CLIP", cutoff=0.3, double=True, tint=(0.35, 0.28, 0.24))
 apply_mhmat(PROXIES["Lashes"][0], PROXIES["Lashes"][1], rough=0.8, alpha="CLIP", cutoff=0.3, double=True)

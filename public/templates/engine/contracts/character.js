@@ -10,6 +10,18 @@ export const BASES = { male: "m1", female: "f1" };  // = AVATAR_BASES him/her
 export const BASE_FILES = Object.freeze({ m1: "male_m1.glb", f1: "female_f1.glb" });
 /** Extra outfits: the same body in another outfit, one file each (default outfit is BASE_FILES). */
 export const OUTFIT_FILES = Object.freeze({ m1: ["male_m1_evening.glb", "male_m1_gown.glb", "male_m1_white.glb"], f1: ["female_f1_evening.glb", "female_f1_gown.glb", "female_f1_white.glb"] });
+/** GLB for a look's outfit choice (look.suit for m1, look.dress for f1); the index wraps over the outfit sets. */
+export function outfitFile(base, index = 0) {
+    const all = [BASE_FILES[base], ...(OUTFIT_FILES[base] || [])];
+    const n = Math.trunc(Number(index)) || 0;
+    return all[((n % all.length) + all.length) % all.length];
+}
+/** CC-BY garments: the site must show this credit wherever these outfits appear (CC0 items need none). */
+export const OUTFIT_CREDITS = Object.freeze([
+    "Black cocktail dress — punkduck (CC-BY)",
+    "F Dress 09 — Mindfront (CC-BY)",
+    "Elvs Evening Gown1, Elvs Goddess Dress1 — Elvaerwyn (CC-BY)",
+]);
 
 // Avatar morphs (museum contract AVATAR_MORPHS, 13): `height` is a uniform root scale; the other 12 are signed mesh morphs,
 // each shipped as a pair `<name>` (value > 0) and `<name>_neg` (value < 0).

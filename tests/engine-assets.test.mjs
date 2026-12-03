@@ -312,3 +312,15 @@ test("Blender world v1.2: corridors block at the walls and give ground; loader e
   assert.equal(room.lighting.preset, manifest.rooms.find(x => x.id === "02").lighting.preset);
   assert.ok(room.corridors.length >= 6);
 });
+
+test("outfitFile maps a look's outfit index onto the shipped outfit sets, wrapping and tolerating junk", async () => {
+  const { outfitFile, OUTFIT_CREDITS, BASE_FILES, OUTFIT_FILES } = await import("../public/templates/engine/contracts/index.js");
+  assert.equal(outfitFile("f1", 0), BASE_FILES.f1);
+  assert.equal(outfitFile("f1", 2), OUTFIT_FILES.f1[1]);
+  assert.equal(outfitFile("m1", 4), BASE_FILES.m1);          // look.suit allows 6 values, 4 sets: wraps
+  assert.equal(outfitFile("m1", -1), OUTFIT_FILES.m1.at(-1));
+  assert.equal(outfitFile("m1", "x"), BASE_FILES.m1);
+  for (const f of [...Object.values(BASE_FILES), ...Object.values(OUTFIT_FILES).flat()])
+    assert.ok(existsSync(fileURLToPath(new URL(`../public/assets/chars/${f}`, import.meta.url))), f);
+  assert.ok(OUTFIT_CREDITS.length >= 3);
+});
