@@ -131,7 +131,7 @@ export async function startPalace(opts = {}) {
             if (!o.isMesh || !o.geometry.attributes.uv1) return;            // small props have no atlas UVs: they keep their lit material
             const mats = [].concat(o.material).map(m => {
                 if (/^PHOTO_SLOT_/.test(m.name)) return m;
-                if (m.metalness > 0.5) return m;                    // gold and brass have no diffuse light to bake: they stay shiny, lit by the sky map          // the couple's photos keep their own material
+                if (m.metalness > 0.5 && !(m.emissiveIntensity > 0 && m.emissive.getHex())) return m;                    // gold and brass have no diffuse light to bake: they stay shiny, lit by the sky map          // the couple's photos keep their own material
                 const atlas = alb && !m.map && !m.transparent && !(m.transmission > 0);
                 const b = new THREE.MeshBasicMaterial({ name: m.name, color: (m.color && !atlas ? m.color.clone() : new THREE.Color(1, 1, 1)).multiplyScalar(gain),
                     map: atlas ? alb : m.map || null, lightMap: tex, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
