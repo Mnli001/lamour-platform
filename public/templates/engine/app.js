@@ -123,15 +123,18 @@ export async function startPalace(opts = {}) {
     const lmIndex = q.get('lm') === '0' ? {} : await fetch(`${BASE}lightmaps/index.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     async function bakedRoom(id, meta) {
         const [gl, tex] = await Promise.all([glb(`${BASE}lightmaps/${meta.glb}`), new THREE.TextureLoader().loadAsync(`${BASE}lightmaps/${meta.lightmap}`)]);
+        const alb = meta.albedo ? await new THREE.TextureLoader().loadAsync(`${BASE}lightmaps/${meta.albedo}`) : null;   // baked surface colour: node-made Blender colours do not export
+        if (alb) { alb.flipY = false; alb.channel = meta.uv ?? 1; alb.colorSpace = THREE.SRGBColorSpace; alb.anisotropy = 4; }
         tex.flipY = false; tex.channel = meta.uv ?? 1; tex.colorSpace = meta.colorspace === 'srgb' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         const gain = (meta.intensity ?? 1) * +(q.get('lmgain') || 1.35);   // 1.35: matches the Blender render CAM_R1 under AgX at exposure 0.84
         gl.scene.traverse(o => {
             if (!o.isMesh || !o.geometry.attributes.uv1) return;            // small props have no atlas UVs: they keep their lit material
             const mats = [].concat(o.material).map(m => {
                 if (/^PHOTO_SLOT_/.test(m.name)) return m;          // the couple's photos keep their own material
-                const b = new THREE.MeshBasicMaterial({ name: m.name, color: (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)).multiplyScalar(gain),
-                    map: m.map || null, lightMap: tex, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
-                if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex()) { b.lightMap = null; b.map = m.emissiveMap || m.map || null; b.color = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity)); }   // lamps, screens and the starry ceiling glow with their own texture
+                const atlas = alb && !m.map && !m.transparent && !(m.transmission > 0);
+                const b = new THREE.MeshBasicMaterial({ name: m.name, color: (m.color && !atlas ? m.color.clone() : new THREE.Color(1, 1, 1)).multiplyScalar(gain),
+                    map: atlas ? alb : m.map || null, lightMap: tex, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
+                if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() && (m.emissiveMap || m.map || !atlas)) {   /* node-made glow (stars, sky windows) is in the colour atlas instead */ b.lightMap = null; b.map = m.emissiveMap || m.map || null; b.color = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity)); }   // lamps, screens and the starry ceiling glow with their own texture
                 return b;
             });
             o.material = mats.length === 1 ? mats[0] : mats;

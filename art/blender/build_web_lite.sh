@@ -26,8 +26,9 @@ for j in "$LM"/room_*_lm.json; do
   [ -e "$LM/$lmimg" ] || { echo "skip $id: run gpu/lightmap_post.py first"; continue; }
   # light lives in the second UV set: weld and simplify gently so the baked shadows stay where they were baked
   $T optimize "$LM/room_${id}_lm.glb" "$DST/lightmaps/room_${id}_lm.glb" --compress draco --palette false --flatten false --join false \
-    --instance false --simplify-ratio 0.5 --simplify-error 0.0005 --texture-compress webp --texture-size 512 2>&1 | q | tail -1
+    --instance false --prune-attributes false --simplify-ratio 0.5 --simplify-error 0.0005 --texture-compress webp --texture-size 512 2>&1 | q | tail -1
   cp "$LM/$lmimg" "$j" "$DST/lightmaps/"
+  [ -e "$LM/room_${id}_albedo.webp" ] && cp "$LM/room_${id}_albedo.webp" "$DST/lightmaps/"
 done
 # one index so the engine asks for lightmaps only where they exist
 python -c "import json,glob,os,sys;d=sys.argv[1];json.dump({json.load(open(f))['room']:json.load(open(f)) for f in sorted(glob.glob(os.path.join(d,'room_*_lm.json')))},open(os.path.join(d,'index.json'),'w'),indent=1)" "$DST/lightmaps"

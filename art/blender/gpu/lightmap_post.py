@@ -12,6 +12,8 @@ import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.join(os.environ.get("LAMOUR_PACK") or os.path.abspath(os.path.join(HERE, "..")), "output", "lightmaps")
 
+GAIN = 1.35   # app.js lmgain default
+
 def fill_holes(rgb, mask, rounds=12):
     """grow covered texels into uncovered ones (push-pull light), so blur and mipmaps never mix in black"""
     rgb = rgb.copy(); m = mask.astype(np.float32)
@@ -35,11 +37,22 @@ def post(rid):
     bgr = cv2.cvtColor(u8, cv2.COLOR_RGB2BGR)
     bgr = cv2.fastNlMeansDenoisingColored(bgr, None, h=9, hColor=7, templateWindowSize=7, searchWindowSize=21)
     bgr = cv2.bilateralFilter(bgr, 7, 18, 3)
+    extra = {}
+    ap, ep = (os.path.join(D, f"room_{rid}_{k}.png") for k in ("albedo", "emit"))
+    if os.path.exists(ap):                                                    # colour atlas: glow replaces paint where a surface shines by itself
+        alb = cv2.imread(ap, cv2.IMREAD_COLOR)
+        if os.path.exists(ep):
+            em = cv2.imread(ep, cv2.IMREAD_COLOR); glow = em.max(axis=2) > 12
+            alb[glow] = em[glow]
+            g = cv2.resize(glow.astype(np.uint8), bgr.shape[1::-1], interpolation=cv2.INTER_NEAREST) > 0
+            bgr[g] = int(np.clip((1 / (scale * GAIN)) ** (1 / 2.2), 0, 1) * 255 + 0.5)   # light = 1 after the engine's gain: glow shows as baked
+        cv2.imwrite(os.path.join(D, f"room_{rid}_albedo.webp"), alb, [cv2.IMWRITE_WEBP_QUALITY, 86])
+        extra = {"albedo": f"room_{rid}_albedo.webp"}
     out = os.path.join(D, f"room_{rid}_lightmap.webp")
     cv2.imwrite(out, bgr, [cv2.IMWRITE_WEBP_QUALITY, 92])
     jp = os.path.join(D, f"room_{rid}_lm.json")
     meta = json.load(open(jp)) if os.path.exists(jp) else {"room": rid, "glb": f"room_{rid}_lm.glb", "uv": 1}
-    meta.update({"lightmap": os.path.basename(out), "intensity": round(scale, 4), "colorspace": "srgb", "coverage": round(float(mask.mean()), 3)})
+    meta.update({"lightmap": os.path.basename(out), "intensity": round(scale, 4), "colorspace": "srgb", "coverage": round(float(mask.mean()), 3), **extra})
     json.dump(meta, open(jp, "w"), indent=1)
     print("LM_POST", rid, "scale", round(scale, 3), "coverage", meta["coverage"], os.path.getsize(out) // 1024, "KB")
     assert os.path.getsize(out) > 1000 and 0 < scale < 1e4
