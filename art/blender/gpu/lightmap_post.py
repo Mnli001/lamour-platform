@@ -36,7 +36,7 @@ def post(rid):
     u8 = (enc * 255 + 0.5).astype(np.uint8)
     bgr = cv2.cvtColor(u8, cv2.COLOR_RGB2BGR)
     bgr = cv2.fastNlMeansDenoisingColored(bgr, None, h=9, hColor=7, templateWindowSize=7, searchWindowSize=21)
-    bgr = cv2.bilateralFilter(bgr, 7, 18, 3)
+    for _ in range(3): bgr = cv2.bilateralFilter(bgr, 15, 28, 9)   # 64-sample bakes leave soft blotches on plain walls; edges (contact shadows) survive
     extra = {}
     ap, ep = (os.path.join(D, f"room_{rid}_{k}.png") for k in ("albedo", "emit"))
     if os.path.exists(ap):                                                    # colour atlas: glow replaces paint where a surface shines by itself
