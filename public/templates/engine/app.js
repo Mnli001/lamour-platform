@@ -12,6 +12,8 @@ import { roomId } from './core/net.js';
 import { createSession, figure, sessionAnchor } from './gameplay/session.js';
 import { attachCouple } from './gameplay/couple.js';
 import { createLoading } from './ui/loading.js';
+import { createDoors, ROOM_NAMES_MN } from './gameplay/doors.js';
+import { COUPLE_TABLE, buildCoupleTable } from './gameplay/couple-table.js';
 
 // Missing HUD elements (3d.html provides its own) become detached stand-ins, so the engine never throws on them.
 const stubs = new Map();
@@ -37,19 +39,31 @@ export async function startPalace(opts = {}) {
     const canvas = $('c');
     // phones: no MSAA (its cost scales with the 2-3x screen density) and a lower starting resolution on small-memory devices
     const phone = matchMedia('(pointer: coarse)').matches, weak = phone && (navigator.deviceMemory || 4) <= 4;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !weak, powerPreference: 'high-performance' });
     // quality presets: ?quality=low|medium|high|ultra|auto (default auto). auto starts at medium and adapts the render
     // resolution to hold the frame time (target 30 FPS on weak GPUs, 60 where there is headroom).
     const QUALITY = { low: { dpr: 0.75, lod: '1' }, medium: { dpr: 1, lod: '0' }, high: { dpr: 1.5, lod: '0' }, ultra: { dpr: 2, lod: '0' } };
     let qname = opts.quality || q.get('quality') || 'auto'; const preset = QUALITY[qname] || QUALITY.medium;
-    let dpr = Math.min(q.has('dpr') ? +q.get('dpr') : qname === 'auto' && weak ? 0.8 : preset.dpr, devicePixelRatio);
+    let dpr = Math.min(q.has('dpr') ? +q.get('dpr') : qname === 'auto' && phone ? (weak ? 1.25 : 1.5) : preset.dpr, devicePixelRatio);
     renderer.setPixelRatio(dpr);
     renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(q.get('exposure') || 0.84); renderer.outputColorSpace = THREE.SRGBColorSpace;   // as the Blender renders: AgX, exposure -0.25
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#2a2238');
     scene.add(new THREE.HemisphereLight('#ffe9f0', '#40303a', 0.9));
-    // no runtime shadows or environment maps: rooms with a baked lightmap carry their light and shadow in a texture
-    const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
+    // no runtime shadows: baked rooms carry light and shadow in a texture. The sky is a painted sunset gradient (no download);
+    // prefiltered once it is also what gold, brass and glass reflect, so metals are no longer black. ?env=0 turns it off.
+    // shortcut: gradient sky, no clouds or mountains; upgrade to a Blender-rendered panorama (gpu/job_bake_sky.py) later
+    {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d');
+        const gr = c.createLinearGradient(0, 0, 0, 256);
+        [[0, '#2b2a5a'], [0.28, '#6a4f8e'], [0.42, '#d98aa0'], [0.49, '#ffc89a'], [0.5, '#f3b58e'], [0.56, '#7a6a72'], [1, '#2c2630']].forEach(([o, col]) => gr.addColorStop(o, col));
+        c.fillStyle = gr; c.fillRect(0, 0, 512, 256);
+        const sun = c.createRadialGradient(380, 124, 2, 380, 124, 70); sun.addColorStop(0, 'rgba(255,236,200,1)'); sun.addColorStop(1, 'rgba(255,200,150,0)');
+        c.fillStyle = sun; c.fillRect(0, 0, 512, 256);
+        const t = new THREE.CanvasTexture(cv); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+        scene.background = t;
+        if (q.get('env') !== '0') { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; pm.dispose(); scene.environmentIntensity = +(q.get('env') || 1); }
+    }
+    const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 900);
 
     const draco = new DRACOLoader(); draco.setDecoderPath(new URL('./vendor/draco/', import.meta.url).href);
     const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
@@ -63,6 +77,14 @@ export async function startPalace(opts = {}) {
 
     status('Ордны manifest уншиж байна…');
     const [raw, web] = await Promise.all([fetch(WORLD).then(r => r.json()), fetch(BASE + 'web_manifest.json').then(r => r.ok ? r.json() : { rooms: {} })]);
+    {   // the couple's own table in the restaurant centre (gameplay/couple-table.js): two paired dine seats, a collider, two chairs; the room spawn moves to its door
+        const { room, x, z, seat } = COUPLE_TABLE, id = s => `SEAT_DineCouple_${s < 0 ? 0 : 1}`;
+        const seatAt = s => ({ id: id(s), version: '1.2', kind: 'seat', room, partner: id(-s), table: 'DINE_TableCouple', position: [x + s * seat, -z, 0.47], position_three: [x + s * seat, 0.47, z],
+            yaw: s < 0 ? 0 : Math.PI, facing_three: [-s, 0, 0], approach_three: [x + s * (seat - 0.65), 0, z], contact: { hips_three: [x + s * seat, 0.47, z], hands_three: [x + s * (seat - 0.44), 0.87, z] } });
+        raw.anchors = [...(raw.anchors || []).filter(a => a.id !== 'SPAWN_08'), seatAt(-1), seatAt(1)];
+        raw.rooms.find(r => r.id === room)?.collision?.push({ room, kind: 'furniture', name: 'DINE_TableCouple', min: [x - 0.66, 0, z - 0.66], max: [x + 0.66, 0.78, z + 0.66], obb: { center: [x, 0.39, z], half_extents: [0.66, 0.39, 0.66], yaw: 0 } });
+        for (const s of [-1, 1]) web.rooms?.[room]?.props?.push({ asset: 'dining_chair_02', node: `COUPLE_Chair_${s}`, position_three: [x + s * seat, 0, z], yaw: s < 0 ? Math.PI / 2 : Math.PI * 1.5, scale: 1, offset_three: [0, 0.001, -0.043] });
+    }
     const { manifest, errors, warnings } = fromBlenderWorld(raw);
     if (errors.length) console.warn('world manifest contract breaks', errors);
     if (warnings.length) console.info('world manifest adapter notes', warnings);
@@ -70,6 +92,7 @@ export async function startPalace(opts = {}) {
     // ---------------------------------------------------------------- collision: rooms, corridors, exterior
     const world = new CollisionWorld({ cell: 2 });
     const ROOMS = manifest.rooms.filter(r => r.id !== '00');
+    const OPEN = new Set(raw.rooms.filter(r => r.open_air && r.id !== '00').map(r => r.id));   // garden, lake terrace: the palace is in view from there
     for (const r of manifest.rooms) manifestCollisionToWorld(r, world);
     for (const c of manifest.corridors ?? []) {
         for (const b of c.collision?.boxes ?? []) world.addObb(xyz(b.obb.center), xyz(b.obb.half_extents), b.obb.yaw ?? 0);
@@ -118,23 +141,39 @@ export async function startPalace(opts = {}) {
     // Baked rooms (art/blender/gpu/job_bake_lightmaps.py + lightmap_post.py) load lightmaps/room_<id>_lm.glb instead of the
     // plain room: its static geometry with a second UV set and a light atlas, drawn as colour x baked light (MeshBasicMaterial:
     // no light or shadow maths on the GPU). ?lm=0 shows the unbaked rooms.
-    const groups = new Map(), baked = new Set(), loaded = new Map();
+    const groups = new Map(), baked = new Set(), loaded = new Map(); let lastRoom;
     for (const r of manifest.rooms) { const g = new THREE.Group(); g.name = 'room_' + r.id; groups.set(r.id, g); scene.add(g); }
     const lmIndex = q.get('lm') === '0' ? {} : await fetch(`${BASE}lightmaps/index.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const NODE_COLOUR = { Dark_Walnut: [0.1375, 0.0675, 0.034], Burgundy_Velvet: [0.285, 0.024, 0.048], leaf: [0.045, 0.12, 0.035], S5_trim_cream: [0.823, 0.774, 0.676], S5_wall_08: [0.137, 0.028, 0.039] };   // mix/ramp averages read from the .blend (linear): node colours export as white
+    function tame(m) {   // idempotent; baked MeshBasic surfaces are skipped
+        if (!m.isMeshStandardMaterial) return m;
+        if (m.sheen) m.sheen = 0;                                                   // white fuzz turned the red velvet grey
+        if (m.transmission) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity, 0.55); m.depthWrite = false; }   // an extra full-scene pass per glass
+        if (NODE_COLOUR[m.name] && !m.map && m.color.getHex() === 0xffffff) m.color.setRGB(...NODE_COLOUR[m.name]);
+        if (/flame/i.test(m.name) && m.map) { m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 2; }
+        if (/^(lamps_classic_chandelier|Chandelier_02_bulb)/.test(m.name)) { m.emissive.set(0xffd2a0); m.emissiveIntensity = 1.6; }
+        if (m.metalness > 0.5 && m.roughness === 1 && !m.roughnessMap) m.roughness = 0.35;
+        m.needsUpdate = true; return m;
+    }
+    // rotunda doors into the wings (gameplay/doors.js): built here so the shader warm-up compiles them; travel is defined
+    // further down and the doors only call it once the game runs
+    const doors = createDoors({ THREE, merge: g => mergeGeometries(g, false), manifest, group: groups.get('02'), go: (r, o) => travel.go(r, o) });
     async function bakedRoom(id, meta) {
         const [gl, tex] = await Promise.all([glb(`${BASE}lightmaps/${meta.glb}`), new THREE.TextureLoader().loadAsync(`${BASE}lightmaps/${meta.lightmap}`)]);
+        const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         const alb = meta.albedo ? await new THREE.TextureLoader().loadAsync(`${BASE}lightmaps/${meta.albedo}`) : null;   // baked surface colour: node-made Blender colours do not export
-        if (alb) { alb.flipY = false; alb.channel = meta.uv ?? 1; alb.colorSpace = THREE.SRGBColorSpace; alb.anisotropy = 4; }
+        if (alb) { alb.flipY = false; alb.channel = meta.uv ?? 1; alb.colorSpace = THREE.SRGBColorSpace; alb.anisotropy = aniso; }
         tex.flipY = false; tex.channel = meta.uv ?? 1; tex.colorSpace = meta.colorspace === 'srgb' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         const gain = (meta.intensity ?? 1) * +(q.get('lmgain') || 1.35);   // 1.35: matches the Blender render CAM_R1 under AgX at exposure 0.84
         gl.scene.traverse(o => {
             if (!o.isMesh || !o.geometry.attributes.uv1) return;            // small props have no atlas UVs: they keep their lit material
             const mats = [].concat(o.material).map(m => {
+                if (m.map) m.map.anisotropy = aniso;   // tiled marble/parquet seen at grazing angles
                 if (/^PHOTO_SLOT_/.test(m.name)) return m;
-                if (m.metalness > 0.5 && !(m.emissiveIntensity > 0 && m.emissive.getHex())) return m;                    // gold and brass have no diffuse light to bake: they stay shiny, lit by the sky map          // the couple's photos keep their own material
+                if (m.metalness > 0.5 && !(m.emissiveIntensity > 0 && m.emissive.getHex())) { if (m.roughness === 1 && !m.roughnessMap) m.roughness = 0.35; return m; }   // node-made gold roughness exports as 1                    // gold and brass have no diffuse light to bake: they stay shiny, lit by the sky map          // the couple's photos keep their own material
                 const atlas = alb && !m.map && !m.transparent && !(m.transmission > 0);
                 const b = new THREE.MeshBasicMaterial({ name: m.name, color: (m.color && !atlas ? m.color.clone() : new THREE.Color(1, 1, 1)).multiplyScalar(gain),
-                    map: atlas ? alb : m.map || null, lightMap: tex, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
+                    map: atlas ? alb : m.map || null, lightMap: tex, lightMapIntensity: Math.PI, transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side });
                 if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() && (m.emissiveMap || m.map || !atlas)) {   /* node-made glow (stars, sky windows) is in the colour atlas instead */ b.lightMap = null; b.map = m.emissiveMap || m.map || null; b.color = m.emissive.clone().multiplyScalar(Math.max(1, m.emissiveIntensity)); }   // lamps, screens and the starry ceiling glow with their own texture
                 return b;
             });
@@ -147,7 +186,8 @@ export async function startPalace(opts = {}) {
             const g = groups.get(id); let gl = null;
             if (lmIndex[id]) try { gl = await bakedRoom(id, lmIndex[id]); } catch (e) { console.warn('lightmap', id, e.message); }
             if (!gl) try { gl = await glb(`${BASE}room_${id}_lod${LOD}.glb`); } catch (e) { console.warn('room missing', id, e.message); return; }
-            g.add(gl.scene); applyMedia(g); if (!q.has('nobatch')) batchStatic(g);
+            gl.scene.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(tame); });
+            g.add(gl.scene); applyMedia(g); if (!q.has('nobatch')) batchStatic(g); lastRoom = undefined;   // re-run cull so a late room gets the right prop visibility
         })());
         return loaded.get(id);
     }
@@ -175,11 +215,13 @@ export async function startPalace(opts = {}) {
         for (const { rid, src, matrices } of inst.values()) {
             let geo = src.geometry;
             if (Object.keys(geo.morphAttributes).length) { geo = geo.clone(); geo.morphAttributes = {}; }   // props never morph; leftover shape keys break instancing
+            [].concat(src.material).forEach(tame);
             const m = new THREE.InstancedMesh(geo, src.material, matrices.length);
             matrices.forEach((x, i) => m.setMatrixAt(i, x)); m.computeBoundingSphere(); m.name = src.name;
             (groups.get(rid) || scene).add(m);
         }
     } catch (e) { console.warn('props missing', e.message); }
+    groups.get(COUPLE_TABLE.room)?.add(buildCoupleTable(THREE, { names: opts.gift?.him && opts.gift?.her ? `${opts.gift.him} ♥ ${opts.gift.her}` : '' }));
     // runtime lighting until the lighting contract lands: one warm light per interior room, only near rooms are lit
     const lights = new Map();
     for (const r of raw.rooms) {
@@ -260,7 +302,7 @@ export async function startPalace(opts = {}) {
     const loadMs = Math.round(performance.now() - t0);
 
     // ---------------------------------------------------------------- session
-    const anchors = ROOMS.flatMap(r => r.anchors).map(sessionAnchor).filter(Boolean);
+    const anchors = ROOMS.flatMap(r => r.anchors).map(sessionAnchor).filter(Boolean).concat(doors.anchors);
     // things you look at: aim at the object itself (photo slot centre, sculpture, letter), not at where you stand
     const objectAt = new Map([...(raw.photo_slots || []).map(p => [p.id, p.position_three]), ...(raw.anchors || []).filter(a => a.position_three).map(a => [a.id, a.position_three])]);
     for (const a of anchors) if (['frame', 'sculpture', 'letter', 'letter_reader'].includes(a.type)) {
@@ -276,7 +318,7 @@ export async function startPalace(opts = {}) {
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffe9c0, transparent: true, opacity: 0.25, depthWrite: false }));
       halo.scale.setScalar(40); halo.position.copy(moon.position); scene.add(halo); }
     const figuresMe = figure(THREE, scene, '#2b2f45', '#e8bfa0'), figuresHer = figure(THREE, scene, '#d9b3c4', '#f1c9a8');
-    const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, spawn, gift: opts.gift, media: opts.media, mediaPlayer,
+    const s = createSession({ THREE, renderer, scene, camera, canvas, world, anchors, spawn, gift: opts.gift, media: opts.media, mediaPlayer, activities: doors.activities,
         sky: { moonDir },
         roomOf: p => roomAt(p)?.id ?? (corridorAt(p) ? null : '00'),
         partnerSpawn: { x: spawn.x + Math.cos(spawn.yaw) * 0.9, z: spawn.z - Math.sin(spawn.yaw) * 0.9 },
@@ -287,7 +329,7 @@ export async function startPalace(opts = {}) {
         // graphics quality from the HUD settings: a fixed pixel ratio, or auto (the adaptive loop below); LOD stays as loaded
         setQuality: qn => { if (qn === qname || q.has('dpr') || !QUALITY[qn] && qn !== 'auto') return; qname = qn;
             if (qn !== 'auto') { dpr = Math.min(QUALITY[qn].dpr, devicePixelRatio); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); } },
-        onFrame: dt => { cull(); adapt(dt); couple.update(dt, s); if (viewCam) applyView(); } });
+        onFrame: dt => { cull(); adapt(dt); doors.update(dt, s); couple.update(dt, s); if (viewCam) applyView(); } });
     const couple = attachCouple({ THREE, figures: { me: figuresMe, her: figuresHer }, camera, look: opts.gift?.look || {}, localRole: q.get('role') === 'her' ? 'her' : 'him' });
     // look-dev: put the camera exactly where a Blender render camera stood (art/blender/out/plan/cameras_three.json) to compare
     // the web room with the render side by side: __world.view('CAM_R1') or ?cam=CAM_R1; __world.view(null) gives control back
@@ -315,23 +357,27 @@ export async function startPalace(opts = {}) {
         if (since < 2 || win.length < 60) return;
         const sorted = [...win].sort((a, b) => a - b), p90 = sorted[Math.floor(sorted.length * 0.9)];
         let i = STEPS.findIndex(v => v >= dpr - 1e-6); if (i < 0) i = STEPS.length - 1;
-        if (p90 > 36 && i > 0) i--; else if (p90 < 18 && i < STEPS.length - 1 && STEPS[i + 1] <= (phone ? 1.25 : 1.5)) i++; else return;   // phones stop at 1.25: sharper costs battery and heat
+        if (p90 > 36 && i > 0) i--; else if (p90 < 18 && i < STEPS.length - 1 && STEPS[i + 1] <= (phone ? 2 : 1.5)) i++; else return;   // adapt() steps back down when slow
         dpr = STEPS[i]; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); since = 0; win = [];
     }
 
-    // room culling: draw the room you are in and its door neighbours (outside: everything)
-    let lastRoom;
+    // room culling: draw the room you are in and its door neighbours (outside: every room's baked shell)
     function cull() {
         const r = roomAt(s.player.pos);
         // in a corridor: keep the rooms at both ends; outside: the grounds and the entrance only
         const cor = r ? null : corridorAt(s.player.pos);
         const id = r ? r.id : cor ? cor.id : 'outside';
         if (id === lastRoom) return; lastRoom = id;
-        const keep = r ? new Set([r.id, ...neighbours(manifest, r.id)]) : cor ? new Set([cor.from, cor.to, ...neighbours(manifest, cor.from), ...neighbours(manifest, cor.to)]) : new Set(['00', '01']);
-        for (const [rid, g] of groups) g.visible = keep.has(rid);
+        const far = r ? OPEN.has(r.id) : !cor;   // outside, garden or terrace: the whole palace is in view
+        // '00' always: door and window surrounds and the corridors between rooms live in the exterior group
+        const keep = far ? new Set(groups.keys()) : new Set(['00', ...(r ? [r.id, ...neighbours(manifest, r.id)] : [cor.from, cor.to, ...neighbours(manifest, cor.from), ...neighbours(manifest, cor.to)])]);
+        for (const [rid, g] of groups) {
+            g.visible = keep.has(rid);
+            if (rid !== '00' && !OPEN.has(rid)) g.traverse(o => { if (o.isMesh) o.visible = !far || !!o.geometry.attributes.uv1; });   // from outside: baked walls and roofs only, no interior props
+        }
         for (const rid of keep) if (groups.has(rid)) loadRoom(rid).then(() => warm(rid));   // walked faster than the streaming: load it now
         // never toggle light.visible: a changed light count recompiles every shader (a 7 s stall on an iGPU)
-        for (const [rid, l] of lights) l.intensity = keep.has(rid) ? (baked.has(rid) ? 15 : 60) : 0;   // baked rooms: the lamp only lifts the small props a little
+        for (const [rid, l] of lights) l.intensity = (far ? rid === '01' : keep.has(rid)) ? (baked.has(rid) ? 15 : 60) : 0;   // baked rooms: the lamp only lifts the small props a little
     }
 
     for (const [b, f] of [['b-sit', s.interact], ['b-hold', () => s.toggleHold()], ['b-pair', s.pairShot], ['b-back', s.back]]) $(b).onclick = () => { f(); canvas.focus(); };
@@ -340,7 +386,13 @@ export async function startPalace(opts = {}) {
     addEventListener('resize', resize); resize();
     // map travel: tap the minimap, tap a room, the screen fades out, you both arrive at its entrance, it fades back in
     const travel = (() => {
-        const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#0d0a10;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:20';
+        const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#0d0a10;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:20;' +
+            'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#f3e9dc;font:500 18px Georgia,serif;letter-spacing:.06em';
+        veil.setAttribute('role', 'status'); veil.setAttribute('aria-live', 'polite');
+        const veilName = document.createElement('div'), veilBar = document.createElement('div'), veilFill = document.createElement('div');
+        veilBar.style.cssText = 'width:min(60vw,260px);height:3px;border-radius:2px;background:rgba(201,164,106,.25);overflow:hidden';
+        veilFill.style.cssText = 'height:100%;width:0;background:#c9a46a;transition:width .3s ease';
+        veilBar.append(veilFill); veil.append(veilName, veilBar);
         const sheet = document.createElement('div'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Өрөө рүү очих');
         sheet.style.cssText = 'position:fixed;inset:0;z-index:19;background:rgba(13,10,16,.82);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:15px system-ui;color:#f3e9dc';
         const plan = document.createElement('div'); plan.style.cssText = 'position:relative;width:min(92vw,560px);aspect-ratio:1';
@@ -352,17 +404,19 @@ export async function startPalace(opts = {}) {
         const x0 = Math.min(...xs), z0 = Math.min(...zs), span = Math.max(Math.max(...xs) - x0, Math.max(...zs) - z0) || 1, pc = v => (v / span * 100).toFixed(2) + '%';
         for (const r of rooms) {
             const b = document.createElement('button'), { min, max } = r.bounds;
-            b.textContent = r.name || r.id; b.title = r.name || r.id;
+            b.textContent = b.title = ROOM_NAMES_MN[r.id] || r.name || r.id;
             b.style.cssText = `position:absolute;left:${pc(min[0] - x0)};top:${pc(min[2] - z0)};width:${pc(max[0] - min[0])};height:${pc(max[2] - min[2])};min-width:44px;min-height:44px;` +
                 'border-radius:8px;border:1px solid rgba(201,164,106,.7);background:rgba(201,164,106,.14);color:inherit;font:12px system-ui;padding:2px;overflow:hidden';
             b.onclick = () => go(r); plan.append(b);
         }
         const open = () => { if (s.player.seat) return s.say?.('Эхлээд босоорой'); document.exitPointerLock?.(); sheet.style.display = 'flex'; };
         close.onclick = () => { sheet.style.display = 'none'; };
-        async function go(r) {
-            sheet.style.display = 'none'; veil.style.opacity = '1';
-            await Promise.all([new Promise(res => setTimeout(res, 380)), loadRoom(r.id)]);
-            const sp = r.spawns.find(x => /^SPAWN/.test(x.id)) || r.spawns[0], yaw = (sp.yaw * Math.PI) / 180 + Math.PI;
+        async function go(r, o = {}) {   // o: { label, spawn } from the rotunda doors; the map passes nothing
+            sheet.style.display = 'none'; veilName.textContent = o.label || ROOM_NAMES_MN[r.id] || r.name || ''; veilFill.style.width = '12%'; veil.style.opacity = '1';
+            // the bar follows the real work: download and build the room, then compile and upload it
+            await Promise.all([new Promise(res => setTimeout(res, 380)), loadRoom(r.id).then(() => { veilFill.style.width = '70%'; return warm(r.id); })]);
+            veilFill.style.width = '100%';
+            const sp = (o.spawn && r.spawns.find(x => x.id === o.spawn)) || r.spawns.find(x => /^SPAWN/.test(x.id)) || r.spawns[0], yaw = (sp.yaw * Math.PI) / 180 + Math.PI;
             Object.assign(s.player.pos, { x: sp.position[0], y: sp.position[1], z: sp.position[2] }); s.player.yaw = yaw;
             if (!s.online) { Object.assign(s.companion.pos, { x: sp.position[0] + Math.cos(yaw) * 0.9, y: sp.position[1], z: sp.position[2] - Math.sin(yaw) * 0.9 }); s.companion.yaw = yaw; }
             requestAnimationFrame(() => requestAnimationFrame(() => { veil.style.opacity = '0'; }));   // two frames: the new room is drawn before the fade-in
