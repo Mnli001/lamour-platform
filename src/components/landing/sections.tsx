@@ -146,8 +146,9 @@ export function ExhibitsSection({ him, her, openDemo }: { him: string; her: stri
           {(["3d", "2d", "1d"] as Tier[]).map((t) => {
             const ex = EXHIBITS[t];
             const big = t === "3d";
+            const orderClass = t === "1d" ? "lg:order-4" : t === "2d" ? "lg:order-2" : "lg:order-1";
             return (
-              <article key={t} className={big ? "lg:col-span-7 lg:row-span-2" : "lg:col-span-5"}>
+              <article key={t} className={`${big ? "lg:col-span-7" : "lg:col-span-5"} ${orderClass}`}>
                 <FramedTrailer tier={t} onOpen={openDemo} />
                 <div className={`relative mt-6 ${big ? "sm:flex sm:gap-8" : ""}`}>
                   <div className="flex-1">
@@ -178,6 +179,32 @@ export function ExhibitsSection({ him, her, openDemo }: { him: string; her: stri
               </article>
             );
           })}
+          <article className="lg:col-span-7 lg:order-3 rounded-2xl border border-gilt/25 bg-gilt/[0.04] p-7 sm:p-9 relative overflow-hidden">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs tracking-widest uppercase border border-gilt/40 bg-gilt/10 text-gilt-hi">
+                Тун удахгүй
+              </span>
+              <span className="text-xs tracking-wider uppercase text-blush/80">Шинэ үеийн 3D ордон</span>
+            </div>
+            <h3 className="mt-4 font-display text-3xl sm:text-4xl text-ivory">3D-PLUS Version</h3>
+            <p className="mt-3 text-base leading-relaxed text-ivory/90 max-w-[38rem]">
+              Илүү гайхалтай, илүү уудам орон зай. Та хоёрын дурсамжийг зөвхөн үзээд өнгөрөх бус, дотор нь бодитоор амьдарч мэдрэх цоо шинэ 3D ертөнц удахгүй нээгдэнэ.
+            </p>
+            <ul className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm text-blush">
+              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
+                Илүү том, уудам орчин — кино танхим, ресторан, одон орны дуран, нууц цэцэрлэг
+              </li>
+              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
+                Илүү олон функц — хамт зураг зурах, хундага тулгах, вальс, хүслийн дэнлүү
+              </li>
+              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
+                Илүү гоё мэдрэмж — бодит дүрүүд, орон зайн дуу чимээ, зөөлөн гэрэл сүүдэр
+              </li>
+              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
+                Илүү өөр шинэ зүйлс — тасралтгүй нэмэгдэх романтик гэнэтийн бэлгүүд
+              </li>
+            </ul>
+          </article>
         </div>
       </div>
     </section>
