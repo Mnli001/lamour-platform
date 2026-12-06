@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import LamourLogo from "@/components/LamourLogo";
 import RenewCheckout from "@/components/RenewCheckout";
 import { getPublishedStatus } from "@/lib/supabase";
-import { extendedUntil, RENEW_PRICES_MNT, STORAGE_DAYS } from "@/lib/site";
+import { DELETE_AFTER_CLOSED_DAYS, deletesAt, extendedUntil, RENEW_PRICES_MNT, STORAGE_DAYS } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Музейг сунгах — L'AMOUR", robots: { index: false, follow: false } };
@@ -40,7 +40,7 @@ export default async function RenewPage({ params }: { params: Promise<{ slug: st
           <div className="py-4 flex justify-between gap-4">
             <dt className="text-mute">Одоогийн байдал</dt>
             <dd className={status.closed ? "text-rose-200" : ""}>
-              {status.closed ? "Хаагдсан" : `${date(status.closesAt)} хүртэл нээлттэй`}
+              {status.deleted ? "Устсан" : status.closed ? "Хаагдсан" : `${date(status.closesAt)} хүртэл нээлттэй`}
             </dd>
           </div>
           <div className="py-4 flex justify-between gap-4">
@@ -53,13 +53,22 @@ export default async function RenewPage({ params }: { params: Promise<{ slug: st
           </div>
         </dl>
 
-        <p className="text-sm text-mute leading-relaxed">
-          {status.closed
-            ? "Сунгамагц музей бүх дурсамж, захидлынхаа хамт өмнөх холбоос, QR картаараа дахин нээгдэнэ."
-            : "Үлдсэн хугацаа тань алга болохгүй: шинэ хугацаа одоогийнх дээр нэмэгдэнэ."}
-        </p>
+        {status.deleted ? (
+          <p role="alert" className="text-base text-rose-100 border-l-2 border-rose-400 pl-3 leading-relaxed">
+            Музей хаагдсанаас хойш {DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгагдаагүй тул зураг, бичлэг нь устсан. Энэ музейг сунгах
+            боломжгүй, шинээр бүтээнэ үү.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-mute leading-relaxed">
+              {status.closed
+                ? `Сунгамагц музей бүх дурсамж, захидлынхаа хамт өмнөх холбоос, QR картаараа дахин нээгдэнэ. ${date(deletesAt({ published_at: status.closesAt, paid_until: status.closesAt }).toISOString())}-ээс өмнө сунгаагүй бол зураг, бичлэг нь бүрмөсөн устна.`
+                : `Үлдсэн хугацаа тань алга болохгүй: шинэ хугацаа одоогийнх дээр нэмэгдэнэ. Хаагдсанаас хойш ${DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгаагүй бол зураг, бичлэг нь устна.`}
+            </p>
 
-        <RenewCheckout slug={slug} priceLabel={`${price.toLocaleString("en-US")}₮`} />
+            <RenewCheckout slug={slug} priceLabel={`${price.toLocaleString("en-US")}₮`} />
+          </>
+        )}
       </main>
     </div>
   );

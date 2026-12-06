@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublishedMuseumBySlug, getPublishedStatus } from "@/lib/supabase";
-import { STORAGE_DAYS } from "@/lib/site";
+import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
 import { logError } from "@/lib/ops";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
 import { headers } from "next/headers";
@@ -57,18 +57,28 @@ function PendingPayment({ slug }: { slug: string }) {
   );
 }
 
-function Closed({ slug }: { slug: string }) {
+function Closed({ slug, deleted }: { slug: string; deleted: boolean }) {
   return (
     <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
       <div className="max-w-md text-center space-y-4">
         <h1 className="font-serif text-3xl">Энэ музейн хугацаа дууссан</h1>
-        <p className="text-sm text-[#e3c2ba]">
-          Музей {STORAGE_DAYS} хоног нээлттэй байдаг. Хугацаа нь дуусаж, түр хаагдсан байна. Сунгавал бүх дурсамж, захидал тань хэвээрээ
-          буцаж нээгдэнэ.
-        </p>
-        <a href={`/renew/${slug}`} className="btn btn-gilt px-5 py-3 text-sm">
-          Музейг сунгах
-        </a>
+        {deleted ? (
+          <p className="text-sm text-[#e3c2ba]">
+            Музей хаагдсанаас хойш {DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгагдаагүй тул зураг, бичлэг нь устсан байна. Шинэ музей
+            бүтээж болно.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-[#e3c2ba]">
+              Музей {STORAGE_DAYS} хоног нээлттэй байдаг. Хугацаа нь дуусаж, түр хаагдсан байна. Хаагдсанаас хойш{" "}
+              {DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгавал бүх дурсамж, захидал тань хэвээрээ буцаж нээгдэнэ. Сунгахгүй бол зураг,
+              бичлэг нь бүрмөсөн устна.
+            </p>
+            <a href={`/renew/${slug}`} className="btn btn-gilt px-5 py-3 text-sm">
+              Музейг сунгах
+            </a>
+          </>
+        )}
         <a href="/terms#storage" className="block text-xs text-[#d9b872] underline">Хадгалах хугацааны тухай</a>
       </div>
     </main>
@@ -95,7 +105,7 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
   const status = await getPublishedStatus(slug);
   if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} />;
   // Published once and now past its storage period: say so, rather than "not found".
-  if (!museum && status) return <Closed slug={slug} />;
+  if (!museum && status) return <Closed slug={slug} deleted={status.deleted} />;
   if (!museum || !status) notFound();
 
   const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}`;
