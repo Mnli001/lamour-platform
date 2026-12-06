@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import LamourLogo from "@/components/LamourLogo";
-import { CONTACT_INSTAGRAM, STORAGE_DAYS } from "@/lib/site";
+import { CONTACT_INSTAGRAM, DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
 
 export const metadata = {
   title: "Үйлчилгээний нөхцөл ба нууцлал — L'AMOUR",
@@ -81,11 +81,12 @@ export default function TermsPage() {
             бэлгийн холбоос болон QR карт ажиллана, та засварлах хувийн холбоосоороо зураг, захидлаа шинэчилж болно.
           </p>
           <p>
-            {STORAGE_DAYS} хоногийн дараа музей хаагдаж, холбоос болон QR картаар нээгдэхээ болино. Хадгалж үлдэхийг хүссэн зураг,
-            бичлэгийнхээ эх хувийг өөртөө хадгалаарай.
+            {STORAGE_DAYS} хоногийн дараа музей хаагдаж, холбоос болон QR картаар нээгдэхээ болино. Хаагдсанаас хойш{" "}
+            <strong className="text-ivory">{DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгаагүй бол зураг, бичлэг нь бүрмөсөн устаж</strong>,
+            дахин сэргээх боломжгүй болно. Хадгалж үлдэхийг хүссэн зураг, бичлэгийнхээ эх хувийг өөртөө хадгалаарай.
           </p>
           <p>
-            Музейг хаагдахаас өмнө эсвэл хаагдсаны дараа дахин {STORAGE_DAYS} хоногоор <strong className="text-ivory">сунгаж</strong>{" "}
+            Музейг хаагдахаас өмнө эсвэл хаагдсанаас хойш {DELETE_AFTER_CLOSED_DAYS} хоногийн дотор дахин {STORAGE_DAYS} хоногоор <strong className="text-ivory">сунгаж</strong>{" "}
             болно. Сунгалтын үнэ анхны үнийн тал бөгөөд төлбөрийн алхамд харагдана. Хугацаа дуусахаас 5 хоногийн өмнөөс музей дотор
             сануулга гарна. Хаагдахаас өмнө сунгавал үлдсэн хоног алга болохгүй, шинэ хугацаа дээр нь нэмэгдэнэ.
           </p>

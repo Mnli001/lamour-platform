@@ -1,5 +1,5 @@
 /* Media records: ownership, quotas, cleanup. */
-import { isClosed } from "../site";
+import { isClosed, isDeleted } from "../site";
 import { mediaNamesIn } from "../media-guard";
 import { dbError, getSupabase } from "./core";
 import { getLocalStore, mutateStore, saveLocalStore } from "./json-store";
@@ -153,41 +153,56 @@ export interface MediaCleanupPlan {
   setAside: string[];
   restore: string[];
   purge: { name: string; bytes: number }[];
+  /** Files of museums closed and not renewed within DELETE_AFTER_CLOSED_DAYS; part of `purge`, removed without waiting. */
+  expired: string[];
   referenced: number;
   total: number;
 }
 
+/** A renewal opened just before the deadline may still be paid (Wire cancels unpaid ones after 60 min). */
+const RENEWAL_IN_FLIGHT_MS = 2 * 3_600_000;
+
 /**
- * What cleanup would do now. A file named by any museum, draft or published, open or closed, is never
- * touched (a closed museum can be renewed). Others are set aside after the grace period and removed
- * only after a further wait, so a draft that comes back in time gets its files back.
+ * What cleanup would do now. A file named by any museum, draft or published, open or closed less than
+ * DELETE_AFTER_CLOSED_DAYS, is never touched. Files of a museum past that window are removed at once.
+ * Other unnamed files are set aside after the grace period and removed only after a further wait, so a
+ * draft that comes back in time gets its files back.
  */
 export async function planMediaCleanup(now = Date.now()): Promise<MediaCleanupPlan> {
   const referenced = new Set<string>();
+  const gone = new Set<string>();
+  const isGone = (p: { published_at: string; paid_until?: string | null }) =>
+    isDeleted({ published_at: p.published_at, paid_until: p.paid_until ?? undefined }, now - RENEWAL_IN_FLIGHT_MS);
   let rows: MediaRow[];
   const sb = getSupabase();
   if (sb) {
     // shortcut: reads every draft; fine for tens of thousands of museums, move to SQL (jsonb) beyond that.
     const [m, p, r] = await Promise.all([
-      sb.from("museums").select("draft"),
-      sb.from("published_museums").select("config"),
-      sb.from("media").select("name, bytes, created_at, deleted_at"),
+      sb.from("museums").select("id, draft"),
+      sb.from("published_museums").select("museum_id, published_at, paid_until, config"),
+      sb.from("media").select("name, museum_id, bytes, created_at, deleted_at"),
     ]);
     for (const x of [m, p, r]) if (x.error) dbError(x.error);
-    for (const row of m.data ?? []) mediaNamesIn(row.draft).forEach(n => referenced.add(n));
-    for (const row of p.data ?? []) mediaNamesIn(row.config).forEach(n => referenced.add(n));
+    for (const row of p.data ?? []) if (isGone(row)) gone.add(row.museum_id);
+    for (const row of m.data ?? []) if (!gone.has(row.id)) mediaNamesIn(row.draft).forEach(n => referenced.add(n));
+    for (const row of p.data ?? []) if (!gone.has(row.museum_id)) mediaNamesIn(row.config).forEach(n => referenced.add(n));
     rows = (r.data ?? []).map(x => ({ ...x, bytes: Number(x.bytes) })) as MediaRow[];
   } else {
     const store = await getLocalStore();
-    for (const m of Object.values(store.museums)) mediaNamesIn(m.draft).forEach(n => referenced.add(n));
-    for (const p of Object.values(store.published)) mediaNamesIn(p.config).forEach(n => referenced.add(n));
+    for (const p of Object.values(store.published)) if (isGone(p)) gone.add(p.museum_id);
+    for (const m of Object.values(store.museums)) if (!gone.has(m.id)) mediaNamesIn(m.draft).forEach(n => referenced.add(n));
+    for (const p of Object.values(store.published)) if (!gone.has(p.museum_id)) mediaNamesIn(p.config).forEach(n => referenced.add(n));
     rows = Object.values(store.media || {});
   }
   const age = (iso: string) => (now - Date.parse(iso)) / 86_400_000;
+  const expired = rows.filter(r => gone.has(r.museum_id) && !referenced.has(r.name));
+  const expiredNames = new Set(expired.map(r => r.name));
+  const live = rows.filter(r => !expiredNames.has(r.name));
   return {
-    setAside: rows.filter(r => !r.deleted_at && !referenced.has(r.name) && age(r.created_at) > MEDIA_GRACE_DAYS).map(r => r.name),
-    restore: rows.filter(r => r.deleted_at && referenced.has(r.name)).map(r => r.name),
-    purge: rows.filter(r => r.deleted_at && !referenced.has(r.name) && age(r.deleted_at) > MEDIA_PURGE_DAYS).map(r => ({ name: r.name, bytes: r.bytes })),
+    setAside: live.filter(r => !r.deleted_at && !referenced.has(r.name) && age(r.created_at) > MEDIA_GRACE_DAYS).map(r => r.name),
+    restore: live.filter(r => r.deleted_at && referenced.has(r.name)).map(r => r.name),
+    purge: [...expired, ...live.filter(r => r.deleted_at && !referenced.has(r.name) && age(r.deleted_at) > MEDIA_PURGE_DAYS)].map(r => ({ name: r.name, bytes: r.bytes })),
+    expired: [...expiredNames],
     referenced: referenced.size,
     total: rows.length,
   };
@@ -208,7 +223,8 @@ export async function applyMediaCleanup(plan: MediaCleanupPlan, removeObject: (n
       await saveLocalStore(store);
     });
   };
-  await setDeleted(plan.setAside, new Date(now).toISOString());
+  // expired files are marked first: removal below only deletes rows that are marked
+  await setDeleted([...plan.setAside, ...plan.expired], new Date(now).toISOString());
   await setDeleted(plan.restore, null);
   const stillGone = new Set((await planMediaCleanup(now)).purge.map(p => p.name));
   const removed: string[] = [];

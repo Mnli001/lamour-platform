@@ -1,5 +1,5 @@
 import type { Tier } from "@/lib/schema";
-import { STORAGE_DAYS } from "@/lib/site";
+import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
 
 /* The landing page's words and lists, kept apart from its layout. */
 
@@ -62,7 +62,7 @@ export const FAQS = [
   },
   {
     q: "Музей хэр удаан нээлттэй байх вэ?",
-    a: `Нийтлэгдсэн өдрөөс хойш ${STORAGE_DAYS} хоног. Энэ хугацаанд холбоос, QR карт ажиллаж, та засаж шинэчилж болно. Хүсвэл дахин ${STORAGE_DAYS} хоногоор сунгаж болно.`,
+    a: `Нийтлэгдсэн өдрөөс хойш ${STORAGE_DAYS} хоног. Энэ хугацаанд холбоос, QR карт ажиллаж, та засаж шинэчилж болно. Хүсвэл дахин ${STORAGE_DAYS} хоногоор сунгаж болно. Хаагдсанаас хойш ${DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгаагүй бол зураг, бичлэг нь бүрмөсөн устна.`,
   },
   {
     q: "Асуудал гарвал төлбөрөө буцааж авах уу?",
