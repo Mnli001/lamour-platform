@@ -502,6 +502,32 @@ async function scenario(t, { store: given, mode, bucket }) {
       assert.equal((await c.read(cfg.frames[0].mediaUrl)).status, 200);
     });
 
+    await t.test("not renewed 7 days after closing: files deleted, renewal refused; closed 3 days: kept", async () => {
+      const login = await fetch(app.base + "/api/admin/login", { method: "POST", body: new URLSearchParams({ key: ADMIN_KEY }), redirect: "manual", headers: { "x-real-ip": ip() } });
+      const admin = (login.headers.getSetCookie?.() || []).map(x => x.split(";")[0]).join("; ");
+      const cleanup = () => fetch(app.base + "/api/admin/media-cleanup", { method: "POST", headers: { cookie: admin, "content-type": "application/json" }, body: JSON.stringify({ apply: true }) }).then(r => r.json());
+      const make = async () => {
+        const m = await c.newMuseum();
+        const u = await c.upload(m, png(11, 11), "image/png");
+        assert.equal(u.status, 200);
+        assert.equal((await m.save([{ url: u.body.url }])).status, 200);
+        return { slug: await store.publish(m), name: u.body.url.split("/").pop() };
+      };
+      const old = await make(), recent = await make();
+      await store.setPeriod(old.slug, { publishedDaysAgo: 38, paidUntilDays: null });
+      await store.setPeriod(recent.slug, { publishedDaysAgo: 33, paidUntilDays: null });
+      const done = await cleanup();
+      assert.ok(done.removed >= 1, JSON.stringify(done));
+      assert.equal(await stored(old.name), undefined, "file removed");
+      assert.equal(await store.media(old.name), null, "record removed");
+      assert.ok(await stored(recent.name), "closed 3 days ago: kept for renewal");
+      assert.equal((await store.media(recent.name)).deleted_at ?? null, null);
+      const renew = slug => fetch(app.base + "/api/qpay", { method: "POST", headers: { "content-type": "application/json", origin: app.base, "x-real-ip": ip() }, body: JSON.stringify({ action: "create_renewal", slug }) });
+      assert.equal((await renew(old.slug)).status, 410);
+      assert.match(await (await c.get(`/s/${old.slug}`)).text(), /устсан/);
+      assert.match(await (await c.get(`/s/${recent.slug}`)).text(), /Музейг сунгах/);
+    });
+
     if (store.name === "json" && !s3) {
       await t.test("files from before Phase 3: owners come only from the one-off backfill, never from a request", async () => {
         const legacy = "1690000000000-00000000deadbeef.webp";

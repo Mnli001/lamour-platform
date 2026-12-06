@@ -2,7 +2,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { MuseumData, Tier } from "../schema";
 import { isMuseumData } from "../schema";
-import { closesAt, isClosed, STORAGE_DAYS } from "../site";
+import { closesAt, isClosed, isDeleted, STORAGE_DAYS } from "../site";
 import { logError } from "../ops";
 import { contractOnly, dbError, getSupabase, hashToken, SlugTakenError } from "./core";
 import { getLocalStore, mutateStore, saveLocalStore, type LocalStore } from "./json-store";
@@ -229,11 +229,11 @@ export async function isMediaOpen(fileUrl: string): Promise<boolean> {
 }
 
 /** A museum that was ever published, open or closed: when it closes and which tier it is. */
-export async function getPublishedStatus(slug: string): Promise<{ museumId: string; tier: Tier; names: string; closesAt: string; closed: boolean; daysLeft: number } | null> {
+export async function getPublishedStatus(slug: string): Promise<{ museumId: string; tier: Tier; names: string; closesAt: string; closed: boolean; deleted: boolean; daysLeft: number } | null> {
   const row = await getPublishedRow(slug);
   if (!row) return null;
   const end = closesAt(row).getTime();
-  return { museumId: row.config.id, tier: row.config.tier, names: `${row.config.him} & ${row.config.her}`, closesAt: new Date(end).toISOString(), closed: isClosed(row), daysLeft: Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) };
+  return { museumId: row.config.id, tier: row.config.tier, names: `${row.config.him} & ${row.config.her}`, closesAt: new Date(end).toISOString(), closed: isClosed(row), deleted: isDeleted(row), daysLeft: Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) };
 }
 
 /* --------------------------------------------------------------------------

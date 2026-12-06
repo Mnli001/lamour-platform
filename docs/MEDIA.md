@@ -45,7 +45,8 @@ Files uploaded before this change have no record. The first save, or the first "
   - Sets aside files that no museum (draft or published, open or closed) names and that are older than **7 days**. This covers drafts still being edited.
   - Removes files that have been set aside for a further **30 days**. Before removing, it checks again that no museum names them.
   - If a draft names a set-aside file again, the file is taken back into use on its next save.
-- Files of a closed museum are **never** removed by cleanup, because the museum can be renewed. Deleting closed museums' files is a separate business decision that needs approval.
+- A closed museum can be renewed for **7 days** (`DELETE_AFTER_CLOSED_DAYS`). After that (plus 2 hours for a renewal payment already in progress) cleanup removes its files at once, renewal is refused (410) and the gift page says the photos were deleted. The museum's record and letter stay in the database.
+- Cleanup runs by itself on the production server one hour after start and then every 24 hours (`src/lib/daily-cleanup.ts`). The admin endpoint still works for a manual run.
 - Logs record counts and errors only, never names, tokens or file contents.
 
 ## Moving the volume's files into R2
