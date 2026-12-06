@@ -74,6 +74,7 @@ export async function POST(req: Request) {
       const slug = typeof body.slug === "string" ? body.slug : "";
       const status = slug ? await getPublishedStatus(slug) : null;
       if (!status) return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
+      if (status.deleted) return NextResponse.json({ error: "Сунгах хугацаа дууссан тул энэ музейн зураг, бичлэг устсан байна." }, { status: 410 });
       const amountMnt = chargeMnt(RENEW_PRICES_MNT[status.tier]);
       const checkout = await startPaymentAttempt({
         museumId: status.museumId, tier: status.tier, kind: "renew", amountMnt, slug, appUrl: appUrl(req),

@@ -33,6 +33,18 @@ export function isClosed(p: OpenPeriod, now: number = Date.now()): boolean {
   return now > closesAt(p).getTime();
 }
 
+/** Days a closed museum waits for a renewal; after that its photos and videos are deleted for good. */
+export const DELETE_AFTER_CLOSED_DAYS = 7;
+
+export function deletesAt(p: OpenPeriod): Date {
+  return new Date(closesAt(p).getTime() + DELETE_AFTER_CLOSED_DAYS * DAY);
+}
+
+/** Past the renewal window: renewal is refused and cleanup removes the files. */
+export function isDeleted(p: OpenPeriod, now: number = Date.now()): boolean {
+  return now > deletesAt(p).getTime();
+}
+
 /** One renewal adds STORAGE_DAYS to whatever is left, or starts today if the museum already closed. */
 export function extendedUntil(p: OpenPeriod, now: number = Date.now()): string {
   return new Date(Math.max(now, closesAt(p).getTime()) + STORAGE_DAYS * DAY).toISOString();
