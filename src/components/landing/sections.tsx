@@ -180,10 +180,22 @@ export function ExhibitsSection({ him, her, openDemo }: { him: string; her: stri
             );
           })}
           <article className="lg:col-span-7 lg:order-3 rounded-2xl border border-gilt/25 bg-gilt/[0.04] p-7 sm:p-9 relative overflow-hidden">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs tracking-widest uppercase border border-gilt/40 bg-gilt/10 text-gilt-hi">
+            <figure className="relative -mx-7 -mt-7 sm:-mx-9 sm:-mt-9 mb-7 aspect-video overflow-hidden">
+              <img
+                src="/assets/3d-plus-rotunda.webp"
+                alt="3D-PLUS ордны бөмбөгөр танхим, усан оргилуур"
+                width={960}
+                height={540}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" aria-hidden />
+              <figcaption className="absolute inset-x-0 bottom-5 text-center font-display text-3xl sm:text-4xl text-ivory drop-shadow-lg">
                 Тун удахгүй
-              </span>
+              </figcaption>
+            </figure>
+            <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs tracking-wider uppercase text-blush/80">Шинэ үеийн 3D ордон</span>
             </div>
             <h3 className="mt-4 font-display text-3xl sm:text-4xl text-ivory">3D-PLUS Version</h3>
