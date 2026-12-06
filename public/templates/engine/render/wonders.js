@@ -208,7 +208,7 @@ export function buildWonders({ THREE, scene, sky, festive = null, world, phone, 
         pg.attributes.position.needsUpdate = true;
     }
     const KEY = 'lamour-atmo';
-    let mood = (() => { try { const v = storage?.getItem(KEY); return ATMOS[v] ? v : 'night'; } catch { return 'night'; } })();
+    let mood = (() => { try { const v = storage?.getItem(KEY); return Object.hasOwn(ATMOS, v) ? v : 'night'; } catch { return 'night'; } })();
     function applyMood() {
         const A = ATMOS[mood]; sky.paint(A.sky);
         if (festive) festive.snowScale = A.snow;
@@ -218,7 +218,7 @@ export function buildWonders({ THREE, scene, sky, festive = null, world, phone, 
     const gradeOn = () => { const A = ATMOS[mood]; grade.style.opacity = A.grade ? String(A.grade[1] * (out ? 1 : 0.5)) : '0'; };   // indoors the evening only tints the windows' light
     applyMood();
     function setMood(v, mine = true) {
-        if (!ATMOS[v] || v === mood) return false; mood = v; applyMood();
+        if (!Object.hasOwn(ATMOS, v) || v === mood) return false; mood = v; applyMood();
         try { storage?.setItem(KEY, v); } catch { /* private mode */ }
         if (mine) s?.sendExtra?.({ k: 'atmo', v }); else s?.say(`Хамтрагч тань уур амьсгалыг солилоо: ${ATMOS[v].name}`, 3);
         return true;
