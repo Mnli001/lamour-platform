@@ -50,6 +50,7 @@ export class ActivityRunner {
         if (!c.st.set(PS.APPROACHING, { activity: act.id, anchor: anchor.id })) { c.say('Одоо боломжгүй'); return false; }
         if (c.holding()) c.release(true);
         this.active = { act, anchor, phase: 'approach', t: 0 };
+        if (act.approach === false) { this._enter(); return true; }   // doors: no walk-up, straight in
         c.walkRoute(anchor, () => this._enter(), () => this.cancel('moved'));
         return true;
     }
@@ -103,13 +104,30 @@ export function makeCard(doc = document) {
     return { el, show(title, metaText, bodyText, hintText) { h.textContent = title || ''; meta.textContent = metaText || ''; body.textContent = bodyText || ''; hint.textContent = hintText || ''; el.hidden = false; }, hide() { el.hidden = true; } };
 }
 
+/** The partner takes the seat next to yours (same sofa, bench row, fountain rim), on his right so his arm can go round her. */
+function seatPartner(a, c) {
+    if (c.remote() || !c.anchors) return false;
+    const t = a.target || a.position, r = { x: -Math.cos(a.facing), z: Math.sin(a.facing) }, want = c.role() === 'her' ? -1 : 1;
+    let best = null, bs = -Infinity;
+    for (const b of c.anchors) {
+        if (b === a || !['seat', 'bench'].includes(b.type)) continue;
+        const u = b.target || b.position, dx = u.x - t.x, dz = u.z - t.z, d = Math.hypot(dx, dz);
+        if (d < 0.35 || d > 1.3 || Math.abs((u.y ?? 0) - (t.y ?? 0)) > 0.3) continue;
+        const score = (dx * r.x + dz * r.z) * want - d * 0.2; if (score > bs) { bs = score; best = b; }
+    }
+    if (!best) return false;
+    const u = best.target || best.position, k = c.companion;
+    k.stop?.(); k.seated = u; k.mode = 'still'; k.pos.x = u.x; k.pos.z = u.z; k.yaw = best.facing; k.vel.x = k.vel.z = 0;
+    return true;
+}
+
 /** Built-in activities. `gift` is the museum data (3d.html `data`), `media(i)` gives { type, url } or null. */
 export function coreActivities({ gift = null, media = () => null, card = null, touch = false } = {}) {
     const back = touch ? '"Буцах" дарж гарна' : 'E эсвэл Esc дарж гарна';
     return [
         { id: 'sit', label: 'суух', types: ['seat', 'bench', 'dine_seat', 'portrait_model'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit',
-          enter: (a, c) => { c.player.sit({ id: a.id, position: a.target || a.position, facing: a.facing, floorY: c.player.pos.y }); c.cam.yaw = c.player.yaw; c.cam.pitch = 0; c.partnerNear(a); },
-          exit: (a, c, why) => { if (why !== 'keep') { c.player.stand(); c.audio?.play('stand', c.player.pos); } } },
+          enter: (a, c) => { c.player.sit({ id: a.id, position: a.target || a.position, facing: a.facing, floorY: c.player.pos.y }); c.cam.yaw = c.player.yaw; c.cam.pitch = 0; if (!seatPartner(a, c)) c.partnerNear(a); },
+          exit: (a, c, why) => { if (why !== 'keep') { c.player.stand(); c.audio?.play('stand', c.player.pos); if (!c.remote() && c.companion.seated) { c.companion.seated = false; c.companion.mode = 'follow'; } } } },
         { id: 'memory', label: 'дурсамжийг харах', types: ['frame'], state: PS.INSPECTING, camera: CAM.OBJECT_INSPECT, distance: 1.9, sound: 'chime',
           focus: a => ({ ...(a.target || a.position) }),
           enter: (a, c) => {
@@ -143,6 +161,11 @@ export function coupleActivities({ waltzMusic = null } = {}) {
               stop = waltzMusic ? waltzMusic() : null;
           },
           update: (dt, a, c) => {
+              const cd = globalThis.__classicChars?.dancePos?.();   // the classic choreography leads: the engine bodies stand where it puts them
+              if (cd) { const mine = c.role() === 'her' ? cd.her : cd.him, other = c.role() === 'her' ? cd.him : cd.her, p = c.player.pos;
+                  p.x = mine.x; p.z = mine.z; c.player.yaw = Math.atan2(other.x - mine.x, other.z - mine.z);
+                  if (!c.remote()) { const q = c.companion.pos; q.x = other.x; q.z = other.z; c.companion.yaw = c.player.yaw + Math.PI; c.companion.mode = 'still'; }
+                  if (c.clock() - a._start > 48) c.finish('done'); return; }
               const T = c.clock() - a._start, w = 0.55, th = T * w + (c.role() === 'her' ? Math.PI : 0);
               const r = 0.27 + 0.05 * Math.sin(T * 2 * Math.PI / (3 * 60 / 84));            // rise and fall in 3/4
               const p = c.player.pos; p.x = a._centre.x + Math.cos(th) * r; p.z = a._centre.z + Math.sin(th) * r;
@@ -154,6 +177,16 @@ export function coupleActivities({ waltzMusic = null } = {}) {
     ];
 }
 
+/** a one-line input above the activity card (wishes, the gift code); Enter or the button submits */
+export function form(label, action, submit, autocomplete = 'off') {
+    const f = document.createElement('form'); f.style.cssText = 'position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:flex;gap:8px;width:min(92vw,420px)';
+    const i = document.createElement('input'); i.maxLength = 120; i.placeholder = label; i.setAttribute('aria-label', label); i.autocomplete = autocomplete;
+    i.style.cssText = 'flex:1;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #c9a46a;background:rgba(20,15,24,.85);color:#f3e9dc;font:16px system-ui';
+    const b = document.createElement('button'); b.textContent = action; b.style.cssText = 'min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#c9a46a;color:#1b1420;font:600 14px system-ui';
+    f.append(i, b); f.addEventListener('submit', e => { e.preventDefault(); submit(i.value); });
+    for (const t of ['keydown', 'keyup']) i.addEventListener(t, e => { if (e.key !== 'Escape') e.stopPropagation(); });   // typing never walks the player
+    document.body.appendChild(f); return f;
+}
 /**
  * Place activities: piano (sit at the bench, play with keys 1-8 or the on-screen keys; the partner hears it
  * through the network), telescope (look up at the moon; shows how many days the couple has been together).
@@ -163,16 +196,6 @@ export function placeActivities({ gift = null, card = null, touch = false, sky =
     let keys = null, onKey = null;
     let wishForm = null;
     const back = touch ? '"Буцах" дарж гарна' : 'E эсвэл Esc дарж гарна';
-    /** a one-line input above the activity card (wishes, the gift code); Enter or the button submits */
-    function form(label, action, submit, autocomplete = 'off') {
-        const f = document.createElement('form'); f.style.cssText = 'position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:flex;gap:8px;width:min(92vw,420px)';
-        const i = document.createElement('input'); i.maxLength = 120; i.placeholder = label; i.setAttribute('aria-label', label); i.autocomplete = autocomplete;
-        i.style.cssText = 'flex:1;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #c9a46a;background:rgba(20,15,24,.85);color:#f3e9dc;font:16px system-ui';
-        const b = document.createElement('button'); b.textContent = action; b.style.cssText = 'min-height:44px;padding:0 16px;border-radius:22px;border:0;background:#c9a46a;color:#1b1420;font:600 14px system-ui';
-        f.append(i, b); f.addEventListener('submit', e => { e.preventDefault(); submit(i.value); });
-        for (const t of ['keydown', 'keyup']) i.addEventListener(t, e => { if (e.key !== 'Escape') e.stopPropagation(); });   // typing never walks the player
-        document.body.appendChild(f); return f;
-    }
     const days = () => { const s = new Date(gift?.start || ''); return isNaN(s) ? null : Math.max(0, Math.floor((Date.now() - s) / 86400000)); };
     return [
         { id: 'piano', label: 'төгөлдөр хуур тоглох', types: ['seat'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit',

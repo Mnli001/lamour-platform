@@ -18,7 +18,8 @@ const CSS = `
 .tc-b{pointer-events:auto;touch-action:none;min-width:52px;min-height:52px;border-radius:26px;border:0;font:600 13px/1.1 system-ui,sans-serif;
   color:#fff;background:rgba(20,12,18,.62);padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .tc-b[aria-pressed=true]{background:#ffd60a;color:#000}
-.tc-act{grid-column:1/3;min-width:120px;min-height:64px;border-radius:32px;background:#e85d8f;font-size:15px}
+.tc-act{position:absolute;right:0;bottom:0;min-width:120px;min-height:64px;border-radius:32px;background:#e85d8f;font-size:15px;white-space:nowrap;max-width:calc(100vw - 150px);overflow:hidden;text-overflow:ellipsis}
+.tc-btns:has(.tc-act:not([hidden])){padding-bottom:74px}
 .tc-act[hidden]{display:none}
 .tc-b:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
 `;

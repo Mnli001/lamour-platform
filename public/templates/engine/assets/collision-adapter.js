@@ -24,10 +24,13 @@ export function manifestCollisionToWorld(room, world) {
   if (!nav || !Number.isFinite(nav.floor)) return { walls, ground };
   const { min, max } = room.bounds;
   world.addBox({ x: min[0], y: nav.floor - FLOOR_THICKNESS, z: min[2] }, { x: max[0], y: nav.floor, z: max[2] }); ground++;
+  const nb = world.boxes.length, nt = world.tris.length, no = world.obbs?.length ?? 0;
   for (const a of nav.raised ?? []) {
     if (a.shape === "box") {
       world.addBox({ x: a.min[0], y: Math.min(a.min[1], a.height), z: a.min[2] }, { x: a.max[0], y: a.height, z: a.max[2] }); ground++;
     } else if (a.shape === "obb") {
+      if (world.addObb) { const base = Math.min(nav.floor, a.height) - FLOOR_THICKNESS;   // exact rotated tier (its AABB was an invisible 6 m block in the cinema)
+        world.addObb({ x: a.center[0], y: (base + a.height) / 2, z: a.center[2] }, { x: a.half_extents[0], y: (a.height - base) / 2, z: a.half_extents[2] }, a.yaw); ground++; continue; }
       // shortcut: rotated tiers (cinema) go in as their AABB, so a tier's top reaches slightly past its edge; triangles if it shows
       const [cx, , cz] = a.center, [hx, , hz] = a.half_extents, co = Math.abs(Math.cos(a.yaw)), si = Math.abs(Math.sin(a.yaw));
       const ex = co * hx + si * hz, ez = si * hx + co * hz;
@@ -42,5 +45,6 @@ export function manifestCollisionToWorld(room, world) {
       }
     }
   }
+  for (const l of [world.boxes.slice(nb), world.tris.slice(nt), (world.obbs ?? []).slice(no)]) for (const x of l) x.soft = true;   // raised walkable areas tolerate a slightly higher step
   return { walls, ground };
 }

@@ -5,8 +5,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const COUPLE_TABLE = Object.freeze({ room: '08', x: -36, z: 30, top: 0.755, seat: 0.95 });   // three coords: the old SPAWN_08 spot; seats spaced like the S6_08_Table2 pairs
 
-export function buildCoupleTable(THREE, { names = '' } = {}) {
-    const { x, z, top: T } = COUPLE_TABLE, C = T + 0.002;
+export function buildCoupleTable(THREE, { names = '', x = COUPLE_TABLE.x, z = COUPLE_TABLE.z } = {}) {
+    const { top: T } = COUPLE_TABLE, C = T + 0.002;
     const g = new THREE.Group(); g.name = 'COUPLE_TABLE_08'; g.position.set(x, 0, z);
     const V2 = pts => pts.map(([r, y]) => new THREE.Vector2(r, y));
     const M4 = (px, py, pz, rx = 0, ry = 0, rz = 0, s = [1, 1, 1]) => new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(...s));
@@ -51,13 +51,13 @@ export function buildCoupleTable(THREE, { names = '' } = {}) {
         k.fillStyle = '#4a0c18'; k.beginPath(); k.arc(m, m, m - 2, 0, 7); k.fill(); ring(m - 14, 10, '#b88a3e'); ring(m - 30, 3, '#d8b26a'); ring(m * 0.42, 4, '#b88a3e');
         k.fillStyle = '#8a1a2c'; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; k.beginPath(); k.ellipse(m + Math.cos(a) * m * 0.66, m + Math.sin(a) * m * 0.66, 18, 7, a, 0, 7); k.fill(); } });
     rug.anisotropy = 4;
-    add(new THREE.CircleGeometry(1.9, 64), std('#ffffff', { map: rug, roughness: 0.95 }), 0.012).rotation.x = -Math.PI / 2;
+    add(new THREE.CircleGeometry(1.9, 64), std('#ffffff', { map: rug, roughness: 0.95 }), 0.017)   // the room's runner rug lies at 0.012: same height flickered.rotation.x = -Math.PI / 2;
     const pool = new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(255,190,120,0.55)'], [0.55, 'rgba(255,170,100,0.18)'], [1, 'rgba(255,160,90,0)']]),
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 });
-    add(new THREE.PlaneGeometry(3.6, 3.6), pool, 0.018).rotation.x = -Math.PI / 2;
+    add(new THREE.PlaneGeometry(3.6, 3.6), pool, 0.021).rotation.x = -Math.PI / 2;
     add(new THREE.CircleGeometry(0.56, 48), pool, T + 0.001).rotation.x = -Math.PI / 2;
     const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 6, 4), std('#a3142f', { roughness: 0.7 }), 28);
-    for (let i = 0; i < 28; i++) { const a = i * 2.39996, r = 1.3 + ((i * 0.618) % 1) * 0.5; petals.setMatrixAt(i, M4(Math.cos(a) * r, 0.016, Math.sin(a) * r, 0, a, 0, [1.4, 0.25, 0.9])); }
+    for (let i = 0; i < 28; i++) { const a = i * 2.39996, r = 1.3 + ((i * 0.618) % 1) * 0.5; petals.setMatrixAt(i, M4(Math.cos(a) * r, 0.021, Math.sin(a) * r, 0, a, 0, [1.4, 0.25, 0.9])); }
     g.add(petals);
 
     if (names) {   // the reserved card faces the restaurant door

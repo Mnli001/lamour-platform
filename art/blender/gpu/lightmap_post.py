@@ -26,17 +26,35 @@ def fill_holes(rgb, mask, rounds=12):
         rgb[new] = s[new] / c[new][:, None]; m[new] = 1
     return rgb
 
+SMOOTH = float(os.environ.get("LM_SMOOTH", 4))   # px sigma; 64-sample bakes leave ~0.5 m blotches on big flat walls
+
+def smooth_islands(rgb, mask, sigma=SMOOTH, min_area=400):
+    """blur light inside each big UV island only (normalised by the island mask), so no light bleeds between islands"""
+    if sigma <= 0: return rgb
+    out = rgb.copy(); n, lab, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=4)
+    pad = int(3 * sigma) + 1; H, W = mask.shape
+    for i in range(1, n):
+        x, y, w, h, a = st[i]
+        if a < min_area: continue
+        x0, y0, x1, y1 = max(0, x - pad), max(0, y - pad), min(W, x + w + pad), min(H, y + h + pad)
+        m = (lab[y0:y1, x0:x1] == i).astype(np.float32)
+        num = cv2.GaussianBlur(rgb[y0:y1, x0:x1] * m[..., None], (0, 0), sigma)
+        den = cv2.GaussianBlur(m, (0, 0), sigma)[..., None]
+        sel = m > 0; out[y0:y1, x0:x1][sel] = (num / np.maximum(den, 1e-6))[sel]
+    return out
+
 def post(rid):
     raw = np.load(os.path.join(D, f"room_{rid}_lightmap.npy"))[::-1]        # Blender pixels start at the bottom row
     rgb, mask = np.maximum(raw[..., :3], 0), raw[..., 0] >= 0
+    rgb = smooth_islands(rgb, mask)
     rgb = fill_holes(rgb, mask)
     lum = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     scale = float(np.percentile(lum[mask], 99.5)) or 1.0                      # brightest 0.5% (lamp hot spots) clip
     enc = np.clip(rgb / scale, 0, 1) ** (1 / 2.2)
     u8 = (enc * 255 + 0.5).astype(np.uint8)
     bgr = cv2.cvtColor(u8, cv2.COLOR_RGB2BGR)
-    bgr = cv2.fastNlMeansDenoisingColored(bgr, None, h=9, hColor=7, templateWindowSize=7, searchWindowSize=21)
-    for _ in range(3): bgr = cv2.bilateralFilter(bgr, 15, 28, 9)   # 64-sample bakes leave soft blotches on plain walls; edges (contact shadows) survive
+    bgr = cv2.fastNlMeansDenoisingColored(bgr, None, h=6, hColor=5, templateWindowSize=7, searchWindowSize=21)
+    bgr = cv2.bilateralFilter(bgr, 7, 20, 3)   # one light pass: 3x(15,28,9) smeared ~1.7 m of light at 5 texels/m and bled across islands 2-3 px apart
     extra = {}
     ap, ep = (os.path.join(D, f"room_{rid}_{k}.png") for k in ("albedo", "emit"))
     if os.path.exists(ap):                                                    # colour atlas: glow replaces paint where a surface shines by itself

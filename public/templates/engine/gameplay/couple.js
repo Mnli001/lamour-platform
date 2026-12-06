@@ -102,6 +102,23 @@ function pose(f, t, dt, { spd, seated, dancing, hold }) {
 
 /** @returns {{update(dt:number, s:any):void}} the figures follow the session's me/her groups; capsules are hidden */
 export function attachCouple({ THREE, figures, camera, look = {}, localRole = 'him' }) {
+    const classic = typeof window !== 'undefined' && window.__classicChars;
+    if (classic) {   // inside 3d.html: the classic couple (same faces, hair and outfits as the classic world) follows the session
+        const { him: H, her: S } = classic.couple(), [mineA, theirsA] = localRole === 'him' ? [H, S] : [S, H];
+        let last = null;
+        const seated = who => () => !!last && (who === 'me' ? !!last.player.seat : last.online ? last.remoteState?.s === PS.SITTING : !!last.companion.seated);
+        for (const [f, A, who] of [[figures.me, mineA, 'me'], [figures.her, theirsA, 'her']]) {
+            for (const m of [f.body, f.head, f.arm]) m.material.visible = false;
+            classic.follow(A, f.g, f.g.parent, { sit: seated(who) });
+        }
+        const mine = []; for (const r of [mineA.root, ...(mineA.extra || [])]) r.traverse(o => { if (o.isMesh) mine.push(o); });
+        hideFromLocalCamera(mine, camera);
+        classic.pair.hold = () => !!last?.holding?.() || last?.st?.state === PS.HOLDING_HANDS;
+        classic.pair.dance = () => last?.st?.state === PS.DANCING ? last.runner?.active?.anchor?._centre || null : null;
+        classic.pair.cuddle = () => !!last && !last.online && !!last.player.seat && !!last.companion.seated;
+        classic.pair.hug = () => last?.cam?.state === 'CINEMATIC_PAIR' || last?.st?.state === PS.PHOTOGRAPHING;
+        return { update(dt, s) { last = s; } };   // posed by window.__classicChars.tick, once a frame for every classic body
+    }
     const him = build(THREE, { her: false, skin: pick(SKIN, look.skinHim ?? 1), hair: pick(HAIR, look.hairHim ?? 0), cloth: pick(SUIT, look.suit ?? 0), accent: '#121217' });
     const her = build(THREE, { her: true, skin: pick(SKIN, look.skinHer ?? 0), hair: pick(HAIR, look.hairHer ?? 1), cloth: pick(DRESS, look.dress ?? 1), accent: '#c9a46a' });
     const [mine, theirs] = localRole === 'him' ? [him, her] : [her, him];

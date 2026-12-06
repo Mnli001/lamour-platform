@@ -12,7 +12,7 @@ mkdir -p "$DST/lightmaps"
 q() { grep -vE "npm warn|Decoded KHR_draco" || true; }
 # props keep their node tree: the engine finds each asset by node userData.asset_id
 $T optimize "$SRC/props_shared.glb" "$DST/props_shared.glb" --compress draco --flatten false --join false --instance false \
-  --palette false --simplify-ratio 0.15 --simplify-error 0.004 --texture-compress webp --texture-size 512 2>&1 | q | tail -1
+  --palette false --simplify-ratio 0.4 --simplify-error 0.001 --texture-compress webp --texture-size 512 2>&1 | q | tail -1
 for f in "$SRC"/room_*_lod1.glb; do
   # --palette false: PHOTO_SLOT_* materials must keep their names (the couple's photos are put on them by name)
   $T optimize "$f" "$DST/$(basename "$f")" --compress draco --palette false --simplify-ratio 0.3 --simplify-error 0.002 \
@@ -24,9 +24,10 @@ for j in "$LM"/room_*_lm.json; do
   [ -e "$j" ] || continue
   id=$(basename "$j" | cut -c6-7); lmimg=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['lightmap'])" "$j")
   [ -e "$LM/$lmimg" ] || { echo "skip $id: run gpu/lightmap_post.py first"; continue; }
-  # light lives in the second UV set: weld and simplify gently so the baked shadows stay where they were baked
+  # light lives in the second UV set: no simplify (it broke arches into facets) and 2048 px textures (1024 smeared parquet and marble)
   $T optimize "$LM/room_${id}_lm.glb" "$DST/lightmaps/room_${id}_lm.glb" --compress draco --palette false --flatten false --join false \
-    --instance false --prune-attributes false --simplify-ratio 0.5 --simplify-error 0.0005 --texture-compress webp --texture-size 512 2>&1 | q | tail -1
+    --instance false --prune-attributes false --simplify false --texture-compress webp --texture-size 2048 2>&1 | q | tail -1
+  node tools_js/strip_lm_maps.mjs "$DST/lightmaps/room_${id}_lm.glb"   # baked surfaces draw unlit: their normal/roughness maps are dead weight
   cp "$LM/$lmimg" "$j" "$DST/lightmaps/"
   [ -e "$LM/room_${id}_albedo.webp" ] && cp "$LM/room_${id}_albedo.webp" "$DST/lightmaps/"
 done

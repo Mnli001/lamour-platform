@@ -3,6 +3,7 @@
 // cinematic camera moments and under activities that bring their own interface (body classes from the session).
 // No render loop of its own: update(dt) runs from the session's frame, throttled (status 1 Hz, minimap 6 Hz).
 import { ensureTokens } from './tokens.js';
+import { ROOM_NAMES_MN } from '../gameplay/doors.js';
 import { loadSettings, saveSettings, sanitizeSettings, daysTogether, validChat, cleanChat, QUICK_LINES, COMPANION_REPLIES, mapTransform, tourStops, CHAT_MAX } from './state.js';
 
 const CSS = `
@@ -44,7 +45,7 @@ body.touch .hud-prompt{bottom:calc(34% + var(--eng-safe-b))}
   .hud-tools{flex-direction:row-reverse;align-items:flex-start}.hud-tools .eng-row{flex-direction:column}
   .hud-couple{max-width:calc(100vw - 24px - var(--eng-tap) - 96px - 20px)}}
 `;
-const LABEL = { hold_hands: 'гар хөтлөх', sit_together: 'хамт суух' };
+const LABEL = { hold_hands: 'гар хөтлөх', sit_together: 'хамт суух', kneel_kiss: 'гарыг чинь үнсэх', tiptoe_kiss: 'үнсэх' };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (label, aria, cls = 'eng-btn') => { const b = el('button', cls, label); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); return b; };
 
@@ -65,8 +66,8 @@ export function createHud(o) {
     // tools: icon buttons + minimap
     const tools = el('div', 'hud-tools eng-hud-world'); const row = el('div', 'eng-row');
     const bChat = btn('💬', 'Чат ба хэллэг', 'eng-btn eng-btn--icon'), bAct = btn('💞', 'Хосын үйлдэл ба камер', 'eng-btn eng-btn--icon'),
-        bTour = btn('🧭', 'Хөтөчтэй аялал', 'eng-btn eng-btn--icon'), bSet = btn('⚙', 'Тохиргоо', 'eng-btn eng-btn--icon'), bHelp = btn('?', 'Удирдлагын тусламж', 'eng-btn eng-btn--icon');
-    row.append(bChat, bAct, bTour, bSet, bHelp);
+        bTour = btn('🧭', 'Хөтөчтэй аялал', 'eng-btn eng-btn--icon'), bWow = btn('✨', 'Дэнлүү, салют, уур амьсгал', 'eng-btn eng-btn--icon'), bSet = btn('⚙', 'Тохиргоо', 'eng-btn eng-btn--icon'), bHelp = btn('?', 'Удирдлагын тусламж', 'eng-btn eng-btn--icon');
+    row.append(bChat, bAct, bTour, bWow, bSet, bHelp); bWow.hidden = !o.wonders;
     const map = el('canvas', 'hud-map eng-surface'); map.setAttribute('role', 'img'); map.setAttribute('aria-label', 'Газрын зураг');
     tools.append(row, map);
     const prompt = el('div', 'hud-prompt eng-surface'); prompt.setAttribute('role', 'status'); prompt.setAttribute('aria-live', 'polite'); prompt.hidden = true;
@@ -108,6 +109,7 @@ export function createHud(o) {
         if (typing || e.repeat || document.body.classList.contains('eng-activity-ui')) return;
         if (e.code === 'Enter') { e.preventDefault(); openChat(bChat); }
         else if (e.code === 'Slash' && e.shiftKey) openHelp(bHelp);
+        else if (e.code === 'KeyL' && o.wonders) openWonders(bWow);
     }, true);
 
     // ------------------------------------------------------------------ chat and quick lines
@@ -158,16 +160,18 @@ export function createHud(o) {
     const stops = tourStops(ctx.anchors, g, o.media);
     let tour = -1, tourBar = null;
     bTour.hidden = !stops.length;
-    function tourGo(i) {
+    async function tourGo(i) {
         if (!stops.length) return;
         tour = (i + stops.length) % stops.length; const a = stops[tour];
         if (api.runner.active) api.runner.cancel('tour');
+        try { await o.goTo?.(a); } catch (e) { console.warn('tour travel', e); }   // the stop may be in another room: go there first
+        if (tour < 0) return;
         api.runner.start(a); renderTour();
     }
     function renderTour() {
         if (tour < 0) { tourBar?.remove(); tourBar = null; return; }
         if (!tourBar) {
-            tourBar = el('nav', 'hud-tour eng-surface eng-hud-tour'); tourBar.setAttribute('aria-label', 'Хөтөчтэй аялал');
+            tourBar = el('nav', 'hud-tour eng-surface eng-hud-tour'); tourBar.setAttribute('aria-label', 'Хөтөчтэй аялал'); tourBar.style.top = '64px'; tourBar.style.bottom = 'auto';   // above the memory card, not over its title
             const p = btn('‹', 'Өмнөх дурсамж', 'eng-btn eng-btn--icon eng-btn--quiet'), t = el('span'), n = btn('›', 'Дараах дурсамж', 'eng-btn eng-btn--icon eng-btn--quiet'), x = btn('✕', 'Аяллыг дуусгах', 'eng-btn eng-btn--icon eng-btn--quiet');
             p.addEventListener('click', () => tourGo(tour - 1)); n.addEventListener('click', () => tourGo(tour + 1)); x.addEventListener('click', tourEnd);
             tourBar.append(p, t, n, x); tourBar.classList.add('eng-ui'); document.body.append(tourBar);   // outside the HUD: stays while a memory is inspected
@@ -176,6 +180,25 @@ export function createHud(o) {
     }
     function tourEnd() { tour = -1; if (api.runner.active?.act.id === 'memory') api.runner.cancel('tour'); renderTour(); }
     bTour.addEventListener('click', () => (tour < 0 ? tourGo(0) : tourEnd()));
+
+    // ------------------------------------------------------------------ wonders: lanterns, fireworks, the evening mood (render/wonders.js)
+    function openWonders(from) {
+        const W = o.wonders; if (!W) return;
+        open('Гайхамшиг', s => {
+            s.append(el('h2', '', '🏮 Хүслийн дэнлүү'));
+            const f = el('form', 'hud-chatrow'), inp = el('input', 'eng-field'); inp.maxLength = 46; inp.placeholder = 'Хүслээ бичээд хөөргө…'; inp.setAttribute('aria-label', 'Дэнлүүн дээрх хүсэл');
+            const go = btn('Хөөргөх', null, 'eng-btn eng-btn--primary'); go.type = 'submit'; f.append(inp, go); s.append(f);
+            f.addEventListener('submit', e => { e.preventDefault(); close(); W.lantern(inp.value); });
+            const list = el('div', 'hud-list'); const fw = btn('🎆 Салют буудуулах'); fw.addEventListener('click', () => { close(); W.fireworks(); }); list.append(fw); s.append(list);
+            s.append(el('h2', '', 'Уур амьсгал'));
+            const sg = el('div', 'hud-seg'); sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', 'Уур амьсгал');
+            for (const [k, A] of Object.entries(W.ATMOS)) { const c = btn(A.name, null, 'eng-chip'); c.setAttribute('aria-pressed', String(W.mood === k));
+                c.addEventListener('click', () => { W.setMood(k); for (const x of sg.children) x.setAttribute('aria-pressed', String(x === c)); }); sg.append(c); }
+            s.append(sg);
+            if (ctx.remote()) s.append(el('p', 'eng-dim', 'Хамтрагч тань бүгдийг хамт харна.'));
+        }, from);
+    }
+    bWow.addEventListener('click', () => openWonders(bWow));
 
     // ------------------------------------------------------------------ settings and help
     function seg(label, key, opts) {
@@ -204,8 +227,8 @@ export function createHud(o) {
         open('Тусламж', s => {
             s.append(el('h2', '', 'Удирдлага'));
             const rows = o.touch
-                ? [['Зүүн тал', 'Хуруугаар чирч алхах'], ['Баруун тал', 'Чирч эргэн харах'], ['Ягаан товч', 'Ойрхон байгаа зүйлтэй харилцах'], ['💬 💞 🧭', 'Чат, хосын үйлдэл, аялал'], ['Гүйх', 'Хурдан алхах']]
-                : [['WASD / сум', 'Алхах'], ['Хулгана', 'Эргэн харах (дэлгэц дээр дарна)'], ['Shift', 'Гүйх'], ['E', 'Харилцах, зөвшөөрөх'], ['H', 'Гар хөтлөх'], ['C', 'Тэврэх'], ['P', 'Хосын зураг'], ['Enter', 'Чат'], ['Esc', 'Буцах, хаах'], ['?', 'Энэ тусламж']];
+                ? [['Зүүн тал', 'Хуруугаар чирч алхах'], ['Баруун тал', 'Чирч эргэн харах'], ['Ягаан товч', 'Ойрхон байгаа зүйлтэй харилцах'], ['💬 💞 🧭 ✨', 'Чат, хосын үйлдэл, аялал, дэнлүү ба салют'], ['Гүйх', 'Хурдан алхах']]
+                : [['WASD / сум', 'Алхах'], ['Хулгана чирэх', 'Эргэн харах'], ['Ctrl', 'Хулгана түгжих / чөлөөлөх'], ['Shift', 'Гүйх'], ['E', 'Харилцах, зөвшөөрөх'], ['H', 'Гар хөтлөх'], ['C', 'Тэврэх'], ['P', 'Хосын зураг'], ['F', 'Бүжиглэх'], ['G', 'Үнсэх'], ['M', 'Газрын зураг'], ['N', 'Хөгжим'], ['T', 'Камер: ардаас / нүднээс'], ['V', 'Дуу хоолой'], ['J', 'Пянз'], ['L', 'Дэнлүү, салют, уур амьсгал'], ['Хулганы дугуй', 'Ойртох, холдох'], ['Enter', 'Чат'], ['Esc', 'Буцах, хаах'], ['?', 'Энэ тусламж']];
             const dl = el('dl'); for (const [k, v] of rows) dl.append(el('dt', '', k), el('dd', '', v)); s.classList.add('hud-help'); s.append(dl);
         }, from);
     }
@@ -239,7 +262,8 @@ export function createHud(o) {
     function status() {
         const d = daysTogether(g.start, now()), net = ctx.net, on = ctx.remote();
         const st_ = on ? ['on', `${partnerName()} хамт байна`] : net && net.status !== 'offline' && net.status !== 'closed' ? ['wait', 'Холбогдож байна…'] : ['', 'AI хамтрагч тань хамт'];
-        dot.className = 'hud-dot ' + st_[0]; subText.textContent = (d ? `${d} дахь өдөр · ` : '') + st_[1];
+        dot.className = 'hud-dot ' + st_[0]; const rn = ROOM_NAMES_MN[o.roomOf?.(ctx.player.pos)];
+        subText.textContent = (rn ? `📍 ${rn} · ` : '') + (d ? `${d} дахь өдөр · ` : '') + st_[1];
     }
     function drawMap() {
         if (map.hidden || !o.map?.rooms?.length) return;
@@ -276,7 +300,7 @@ export function createHud(o) {
         },
         /** Partner chat line (already passed validNet); text only. */
         onChat(d) { if (!validChat(d)) return false; const t = cleanChat(d.text); pushLog('partner', t); say(t, 'partner'); api.audio?.play('soft'); return true; },
-        send, openChat: () => openChat(bChat), openSettings: () => openSettings(bSet), openActions: () => openActions(bAct), openHelp: () => openHelp(bHelp), closeSheet: close,
+        send, openChat: () => openChat(bChat), openSettings: () => openSettings(bSet), openActions: () => openActions(bAct), openHelp: () => openHelp(bHelp), openWonders: () => openWonders(bWow), closeSheet: close,
         tourStart: () => tourGo(0), tourNext: () => tourGo(tour + 1), tourEnd, setting: set,
         destroy() { close(); root.remove(); bubble.remove(); st.remove(); tourBar?.remove(); },
     };

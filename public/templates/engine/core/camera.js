@@ -142,6 +142,7 @@ export class CameraController {
         this.blend = { from: null, t: 1, dur: 0 };
         this.timeIn = 0;
         this.bobPhase = 0;
+        this.third = 0;                       // > 0: third person at this distance (m)
         /** @type {Pose} */
         this.pose = { position: { x: 0, y: 1.6, z: 0 }, target: { x: 0, y: 1.6, z: 1 }, fov: this.baseFov };
     }
@@ -180,6 +181,8 @@ export class CameraController {
         this.pitch = Number.isFinite(this.pitch) ? clamp(this.pitch, -PITCH_LIMIT, PITCH_LIMIT) : 0;
     }
     get isFirstPerson() { return FP_FAMILY.includes(this.state); }
+    /** you can see your own body: third person, or any composed shot */
+    get showsSelf() { return !this.isFirstPerson || (this.third > 0 && !this._close && this.state !== S.FIRST_PERSON_INTERACTION); }
 
     /**
      * Advance and compute this frame's pose.
@@ -212,7 +215,18 @@ export class CameraController {
                 this.bobPhase += dt * (ctx.speed || 0) * 5.5;
                 p = add(p, { x: 0, y: Math.sin(this.bobPhase) * 0.012, z: 0 }); // small: about a centimetre
             }
-            return { position: p, target: add(p, forward(this.yaw, this.pitch)), fov: this.baseFov };
+            const f = forward(this.yaw, this.pitch);
+            if (this.third > 0 && this.state !== S.FIRST_PERSON_INTERACTION) {   // third person: behind and a little above, walls pull it in
+                const t = add(p, { x: 0, y: -0.15, z: 0 });
+                // test the line from the head back to the camera: the look-at point may already be inside the wall in front
+                // seated: the seat back is usually against a wall, so look at the couple from the front instead of from behind
+                const back = this.state === S.FIRST_PERSON_SEATED ? -1 : 1;
+                const q = { ...pullIn({ position: add(add(t, f, -this.third * back), { x: 0, y: 0.35 + this.third * 0.12, z: 0 }), target: t, fov: this.baseFov }, this.raycast), target: back > 0 ? add(t, f, 0.6) : t };
+                // a wall right behind: the camera would sit inside your own head, so look from your eyes until there is room
+                const d = len(sub(q.position, t)); this._close = d < (this._close ? 1.1 : 0.9);   // a little hysteresis so it does not flicker
+                if (!this._close) return q;
+            } else this._close = false;
+            return { position: p, target: add(p, f), fov: this.baseFov };
         };
         switch (this.state) {
             case S.FIRST_PERSON: case S.FIRST_PERSON_SEATED: return fpPose();
@@ -233,8 +247,14 @@ export class CameraController {
             default: { // composed shots
                 const a = ctx.a || eye, bb = ctx.b || add(eye, forward(this.yaw, 0), 1.2);
                 if (this.shot) this.shot.t += dt * (this.reducedMotion ? 0 : 0.25);
-                const pose = composeShot(this.shot ? this.shot.kind : 'two-shot', a, bb, ctx.aspect || 16 / 9, { fov: this.baseFov * 0.75, t: this.shot ? this.shot.t : 0 });
-                return pullIn(pose, this.raycast);
+                const kind = this.shot ? this.shot.kind : 'two-shot', so = { fov: this.baseFov * 0.75, t: this.shot ? this.shot.t : 0 };
+                const shoot = flip => pullIn(composeShot(kind, flip ? bb : a, flip ? a : bb, ctx.aspect || 16 / 9, so), this.raycast);
+                const pose = shoot(!!this._flip);
+                if (kind === 'orbit' || kind === 'ots') return pose;
+                // a wall beside the pair (they stand by a door) pulls the camera into their backs: shoot from the side with more room
+                const alt = shoot(!this._flip), room = q => Math.hypot(q.position.x - q.target.x, q.position.z - q.target.z);
+                if (room(alt) > room(pose) + 0.4) { this._flip = !this._flip; return alt; }
+                return pose;
             }
         }
     }

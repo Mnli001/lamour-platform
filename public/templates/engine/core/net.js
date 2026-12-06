@@ -33,6 +33,7 @@ export function validNet(d) {
         case 'pt': case 'pimg': return true;
         case 'cv': case 'cq': case 'cx': return true;
         case 'lv': return true;
+        case 'x': return typeof d.k === 'string' && d.k.length >= 1 && d.k.length <= 16;   // extras: render/wonders.js and the page validate the rest
         case 'ch': return typeof d.text === 'string' && d.text.length >= 1 && d.text.length <= 200;   // chat; the HUD shows it as text only                                                             // the love letter (validLetterMessage) validates it itself                                     // the cinema (validCinemaMessage) validates these itself                                              // the portrait date (validPortraitMessage) validates these itself
         default: return false;
     }

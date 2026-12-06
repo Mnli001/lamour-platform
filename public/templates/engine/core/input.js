@@ -49,14 +49,20 @@ export class Input {
         const doc = el.ownerDocument;
         const on = (t, ev, fn, opt) => { t.addEventListener(ev, fn, opt); this._off.push(() => t.removeEventListener(ev, fn, opt)); };
         const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName);
-        on(win, 'keydown', e => { if (!typing(e)) this.keyDown(e.code); });
-        on(win, 'keyup', e => this.keyUp(e.code));
+        // Ctrl alone (pressed and released with no other key, so Ctrl+Z etc. still work) locks or frees the mouse
+        let ctrlSolo = false;
+        on(win, 'keydown', e => { ctrlSolo = /^Control/.test(e.code) && !e.repeat ? true : /^Control/.test(e.code) && ctrlSolo; if (!typing(e)) this.keyDown(e.code); });
+        on(win, 'keyup', e => {
+            this.keyUp(e.code);
+            if (!/^Control/.test(e.code) || !ctrlSolo || typing(e)) return; ctrlSolo = false;
+            if (doc.pointerLockElement === el) doc.exitPointerLock(); else el.requestPointerLock?.()?.catch?.(() => {});
+        });
         on(win, 'blur', () => this.clear());
         on(doc, 'visibilitychange', () => { if (doc.hidden) this.clear(); });   // no stuck keys after a tab switch
-        on(el, 'click', () => { if (!matchMedia('(pointer: coarse)').matches && doc.pointerLockElement !== el) el.requestPointerLock?.()?.catch?.(() => {}); });   // refused in embedded views: drag still looks
-        // mouse look: locked pointer, or dragging with a held button where the browser refuses the lock (embedded views)
+        on(el, 'mousedown', () => { ctrlSolo = false; });
+        // mouse look: locked pointer (Ctrl), or dragging over the game with a held button; a free mouse alone never turns the view
         on(doc, 'mousemove', e => {
-            if (doc.pointerLockElement !== el && !(e.buttons & 1 && e.target === el)) return;
+            if (doc.pointerLockElement !== el && !(e.target === el && e.buttons)) return;
             this.lookDX -= e.movementX * this.mouseSens; this.lookDY -= e.movementY * this.mouseSens;
         });
         if (o.touch === false) return () => { this._off.splice(0).forEach(f => f()); };   // touch-ui.js owns touch

@@ -82,9 +82,9 @@ export function createSession(o) {
     const card = makeCard();
     const clockBase = performance.now();
     const ctx = {
-        player, st, cam, companion, nav, anchors, audio, say, media: o.mediaPlayer || null,
+        player, st, cam, companion, nav, anchors, audio, say, card, touch, media: o.mediaPlayer || null,
         remote: () => remote(), holding: () => st.state === PS.HOLDING_HANDS, release: s => toggleHold(s), sendSync: () => sendSync(),
-        get shared() { return shared; }, get net() { return net; }, role: () => net?.role || 'him', clock: () => (performance.now() - clockBase) / 1000,
+        get shared() { return shared; }, get net() { return net; }, role: () => net?.role || o.role || 'him', clock: () => (performance.now() - clockBase) / 1000,
         partnerClose: d => Math.hypot(companion.pos.x - player.pos.x, companion.pos.z - player.pos.z) < d,
         walkRoute: (a, done, cancel) => walkRoute(a, done, cancel),
         partnerJoin: a => { if (!remote()) companion.goTo(a.target.x, a.target.z, null); },
@@ -120,7 +120,7 @@ export function createSession(o) {
     function walkRoute(a, done, cancel) {
         let goal = { x: a.approach.x, y: player.pos.y, z: a.approach.z };
         const [gx, gz] = nav.toCell(goal);
-        if (nav.probe(gx, gz, player.pos.y) === null) { const f = nav.nearestFree(gx, gz, player.pos.y, 6); if (f) goal = nav.center(f[0], f[1], player.pos.y); }
+        if (nav.probe(gx, gz, player.pos.y) === null) { const f = nav.nearestFree(gx, gz, player.pos.y, 12); if (f) goal = nav.center(f[0], f[1], player.pos.y); }   // 12 cells (3 m): the telescope eyepiece stands on its dais, 2 m from the nearest floor
         const path = nav.findPath({ ...player.pos }, goal);
         if (!path || Math.hypot(path[path.length - 1].x - goal.x, path[path.length - 1].z - goal.z) > 1.2) {
             say('Тэнд хүрэх зам алга'); (cancel || (() => st.recover(false)))(); return;   // ER-7: blocked anchors
@@ -158,6 +158,7 @@ export function createSession(o) {
     const shared = new SharedAction({ send: d => net?.sendShared(d), online: () => remote(), now: () => performance.now(),
         on: { run: (id, payload, initiator) => {
                   if (id === 'hold_hands') { shared.finished(); startHold(); return; }
+                  if (id === 'kneel_kiss' || id === 'tiptoe_kiss') { shared.finished(); session.onCoupleAction?.(id, initiator); return; }   // played by the page's characters (3d.html)
                   const sa_id = shared.id; shared.finished();
                   if (runner.active) { if (payload?.rejoin && runner.active.act.id === id) runner.active.act.rejoined?.(); return; }   // the host is in it already
                   // both screens know the vote id: shared sessions use it; a partner coming back takes the running session's id
@@ -185,9 +186,10 @@ export function createSession(o) {
         net?.close();
         net = new NetSession({ ...o, fault: o.fault, onStatus: stt => { session.netStatus = stt; if (stt === 'reconnecting' && wasOnline) say('Холболт тасарлаа — дахин холбогдож байна'); },
             onSync: d => { remoteState = d; if (d.s !== 'HOLDING_HANDS' && st.state === PS.HOLDING_HANDS) toggleHold(true); },
-            onShared: d => { if (d.t === 'ch') return void hud.onChat(d); if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (LETTER_MSG.has(d.t)) return void letter.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); offerRejoin(); } });
+            onShared: d => { if (d.t === 'ch') return void hud.onChat(d); if (d.t === 'x') return void session.onExtra?.(d); if (RESTAURANT_MSG.has(d.t)) return void dine.onRemote(d); if (PORTRAIT_MSG.has(d.t)) return void portrait.onRemote(d); if (CINEMA_MSG.has(d.t)) return void cinema.onRemote(d); if (LETTER_MSG.has(d.t)) return void letter.onRemote(d); if (d.t === 'note') return audio.note([261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3][d.i], { x: companion.pos.x, y: companion.pos.y + 1, z: companion.pos.z }); shared.onRemote(d); }, onHello: () => { say('Хайрт тань орж ирлээ'); sendSync(); offerRejoin(); } });
         // the guest starts beside the host instead of on the same spawn point (bodies would push each other apart)
-        if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; }
+        // and the partner's body waits on the host's spot, not on the guest's new one (it was the AI companion's place)
+        if (!o.host && Math.hypot(player.pos.x - o.spawnHint?.x, player.pos.z - o.spawnHint?.z) < 0.5) { player.pos.x = ps.x; player.pos.z = ps.z; companion.pos.x = o.spawnHint.x; companion.pos.z = o.spawnHint.z; }
         net.connect(); session.net = net; return net;
     }
     /** Couple photo: frame both, 3-2-1, shutter, polaroid with download. The HUD is DOM, so it is never in the picture. */
@@ -218,7 +220,7 @@ export function createSession(o) {
     function pairShot() {
         if (cam.state === CAM.CINEMATIC_PAIR) { cam.recover(!!player.seat); st.recover(!!player.seat); return; }
         if (!partnerNear && !player.seat) return say('Хамтрагчдаа ойртоно уу');
-        if (st.set(PS.IN_COUPLE_ACTION, { action: 'pair_shot' }) && cam.request(CAM.CINEMATIC_PAIR)) say('Тэврэлт (FIXTURE cinematic)');
+        if (st.set(PS.IN_COUPLE_ACTION, { action: 'pair_shot' }) && cam.request(CAM.CINEMATIC_PAIR)) say('Тэврэлдлээ 💞');
         else st.recover(!!player.seat);
     }
 
@@ -253,7 +255,7 @@ export function createSession(o) {
     // cinematic and inspect cameras hide the HUD. No activity repeats these rules.
     if (!canvas.hasAttribute('tabindex')) canvas.tabIndex = -1;   // focusable from code (focus returns here after an overlay), not in the tab order
     const _v = new o.THREE.Vector3();
-    const hud = createHud({ ctx, gift: o.gift, media: o.media, touch, map: o.map, roomOf: o.roomOf, setQuality: o.setQuality, storage: o.storage,
+    const hud = createHud({ goTo: o.goTo, ctx, wonders: o.wonders, gift: o.gift, media: o.media, touch, map: o.map, roomOf: o.roomOf, setQuality: o.setQuality, storage: o.storage,
         api: { toggleHold: () => toggleHold(), pairShot: () => pairShot(), photo: () => photo(), runner, shared, input, audio, cam },
         project: p => { _v.set(p.x, p.y, p.z).project(camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, on: _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05 }; } });
     if (ui.prompt) ui.prompt.style.display = 'none';            // the HUD owns the prompt now
@@ -299,7 +301,10 @@ export function createSession(o) {
             st.update(h, player.speed, input.run);
             // bodies never pass through each other; the policy decides how close the current activity lets them come
             const min = minBodyDistance(st.state, remote() ? remoteState?.s : st.state === PS.HOLDING_HANDS ? PS.HOLDING_HANDS : companion.mode === 'still' ? PS.SITTING : PS.IDLE);
-            if (!player.seat && separate(player.pos, companion.pos, min, 1, remote() ? 0 : 1) > 0) {
+            // online each side sees the other a little late: if both pushed, each would flee the other's old position and
+            // the two would slide off together. So only the one walking resolves; two standing still: the guest steps aside.
+            const mine = !remote() || player.speed > 0.05 || !net?.host ? 1 : 0;
+            if (!player.seat && mine && separate(player.pos, companion.pos, min, 1, remote() ? 0 : 1, 0.05) > 0) {
                 world.depenetrate(player.pos, player.radius, player.height, player.stepHeight);
                 if (!remote()) world.depenetrate(companion.pos, companion.radius, companion.height, 0.3);
             }
@@ -313,10 +318,12 @@ export function createSession(o) {
         late(dt) {
             cam.yaw = player.yaw; cam.pitch = player.pitch;
             const eye = player.eye();
-            me.g.position.set(player.pos.x, player.pos.y, player.pos.z); me.g.rotation.y = player.yaw;
+            // sit_idle puts the thighs 0.45 m above the feet: higher or lower seats lift the body onto the cushion
+            const lift = (y, f) => y == null ? 0 : Math.min(0.2, Math.max(-0.1, y - f - 0.45));
+            me.g.position.set(player.pos.x, player.pos.y + (player.seat ? lift(player.seat.position.y, player.seat.floorY || 0) : 0), player.pos.z); me.g.rotation.y = player.yaw;
             me.body.scale.y = player.seat ? 0.55 : 1; me.body.position.y = player.seat ? 0.75 : 0.65;
             me.head.position.y = eye.y - player.pos.y + 0.02;
-            her.g.position.set(companion.pos.x, companion.pos.y, companion.pos.z); her.g.rotation.y = companion.yaw;
+            her.g.position.set(companion.pos.x, companion.pos.y + (!remote() && companion.seated ? lift(companion.seated.y, companion.pos.y) : 0), companion.pos.z); her.g.rotation.y = companion.yaw;
             const herSeated = remote() ? remoteState?.s === 'SITTING' : !!companion.seated;
             her.body.scale.y = herSeated ? 0.55 : 1; her.body.position.y = herSeated ? 0.75 : 0.65; her.head.position.y = herSeated ? 1.2 : 1.5;
             const holding = st.state === PS.HOLDING_HANDS;
@@ -334,7 +341,7 @@ export function createSession(o) {
             const hb = { x: companion.pos.x, y: companion.pos.y + 1.5, z: companion.pos.z };
             cam.update(dt, { eye, a: { x: player.pos.x, y: eye.y - 0.05, z: player.pos.z }, b: hb, aspect: camera.aspect, speed: player.speed, seated: !!player.seat });
             cam.apply(camera);
-            if (cam.isFirstPerson) camera.layers.disable(1); else camera.layers.enable(1);
+            if (cam.showsSelf) camera.layers.enable(1); else camera.layers.disable(1);
             if (ui.state) ui.state.textContent = `${st.state} · ${cam.state}`;
             sounds(dt);
             o.onFrame?.(dt, session);
@@ -353,6 +360,8 @@ export function createSession(o) {
     });
     const session = { player, st, companion, cam, input, tc, world, nav, loop, anchors, interact, back, toggleHold, pairShot, photo, say, connect, shared, runner, audio, card, dine, portrait, cinema, letter, hud, net: null, netStatus: 'offline',
         get remoteState() { return remoteState; }, get online() { return remote(); },
+        /** extras (lanterns, moods, the page's jukebox and voices): {k, ...} to the partner; onExtra receives theirs */
+        sendExtra: d => remote() ? net.sendShared({ ...d, t: 'x' }) : false, onExtra: null, onCoupleAction: null,
         get near() { return near; }, get fps() { return fps; }, prompt: '' };
     return session;
 }

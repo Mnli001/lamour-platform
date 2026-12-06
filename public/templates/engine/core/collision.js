@@ -61,10 +61,13 @@ export function closestOnTri(p, t) {
 }
 
 /** A collision world. Shapes live in a uniform xz grid (spatial hash), so queries only touch nearby cells. */
+const SOFT = 0.06;   // raised walkable areas (tiers, landings) rise 0.32-0.35 m: climbable although the step height is 0.30
+
 export class CollisionWorld {
     /** @param {{cell?:number}} [o] cell: grid size in metres */
     constructor(o = {}) {
         /** @type {AABB[]} */ this.boxes = []; /** @type {Tri[]} */ this.tris = [];
+        this.obbs = [];                        // rotated boxes' solid interiors (their 12 triangles are only a shell)
         this.cell = o.cell || 2;
         this.grid = new Map();                 // "ix,iz" -> { b: AABB[], t: Tri[] }
         this._stamp = 0;
@@ -92,6 +95,7 @@ export class CollisionWorld {
             const x = lx * half.x, z = lz * half.z;
             P.push(center.x + x * c + z * s, center.y + ly * half.y, center.z - x * s + z * c);
         }
+        this.obbs.push({ c: center, h: half, cos: c, sin: s });
         const I = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
         return this.addTriangles(trianglesFromArrays(P, I));
     }
@@ -115,13 +119,13 @@ export class CollisionWorld {
         for (const b of q.boxes) {
             if (x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z) continue;
             const y = b.max.y;
-            if (y <= yTop + 1e-6 && y >= yBottom && (best === null || y > best)) best = y;
+            if (y <= yTop + (b.soft ? SOFT : 0) + 1e-6 && y >= yBottom && (best === null || y > best)) best = y;
         }
         for (const t of q.tris) {
             if (t.n.y < WALKABLE_NY && t.n.y > -WALKABLE_NY) continue;
             if (x < t.minX || x > t.maxX || z < t.minZ || z > t.maxZ) continue;
             const y = triHeightAt(t, x, z);
-            if (y !== null && y <= yTop + 1e-6 && y >= yBottom && (best === null || y > best)) best = y;
+            if (y !== null && y <= yTop + (t.soft ? SOFT : 0) + 1e-6 && y >= yBottom && (best === null || y > best)) best = y;
         }
         return best;
     }
@@ -148,7 +152,7 @@ export class CollisionWorld {
         for (let iter = 0; iter < 4; iter++) {
             let moved = false;
             for (const b of q.boxes) {
-                if (b.max.y <= pos.y + stepHeight + 1e-4 || b.min.y >= pos.y + h) continue;
+                if (b.max.y <= pos.y + stepHeight + (b.soft ? SOFT : 0) + 1e-4 || b.min.y >= pos.y + h) continue;
                 const qx = clamp(pos.x, b.min.x, b.max.x), qz = clamp(pos.z, b.min.z, b.max.z);
                 const dy = Math.max(0, Math.max(b.min.y - y1, y0 - b.max.y));
                 let dx = pos.x - qx, dz = pos.z - qz, d = Math.hypot(dx, dz);
@@ -160,9 +164,17 @@ export class CollisionWorld {
                 const pen = r - Math.hypot(d, dy);
                 if (pen > 0 && dy < r) { dx /= d; dz /= d; pos.x += dx * pen; pos.z += dz * pen; nx += dx; nz += dz; moved = hit = true; }
             }
+            for (const o of this.obbs) {   // centre inside a rotated box: leave by the nearest side (the shell triangles only push near a face)
+                if (o.soft || o.c.y + o.h.y <= pos.y + stepHeight + 1e-4 || o.c.y - o.h.y >= pos.y + h) continue;
+                const dx = pos.x - o.c.x, dz = pos.z - o.c.z, lx = dx * o.cos - dz * o.sin, lz = dx * o.sin + dz * o.cos;
+                if (Math.abs(lx) >= o.h.x || Math.abs(lz) >= o.h.z) continue;
+                const px = o.h.x - Math.abs(lx), pz = o.h.z - Math.abs(lz), ax = px < pz ? (Math.sign(lx) || 1) : 0, az = px < pz ? 0 : (Math.sign(lz) || 1), d = Math.min(px, pz) + r;
+                const wx = ax * o.cos + az * o.sin, wz = -ax * o.sin + az * o.cos;
+                pos.x += wx * d; pos.z += wz * d; nx += wx; nz += wz; moved = hit = true;
+            }
             for (const t of q.tris) {
                 if (Math.abs(t.n.y) >= WALKABLE_NY) continue; // floors, ramps, box tops/undersides: ground probe
-                if (t.maxY <= pos.y + stepHeight + 1e-4 || t.minY >= pos.y + h) continue;
+                if (t.maxY <= pos.y + stepHeight + (t.soft ? SOFT : 0) + 1e-4 || t.minY >= pos.y + h) continue;
                 if (pos.x + r < t.minX || pos.x - r > t.maxX || pos.z + r < t.minZ || pos.z - r > t.maxZ) continue;
                 // closest points between a vertical segment and the triangle: a few alternations converge
                 let s = v(pos.x, (y0 + y1) / 2, pos.z), q = closestOnTri(s, t);

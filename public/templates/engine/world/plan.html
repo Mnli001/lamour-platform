@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'Amour Palace · Ground Floor Plan</title>
+<style>
+/* One architectural sheet: black poché walls on white paper, greys only. Drawn from plan.js, so it always matches the built world. */
+:root{--paper:#ececec;--sheet:#fff;--ink:#111;--ink2:#444;--ink3:#7a7a7a;--fill:#f3f3f3;--fill2:#e4e4e4;--f:'Arimo','Helvetica Neue',Helvetica,Arial,sans-serif;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f)}
+.wrap{max-width:1760px;margin:0 auto;padding:20px 16px 32px}
+.scroll{overflow-x:auto;background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:14px}
+svg{display:block;width:100%;min-width:1100px;height:auto}
+.foot{display:flex;justify-content:space-between;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);padding:10px 2px 0}
+.border{fill:none;stroke:var(--ink);stroke-width:1.2}
+.poche{fill:var(--ink);stroke:var(--ink);stroke-width:.4;stroke-linejoin:miter}
+.glass{fill:var(--sheet);stroke:var(--ink);stroke-width:.9}
+.win{fill:var(--sheet);stroke:var(--ink);stroke-width:.6}
+.room{fill:var(--fill);stroke:none}
+.pass{fill:var(--fill);stroke:none}
+.open{fill:none;stroke:var(--ink2);stroke-width:.8}
+.pave{fill:url(#pave);stroke:var(--ink2);stroke-width:.7}
+.lawn{fill:url(#lawn);stroke:none}
+.water{fill:url(#water);stroke:var(--ink);stroke-width:.8}
+.hedge{fill:var(--fill2);stroke:var(--ink);stroke-width:.7}
+.tree{fill:var(--sheet);stroke:var(--ink3);stroke-width:.6}
+.thin{fill:none;stroke:var(--ink);stroke-width:.7}
+.hair{fill:none;stroke:var(--ink2);stroke-width:.45}
+.arch{fill:none;stroke:var(--ink2);stroke-width:.6;stroke-dasharray:3 2}
+.swing{fill:none;stroke:var(--ink);stroke-width:.5}
+.cl{fill:none;stroke:var(--ink3);stroke-width:.7;stroke-dasharray:16 3 2 3}
+.dl{stroke:var(--ink);stroke-width:.6;fill:none}
+.ext{stroke:var(--ink);stroke-width:.45;fill:none}
+.arrow{fill:var(--ink)}
+.col{fill:var(--sheet);stroke:var(--ink);stroke-width:.8}
+.rid{font:700 11px var(--f);fill:var(--ink);letter-spacing:.06em}
+.rn{font:400 10px var(--f);fill:var(--ink);letter-spacing:.04em}
+.rs{font:400 8.5px var(--f);fill:var(--ink2);letter-spacing:.06em;text-transform:uppercase}
+.dt{font:400 9.5px var(--f);fill:var(--ink);paint-order:stroke;stroke:var(--sheet);stroke-width:3.5px;stroke-linejoin:round}
+.sl{font:400 8.5px var(--f);fill:var(--ink2);letter-spacing:.08em;text-transform:uppercase;paint-order:stroke;stroke:var(--sheet);stroke-width:3px}
+.vt{font:400 13px var(--f);fill:var(--ink);letter-spacing:.12em;text-transform:uppercase}
+.vtb{font:400 30px var(--f);fill:var(--ink);letter-spacing:.14em}
+.th{font:700 10px var(--f);fill:var(--ink);letter-spacing:.06em;text-transform:uppercase}
+.tc{font:400 10px var(--f);fill:var(--ink)}
+.nt{font:400 10.5px var(--f);fill:var(--ink);letter-spacing:.03em}
+.nb{fill:var(--sheet);stroke:var(--ink);stroke-width:.8}
+.nbt{font:400 9px var(--f);fill:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="scroll"><svg id="s" viewBox="0 0 1700 1060" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="foot"><span>2026-12-05 | ГАЗРЫН ДАВХРЫН ТӨЛӨВЛӨГӨӨ · GROUND FLOOR PLAN</span><span>L'AMOUR PALACE · А-101 | 1</span></div>
+</div>
+<script type="module">
+import { ROOMS, PASSAGES, SITE, T, FENCE, wallSegments, onSegment, roomById } from './plan.js';
+const NS = 'http://www.w3.org/2000/svg', S = document.getElementById('s');
+const el = (tag, at, parent = S, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+const G = (at = {}) => el('g', at);
+
+// sheet frame + patterns
+const defs = el('defs', {});
+const pat = (id, w, h, body) => { const p = el('pattern', { id, width: w, height: h, patternUnits: 'userSpaceOnUse' }, defs); p.innerHTML = body; };
+pat('pave', 6, 6, '<path d="M0 0H6M0 0V6" stroke="#bdbdbd" stroke-width=".4"/>');
+pat('lawn', 9, 9, '<circle cx="2" cy="2" r=".45" fill="#9a9a9a"/><circle cx="6.5" cy="6.5" r=".45" fill="#9a9a9a"/>');
+pat('water', 22, 7, '<path d="M0 4q2.75-2.4 5.5 0t5.5 0t5.5 0t5.5 0" fill="none" stroke="#8a8a8a" stroke-width=".5"/>');
+pat('hatch', 5, 5, '<path d="M0 5L5 0" stroke="#111" stroke-width=".5"/>');
+const mk = el('marker', { id: 'ar', viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+el('path', { d: 'M0 1.5L10 5L0 8.5z', class: 'arrow' }, mk);
+el('rect', { x: 8, y: 8, width: 1684, height: 1044, rx: 12, class: 'border' });
+
+// world → sheet. Plan view, north up: world -Z is up the sheet.
+const SC = 5.55, OX = 505, OY = 450;               // px per metre; sheet position of world (0,0)
+const P = (x, z) => [OX + x * SC, OY + z * SC];
+const pts = a => a.map(p => P(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join(' ');
+const clipId = 'site';
+const cp = el('clipPath', { id: clipId }, defs); const [fx0, fz0] = P(FENCE.x0, FENCE.z0), [fx1, fz1] = P(FENCE.x1, FENCE.z1);
+const [, lz] = P(0, -76); el('rect', { x: fx0, y: lz, width: fx1 - fx0, height: fz1 - lz }, cp);
+
+const site = G({ 'clip-path': `url(#${clipId})` });
+// lawn everywhere, the lake beyond the shore
+el('rect', { x: fx0, y: fz0, width: fx1 - fx0, height: fz1 - fz0, class: 'lawn' }, site);
+{ const [, ly] = P(0, SITE.lake.z); el('path', { d: `M${fx0} ${lz}H${fx1}V${ly + 4}Q${(fx0 + fx1) / 2} ${ly - 14} ${fx0} ${ly + 4}Z`, class: 'water' }, site); }
+// trees: an informal belt around the edges, cypress pairs along the forecourt
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+for (let i = 0; i < 120; i++) {
+    const x = FENCE.x0 + 3 + rnd() * (FENCE.x1 - FENCE.x0 - 6), z = FENCE.z0 + 9 + rnd() * (FENCE.z1 - FENCE.z0 - 12);
+    const nearBuilding = (Math.abs(x) < 36 && z > -48 && z < 50) || (Math.abs(x) < 72 && Math.abs(z) < 14) || (Math.abs(x) < 24 && z > 40) || (Math.abs(x) < 26 && z < -40 && z > -60);
+    if (nearBuilding) continue;
+    const [cx, cy] = P(x, z), r = (1.6 + rnd() * 1.8) * SC; el('circle', { cx, cy, r, class: 'tree' }, site);
+    el('circle', { cx, cy, r: r * 0.18, fill: '#bbb' }, site);
+}
+for (let z = 46; z <= 90; z += 4) for (const x of [-17, 17]) { const [cx, cy] = P(x, z); el('circle', { cx, cy, r: 0.9 * SC, class: 'tree' }, site); }
+
+// forecourt, fountain, parterres, avenue lamps
+const R = (x0, z0, x1, z1, cls, parent = site) => { const [a, b] = P(x0, z0), [c, d] = P(x1, z1); return el('rect', { x: Math.min(a, c), y: Math.min(b, d), width: Math.abs(c - a), height: Math.abs(d - b), class: cls }, parent); };
+R(SITE.forecourt.x0, SITE.forecourt.z0, SITE.forecourt.x1, SITE.forecourt.z1, 'pave');
+SITE.parterres.forEach(([x0, z0, x1, z1]) => { R(x0, z0, x1, z1, 'hedge'); R(x0 + 0.6, z0 + 0.6, x1 - 0.6, z1 - 0.6, 'lawn'); });
+{ const [cx, cy] = P(...SITE.fountain.c); [1, 0.62, 0.3, 0.1].forEach((k, i) => el('circle', { cx, cy, r: SITE.fountain.r * k * SC, class: i === 0 ? 'water' : 'thin' }, site)); }
+SITE.lamps.forEach(([x, z]) => { const [cx, cy] = P(x, z); el('circle', { cx, cy, r: 2.2, fill: '#111' }, site); });
+// moon courts: reflecting pools
+SITE.pools.forEach(p => { R(p.x0 - 1, p.z0 - 1, p.x1 + 1, p.z1 + 1, 'pave'); R(p.x0, p.z0, p.x1, p.z1, 'water'); });
+// lake terrace: paving + balustrade on three sides with the two side stairs
+{ const t = SITE.terrace; R(t.x0, t.z0, t.x1, t.z1, 'pave');
+  const bal = [[t.x0, t.z1, t.x0, -51], [t.x0, -47.6, t.x0, t.z1], [t.x0, t.z0, t.x1, t.z0], [t.x1, t.z1, t.x1, -51], [t.x1, -47.6, t.x1, t.z1]];
+  // west/east runs leave a 3.4 m gap at the stairs
+  [[t.x0, t.z0, t.x0, -51], [t.x0, -47.6, t.x0, t.z1], [t.x0, t.z0, t.x1, t.z0], [t.x1, t.z0, t.x1, -51], [t.x1, -47.6, t.x1, t.z1]].forEach(([a, b, c, d]) => {
+      const [x1, y1] = P(a, b), [x2, y2] = P(c, d); el('line', { x1, y1, x2, y2, stroke: '#111', 'stroke-width': 2.6 }, site); el('line', { x1, y1, x2, y2, stroke: '#fff', 'stroke-width': 1 }, site); });
+  void bal;
+  for (const sx of [t.x0, t.x1]) for (let k = 0; k < 5; k++) { const x = sx + Math.sign(sx) * (0.4 + k * 0.4); const [a, b] = P(x, -51), [, d] = P(x, -47.6); el('line', { x1: a, y1: b, x2: a, y2: d, class: 'hair' }, site); }
+  for (const [x, z] of [[t.x0, t.z0], [t.x1, t.z0], [t.x0, t.z1], [t.x1, t.z1]]) { const [cx, cy] = P(x, z); el('rect', { x: cx - 3.5, y: cy - 3.5, width: 7, height: 7, class: 'col' }, site); }
+}
+// secret garden: hedge ring with the gate on the gallery side, gravel ring, rose beds, sundial
+{ const g = SITE.garden, [cx, cy] = P(...g.c), r = g.r * SC, gap = 0.2;
+  const arc = (rr, a0, a1) => `M${cx + Math.cos(a0) * rr} ${cy + Math.sin(a0) * rr}A${rr} ${rr} 0 1 1 ${cx + Math.cos(a1) * rr} ${cy + Math.sin(a1) * rr}`;
+  el('circle', { cx, cy, r, class: 'pave' }, site);
+  el('path', { d: arc(r, gap, Math.PI * 2 - gap), fill: 'none', stroke: '#111', 'stroke-width': 0.8 * SC }, site);
+  el('path', { d: arc(r, gap, Math.PI * 2 - gap), fill: 'none', stroke: '#e4e4e4', 'stroke-width': 0.8 * SC - 1.6 }, site);
+  for (let i = 0; i < g.beds; i++) { const a0 = (i + 0.08) / g.beds * Math.PI * 2, a1 = (i + 0.92) / g.beds * Math.PI * 2, r0 = (g.pathR + 1) * SC, r1 = (g.r - 1.4) * SC;
+      if (Math.cos((a0 + a1) / 2) > 0.92) continue;   // keep the gate axis clear
+      el('path', { d: `M${cx + Math.cos(a0) * r0} ${cy + Math.sin(a0) * r0}A${r0} ${r0} 0 0 1 ${cx + Math.cos(a1) * r0} ${cy + Math.sin(a1) * r0}L${cx + Math.cos(a1) * r1} ${cy + Math.sin(a1) * r1}A${r1} ${r1} 0 0 0 ${cx + Math.cos(a0) * r1} ${cy + Math.sin(a0) * r1}Z`, class: 'hedge' }, site); }
+  el('circle', { cx, cy, r: (g.pathR - 1.2) * SC, class: 'lawn', stroke: '#111', 'stroke-width': .6 }, site);
+  el('circle', { cx, cy, r: 1.2 * SC, class: 'col' }, site); el('circle', { cx, cy, r: 0.4 * SC, fill: '#111' }, site);
+}
+// portico: floor, 6 columns, steps
+{ const p = SITE.portico; R(p.x0, p.z0, p.x1, p.z1, 'pave');
+  for (let i = 0; i < 6; i++) { const [cx, cy] = P(p.x0 + 1 + i * (p.x1 - p.x0 - 2) / 5, p.z1 - 1); el('circle', { cx, cy, r: 0.55 * SC, class: 'col' }, site); }
+  for (let k = 0; k < 5; k++) { const [a, b] = P(p.x0 - 1, p.z1 + k * 0.3), [c] = P(p.x1 + 1, 0); el('line', { x1: a, y1: b, x2: c, y2: b, class: 'hair' }, site); }
+}
+
+// building: floors, then walls (poché) with openings
+const segs = wallSegments();
+const B = G();
+for (const r of ROOMS) {
+    if (r.open) continue;
+    if (r.shape === 'rect') R(r.x0, r.z0, r.x1, r.z1, 'room', B);
+    else { const v = []; for (let k = 0; k < r.n; k++) { const a = (k + 0.5) / r.n * Math.PI * 2, rr = r.a / Math.cos(Math.PI / r.n); v.push([r.c[0] + Math.cos(a) * rr, r.c[1] + Math.sin(a) * rr]); } el('polygon', { points: pts(v), class: 'room' }, B); }
+}
+PASSAGES.forEach(p => R(p.x0, p.z0, p.x1, p.z1, 'pass', B));
+// rotunda column ring and floor pattern
+{ const r = roomById('02'); for (let k = 0; k < 16; k++) { const a = (k + 0.5) / 16 * Math.PI * 2, rr = 14.1; const [cx, cy] = P(Math.cos(a) * rr, Math.sin(a) * rr); el('circle', { cx, cy, r: 1.05 * SC, class: 'col' }, B); }
+  const [cx, cy] = P(0, 0); [11.5, 4.3, 2.4].forEach(rr => el('circle', { cx, cy, r: rr * SC, class: 'thin' }, B)); el('circle', { cx, cy, r: 2.85 * SC, class: 'arch' }, B); void r; }
+// ballroom: dance medallion, stage; restaurant & gallery centre lines; observatory compass
+{ let [cx, cy] = P(0, -31); el('circle', { cx, cy, r: 3 * SC, class: 'thin' }, B); el('circle', { cx, cy, r: 2.4 * SC, class: 'hair' }, B);
+  R(-7, -42, 7, -38.6, 'hedge', B); [[0, -40.3]].forEach(([x, z]) => { const [a, b] = P(x, z); el('text', { x: a, y: b + 3, 'text-anchor': 'middle', class: 'rs' }, B, 'ТАЙЗ · STAGE'); });
+  [cx, cy] = P(56.2, 0); el('circle', { cx, cy, r: 3 * SC, class: 'thin' }, B); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, rr = (k % 2 ? 2 : 3) * SC; el('line', { x1: cx, y1: cy, x2: cx + Math.cos(a) * rr, y2: cy + Math.sin(a) * rr, class: 'hair' }, B); }
+  [cx, cy] = P(-27, -28); el('circle', { cx, cy, r: 2 * SC, class: 'thin' }, B);
+  [cx, cy] = P(23, 24); el('circle', { cx, cy, r: 3.3 * SC, class: 'thin' }, B); el('circle', { cx, cy, r: 0.5 * SC, class: 'col' }, B);
+}
+
+// wall pieces between openings; poly facets mitred exactly like the built world
+function wallPoly(s, u0, u1) {
+    const L = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), tx = (s.x1 - s.x0) / L, tz = (s.z1 - s.z0) / L, ox = -s.nx, oz = -s.nz;
+    const at = (u, w) => { let uu = u; if (s.miter) uu = (u - L / 2) * (s.miter.R + w) / s.miter.R + L / 2; return [s.x0 + tx * uu + ox * w, s.z0 + tz * uu + oz * w]; };
+    return [at(u0, -T / 2), at(u1, -T / 2), at(u1, T / 2), at(u0, T / 2)];
+}
+for (const s of segs) {
+    const L = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), cuts = s.openings.filter(o => o.kind !== 'window' || !o.clerestory);
+    let u = 0;
+    const solid = s.glass ? 'glass' : 'poche';
+    for (const o of cuts) {
+        const a = o.u - o.w / 2, b = o.u + o.w / 2;
+        el('polygon', { points: pts(wallPoly(s, u, a)), class: solid }, B);
+        if (o.kind === 'window') { el('polygon', { points: pts(wallPoly(s, a, b)), class: 'win' }, B); const m = wallPoly(s, a, b); el('polyline', { points: pts([[(m[0][0] + m[3][0]) / 2, (m[0][1] + m[3][1]) / 2], [(m[1][0] + m[2][0]) / 2, (m[1][1] + m[2][1]) / 2]]), class: 'thin' }, B); }
+        else {
+            const m = wallPoly(s, a, b);
+            el('polyline', { points: pts([m[0], m[1]]), class: 'arch' }, B);   // arch head overhead
+            if (o.kind === 'door' || o.kind === 'french') {   // double leaves swinging into the room
+                const hl = o.w / 2, out = s.room === '02', n = out ? [-s.nx, -s.nz] : [s.nx, s.nz];
+                for (const [p, q] of out ? [[m[3], m[2]], [m[2], m[3]]] : [[m[0], m[1]], [m[1], m[0]]]) {
+                    const [hx, hz] = p, dx = (q[0] - p[0]) / o.w, dz = (q[1] - p[1]) / o.w;
+                    const tip = [hx + n[0] * hl, hz + n[1] * hl], end = [hx + dx * hl, hz + dz * hl];
+                    const [A, Bp] = [P(...tip), P(...end)], [H] = [P(hx, hz)];
+                    el('line', { x1: H[0], y1: H[1], x2: A[0], y2: A[1], class: 'thin' }, B);
+                    const sweep = ((tip[0] - hx) * (end[1] - hz) - (tip[1] - hz) * (end[0] - hx)) > 0 ? 1 : 0;
+                    el('path', { d: `M${A[0]} ${A[1]}A${hl * SC} ${hl * SC} 0 0 ${sweep} ${Bp[0]} ${Bp[1]}`, class: 'swing' }, B);
+                }
+            }
+        }
+        u = b;
+    }
+    el('polygon', { points: pts(wallPoly(s, u, L)), class: solid }, B);
+    if (s.glass) for (let k = 1; k < L / 1.5; k++) { const m = wallPoly(s, k * 1.5 - 0.05, k * 1.5 + 0.05); if (!cuts.some(o => Math.abs(o.u - k * 1.5) < o.w / 2)) el('polygon', { points: pts(m), class: 'poche' }, B); }
+}
+
+// axes
+const axis = (x0, z0, x1, z1) => { const [a, b] = P(x0, z0), [c, d] = P(x1, z1); el('line', { x1: a, y1: b, x2: c, y2: d, class: 'cl' }); };
+axis(0, -62, 0, 95); axis(-78, 0, 78, 0);
+{ const [a, b] = P(0, 95); el('text', { x: a + 6, y: b - 4, class: 'sl' }, S, 'ГОЛ ТЭНХЛЭГ · MAIN AXIS'); const [c, d] = P(-78, 0); el('text', { x: c + 2, y: d + 14, class: 'sl' }, S, 'ХӨНДЛӨН ТЭНХЛЭГ'); }
+
+// room labels
+const label = (id, x, z, sub) => { const r = roomById(id); const [a, b] = P(x, z);
+    el('text', { x: a, y: b - 7, 'text-anchor': 'middle', class: 'rid' }, S, id);
+    el('text', { x: a, y: b + 5, 'text-anchor': 'middle', class: 'rn' }, S, r.name);
+    if (sub) el('text', { x: a, y: b + 16, 'text-anchor': 'middle', class: 'rs' }, S, sub); };
+const dims = r => r.shape === 'rect' ? `${(r.x1 - r.x0).toFixed(0)} × ${(r.z1 - r.z0).toFixed(0)} М · H ${r.h}` : r.shape === 'poly' ? `⌀ ${(2 * r.a).toFixed(0)} М · H ${r.h}${r.dome ? ' + ДОМ' : ''}` : `⌀ ${(2 * r.r).toFixed(0)} М · ИЛ`;
+label('02', 0, 4.6, dims(roomById('02'))); label('01', 0, 25, dims(roomById('01'))); label('07', 0, -24.5, dims(roomById('07')));
+label('03', -33, -2, dims(roomById('03'))); label('04', 33, -2, dims(roomById('04'))); label('08', -23, 33, dims(roomById('08')));
+label('09', 23, 20.6, dims(roomById('09'))); label('05', 23, 38.5, dims(roomById('05'))); label('06', -27, -34.5, dims(roomById('06')));
+label('12', 27, -34.5, dims(roomById('12'))); label('13', 56.2, -3.2, dims(roomById('13'))); label('10', 0, -52, '40 × 13 М · ИЛ ДЭНЖ');
+label('11', -59.2, -4.5, dims(roomById('11'))); label('00', -48, 66, '160 × 159 М');
+const note = (x, z, t) => { const [a, b] = P(x, z); el('text', { x: a, y: b, 'text-anchor': 'middle', class: 'sl' }, S, t); };
+note(0, -61, 'НУУР · LAKE'); note(-31, -9.6, 'САРНЫ ХАШАА · MOON COURT'); note(31, -9.6, 'САРНЫ ХАШАА · MOON COURT');
+note(0, 86, 'ХҮНДЭТГЭЛИЙН ХАШАА · COUR D\'HONNEUR'); note(0, 43, 'ПОРТИК'); note(0, 56, 'УСАН ОРГИЛУУР');
+
+// dimension chains
+function dimH(x0, x1, z, off, txt) { const [a, y] = P(x0, z), [b] = P(x1, z), yy = y + off;
+    el('line', { x1: a, y1: y + Math.sign(off) * 3, x2: a, y2: yy + Math.sign(off) * 5, class: 'ext' }); el('line', { x1: b, y1: y + Math.sign(off) * 3, x2: b, y2: yy + Math.sign(off) * 5, class: 'ext' });
+    el('line', { x1: a, y1: yy, x2: b, y2: yy, class: 'dl', 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' });
+    el('text', { x: (a + b) / 2, y: yy - 3, 'text-anchor': 'middle', class: 'dt' }, S, txt); }
+function dimV(z0, z1, x, off, txt) { const [xx, a] = P(x, z0), [, b] = P(x, z1), X = xx + off;
+    el('line', { x1: xx + Math.sign(off) * 3, y1: a, x2: X + Math.sign(off) * 5, y2: a, class: 'ext' }); el('line', { x1: xx + Math.sign(off) * 3, y1: b, x2: X + Math.sign(off) * 5, y2: b, class: 'ext' });
+    el('line', { x1: X, y1: a, x2: X, y2: b, class: 'dl', 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' });
+    const t = el('text', { x: X - 3, y: (a + b) / 2, 'text-anchor': 'middle', class: 'dt', transform: `rotate(-90 ${X - 3} ${(a + b) / 2})` }, S, txt); void t; }
+// east-west chain along the cross axis (top of the galleries)
+const chain = [[-46.6, -20.6, '26'], [-20.6, -16.6, '4'], [-16.6, 16.6, '⌀ 33.2'], [16.6, 20.6, '4'], [20.6, 46.6, '26'], [46.6, 65.8, '⌀ 19.2']];
+chain.forEach(([a, b, t]) => dimH(a, b, 7.6, 24, t)); dimH(-71.2, 65.8, 7.6, 44, '137.0 · ХӨНДЛӨН ТЭНХЛЭГИЙН УРТ');
+// north-south chain along the main axis
+[[-56, -42.6, '13.4'], [-42.6, -19.4, '23.2'], [-19.4, -16.6, '2.8'], [-16.6, 16.6, '⌀ 33.2'], [16.6, 20.4, '3.8'], [20.4, 33.6, '13.2'], [33.6, 40, '6.4'], [40, 92, '52']].forEach(([a, b, t]) => dimV(a, b, 70, 10, t));
+dimV(-56, 92, 70, 36, '148.0 · ГОЛ ТЭНХЛЭГИЙН УРТ');
+// wing chain
+dimH(-32.6, 32.6, 44.6, 26, '65.2 · ДАЛАВЧНЫ ӨРГӨН'); dimH(-32.6, -13.4, 44.6, 12, '19.2'); dimH(13.4, 32.6, 44.6, 12, '19.2');
+
+// north arrow + scale bar
+{ const x = 1040, y = 980; el('circle', { cx: x, cy: y - 20, r: 16, class: 'thin' }); el('path', { d: `M${x} ${y - 40}L${x + 6} ${y - 14}L${x} ${y - 19}L${x - 6} ${y - 14}Z`, fill: '#111' }); el('text', { x, y: y - 44, 'text-anchor': 'middle', class: 'th' }, S, 'Х'); }
+{ const x0 = 70, y = 1012; for (let i = 0; i < 5; i++) el('rect', { x: x0 + i * 10 * SC, y, width: 10 * SC, height: 5, fill: i % 2 ? '#fff' : '#111', stroke: '#111', 'stroke-width': .6 });
+  [0, 10, 20, 30, 40, 50].forEach((m, i) => el('text', { x: x0 + i * 10 * SC, y: y - 4, 'text-anchor': 'middle', class: 'tc' }, S, m)); el('text', { x: x0 + 50 * SC + 14, y: y + 6, class: 'sl' }, S, 'МЕТР'); }
+
+// right column: title, notes, legend, room schedule
+const X = 1180;
+el('line', { x1: X - 20, y1: 8, x2: X - 20, y2: 1052, class: 'thin' });
+el('text', { x: X, y: 58, class: 'vtb' }, S, "L'AMOUR PALACE");
+el('text', { x: X, y: 80, class: 'vt' }, S, 'ГАЗРЫН ДАВХРЫН ТӨЛӨВЛӨГӨӨ · А-101');
+el('text', { x: X, y: 98, class: 'rs' }, S, 'BEAUX-ARTS ORDON · NEOCLASSICAL · ТОРХ 0.6 М · ШАЛ ±0.000');
+const notes = [
+    ['1', 'Хоёр тэнхлэг: хүндэтгэлийн хашаа → портик → үүдний танхим → бөмбөгөр → бүжгийн танхим → нуурын дэнж.'],
+    ['2', 'Хөндлөн тэнхлэг: цэцэрлэг → галерей → бөмбөгөр → галерей → одны цамхаг. Хаалганууд нэг шугамд (анфилад).'],
+    ['3', 'Урт коридоргүй: өрөө бүр 2.8–4 м-ийн нуман гарцаар шууд залгана.'],
+    ['4', 'Ресторан ба зүүн далавч хашааг тэврэнэ; гадна хэмжээ тэгш хэмтэй (19.2 × 26.6 м).'],
+    ['5', 'Хоёр дугуй павильон бүжгийн танхимаас орно; хооронд нь толин усан сантай Сарны хашаа.'],
+    ['6', 'Бүх хана, шал, хаалга, мөргөлт энэ нэг төлөвлөгөөнөөс кодоор үүснэ.'],
+];
+el('text', { x: X, y: 134, class: 'th' }, S, 'ТЭМДЭГЛЭЛ · NOTES');
+let y = 154; for (const [n, t] of notes) {
+    el('rect', { x: X, y: y - 10, width: 14, height: 13, class: 'nb' }); el('text', { x: X + 7, y: y, 'text-anchor': 'middle', class: 'nbt' }, S, n);
+    // wrap at ~62 chars
+    const words = t.split(' '); let line = '', yy = y; for (const w of words) { if ((line + w).length > 64) { el('text', { x: X + 22, y: yy, class: 'nt' }, S, line); line = ''; yy += 14; } line += w + ' '; }
+    el('text', { x: X + 22, y: yy, class: 'nt' }, S, line); y = yy + 21; }
+// legend
+y += 6; el('text', { x: X, y, class: 'th' }, S, 'ТАЙЛБАР · LEGEND'); y += 16;
+const lg = [['poche', 'Даацын хана 0.6 м'], ['glass', 'Шилэн хана (хүлэмж)'], ['win', 'Цонх, нуман толгойтой'], ['room', 'Дотор шал'], ['pave', 'Чулуун талбай'], ['lawn', 'Зүлэг'], ['water', 'Ус'], ['hedge', 'Бут хашлага / цэцгийн мандал']];
+lg.forEach(([c, t], i) => { const cx = X + (i % 2) * 250, cy = y + Math.floor(i / 2) * 20; el('rect', { x: cx, y: cy - 9, width: 26, height: 11, class: c }); el('text', { x: cx + 34, y: cy, class: 'nt' }, S, t); });
+y += 4 * 20 + 6;
+{ const cx = X, cy = y; el('line', { x1: cx, y1: cy - 4, x2: cx + 26, y2: cy - 4, class: 'arch' }); el('text', { x: cx + 34, y: cy, class: 'nt' }, S, 'Нуман хаалга (дээгүүр)');
+  el('path', { d: `M${cx + 250} ${cy + 1}v-11a11 11 0 0 1 11 11`, class: 'swing' }); el('text', { x: cx + 284, y: cy, class: 'nt' }, S, 'Хоёр хаалттай хаалга'); }
+y += 30;
+// schedule
+el('text', { x: X, y, class: 'th' }, S, 'ӨРӨӨНИЙ ЖАГСААЛТ · ROOM SCHEDULE'); y += 8;
+const cols = [0, 34, 230, 360, 430];
+el('line', { x1: X, y1: y + 4, x2: X + 490, y2: y + 4, class: 'thin' });
+['№', 'НЭР', 'ХЭМЖЭЭ', 'ӨНДӨР', 'ТАЛБАЙ м²'].forEach((h, i) => el('text', { x: X + cols[i], y: y + 18, class: 'th' }, S, h)); y += 24;
+el('line', { x1: X, y1: y, x2: X + 490, y2: y, class: 'thin' }); y += 15;
+const area = r => r.shape === 'rect' ? (r.x1 - r.x0) * (r.z1 - r.z0) : r.shape === 'poly' ? r.n * r.a * r.a * Math.tan(Math.PI / r.n) : Math.PI * r.r * r.r;
+let tot = 0;
+for (const id of ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13']) {
+    const r = roomById(id), a = area(r); if (!r.open) tot += a;
+    const size = r.shape === 'rect' ? `${(r.x1 - r.x0).toFixed(0)} × ${(r.z1 - r.z0).toFixed(0)}` : `⌀ ${(r.shape === 'poly' ? 2 * r.a : 2 * r.r).toFixed(0)}${r.shape === 'poly' ? ' (' + r.n + ' талт)' : ''}`;
+    [id, r.name, size, r.open ? 'ил' : r.h + (r.dome ? ' + дом' : ''), a.toFixed(0)].forEach((t, i) => el('text', { x: X + cols[i], y, class: 'tc' }, S, t));
+    y += 15.5;
+}
+el('line', { x1: X, y1: y - 9, x2: X + 490, y2: y - 9, class: 'thin' });
+el('text', { x: X + 34, y: y + 5, class: 'th' }, S, 'НИЙТ ДОТОР ТАЛБАЙ'); el('text', { x: X + 430, y: y + 5, class: 'th' }, S, tot.toFixed(0));
+// title block cells
+y = 960; el('line', { x1: X - 20, y1: y, x2: 1692, y2: y, class: 'thin' });
+[['ЗУРАГ №', 'А-101'], ['ХУВИЛБАР', 'B'], ['МАСШТАБ', 'ГРАФИК'], ['НЭГЖ', 'МЕТР']].forEach(([k, v], i) => { const cx = X + i * 125;
+    if (i) el('line', { x1: cx - 10, y1: y, x2: cx - 10, y2: 1052, class: 'thin' });
+    el('text', { x: cx, y: y + 26, class: 'rs' }, S, k); el('text', { x: cx, y: y + 54, class: 'vt' }, S, v); });
+</script>
+</body>
+</html>

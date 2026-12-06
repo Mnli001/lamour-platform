@@ -268,7 +268,7 @@ export function portraitActivity(o) {
     function seatCompanion() {
         if (ctx.remote() || !theirs) { ctx.companion.seated = false; return; }
         const t = theirs.target || theirs.position, c = ctx.companion;
-        c.stop(); c.seated = true; c.pos.x = t.x; c.pos.z = t.z; c.yaw = theirs.facing; c.vel.x = c.vel.z = 0;
+        c.stop(); c.seated = t; c.pos.x = t.x; c.pos.z = t.z; c.yaw = theirs.facing; c.vel.x = c.vel.z = 0;
     }
     const activity = {
         id: 'portrait', ownUI: true, label: 'хамтдаа хөрөг зурах', types: ['portrait_model', 'portrait_date'], state: PS.SITTING, camera: CAM.FIRST_PERSON_SEATED, sound: 'sit', shared: true,

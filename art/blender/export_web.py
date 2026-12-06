@@ -11,14 +11,16 @@ Writes art/blender/out/web/:
                                             triangle counts, materials, textures, export times
 Web materials: the master's procedural shaders do not exist in glTF, so each exported material becomes a plain
 PBR material: its diffuse/normal images on a box-projected UV map, or a representative constant colour.
-Geometry is Draco-compressed; LOD1 decimates every mesh above 1500 triangles to 35%.
+Geometry is Draco-compressed; LOD1 decimates foliage meshes above 750 faces to 35%. Corridor shells and the per-room cuts of
+Door_Surrounds / Window_Surrounds_Glazing go to the room that owns them (room_split.py, shared with the lightmap bake).
 """
-import bpy, bmesh, json, math, os, sys, time
+import bpy, bmesh, json, math, os, re, sys, time
 from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 BLEND_DIR = os.path.dirname(bpy.data.filepath)
 WEB = os.path.join(BLEND_DIR, "web"); os.makedirs(WEB, exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import room_split as RS
 MAN = json.load(open(os.path.join(BLEND_DIR, "world_manifest.json"), encoding="utf-8"))
 VERSION = MAN.get("version", "1.1")
 ROOMS = {r["id"]: r for r in MAN["rooms"]}
@@ -53,6 +55,7 @@ def web_material(m):
         if s is None or s.is_linked: return default
         v = s.default_value                                  # copy now: nodes.clear() below frees the socket this points into
         return float(v) if isinstance(v, float) else tuple(v)
+    tint = next((tuple(n.inputs[7].default_value) for n in nt.nodes if n.type == "MIX" and n.blend_type == "MULTIPLY" and not n.inputs[7].is_linked), None) if nt and diff else None   # s6_tint: red sofas, gilt lamps, ivory marble
     base = val("Base Color", None)
     if base is None and nt:                                    # procedural: average the colour ramp
         ramps = [n for n in nt.nodes if n.type == "VALTORGB"]
@@ -75,7 +78,11 @@ def web_material(m):
     if isinstance(emis_s, float) and emis_s > 0:
         q.inputs["Emission Color"].default_value = emis_c; q.inputs["Emission Strength"].default_value = min(emis_s, 10.0)
     if diff:
-        t = nt.nodes.new("ShaderNodeTexImage"); t.image = diff; nt.links.new(t.outputs["Color"], q.inputs["Base Color"])
+        t = nt.nodes.new("ShaderNodeTexImage"); t.image = diff; col = t.outputs["Color"]
+        if tint:                                               # exported as baseColorFactor (image x MULTIPLY constant)
+            mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1.0
+            mx.inputs[7].default_value = tint; nt.links.new(col, mx.inputs[6]); col = mx.outputs[2]
+        nt.links.new(col, q.inputs["Base Color"])
     if norm:
         t = nt.nodes.new("ShaderNodeTexImage"); t.image = norm; t.image.colorspace_settings.name = "Non-Color"
         nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(t.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], q.inputs["Normal"])
@@ -98,17 +105,22 @@ def box_uv(o):
 # ---------------------------------------------------------------- choose what goes where
 def assign():
     groups = {rid: [] for rid in ROOMS}; groups["00"] = []; props = {rid: [] for rid in ROOMS}; props["00"] = []
-    for o in bpy.data.objects:
+    for o in list(bpy.data.objects):                          # split_by_owner adds objects while we walk
         if collections_of(o) & SKIP_COLS or not o.visible_get() and not o.hide_render is False: continue
         if o.type not in ("MESH", "EMPTY", "CURVE", "FONT"): continue
         if o.type == "FONT" or o.name.startswith(("SCALE_Human", "Label_", "KIT_", "02_Light_Shaft")): continue
+        if o.name in ("Terrain", "Ground_Far", "Mountains", "Lake"): groups["00"].append(o); continue   # lawn, far ground, mountains, lake: 4 objects, ~2.4k tris
+        if o.name in RS.SPLIT:                                   # palace-wide door/window trim: each room gets its own faces, the rest stays exterior
+            for k, t in RS.split_by_owner(o, MAN).items(): groups[k].append(t)
+            continue
         p = o.matrix_world.translation
-        if o.type == "MESH" and o.data.vertices:
+        if o.type == "CURVE" or o.type == "MESH" and o.data.vertices:   # bbox centre: the dome ribs' origin sits on the dome axis inside the rotunda
             bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; p = sum(bb, Vector()) / 8
             if max(v.x for v in bb) - min(v.x for v in bb) > 60 or max(v.y for v in bb) - min(v.y for v in bb) > 60:
-                if math.hypot(p.x, p.y) > 120 or o.name in ("Ground_Far", "Mountains", "Lake", "Terrain"):
-                    continue                                   # far landscape: not part of the palace GLBs
+                if math.hypot(p.x, p.y) > 120: continue        # far landscape: not part of the palace GLBs
         if math.hypot(p.x, p.y) > 110: continue                # far forest
+        mc = RS.CORR.match(o.name) if o.type == "MESH" else None
+        if mc: groups[RS.corridor_owner(MAN, *mc.group(1, 2))].append(o); continue   # corridor shell: drawn with the room that owns it, as in the bake (before the >40 m rule)
         if o.type == "MESH" and o.data.vertices and max(o.dimensions.x, o.dimensions.y) > 40:
             groups["00"].append(o); continue                   # palace-wide pieces (the base course) belong to the shell, not to whichever room holds their centre
         rid = o.name[:2] if o.name[:2] in ROOMS and o.name[2:3] == "_" else None
@@ -187,7 +199,7 @@ for rid in wanted:
     f0 = os.path.join(WEB, f"room_{rid}_lod0.glb"); entry["lod0_seconds"] = export(objs, f0); entry["lod0_bytes"] = os.path.getsize(f0)
     added = []
     for o in objs:                                             # LOD1: decimate dense meshes (temporary modifiers)
-        if o.type == "MESH" and len(o.data.polygons) > 750:
+        if o.type == "MESH" and len(o.data.polygons) > 750 and re.search(r"Flowers|Tree|Cypress|Bouquet|Roses|Gardens", o.name):   # foliage only: collapse-decimating arches and capitals made them crude
             d = o.modifiers.new("lod1", "DECIMATE"); d.ratio = 0.35; added.append((o, d))
     entry["lod1_triangles"] = tris(objs)
     f1 = os.path.join(WEB, f"room_{rid}_lod1.glb"); entry["lod1_seconds"] = export(objs, f1); entry["lod1_bytes"] = os.path.getsize(f1)

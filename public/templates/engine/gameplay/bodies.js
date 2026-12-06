@@ -21,10 +21,10 @@ export function minBodyDistance(stateA, stateB) {
  * (local player vs remote player: 1 / 0, because each client resolves only its own body).
  * @returns {number} correction applied (m)
  */
-export function separate(a, b, min, wa = 0.5, wb = 0.5) {
+export function separate(a, b, min, wa = 0.5, wb = 0.5, maxStep = Infinity) {   // maxStep: per call, so a push can never jump a wall
     const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz);
     if (d >= min || wa + wb <= 0) return 0;
-    const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0, pen = min - d, k = 1 / (wa + wb);
+    const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0, pen = Math.min(min - d, maxStep), k = 1 / (wa + wb);
     a.x += nx * pen * wa * k; a.z += nz * pen * wa * k;
     b.x -= nx * pen * wb * k; b.z -= nz * pen * wb * k;
     return pen;
