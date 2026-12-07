@@ -216,6 +216,10 @@ body.playing .lamour-demo-link{display:none}
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(50px,calc(env(safe-area-inset-bottom) + 46px));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
 body.touch .lamour-demo-link {bottom:max(8px,env(safe-area-inset-bottom));padding:5px 10px;font-size:10px;max-width:50vw}
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+.lamour-demo-back {position:fixed;z-index:9999;bottom:max(12px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#f6ebdc;font:500 12px/1.4 Inter,sans-serif;text-decoration:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lamour-demo-back:hover {background:#241720f2;border-color:#e8c38ec0}
+.lamour-demo-back:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+body.touch .lamour-demo-back {top:max(12px,env(safe-area-inset-top));bottom:auto;left:50%;transform:translateX(-50%);padding:6px 12px;font-size:11px}
 /* Storybook Magic UI */
 #star-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--gold2);letter-spacing:.02em;cursor:pointer;transition:transform .2s,box-shadow .25s,border-color .25s}
 #star-pill:hover{transform:translateY(-1px);border-color:rgba(247,217,164,.55)}
@@ -662,6 +666,15 @@ function createMuseumHost(tier, embedded) {
     link.target = "_top";
     link.textContent = "Туршилтын хувилбар — Өөрийнхийгөө бүтээх →";
     document.body.append(link);
+
+    if (!framed) {
+      const back = document.createElement("a");
+      back.className = "lamour-demo-back";
+      back.href = "/";
+      back.target = "_top";
+      back.textContent = "← Нүүр хуудас";
+      document.body.append(back);
+    }
   }
 
   const lock = gift => document.documentElement.toggleAttribute("data-lamour-locked", isolated || gift === true);

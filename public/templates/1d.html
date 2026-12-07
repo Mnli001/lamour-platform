@@ -527,6 +527,10 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
 @media (max-width: 860px) { .lamour-demo-link { bottom: max(56px, calc(env(safe-area-inset-bottom) + 52px)); } }
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+.lamour-demo-back {position:fixed;z-index:9999;bottom:max(12px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#f6ebdc;font:500 12px/1.4 Inter,sans-serif;text-decoration:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lamour-demo-back:hover {background:#241720f2;border-color:#e8c38ec0}
+.lamour-demo-back:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+@media (max-width: 860px) { .lamour-demo-back { top: max(12px, env(safe-area-inset-top)); bottom: auto; left: max(12px, env(safe-area-inset-left)); padding: 6px 11px; font-size: 11px; } }
 
 /* =====================================================================
    ROUND 4: HEARTFELT INTERACTIVE JOURNEY (BLOOM, FROST, LANTERNS, COUPONS)
@@ -1109,6 +1113,15 @@ function createMuseumHost(tier, embedded) {
     link.target = "_top";
     link.textContent = "Туршилтын хувилбар — Өөрийнхийгөө бүтээх →";
     document.body.append(link);
+
+    if (!framed) {
+      const back = document.createElement("a");
+      back.className = "lamour-demo-back";
+      back.href = "/";
+      back.target = "_top";
+      back.textContent = "← Нүүр хуудас";
+      document.body.append(back);
+    }
   }
 
   const lock = gift => document.documentElement.toggleAttribute("data-lamour-locked", isolated || gift === true);

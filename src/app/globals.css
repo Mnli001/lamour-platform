@@ -240,7 +240,8 @@ html {
 .museum-dialog::backdrop { background: rgba(20, 4, 8, 0.86); }
 .museum-dialog[open] { display: flex; flex-direction: column; animation: riseIn 0.3s var(--ease-curtain); }
 .museum-dialog iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--color-night); }
-.museum-dialog:fullscreen { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
+.museum-dialog:fullscreen,
+.museum-dialog:-webkit-full-screen { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
 
 /* ---------- Accordion (FAQ) ---------- */
 .faq-accordion-content {

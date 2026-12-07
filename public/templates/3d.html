@@ -264,7 +264,7 @@ body.touring #tour-hud{opacity:1;transform:translate(-50%,0);pointer-events:auto
 #vote.done .v-n{color:#9be3b0}
 
 /* ---------- selfie: an iPhone-style camera screen ---------- */
-body.selfie #hud,body.selfie #joy,body.selfie #help,body.selfie #tour-hud,body.selfie #dance-hud,body.selfie #prompt,body.selfie .lamour-demo-link,body.selfie #engine-ui>:not(canvas),body.selfie>div:not([id]),body.selfie>section:not([id]){display:none!important}
+body.selfie #hud,body.selfie #joy,body.selfie #help,body.selfie #tour-hud,body.selfie #dance-hud,body.selfie #prompt,body.selfie .lamour-demo-link,body.selfie .lamour-demo-back,body.selfie #engine-ui>:not(canvas),body.selfie>div:not([id]),body.selfie>section:not([id]){display:none!important}
 #selfie{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;color:#fff;font:500 13px/1.2 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 body.selfie #selfie{display:flex}
 #selfie .sf-top{height:calc(58px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;background:rgba(10,9,13,.96);border-bottom:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;flex:none}
@@ -396,7 +396,7 @@ body.selfie #photo-modal{z-index:80}
 @media (max-width:560px){#hud #mp-pill{top:auto}}
 body.dining #mp-pill,body.selfie #mp-pill{display:none!important}
 /* ---------- restaurant ---------- */
-body.dining #prompt,body.dining #joy,body.dining #act,body.dining #help,body.dining #joy-hint,body.dining .lamour-demo-link,body.dining #chat-bar{display:none!important}
+body.dining #prompt,body.dining #joy,body.dining #act,body.dining #help,body.dining #joy-hint,body.dining .lamour-demo-link,body.dining .lamour-demo-back,body.dining #chat-bar{display:none!important}
 #bubble-w{display:none}
 #dn-card{position:fixed;z-index:40;top:calc(max(14px,env(safe-area-inset-top)) + 56px);right:max(14px,env(safe-area-inset-right));width:min(72vw,250px);padding:14px 16px;border-radius:18px;background:rgba(22,10,15,.86);border:1px solid rgba(240,207,150,.42);box-shadow:0 18px 40px rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff4e6;font:500 13px/1.35 Inter,system-ui,sans-serif;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .3s,transform .3s cubic-bezier(.22,1,.36,1)}
 #dn-card.on{opacity:1;transform:none}
@@ -529,6 +529,10 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 body.playing .lamour-demo-link{display:none}
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+.lamour-demo-back {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#f6dcae;font:600 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .15s,background-color .15s}
+.lamour-demo-back:hover {border-color:#e8c38ec8;background:#1c141bf2}
+.lamour-demo-back:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+body.touch .lamour-demo-back {bottom:auto;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
 </style>
 </head>
 <body>
@@ -1170,6 +1174,15 @@ function createMuseumHost(tier, embedded) {
     link.target = "_top";
     link.textContent = "Туршилтын хувилбар — Өөрийнхийгөө бүтээх →";
     document.body.append(link);
+
+    if (!framed) {
+      const back = document.createElement("a");
+      back.className = "lamour-demo-back";
+      back.href = "/";
+      back.target = "_top";
+      back.textContent = "← Нүүр хуудас";
+      document.body.append(back);
+    }
   }
 
   const lock = gift => document.documentElement.toggleAttribute("data-lamour-locked", isolated || gift === true);
