@@ -93,7 +93,6 @@ export default function DemoModal({ tier, onClose }: { tier: Tier; onClose: () =
           </button>
           <button
             type="button"
-            autoFocus
             onClick={onClose}
             aria-label="Жишээг хаах"
             className="w-8 h-8 flex items-center justify-center text-[#b39a93] hover:text-[#f4ede1] border border-white/10 hover:border-[#d9b872]/40 transition-colors cursor-pointer rounded-full"
@@ -109,6 +108,9 @@ export default function DemoModal({ tier, onClose }: { tier: Tier; onClose: () =
         title="Музейгээр аялах"
         src={src}
         allow="autoplay; fullscreen"
+        onLoad={(e) => {
+          try { e.currentTarget.contentWindow?.focus(); } catch {}
+        }}
       />
     </dialog>
   );
