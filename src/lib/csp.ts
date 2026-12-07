@@ -15,7 +15,7 @@ const templateCsp = (wasm: boolean) => [
   `media-src 'self' data: blob: ${R2} https://upload.wikimedia.org https://tonejs.github.io`,
   `connect-src 'self' data: blob: ${R2} https://tonejs.github.io https://upload.wikimedia.org https://0.peerjs.com wss://0.peerjs.com`,
   "worker-src 'self' blob:",
-  ...(wasm ? ["frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com"] : []),
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",

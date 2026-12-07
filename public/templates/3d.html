@@ -274,7 +274,7 @@ body.selfie #selfie{display:flex}
 #selfie .sf-top button:focus-visible,#selfie button:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
 #selfie .sf-badge{font-size:12px;letter-spacing:.06em;color:#ffd60a;font-weight:600;display:flex;align-items:center;gap:6px}
 #selfie .sf-badge i{width:7px;height:7px;border-radius:50%;background:#30d158;box-shadow:0 0 8px #30d158}
-#selfie .sf-mid{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#08070a}
+#selfie .sf-mid{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:transparent}
 #selfie .sf-view{position:relative;width:100%;height:100%;box-shadow:0 0 0 100vmax rgba(0,0,0,.86);border-radius:4px}
 #selfie .sf-view::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.18) 33.33%,transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.18) 66.66%,transparent calc(66.66% + .5px)),linear-gradient(0deg,transparent calc(33.33% - .5px),rgba(255,255,255,.18) 33.33%,transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.18) 66.66%,transparent calc(66.66% + .5px))}
 #sf-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:700 min(34vw,170px)/1 -apple-system,"SF Pro Display",Inter,sans-serif;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.45);opacity:0}
@@ -413,6 +413,102 @@ body.dining #prompt,body.dining #joy,body.dining #act,body.dining #help,body.din
 
 @media (max-height:620px){#selfie .sf-bot{gap:6px;padding-top:6px}#sf-shutter{width:62px;height:62px}#selfie .sf-chip{height:34px}}
 @media (prefers-reduced-motion:reduce){#sf-count.pop{animation-duration:.01ms}}
+
+/* ---------- Welcome Game Guide Popup (#guide-modal) ---------- */
+/* Clean cinematic HUD: keep top-left minimap & couple pill visible, collapse extra top-right actions until toggled */
+#help,#joy-hint{display:none!important}
+body.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-guide):not(#btn-sound){display:none!important}
+#hud-tl{transition:opacity .28s ease,transform .28s ease}
+#mini{border-color:rgba(232,195,142,.42);box-shadow:0 10px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,238,210,.12)}
+#btn-hud-toggle.on{background:rgba(232,195,142,.22);border-color:rgba(232,195,142,.55);color:var(--gold2)}
+/* Moon Terrace Big Screen Cinema Player */
+#cinema-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:26;width:min(760px,calc(100vw - 24px));background:rgba(16,10,16,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(232,195,142,.34);border-radius:18px;padding:10px 14px 11px;box-shadow:0 16px 46px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,235,205,.1);color:var(--text);pointer-events:auto;transition:opacity .25s ease,transform .25s ease}
+#cinema-bar.hidden{display:none!important}
+#cinema-bar.mini{width:auto;bottom:16px;padding:7px 14px;border-radius:999px}
+#cinema-bar.mini .cn-full{display:none}
+#cinema-bar:not(.mini) .cn-mini-pill{display:none}
+.cn-mini-pill{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--gold2);white-space:nowrap}
+.cn-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.cn-pl{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.cn-pl::-webkit-scrollbar{display:none}
+.cn-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:500;background:rgba(255,255,255,.06);border:1px solid rgba(232,195,142,.18);color:#e4d3c8;white-space:nowrap;max-width:190px;transition:all .16s}
+.cn-chip:hover{background:rgba(232,195,142,.14);color:#fff}
+.cn-chip.on{background:rgba(232,195,142,.22);border-color:rgba(232,195,142,.62);color:var(--gold2);font-weight:600}
+.cn-chip .cn-nm{overflow:hidden;text-overflow:ellipsis}
+.cn-chip .cn-rm{font-size:12px;opacity:.65;padding:0 2px;line-height:1}
+.cn-chip .cn-rm:hover{opacity:1;color:#ff8fa8}
+.cn-empty{font-size:12.5px;color:#e7d5c8;display:flex;align-items:center;gap:8px;flex:1}
+.cn-add{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:linear-gradient(135deg,#e8c38e,#f6dcae);color:#1a1014;white-space:nowrap;box-shadow:0 4px 14px rgba(232,195,142,.28);transition:transform .14s,filter .14s}
+.cn-add:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.cn-seek-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.cn-time{font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);min-width:74px;text-align:right;white-space:nowrap}
+.cn-range{-webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:999px;background:rgba(255,255,255,.16);outline:none;cursor:pointer}
+.cn-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:13px;height:13px;border-radius:50%;background:var(--gold2);border:2px solid #1a1014;box-shadow:0 0 8px rgba(232,195,142,.65);cursor:pointer}
+.cn-range::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--gold2);border:2px solid #1a1014;cursor:pointer}
+.cn-ctrls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cn-grp{display:flex;align-items:center;gap:5px}
+.cn-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;height:32px;padding:0 8px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#f3e7dc;font-size:12px;font-weight:600;transition:all .15s;white-space:nowrap}
+.cn-btn:hover{background:rgba(232,195,142,.18);border-color:rgba(232,195,142,.42);color:#fff}
+.cn-btn.on{background:rgba(232,195,142,.24);border-color:rgba(232,195,142,.65);color:var(--gold2)}
+.cn-btn.play{min-width:38px;height:34px;border-radius:999px;background:linear-gradient(135deg,#e8c38e,#f6dcae);color:#1a1014;border:none;font-size:13px;padding:0 12px;box-shadow:0 4px 14px rgba(232,195,142,.3)}
+.cn-btn.play:hover{filter:brightness(1.06)}
+.cn-speed{height:32px;padding:0 8px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(232,195,142,.24);color:var(--gold2);font-size:12px;font-weight:600;font-family:inherit;outline:none;cursor:pointer}
+.cn-speed option{background:#1b1118;color:#fdf6ee}
+.cn-vol-wrap{display:flex;align-items:center;gap:6px;padding:0 6px 0 2px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;height:32px}
+.cn-vol-wrap .cn-btn{background:none;border:none;height:30px;min-width:28px;padding:0 4px}
+.cn-vol{width:68px;flex:none}
+body.cinema-open #hint{opacity:0;pointer-events:none}
+#prompt{transition:bottom .22s ease,opacity .25s,transform .35s cubic-bezier(.22,1,.36,1)}
+body.cinema-open #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}
+body.cinema-open.cinema-has-vid #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 146px)}
+body.touch.cinema-open #act{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 168px);transition:bottom .22s ease}
+body.touch.cinema-open #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 168px)}
+body.touch.cinema-open.cinema-has-vid #act{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 204px)}
+body.touch.cinema-open.cinema-has-vid #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 204px)}
+@media(max-width:640px){#cinema-bar{bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 10px;border-radius:15px}.cn-vol{width:50px}.cn-btn{height:30px;min-width:28px;padding:0 6px;font-size:11.5px}}
+#intro-fade{position:fixed;inset:0;z-index:24;background:radial-gradient(circle at 50% 50%,rgba(16,8,12,.42),rgba(8,4,7,.92));opacity:0;pointer-events:none;transition:opacity .26s ease}
+#intro-fade.on{opacity:1}
+#intro-cine{position:fixed;left:50%;bottom:calc(8.5vh + 16px);transform:translateX(-50%);z-index:28;width:min(580px,calc(100vw - 28px));padding:16px 20px 15px;border-radius:20px;background:linear-gradient(160deg,rgba(24,13,19,.9),rgba(13,7,11,.94));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(232,195,142,.36);box-shadow:0 20px 56px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,238,210,.12);color:#f9efe1;pointer-events:auto;transition:opacity .32s ease,transform .32s ease}
+#intro-cine.hidden{display:none!important}
+#intro-cine.swap{opacity:.25;transform:translateX(-50%) translateY(6px)}
+.ic-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.ic-badge{font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#e8c38e}
+.ic-dots{display:flex;align-items:center;gap:6px}
+.ic-dot{width:7px;height:7px;border-radius:99px;border:0;padding:0;background:rgba(232,195,142,.26);cursor:pointer;transition:width .24s ease,background .24s ease}
+.ic-dot.on{width:22px;background:linear-gradient(90deg,#f3d7a3,#cfa25b)}
+.ic-title{margin:0 0 4px;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600;line-height:1.15;color:#fff8ee}
+.ic-desc{margin:0 0 12px;font-size:13px;line-height:1.45;color:rgba(249,239,225,.82)}
+.ic-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ic-hint{font-size:11px;color:rgba(232,195,142,.62)}
+.ic-acts{display:flex;align-items:center;gap:8px}
+@media(max-width:640px){#intro-cine{bottom:calc(8.5vh + 10px);padding:13px 15px 12px;border-radius:16px}.ic-title{font-size:20px}.ic-desc{font-size:12.5px;margin-bottom:10px}.ic-hint{display:none}}
+#guide-modal{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,6,9,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:1;transition:opacity .25s ease}
+#guide-modal.hidden{display:none!important}
+.gd-card{position:relative;width:min(640px,95vw);max-height:min(88vh,740px);overflow-y:auto;border-radius:24px;padding:24px 26px 22px;background:linear-gradient(165deg,rgba(28,17,22,.96),rgba(17,10,14,.97));border:1px solid rgba(232,195,142,.3);box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,240,215,.12);color:#f6ebdc;font-family:Inter,-apple-system,system-ui,sans-serif}
+.gd-card::-webkit-scrollbar{width:5px}
+.gd-card::-webkit-scrollbar-thumb{background:rgba(232,195,142,.28);border-radius:99px}
+.gd-x{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(232,195,142,.24);background:rgba(255,255,255,.06);color:#f4e6d2;font-size:15px;cursor:pointer;display:grid;place-items:center;transition:background .15s}
+.gd-x:hover{background:rgba(232,195,142,.18)}
+.gd-eyebrow{font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:#e8c38e;font-weight:600;margin-bottom:4px}
+.gd-title{margin:0 0 6px;font-size:24px;font-weight:600;color:#fff7eb;letter-spacing:.01em}
+.gd-sub{margin:0 0 14px;font-size:13px;line-height:1.45;color:rgba(246,235,220,.74)}
+.gd-tabs{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(232,195,142,.18);margin-bottom:14px}
+.gd-tab{border:0;background:transparent;color:#d6c5b8;padding:6px 15px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+.gd-tab.on{background:linear-gradient(180deg,#f3d7a3,#cfa25b);color:#231317}
+.gd-sec{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e8c38e;margin:12px 0 8px}
+.gd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gd-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(232,195,142,.13)}
+.gd-key{flex:none;min-width:44px;padding:4px 8px;border-radius:8px;background:rgba(232,195,142,.16);border:1px solid rgba(232,195,142,.36);color:#ffe7ba;font-size:11.5px;font-weight:700;text-align:center;line-height:1.2;white-space:nowrap}
+.gd-txt b{display:block;font-size:12.5px;font-weight:600;color:#fff6e8;margin-bottom:2px}
+.gd-txt span{display:block;font-size:11.5px;line-height:1.38;color:rgba(246,235,220,.72)}
+.gd-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(232,195,142,.16);flex-wrap:wrap}
+.gd-chk{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:rgba(246,235,220,.72);cursor:pointer;user-select:none}
+.gd-chk input{accent-color:#e8c38e;width:15px;height:15px;cursor:pointer}
+.gd-go{border:0;border-radius:999px;padding:11px 24px;background:linear-gradient(180deg,#f5dba8,#cfa056);color:#261318;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(212,163,92,.32);transition:transform .12s,filter .15s}
+.gd-go:hover{filter:brightness(1.06)}
+.gd-go:active{transform:scale(.97)}
+@media (max-width:560px){.gd-card{padding:18px 16px 16px;border-radius:20px}.gd-title{font-size:20px}.gd-grid{grid-template-columns:1fr}.gd-foot{flex-direction:column;align-items:stretch}.gd-go{width:100%;text-align:center}}
+
 </style>
 
 <style>
@@ -479,8 +575,10 @@ body.playing .lamour-demo-link{display:none}
     <button class="ib glass" id="btn-photo" title="Камер ба Селфи (P)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button class="ib glass" id="btn-sound" title="Хөгжим"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
     <button class="ib glass" id="btn-mp" title="Хамт орох"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg></button>
+    <button class="ib glass" id="btn-guide" title="Тоглоомын заавар (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.6-2.5 2-2.5 3.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/></svg></button>
     <button class="ib glass" id="btn-settings" title="Тохиргоо"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button class="ib edit" id="btn-edit" title="Музейгээ засах"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Засах</span></button>
+    <button class="ib glass" id="btn-hud-toggle" title="Дэлгэцийн цэс нээх / нуух (Tab)" aria-label="Дэлгэцийн цэс нээх эсвэл нуух"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
   <div id="mp-pill" class="glass hidden"><span class="live"></span><span id="mp-pill-t">Хоёулаа хамт байна</span></div>
 
@@ -610,7 +708,7 @@ body.playing .lamour-demo-link{display:none}
 <div id="mp-modal" class="modal hidden">
   <div class="mcard paper">
     <button class="cb mclose" id="mp-close">✕</button>
-    <div class="eyebrow" style="color:#9e6a46">Live Multiplayer</div>
+    <div class="eyebrow" style="color:#9e6a46">Шууд хамтдаа</div>
     <h2 class="serif">Хоёулаа хамт орох</h2>
     <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 8 оронтой кодоор холбогдоод хамт алхаж, бүжиглэж, бие биедээ үг бичээрэй. (Интернэттэй байх шаардлагатай)</p>
     <div class="box">
@@ -625,7 +723,100 @@ body.playing .lamour-demo-link{display:none}
   </div>
 </div>
 
+<!-- Moon Terrace Big Screen Video Player -->
+<div id="cinema-bar" class="hidden" role="region" aria-label="Сарны Дэнжийн том дэлгэцийн тоглуулагч">
+  <input type="file" id="cn-file" accept="video/*,.mp4,.mov,.webm,.m4v,.3gp" multiple class="hidden">
+  <button type="button" class="cn-mini-pill" id="cn-expand">🎬 Дэлгэц удирдах ▴</button>
+  <div class="cn-full">
+    <div class="cn-top">
+      <div class="cn-pl" id="cn-pl"></div>
+      <div class="cn-empty" id="cn-empty">🎬 Өөрийн бичлэгээ том дэлгэц дээр тоглуулж үзээрэй</div>
+      <button type="button" class="cn-add" id="cn-add-btn">+ Бичлэг нэмэх</button>
+      <button type="button" class="cn-btn" id="cn-letter" title="Хайрын захидал унших">💌</button>
+      <button type="button" class="cn-btn" id="cn-min" title="Хураах">▾</button>
+    </div>
+    <div class="cn-seek-row hidden" id="cn-seek-row">
+      <input type="range" class="cn-range" id="cn-seek" min="0" max="1000" value="0" step="1" aria-label="Хугацаа гүйлгэх">
+      <span class="cn-time" id="cn-time">0:00 / 0:00</span>
+    </div>
+    <div class="cn-ctrls">
+      <div class="cn-grp" id="cn-play-grp">
+        <button type="button" class="cn-btn" id="cn-prev" title="Өмнөх бичлэг">⏮</button>
+        <button type="button" class="cn-btn" id="cn-rew" title="10 секунд ухраах">-10с</button>
+        <button type="button" class="cn-btn play" id="cn-play" title="Тоглуулах / Зогсоох">▶</button>
+        <button type="button" class="cn-btn" id="cn-fwd" title="10 секунд урагшлуулах">+10с</button>
+        <button type="button" class="cn-btn" id="cn-next" title="Дараах бичлэг">⏭</button>
+      </div>
+      <div class="cn-grp">
+        <select class="cn-speed" id="cn-speed" title="Тоглуулах хурд" aria-label="Тоглуулах хурд">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+        <div class="cn-vol-wrap">
+          <button type="button" class="cn-btn" id="cn-mute" title="Дуу хаах / нээх">🔊</button>
+          <input type="range" class="cn-range cn-vol" id="cn-vol" min="0" max="1" step="0.02" value="0.85" aria-label="Дууны чанга сул">
+        </div>
+        <button type="button" class="cn-btn on" id="cn-loop" title="Давтаж тоглуулах">🔁</button>
+        <button type="button" class="cn-btn" id="cn-focus" title="Томоор төвлөрч үзэх">⛶ Томоор</button>
+      </div>
+    </div>
+  </div>
+</div>
 <!-- Settings -->
+<div id="guide-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="gd-title">
+  <div class="gd-card">
+    <button type="button" class="gd-x" id="gd-close" aria-label="Заавар хаах">✕</button>
+    <div class="gd-eyebrow">✦ L&apos;AMOUR 3D ОРДОН</div>
+    <h2 class="serif gd-title" id="gd-title">Тоглоомын заавар</h2>
+    <p class="gd-sub">Дурсамжийн ордноор хамтдаа зугаалж, зураг үзэх, бүжиглэх, селфи авах товчлуурууд:</p>
+    <div class="gd-tabs" role="tablist">
+      <button type="button" class="gd-tab on" id="gd-tab-pc">Компьютер</button>
+      <button type="button" class="gd-tab" id="gd-tab-mb">Утас / Таблет</button>
+    </div>
+
+    <div id="gd-pane-pc">
+      <div class="gd-sec">Алхах ба Камер</div>
+      <div class="gd-grid">
+        <div class="gd-item"><span class="gd-key">WASD</span><div class="gd-txt"><b>Алхах (Shift — гүйх)</b><span>Сум товчоор ч алхаж болно</span></div></div>
+        <div class="gd-item"><span class="gd-key">Хулгана</span><div class="gd-txt"><b>Эргэн тойрон харах</b><span>Чирэх эсвэл Ctrl / Баруун товчоор түгжих</span></div></div>
+        <div class="gd-item"><span class="gd-key">C / Дугуй</span><div class="gd-txt"><b>Камерын өнцөг &amp; Zoom</b><span>1-р бие, 3-р бие солих ба ойртуулах</span></div></div>
+        <div class="gd-item"><span class="gd-key">E</span><div class="gd-txt"><b>Харилцах (Гол товч)</b><span>Зураг унших, сандал/ресторанд суух, төгөлдөр хуур тоглох</span></div></div>
+      </div>
+
+      <div class="gd-sec">Романтик үйлдэл &amp; Хөгжилтэй цэс</div>
+      <div class="gd-grid">
+        <div class="gd-item"><span class="gd-key">P</span><div class="gd-txt"><b>Камер ба Селфи</b><span>Урд, Арын, Хамт селфи авч хадгалах &amp; хананд өлгөх</span></div></div>
+        <div class="gd-item"><span class="gd-key">T</span><div class="gd-txt"><b>Царай ба Поз</b><span>Инээх, ирмэх, зүрх хийх, даллах поз сонгох</span></div></div>
+        <div class="gd-item"><span class="gd-key">F / G</span><div class="gd-txt"><b>Бүжиглэх &amp; Гар үнсэх</b><span>F дарж вальс бүжиглэх, G дарж гар үнсэх</span></div></div>
+        <div class="gd-item"><span class="gd-key">H / B / U</span><div class="gd-txt"><b>Дэнлүү, Цас, Цаг агаар</b><span>H хүслийн дэнлүү, B цасан бөмбөлөг, U орчин солих</span></div></div>
+        <div class="gd-item"><span class="gd-key">Tab / ☰</span><div class="gd-txt"><b>Дэлгэцийн цэс (HUD)</b><span>Баруун дээд ☰ эсвэл Tab дарж бүх товчлуур, газрын зургийг гаргаж/нууна</span></div></div>
+        <div class="gd-item"><span class="gd-key">Esc</span><div class="gd-txt"><b>Буцах / Хаах</b><span>Нээсэн цонхноос гарах эсвэл хулгана чөлөөлөх</span></div></div>
+      </div>
+    </div>
+
+    <div id="gd-pane-mb" style="display:none">
+      <div class="gd-sec">Утас дээр удирдах</div>
+      <div class="gd-grid">
+        <div class="gd-item"><span class="gd-key">Зүүн тал</span><div class="gd-txt"><b>Алхах ба Гүйх</b><span>Дэлгэцийн зүүн талд хуруугаа чирж алхана (хол түлхвэл гүйнэ)</span></div></div>
+        <div class="gd-item"><span class="gd-key">Баруун тал</span><div class="gd-txt"><b>Камер эргүүлэх</b><span>Баруун талд чирж харах, хоёр хуруугаар чимхэж ойртуулах</span></div></div>
+        <div class="gd-item"><span class="gd-key">✦ Товч</span><div class="gd-txt"><b>Харилцах (Баруун доод)</b><span>Зураг, сандал, ресторан, төгөлдөр хуур руу ойртоход асна</span></div></div>
+        <div class="gd-item"><span class="gd-key">📷 / 😊</span><div class="gd-txt"><b>Селфи ба Поз</b><span>Баруун доод товчоор селфи авах, царай/поз солих</span></div></div>
+        <div class="gd-item"><span class="gd-key">🎵 / 💍</span><div class="gd-txt"><b>Вальс &amp; Гар үнсэх</b><span>Хамт бүжиглэх, гар үнсэх, цасан бөмбөлөг шидэх</span></div></div>
+        <div class="gd-item"><span class="gd-key">☰ Цэс</span><div class="gd-txt"><b>Дээд цэс &amp; Газрын зураг</b><span>Баруун дээд ☰ дарж бүх товчлуур, газрын зураг, хөгжим, дэнлүүг нээнэ</span></div></div>
+      </div>
+    </div>
+
+    <div class="gd-foot">
+      <label class="gd-chk"><input type="checkbox" id="gd-no-again"> Дараа ороход автоматаар харуулахгүй</label>
+      <button type="button" class="gd-go" id="gd-start">Ойлголоо · Ордон руу орох</button>
+    </div>
+  </div>
+</div>
+
 <div id="set-modal" class="modal hidden">
   <div class="mcard paper">
     <button class="cb mclose" id="set-close">✕</button>
@@ -706,6 +897,22 @@ body.playing .lamour-demo-link{display:none}
   <span id="tour-lbl">✦ Хөтөчтэй аялал</span>
   <button class="pill-btn gold" id="btn-tour-next" style="padding:5px 12px;font-size:12px">Дараах ›</button>
   <button class="pill-btn glass" id="btn-tour-stop" style="padding:5px 12px;font-size:12px">Зогсоох ✕</button>
+</div>
+<div id="intro-fade" aria-hidden="true"></div>
+<div id="intro-cine" class="hidden" role="region" aria-live="polite" aria-label="3D музейн танилцуулга">
+  <div class="ic-top">
+    <span class="ic-badge" id="ic-badge">✦ 1 / 6 • ТӨВ ТАНХИМ</span>
+    <div class="ic-dots" id="ic-dots"></div>
+  </div>
+  <h3 class="ic-title" id="ic-title"></h3>
+  <p class="ic-desc" id="ic-desc"></p>
+  <div class="ic-foot">
+    <span class="ic-hint">→ Дараах • Esc Алгасах</span>
+    <div class="ic-acts">
+      <button type="button" class="pill-btn glass" id="ic-skip" style="padding:6px 13px;font-size:12px">Алгасах</button>
+      <button type="button" class="pill-btn gold" id="ic-next" style="padding:6px 14px;font-size:12px">Дараах ›</button>
+    </div>
+  </div>
 </div>
 <div id="inapp-bar" class="glass hidden">
   <span>Илүү гацахгүй, дуутай үзэхийн тулд баруун дээд цэснээс <b>Safari / Chrome</b> дээр нээгээрэй</span>
@@ -1205,7 +1412,7 @@ async function loadData() {
         if (rec && rec.blob) mediaLoadQueue.push([i, rec]);
     }
     if (fromEmb) { try { if (EMBEDDED.film && EMBEDDED.film.data) filmLoad = { blob: dataURLtoBlob(EMBEDDED.film.data), save: true }; } catch (err) { console.warn(err); } delete EMBEDDED.film; }
-    else { const f = await IDB.get('media:film'); if (f && f.blob) filmLoad = { blob: f.blob, save: false }; }
+    else { const f = await IDB.get('media:film'); if (f && f.type === 'playlist' && Array.isArray(f.items) && f.items.length) filmLoad = { playlist: f.items, idx: f.idx || 0, save: false }; else if (f && f.blob) filmLoad = { blob: f.blob, name: f.name || '', save: false }; }
     if (fromEmb) { allMediaPending = true; if (EMBEDDED.media) delete EMBEDDED.media; }
 }
 
@@ -2886,19 +3093,19 @@ function buildRestaurant() {
     const wall = (w, x, z, ry) => { boxM(w, H, 0.4, MAT.rWall, x, H / 2, z, S, ry); blocker(w, H, 0.4, x, H / 2, z, ry); };
     wall(D + 0.4, x0 - 0.2, cz, Math.PI / 2); wall(D + 0.4, x1 + 0.2, cz, Math.PI / 2); wall(W + 0.8, cx, z1 + 0.2, 0);
     [-1, 1].forEach(s => wall(4.6, s * 7.2, z0 + 0.25, 0));
-    // Seal upper archway bulkhead & solid roof deck so night sky never leaks above the restaurant ceiling
-    boxM(W + 0.8, 0.36, D + 1.4, MAT.rWood, cx, H + 0.18, cz - 0.35);
-    boxM(10.6, 2.6, 0.75, MAT.rWall, 0, H + 1.15, z0 + 0.08);
-    boxM(6.2, 0.32, 1.8, MAT.rWood, 0, H + 0.06, z0 - 0.55);
+    // Seal upper archway bulkhead & solid roof deck so night sky never leaks above the restaurant ceiling (offset above y=H to prevent z-fighting with ceiling plane)
+    boxM(W + 0.8, 0.36, D + 1.4, MAT.rWood, cx, H + 0.26, cz - 0.35);
+    boxM(10.6, 2.6, 0.75, MAT.rWall, 0, H + 1.24, z0 + 0.08);
+    boxM(6.2, 0.32, 1.8, MAT.rWood, 0, H + 0.22, z0 - 0.55);
     // wainscot, rails and crown all round
     const trim = (len, x, z, ry) => {
         boxM(len, 1.15, 0.05, MAT.rWood, x, 0.575, z, S, ry); boxM(len, 0.05, 0.07, MAT.gold, x, 1.17, z, S, ry);
         boxM(len, 0.26, 0.12, MAT.rWood, x, H - 0.13, z, S, ry); boxM(len, 0.035, 0.14, MAT.gold, x, H - 0.28, z, S, ry); boxM(len, 0.12, 0.07, MAT.rWood, x, 0.06, z, S, ry);
     };
     trim(D, x0 + 0.03, cz, Math.PI / 2); trim(D, x1 - 0.03, cz, Math.PI / 2); trim(W, cx, z1 - 0.03, 0);
-    // coffered ceiling
-    for (let z = z0 + 1.2; z < z1; z += 3.1) { boxM(W, 0.22, 0.3, MAT.rWood, cx, H - 0.11, z); boxM(W, 0.02, 0.34, MAT.gold, cx, H - 0.23, z); }
-    [-6.2, -3.1, 0, 3.1, 6.2].forEach(x => { if (x) boxM(0.3, 0.2, D, MAT.rWood, x, H - 0.1, cz); });
+    // coffered ceiling (kept clear of y=H ceiling plane so beams never z-fight)
+    for (let z = z0 + 1.2; z < z1; z += 3.1) { boxM(W - 0.04, 0.21, 0.3, MAT.rWood, cx, H - 0.115, z); boxM(W - 0.04, 0.02, 0.34, MAT.gold, cx, H - 0.23, z); }
+    [-6.2, -3.1, 0, 3.1, 6.2].forEach(x => { if (x) boxM(0.3, 0.18, D - 0.04, MAT.rWood, x, H - 0.1, cz); });
     // west wall: three tall windows onto the night city, with velvet drapes
     const wt = rtWindow(), wm = new THREE.MeshBasicMaterial({ map: wt, transparent: true, toneMapped: false });
     [14.6, 19.1, 23.6].forEach(z => {
@@ -3107,15 +3314,7 @@ function buildConservatory() {
         });
         obstacles.push({ t: 'c', x: tx, z: tz, r: 0.95 });
     });
-    // reflecting pools
-    [-4.6, 4.6].forEach(px => {
-        const pz = -20.4;
-        boxM(2.9, 0.3, 5.2, MAT.trim, px, 0.15, pz);
-        const w = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.9), MAT.water); w.rotation.x = -Math.PI / 2; w.position.set(px, 0.31, pz); scene.add(w);
-        boxM(2.96, 0.04, 5.26, MAT.gold, px, 0.3, pz);
-        for (let i = 0; i < 6; i++) { const lp = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 12), MAT.leaf, px + rand(-0.9, 0.9), 0.33, pz + rand(-2, 2)); addRose(lp.position.x, 0.37, lp.position.z, 0.06, 3); }
-        obstacles.push({ t: 'b', x: px, z: pz, hw: 1.5, hd: 2.65, ry: 0 });
-    });
+    // reflecting pools removed to keep Moon Terrace walkways wide open
     // floor lanterns lining the path
     for (let z = -13.0; z > -24.5; z -= 2.3) {
         if (z < -14.5 && z > -21) continue;
@@ -3252,7 +3451,8 @@ function walkable(x, z) {
     if (x >= 10.2 && x <= 44 && z <= -8.5 && z >= -42) return true;     // the frozen lake field
     if (x >= 43.5 && x <= 66.5 && Math.abs(z - fpZ(x)) <= 2.7) return true;  // lantern forest path
     if ((x - LOOK.x) ** 2 + (z - LOOK.z) ** 2 <= LOOK.r * LOOK.r) return true; // lookout deck
-    if (x >= 43.5 && x <= 62 && z >= -12.5 && z <= -2.5) return true;    // sled hill yard
+    if (x >= 43.5 && x <= 62 && z >= -16.0 && z <= -2.5) return true;    // sled hill yard & open gap from rink
+    if (x >= 44.8 && x <= 62 && z >= -25.0 && z <= -2.5) return true;    // pine grove between lantern path and sled hill yard
     if (x >= 15.0 && x <= 41.0 && z >= -61.2 && z <= -41.5) return true; // Christmas market plaza
     return false;
 }
@@ -3433,27 +3633,41 @@ function buildNYSnow() {
     });
 }
 function buildNYFireworks() {
-    const N = QUALITY === 'high' ? 900 : 550, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+    const N = QUALITY === 'high' ? 1600 : 1000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) pos[i * 3 + 1] = -500;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.color.setUsage(THREE.DynamicDrawUsage);
-    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.3, map: nyDot(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.9, map: nyDot(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     pts.frustumCulled = false; scene.add(pts);
     NY.fw = { N, pos, col, g, P: Array.from({ length: N }, () => ({ life: 0, max: 1, x: 0, y: -500, z: 0, vx: 0, vy: 0, vz: 0, r: 1, gg: 1, b: 1, rocket: false, tgt: 0 })), cur: 0 };
 }
 const NY_PAL = [[1, 0.78, 0.35], [1, 0.42, 0.6], [0.55, 0.85, 1], [0.8, 0.55, 1], [1, 1, 0.92], [0.5, 1, 0.65]];
 function nyAlloc() { const F = NY.fw; for (let k = 0; k < F.N; k++) { F.cur = (F.cur + 1) % F.N; if (F.P[F.cur].life <= 0) return F.P[F.cur]; } return null; }
-function nyLaunch(x, z, ty, delay = 0, heart = false) { NY.queue.push({ t: delay, x, z, ty, heart }); }
-function nyBurst(x, y, z, forceHeart = false) {
-    const c = NY_PAL[(Math.random() * NY_PAL.length) | 0], c2 = NY_PAL[(Math.random() * NY_PAL.length) | 0], heart = forceHeart || Math.random() < 0.25;
-    for (let i = 0; i < 120; i++) {
+function nyLaunch(x, z, ty, delay = 0, heart = false, scale = 1, yaw = null) { NY.queue.push({ t: delay, x, z, ty, heart, scale, yaw }); }
+function nyBurst(x, y, z, forceHeart = false, scale = 1, yaw = null) {
+    const grand = scale > 1.2;
+    const pal = grand ? [[1, 0.44, 0.66], [1, 0.82, 0.42], [1, 0.96, 0.86], [1, 0.56, 0.78]] : NY_PAL;
+    const c = pal[(Math.random() * pal.length) | 0], c2 = pal[(Math.random() * pal.length) | 0], heart = forceHeart || Math.random() < 0.25;
+    const cnt = grand ? 170 : 120;
+    const cy = yaw !== null && yaw !== undefined ? Math.cos(yaw) : 1;
+    const sy = yaw !== null && yaw !== undefined ? Math.sin(yaw) : 0;
+    const maxLife = grand ? 3.5 : 2.8;
+    for (let i = 0; i < cnt; i++) {
         const p = nyAlloc(); if (!p) break;
         let vx, vy, vz;
-        if (heart) { const t = i / 120 * TAU, hx = 16 * Math.pow(Math.sin(t), 3) / 16, hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16; vx = hx * 9; vy = hy * 9; vz = rand(-0.6, 0.6); }
-        else { const u = rand(-1, 1), a = rand(0, TAU), s = Math.sqrt(1 - u * u), sp = rand(7, 11); vx = s * Math.cos(a) * sp; vy = u * sp; vz = s * Math.sin(a) * sp; }
+        if (heart) {
+            const t = i / cnt * TAU;
+            const hx = 16 * Math.pow(Math.sin(t), 3) / 16;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+            const hR = hx * 9.5 * scale, hU = hy * 9.5 * scale, hD = rand(-0.6, 0.6) * scale;
+            vx = hR * cy + hD * sy; vy = hU; vz = -hR * sy + hD * cy;
+        } else {
+            const u = rand(-1, 1), a = rand(0, TAU), s = Math.sqrt(1 - u * u), sp = rand(7, 11) * scale;
+            vx = s * Math.cos(a) * sp; vy = u * sp; vz = s * Math.sin(a) * sp;
+        }
         const cc = i % 3 ? c : c2;
-        Object.assign(p, { life: rand(1.8, 2.8), max: 2.8, x, y, z, vx, vy, vz, r: cc[0], gg: cc[1], b: cc[2], rocket: false });
+        Object.assign(p, { life: rand(maxLife * 0.68, maxLife), max: maxLife, x, y, z, vx, vy, vz, r: cc[0], gg: cc[1], b: cc[2], rocket: false });
     }
     if (Audio.ctx && Audio.enabled) nyBoom(Math.hypot(x - camera.position.x, z - camera.position.z));
 }
@@ -3741,7 +3955,7 @@ function updateNewYear(dt, t) {
     for (let i = NY.queue.length - 1; i >= 0; i--) {
         const q = NY.queue[i]; q.t -= dt; if (q.t > 0) continue;
         NY.queue.splice(i, 1);
-        const p = nyAlloc(); if (p) Object.assign(p, { life: 9, max: 9, x: q.x, y: 0, z: q.z, vx: rand(-1, 1), vy: 30, vz: 0, r: 1, gg: 0.85, b: 0.6, rocket: true, tgt: q.ty, heart: !!q.heart });
+        const p = nyAlloc(); if (p) Object.assign(p, { life: 9, max: 9, x: q.x, y: 0, z: q.z, vx: rand(-0.8, 0.8), vy: Math.max(30, q.ty * 1.18), vz: 0, r: 1, gg: 0.85, b: 0.6, rocket: true, tgt: q.ty, heart: !!q.heart, scale: q.scale || 1, yaw: q.yaw ?? null });
     }
     const pos = F.pos, col = F.col;
     for (let i = 0; i < F.N; i++) {
@@ -3749,7 +3963,7 @@ function updateNewYear(dt, t) {
         if (p.life <= 0) { if (col[i * 3] !== 0) { col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; pos[i * 3 + 1] = -500; } continue; }
         if (p.rocket) {
             p.y += p.vy * dt; p.x += p.vx * dt;
-            if (p.y >= p.tgt) { p.life = 0; nyBurst(p.x, p.y, p.z, !!p.heart); continue; }
+            if (p.y >= p.tgt) { p.life = 0; nyBurst(p.x, p.y, p.z, !!p.heart, p.scale || 1, p.yaw ?? null); continue; }
             pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; col[i * 3] = 1; col[i * 3 + 1] = 0.8; col[i * 3 + 2] = 0.5;
             continue;
         }
@@ -3975,16 +4189,33 @@ async function handleUpload(i, file) {
 const FILM_MAX_MB = 60;
 const Film = {
     m: null, ver: 0, screen: null, _t: 0, _k: 1,
-    dispose() {
+    list: [], idx: -1, vol: 0.85, muted: false, rate: 1, loop: true,
+    userPaused: false, seeking: false, focus: false, uiOpen: false, mini: false, _bound: false,
+    fmtTime(s) {
+        if (!Number.isFinite(s) || s < 0) return '0:00';
+        const m = Math.floor(s / 60), sc = Math.floor(s % 60);
+        return m + ':' + (sc < 10 ? '0' : '') + sc;
+    },
+    disposeCurrent() {
         this.ver++;
         const m = this.m; this.m = null;
-        if (m) { try { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); } catch (e) { } m.tex.dispose(); URL.revokeObjectURL(m.url); this._k = 1; this.quietMusic(1); }
+        if (m) { try { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); } catch (e) { } m.tex.dispose(); if (m.ownUrl) URL.revokeObjectURL(m.url); this._k = 1; this.quietMusic(1); }
         this.show();
+        this.syncUI();
     },
-    async apply(blob, save = true) {
-        this.dispose();
-        const ver = this.ver, url = URL.createObjectURL(blob), v = document.createElement('video');
-        v.loop = true; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    dispose() {
+        this.disposeCurrent();
+        this.list.forEach(it => { if (it.url) try { URL.revokeObjectURL(it.url); } catch (e) { } });
+        this.list = []; this.idx = -1;
+        this.syncUI();
+    },
+    async loadItem(item, save = false) {
+        this.disposeCurrent();
+        if (!item) return false;
+        const ver = this.ver, url = item.url || URL.createObjectURL(item.blob), ownUrl = !item.url;
+        const v = document.createElement('video');
+        v.loop = this.loop; v.muted = this.muted || navigator.userActivation?.hasBeenActive === false;
+        v.playsInline = true; v.preload = 'auto'; v.playbackRate = this.rate;
         v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
         const ok = await new Promise(res => {
             const t = setTimeout(() => res(false), 15000);
@@ -3994,16 +4225,131 @@ const Film = {
         });
         v.onloadeddata = v.onerror = null;
         if (ver !== this.ver || !ok || !v.videoWidth) {
-            v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url);
+            v.removeAttribute('src'); v.load(); if (ownUrl) URL.revokeObjectURL(url);
             if (ver === this.ver) showToast('Бичлэгийг ачаалж чадсангүй.');
             return false;
         }
+        v.onended = () => {
+            if (!this.loop && this.list.length > 1) this.next();
+            else this.syncUI();
+        };
         const tex = new THREE.VideoTexture(v);
         tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-        this.m = { blob, url, el: v, tex, w: v.videoWidth, h: v.videoHeight, dur: v.duration || 0 };
+        this.m = { blob: item.blob, url, ownUrl, el: v, tex, w: v.videoWidth, h: v.videoHeight, dur: v.duration || 0, name: item.name };
+        this.userPaused = false;
+        v.playbackRate = this.rate;
+        v.volume = this.muted ? 0 : this.vol;
         this.show();
-        if (save && IDB.db && !host.isolated) await IDB.set('media:film', { type: 'video', blob });
+        v.play().catch(() => { v.muted = true; v.play().catch(() => { }); });
+        if (save) await this.savePlaylist();
+        this.syncUI();
         return true;
+    },
+    async savePlaylist() {
+        if (!IDB.db || host.isolated) return;
+        const items = this.list.filter(it => it && it.blob).map(it => ({ name: it.name, blob: it.blob }));
+        if (!items.length) { await IDB.del('media:film'); return; }
+        try { await IDB.set('media:film', { type: 'playlist', idx: clamp(this.idx, 0, items.length - 1), items }); } catch (e) { console.warn('film save', e); }
+    },
+    async restorePlaylist(items, idx = 0) {
+        this.dispose();
+        for (const it of items) {
+            if (!it || !it.blob) continue;
+            const nm = (it.name || `Бичлэг ${this.list.length + 1}`).slice(0, 32);
+            this.list.push({ id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: nm, blob: it.blob, url: URL.createObjectURL(it.blob) });
+        }
+        if (this.list.length) await this.select(clamp(idx, 0, this.list.length - 1), false);
+    },
+    async apply(blob, save = true, name = '') {
+        const nm = (name || (blob && blob.name) || `Бичлэг ${this.list.length + 1}`).replace(/\.[^.]+$/, '').slice(0, 32);
+        const item = { id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: nm, blob, url: URL.createObjectURL(blob) };
+        this.list.push(item);
+        this.idx = this.list.length - 1;
+        const ok = await this.loadItem(item, save);
+        if (!ok) {
+            const i = this.list.indexOf(item);
+            if (i >= 0) this.list.splice(i, 1);
+            URL.revokeObjectURL(item.url);
+            this.idx = this.list.length - 1;
+            this.syncUI();
+        }
+        return ok;
+    },
+    async addFiles(files) {
+        const arr = Array.from(files || []).filter(f => f && (f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name)));
+        if (!arr.length) { showToast('Бичлэгийн файл сонгоорой (.mp4, .mov, .webm).'); return; }
+        let added = 0, firstNewIdx = -1;
+        for (const f of arr) {
+            if (f.size > FILM_MAX_MB * 1048576) { showToast(`${f.name}: ${FILM_MAX_MB} МБ-аас бага бичлэг сонгоорой.`); continue; }
+            const nm = (f.name || `Бичлэг ${this.list.length + 1}`).replace(/\.[^.]+$/, '').slice(0, 32);
+            const item = { id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: nm, blob: f, url: URL.createObjectURL(f) };
+            this.list.push(item);
+            if (firstNewIdx < 0) firstNewIdx = this.list.length - 1;
+            added++;
+        }
+        if (!added) return;
+        this.mini = false;
+        showToast(`🎬 ${added} бичлэг том дэлгэцийн жагсаалтад нэмэгдлээ!`);
+        await this.select(firstNewIdx, true);
+    },
+    async select(i, save = false) {
+        if (i < 0 || i >= this.list.length) return;
+        this.idx = i;
+        await this.loadItem(this.list[i], save);
+    },
+    next() { if (this.list.length > 1) this.select((this.idx + 1) % this.list.length); },
+    prev() { if (this.list.length > 1) this.select((this.idx - 1 + this.list.length) % this.list.length); },
+    removeAt(i) {
+        if (i < 0 || i >= this.list.length) return;
+        const [rem] = this.list.splice(i, 1);
+        if (rem && rem.url) try { URL.revokeObjectURL(rem.url); } catch (e) { }
+        if (!this.list.length) { this.idx = -1; this.disposeCurrent(); if (IDB.db && !host.isolated) IDB.del('media:film'); return; }
+        if (i === this.idx) { this.idx = Math.min(i, this.list.length - 1); this.loadItem(this.list[this.idx], true); }
+        else if (i < this.idx) { this.idx--; this.savePlaylist(); this.syncUI(); }
+        else { this.savePlaylist(); this.syncUI(); }
+    },
+    togglePlay() {
+        const m = this.m; if (!m) { $('cn-file')?.click(); return; }
+        if (m.el.paused) { this.userPaused = false; m.el.muted = this.muted; m.el.play().catch(() => { }); }
+        else { this.userPaused = true; m.el.pause(); }
+        this.syncUI();
+    },
+    skip(sec) {
+        const m = this.m; if (!m || !Number.isFinite(m.el.duration)) return;
+        m.el.currentTime = clamp(m.el.currentTime + sec, 0, Math.max(0, m.el.duration - 0.05));
+        this.syncUI();
+    },
+    setSpeed(r) {
+        this.rate = clamp(Number(r) || 1, 0.25, 4);
+        if (this.m) this.m.el.playbackRate = this.rate;
+        const sel = $('cn-speed'); if (sel) sel.value = String(this.rate);
+        showToast(`Хурд: ${this.rate}×`, 1400);
+    },
+    setVolume(v) {
+        this.vol = clamp(Number(v), 0, 1);
+        if (this.vol > 0 && this.muted) this.muted = false;
+        if (this.m) { this.m.el.muted = this.muted; this.m.el.volume = this.muted ? 0 : this.vol; }
+        this.syncUI();
+    },
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.m) { this.m.el.muted = this.muted; this.m.el.volume = this.muted ? 0 : this.vol; }
+        this.syncUI();
+    },
+    toggleLoop() {
+        this.loop = !this.loop;
+        if (this.m) this.m.el.loop = this.loop;
+        this.syncUI();
+        showToast(this.loop ? '🔁 Давтаж тоглуулна' : '➡ Дараагийн бичлэг рүү шилжинэ', 1600);
+    },
+    setFocus(on) {
+        this.focus = !!on;
+        if (this.focus) { unlockMouse(); this.mini = false; }
+        this.syncUI();
+    },
+    camTarget(outPos, outLook) {
+        outPos.set(0, 2.02, -20.55);
+        outLook.set(0, 1.92, -25.24);
     },
     async remove() { this.dispose(); if (IDB.db && !host.isolated) await IDB.del('media:film'); },
     show() {
@@ -4015,20 +4361,112 @@ const Film = {
         const a = m.w / m.h, w = Math.min(4.95, 2.48 * a);
         s.vid.scale.set(w, w / a, 1);
     },
-    // plays only while someone is near; the sound fades in as you walk up to it
-    tick(dt, p) {
-        const m = this.m; if (!m || !this.screen) return;
-        this._t += dt; if (this._t < 0.25) return; this._t = 0;
-        const c = this.screen.center, d = Math.hypot(p.x - c.x, p.z - c.z);
-        if (d < 18 && m.el.paused) m.el.play().catch(() => { });
-        else if (d >= 18 && !m.el.paused) m.el.pause();
-        const vol = clamp(1 - (d - 4) / 10, 0, 1);
-        if (vol > 0 && m.el.muted && navigator.userActivation?.hasBeenActive !== false) m.el.muted = false;
-        m.el.volume = vol;
-        const k = 1 - 0.85 * vol;
-        if (Math.abs(k - this._k) > 0.01) { this._k = k; this.quietMusic(k); }   // only on change, so music fades elsewhere are left alone
+    bindUI() {
+        if (this._bound) return;
+        const bar = $('cinema-bar'); if (!bar) return;
+        this._bound = true;
+        $('cn-add-btn')?.addEventListener('click', () => $('cn-file')?.click());
+        $('cn-file')?.addEventListener('change', async e => { const fs = e.target.files; await this.addFiles(fs); e.target.value = ''; });
+        $('cn-play')?.addEventListener('click', () => this.togglePlay());
+        $('cn-rew')?.addEventListener('click', () => this.skip(-10));
+        $('cn-fwd')?.addEventListener('click', () => this.skip(10));
+        $('cn-prev')?.addEventListener('click', () => this.prev());
+        $('cn-next')?.addEventListener('click', () => this.next());
+        $('cn-speed')?.addEventListener('change', e => this.setSpeed(e.target.value));
+        $('cn-mute')?.addEventListener('click', () => this.toggleMute());
+        $('cn-vol')?.addEventListener('input', e => this.setVolume(e.target.value));
+        $('cn-loop')?.addEventListener('click', () => this.toggleLoop());
+        $('cn-focus')?.addEventListener('click', () => this.setFocus(!this.focus));
+        $('cn-letter')?.addEventListener('click', () => { this.setFocus(false); openLetter(); });
+        $('cn-min')?.addEventListener('click', () => { this.mini = true; this.setFocus(false); this.syncUI(); });
+        $('cn-expand')?.addEventListener('click', () => { this.mini = false; this.syncUI(); });
+        const sk = $('cn-seek');
+        if (sk) {
+            sk.addEventListener('pointerdown', () => { this.seeking = true; });
+            sk.addEventListener('pointerup', () => { this.seeking = false; });
+            sk.addEventListener('pointercancel', () => { this.seeking = false; });
+            sk.addEventListener('change', () => { this.seeking = false; });
+            window.addEventListener('pointerup', () => { if (this.seeking) this.seeking = false; });
+            sk.addEventListener('input', e => {
+                const m = this.m; if (!m || !Number.isFinite(m.el.duration) || m.el.duration <= 0) return;
+                m.el.currentTime = (Number(e.target.value) / 1000) * m.el.duration;
+                const tm = $('cn-time');
+                if (tm) tm.textContent = `${this.fmtTime(m.el.currentTime)} / ${this.fmtTime(m.el.duration)}`;
+            });
+        }
     },
-    // background music and the jukebox step back while the film is heard; k = 1 is full volume
+    syncUI() {
+        const bar = $('cinema-bar'); if (!bar) return;
+        bar.classList.toggle('hidden', !this.uiOpen);
+        bar.classList.toggle('mini', this.mini);
+        document.body.classList.toggle('cinema-open', this.uiOpen && !this.mini);
+        document.body.classList.toggle('cinema-has-vid', !!this.m);
+        const has = !!this.m;
+        const pl = $('cn-pl'), emp = $('cn-empty'), skRow = $('cn-seek-row'), pGrp = $('cn-play-grp');
+        if (pl) {
+            pl.classList.toggle('hidden', !this.list.length);
+            const sig = this.list.map((it, idx) => it.id + (idx === this.idx ? '*' : '')).join('|');
+            if (pl.dataset.sig !== sig) {
+                pl.dataset.sig = sig;
+                pl.innerHTML = '';
+                this.list.forEach((it, idx) => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'cn-chip' + (idx === this.idx ? ' on' : '');
+                    const nm = document.createElement('span');
+                    nm.className = 'cn-nm';
+                    nm.textContent = `${idx + 1}. ${it.name}`;
+                    const rm = document.createElement('span');
+                    rm.className = 'cn-rm'; rm.textContent = '✕'; rm.title = 'Устгах';
+                    rm.addEventListener('click', e => { e.stopPropagation(); this.removeAt(idx); });
+                    chip.addEventListener('click', () => this.select(idx));
+                    chip.append(nm, rm);
+                    pl.appendChild(chip);
+                });
+            }
+        }
+        if (emp) emp.classList.toggle('hidden', this.list.length > 0);
+        if (skRow) skRow.classList.toggle('hidden', !has);
+        if (pGrp) pGrp.style.opacity = has ? '1' : '.45';
+        const pb = $('cn-play'); if (pb) pb.textContent = (has && !this.m.el.paused) ? '⏸' : '▶';
+        const mb = $('cn-mute'); if (mb) mb.textContent = (this.muted || this.vol <= 0.01) ? '🔇' : this.vol < 0.5 ? '🔉' : '🔊';
+        const vs = $('cn-vol'); if (vs && document.activeElement !== vs) vs.value = String(this.muted ? 0 : this.vol);
+        const lb = $('cn-loop'); if (lb) lb.classList.toggle('on', this.loop);
+        const fb = $('cn-focus'); if (fb) { fb.classList.toggle('on', this.focus); fb.textContent = this.focus ? '✕ Гарах' : '⛶ Томоор'; }
+        const sp = $('cn-speed'); if (sp) sp.value = String(this.rate);
+        if (has && !this.seeking && Number.isFinite(this.m.el.duration) && this.m.el.duration > 0) {
+            const sk = $('cn-seek');
+            if (sk) sk.value = String(Math.round((this.m.el.currentTime / this.m.el.duration) * 1000));
+            const tm = $('cn-time');
+            if (tm) tm.textContent = `${this.fmtTime(this.m.el.currentTime)} / ${this.fmtTime(this.m.el.duration)}`;
+        }
+    },
+    tick(dt, p) {
+        if (!this.screen) return;
+        this.bindUI();
+        this._t += dt; if (this._t < 0.16) return; this._t = 0;
+        const c = this.screen.center, d = Math.hypot(p.x - c.x, p.z - c.z);
+        const blocked = !playing() || editorOpen || Selfie.on || Letter.on || Insp.on || Studio.on || Photo.on;
+        const nearCinema = !blocked && (this.focus || (d < 10.5 && p.z < -15.5));
+        if (this.focus && (blocked || d > 14)) this.focus = false;
+        if (nearCinema !== this.uiOpen) {
+            this.uiOpen = nearCinema;
+            if (nearCinema && IS_TOUCH && !this._touchInit) { this._touchInit = true; this.mini = true; }
+            this.syncUI();
+        }
+        const m = this.m; if (!m) return;
+        if (d < 18 && m.el.paused && !this.userPaused) m.el.play().catch(() => { });
+        else if (d >= 18 && !m.el.paused) m.el.pause();
+        const att = this.focus ? 1 : clamp(1 - (d - 6) / 11, 0, 1);
+        const effVol = this.muted ? 0 : this.vol * att;
+        if (effVol > 0 && m.el.muted && !this.muted && navigator.userActivation?.hasBeenActive !== false) m.el.muted = false;
+        m.el.volume = effVol;
+        if (m.el.playbackRate !== this.rate) m.el.playbackRate = this.rate;
+        const audible = !m.el.paused && !m.el.muted && effVol > 0.01 ? effVol : 0;
+        const k = 1 - 0.85 * audible;
+        if (Math.abs(k - this._k) > 0.01) { this._k = k; this.quietMusic(k); }
+        if (this.uiOpen && !this.mini) this.syncUI();
+    },
     quietMusic(k) {
         if (Music.el && Music.on && !Music.ducked) Music.el.volume = Music.vol * k;
         if (Jukebox.el) Jukebox.el.volume = k;
@@ -5582,7 +6020,11 @@ function danceParams(tau, c, P) {
 
 function canDanceAt(x, z) { return clearAt(x, z, Dance.R + 0.95); }
 function startDance() {
-    if (Dance.on) return;
+    if (Dance.on || Dine.active || Selfie.on) return;
+    if (typeof PianoSys !== 'undefined' && PianoSys.isOpen) PianoSys.close();
+    if (typeof EmoteSys !== 'undefined' && EmoteSys.open) EmoteSys.close();
+    if (typeof Film !== 'undefined' && Film.focus) Film.setFocus(false);
+    if (me.mode === 'sit') standUp(true);
     if (Insp.on) closeInspect();
     if (Letter.on) closeLetter();
     // choose dance centre: around the couple if there's room, else the nearest dance spot
@@ -5944,10 +6386,14 @@ function sitOne(A, b) {
     A.mode = 'sit'; A.seat = seatFor(A, b); A.sitFrom.copy(A.root.position); A.sitFromH = A.heading; A.sitB = 0; A.standing = false; A.vel.set(0, 0, 0);
 }
 function sitDown(b) {
-    if (Dance.on) stopDance();
+    if (Dance.on) stopDance(true);
+    if (Skill.on) stopSkill();
+    if (Insp.on) closeInspect();
+    if (typeof Film !== 'undefined' && Film.focus) Film.setFocus(false);
     sitOne(me, b);
     if (!MP.open) sitOne(partner, b);
     if (Cam.distT < 3.4) Cam.distT = 3.6;
+    if (Cam.fp && me.seat) { Cam.yaw = me.seat.yaw + Math.PI; Cam.pitch = 0.04; }
     const joined = !MP.open || (partner.mode === 'sit' && partner.seat && partner.seat.bench === b.id);
     showToast(joined ? `"${b.room}" сандал дээр хамт суулаа` : `"${b.room}" сандал дээр суулаа`);
     if (MP.open) MP.send({ t: 'sit', b: b.id });
@@ -5978,6 +6424,11 @@ function updateSit(A, dt) {
 
 /* ---------- love letter at the monument ---------- */
 function openLetter() {
+    unlockMouse();
+    if (typeof Film !== 'undefined' && Film.focus) Film.setFocus(false);
+    if (Insp.on) closeInspect();
+    if (typeof EmoteSys !== 'undefined' && EmoteSys.open) EmoteSys.close();
+    if (typeof PianoSys !== 'undefined' && PianoSys.isOpen) PianoSys.close();
     Tasks.hit('letter');
     Letter.on = true;
     const toName = me === HIM ? data.her : data.him;
@@ -6084,8 +6535,11 @@ function refreshSkillBtn() {
     if ($('k-skill')) $('k-skill').textContent = shortLbl;
 }
 function triggerSkill() {
-    if (!playing() || editorOpen || Photo.on || Letter.on) return;
+    if (!playing() || editorOpen || Photo.on || Letter.on || Dine.active || Selfie.on) return;
+    if (typeof PianoSys !== 'undefined' && PianoSys.isOpen) return;
     if (Skill.on) { stopSkill(); return; }
+    if (typeof Film !== 'undefined' && Film.focus) Film.setFocus(false);
+    if (me.mode === 'sit') standUp(true);
     if (MP.open && Math.hypot(HIM.root.position.x - HER.root.position.x, HIM.root.position.z - HER.root.position.z) > 2.6) { showToast('💋 Эхлээд хайртдаа ойртоорой'); return; }
     Vote.ask('skill', { kind: me === HIM ? 'kneel' : 'kiss' });
 }
@@ -6283,7 +6737,7 @@ function orientSkillHands() {
 const Cam = {
     mode: 'title', fp: true, yaw: 0, pitch: 0.04, dist: 4.4, distT: 4.4, manualT: 9, snap: false, look: new V3(0, 3, 0), danceYaw: 0, introT: 0, introFrom: new V3(), introLook: new V3(),
     isFP() {
-        return !!(this.fp && me && me.mode === 'loco' && !Studio.on && !Dance.on && !Skill.on && !Photo.on && !Selfie.on && !Letter.on && !Insp.on && !Dine.active && !Winter.cine && !Winter.spin
+        return !!(this.fp && me && (me.mode === 'loco' || me.mode === 'sit') && !Studio.on && !Dance.on && !Skill.on && !Photo.on && !Selfie.on && !Letter.on && !Insp.on && !Dine.active && !Winter.cine && !Winter.spin && !Film.focus
             && !(typeof SledRide !== 'undefined' && SledRide.on) && !(typeof SnowBuild !== 'undefined' && SnowBuild.on) && !(typeof IceDraw !== 'undefined' && IceDraw.on) && !(typeof TreeDeco !== 'undefined' && TreeDeco.on)
             && !(typeof LanternSky !== 'undefined' && LanternSky.on) && !(typeof IceRhythm !== 'undefined' && IceRhythm.on) && !(typeof CountSky !== 'undefined' && CountSky.on) && !(typeof CoupleQuiz !== 'undefined' && CoupleQuiz.on) && !(typeof Cocoa3D !== 'undefined' && Cocoa3D.on));
     },
@@ -6313,12 +6767,14 @@ function ceilingAt(x, z) { const r = roomAt(x, z); return r === 'rotunda' ? 8.2 
 function followDesired(dt, outPos, outLook) {
     const p = me.root.position;
     if (Cam.isFP()) {
-        const bob = Math.sin(me.phase * TAU * 2) * 0.022 * me.mb;
-        const eyeY = p.y + (me.fem ? 1.54 : 1.64) + bob;
+        const sitting = me.mode === 'sit';
+        const bob = sitting ? 0 : Math.sin(me.phase * TAU * 2) * 0.022 * me.mb;
+        const eyeY = p.y + (sitting ? (me.fem ? 1.18 : 1.24) : (me.fem ? 1.54 : 1.64)) + bob;
         const fx = -Math.sin(Cam.yaw), fz = -Math.cos(Cam.yaw);
         const pitch = clamp(Cam.pitch, -0.55, 0.72), cp = Math.cos(pitch);
-        if (me.speed < 0.2) me.heading = dampA(me.heading, Cam.yaw + Math.PI, 6, dt);
-        outPos.set(p.x + fx * 0.08, eyeY, p.z + fz * 0.08);
+        if (!sitting && me.speed < 0.2) me.heading = dampA(me.heading, Cam.yaw + Math.PI, 6, dt);
+        const fwdOff = sitting ? 0.14 : 0.08;
+        outPos.set(p.x + fx * fwdOff, eyeY, p.z + fz * fwdOff);
         outLook.set(outPos.x + fx * cp * 4.0, eyeY - Math.sin(pitch) * 4.0, outPos.z + fz * cp * 4.0);
         return;
     }
@@ -6333,6 +6789,102 @@ function followDesired(dt, outPos, outLook) {
     outPos.y = clamp(outPos.y, 0.35, ceilingAt(p.x, p.z));
 }
 const Studio = { on: false, zoom: 'body', yaw: 0, drag: null };
+const IntroCine = {
+    on: false, idx: 0, t: 0, fadeTimer: null, bound: false, _v: new V3(),
+    shots: [
+        { badge: 'ТӨВ ТАНХИМ', title: 'Болор сарнай ба хөгжмийн булан', desc: 'Энд хайрын ордон эхэлнэ — голд болор сарнай, зүүн талд төгөлдөр хуур ба пянз тоглуулагч бий.', p0: [5.8, 3.25, 8.2], p1: [4.6, 2.7, 7.2], l0: [-3.2, 1.55, 2.8], l1: [-3.9, 1.45, 3.6], dur: 3.3 },
+        { badge: 'ЗУРГИЙН ГАЛЕРЕЙ', title: 'Дурсамжийн 12 жааз', desc: 'Зүүн, баруун хоёр танхимд бидний зураг, бичлэгүүд өлгөөтэй — ойртоод E дарж уншаарай.', p0: [12.4, 2.7, 2.4], p1: [20.2, 2.75, 1.5], l0: [17.0, 2.85, -5.8], l1: [22.8, 2.85, -5.8], dur: 3.3, cut: true },
+        { badge: 'ЛЕ КЁР РЕСТОРАН', title: 'Лааны гэрэлтэй оройн зоог', desc: 'Өмнөд хаалгаар орвол хоёулхнаа сууж оройн зоог барьж, хундага тулгах ресторан хүлээж байна.', p0: [-4.2, 2.25, 15.1], p1: [3.4, 2.05, 15.6], l0: [0, 1.15, 19.0], l1: [0, 1.15, 19.0], dur: 3.3, cut: true },
+        { badge: 'САРНЫ ДЭНЖ', title: 'Зургийн арк, захидал ба кино', desc: 'Хойд дэнж дээр сарны дор зураг авахуулж, хайрын захидлаа нээж, бичлэгээ том дэлгэцээр үзээрэй.', p0: [-3.6, 2.75, -14.8], p1: [2.8, 2.45, -16.8], l0: [0, 1.85, -24.8], l1: [0, 1.85, -24.8], dur: 3.5, cut: true },
+        { badge: 'ӨВЛИЙН ЕРТӨНЦ', title: 'Мөсөн нуур ба өвлийн тоглоомууд', desc: 'Гадагш гарвал уран гулгалт, хүслийн дэнлүү, халуун какао, чарга, цасан хүн гээд олон бэлэг бий.', p0: [12.6, 6.4, -12.6], p1: [18.4, 5.1, -16.6], l0: [25.5, 1.5, -25.0], l1: [26.8, 1.5, -26.2], dur: 3.5, cut: true },
+        { badge: 'АЯЛАЛ ЭХЭЛЛЭЭ', title: 'Одоо хоёулаа хамтдаа алхая', desc: 'WASD (эсвэл зүүн дэлгэцээр) алхаж, хүссэн газраа чөлөөтэй аялаарай.', p0: [0, 4.3, 12.0], l0: [0, 1.45, 8.2], dur: 2.5, cut: true, toFollow: true }
+    ],
+    bind() {
+        if (this.bound) return; this.bound = true;
+        const dots = $('ic-dots');
+        if (dots) {
+            dots.innerHTML = '';
+            this.shots.forEach((_, i) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'ic-dot'; b.setAttribute('aria-label', `${i + 1}-р хэсэг`);
+                b.onclick = () => this.go(i, true);
+                dots.appendChild(b);
+            });
+        }
+        if ($('ic-next')) $('ic-next').onclick = () => this.next();
+        if ($('ic-skip')) $('ic-skip').onclick = () => this.skip();
+    },
+    pulseFade() {
+        const f = $('intro-fade'); if (!f) return;
+        clearTimeout(this.fadeTimer);
+        f.classList.add('on');
+        this.fadeTimer = setTimeout(() => f.classList.remove('on'), 190);
+    },
+    renderUI() {
+        const el = $('intro-cine'), s = this.shots[this.idx]; if (!el || !s) return;
+        el.classList.add('swap');
+        setTimeout(() => {
+            if (!this.on) return;
+            const cur = this.shots[this.idx]; if (!cur) return;
+            if ($('ic-badge')) $('ic-badge').textContent = `✦ ${this.idx + 1} / ${this.shots.length} • ${cur.badge}`;
+            if ($('ic-title')) $('ic-title').textContent = cur.title;
+            if ($('ic-desc')) $('ic-desc').textContent = cur.desc;
+            if ($('ic-next')) $('ic-next').textContent = this.idx === this.shots.length - 1 ? 'Аялал эхлүүлэх ✦' : 'Дараах ›';
+            const dots = $('ic-dots');
+            if (dots) Array.from(dots.children).forEach((d, i) => d.classList.toggle('on', i === this.idx));
+            el.classList.remove('swap');
+        }, 120);
+    },
+    start() {
+        this.bind();
+        this.on = true; this.idx = 0; this.t = 0;
+        const el = $('intro-cine'); if (el) el.classList.remove('hidden');
+        this.go(0, false);
+    },
+    go(i, manual) {
+        if (i >= this.shots.length) { this.skip(); return; }
+        this.idx = i; this.t = 0;
+        const s = this.shots[i];
+        if (s.cut || manual) { this.pulseFade(); Cam.snap = true; }
+        this.renderUI();
+    },
+    next() { if (this.on) this.go(this.idx + 1, true); },
+    skip() { if (!this.on && Cam.mode !== 'intro') return; this.stop(); finishIntro(); },
+    stop() {
+        this.on = false;
+        clearTimeout(this.fadeTimer);
+        const el = $('intro-cine'); if (el) el.classList.add('hidden');
+        const f = $('intro-fade'); if (f) f.classList.remove('on');
+    },
+    update(dt, outPos, outLook) {
+        const s = this.shots[this.idx];
+        if (!s) { this.skip(); return; }
+        this.t += dt;
+        const u = ease(clamp(this.t / s.dur, 0, 1));
+        if (s.toFollow) {
+            followDesired(dt, outPos, outLook);
+            this._v.set(s.p0[0], s.p0[1], s.p0[2]);
+            outPos.lerpVectors(this._v, outPos, u);
+            this._v.set(s.l0[0], s.l0[1], s.l0[2]);
+            outLook.lerpVectors(this._v, outLook, u);
+        } else {
+            outPos.set(
+                s.p0[0] + (s.p1[0] - s.p0[0]) * u,
+                s.p0[1] + (s.p1[1] - s.p0[1]) * u + Math.sin(u * Math.PI) * 0.14,
+                s.p0[2] + (s.p1[2] - s.p0[2]) * u
+            );
+            outLook.set(
+                s.l0[0] + (s.l1[0] - s.l0[0]) * u,
+                s.l0[1] + (s.l1[1] - s.l0[1]) * u,
+                s.l0[2] + (s.l1[2] - s.l0[2]) * u
+            );
+        }
+        if (this.t >= s.dur) {
+            if (this.idx < this.shots.length - 1) this.go(this.idx + 1, false);
+            else this.skip();
+        }
+    }
+};
 function updateCamera(dt, t) {
     Cam.manualT += dt;
     let k = 1 - Math.exp(-9 * dt), kl = 1 - Math.exp(-12 * dt);
@@ -6350,13 +6902,21 @@ function updateCamera(dt, t) {
         _cl.set(0, 3.3, 0); _cp.set(Math.sin(a) * 8.4, 3.0 + Math.sin(t * 0.25) * 0.5, Math.cos(a) * 8.4);
         k = 1; kl = 1;
     } else if (Cam.mode === 'intro') {
-        Cam.introT += dt;
-        const u = ease(clamp(Cam.introT / 3.4, 0, 1));
-        followDesired(dt, _cp, _cl);
-        _cp.lerpVectors(Cam.introFrom, _cp, u); _cp.y += Math.sin(u * Math.PI) * 2.2;
-        _cl.lerpVectors(Cam.introLook, _cl, u);
-        k = 1; kl = 1;
-        if (Cam.introT >= 3.4) finishIntro();
+        if (IntroCine.on) {
+            IntroCine.update(dt, _cp, _cl);
+            k = 1; kl = 1;
+        } else {
+            Cam.introT += dt;
+            const u = ease(clamp(Cam.introT / 3.4, 0, 1));
+            followDesired(dt, _cp, _cl);
+            _cp.lerpVectors(Cam.introFrom, _cp, u); _cp.y += Math.sin(u * Math.PI) * 2.2;
+            _cl.lerpVectors(Cam.introLook, _cl, u);
+            k = 1; kl = 1;
+            if (Cam.introT >= 3.4) finishIntro();
+        }
+    } else if (Film.focus) {
+        Film.camTarget(_cp, _cl);
+        k = 1 - Math.exp(-6.5 * dt); kl = 1 - Math.exp(-8 * dt);
     } else if (typeof SledRide !== 'undefined' && SledRide.on) {
         SledRide.camTarget(_cp, _cl);
         k = 1 - Math.exp(-10 * dt); kl = 1 - Math.exp(-12 * dt);
@@ -6438,7 +6998,7 @@ function updateCamera(dt, t) {
 /* ---------- input ---------- */
 const Input = { keys: {}, joyId: null, joyOX: 0, joyOY: 0, jx: 0, jy: 0, lookId: null, lx: 0, ly: 0, lsx: 0, lsy: 0, lt0: 0, moved: false, pinchId: null, px: 0, py: 0, pd0: 1, distAtPinch: 4, mf: 0, mr: 0, moveMag: 0, run: false, btn: 0 };
 const playing = () => document.body.classList.contains('playing');
-const canMove = () => me && me.mode === 'loco' && !Selfie.on && !Insp.on && !Letter.on && !Photo.on && !Dance.on && !Skill.on && !editorOpen && !MG.on && !Winter.cine && !(typeof ScopeView !== 'undefined' && ScopeView.on) && !(typeof WorldMap !== 'undefined' && WorldMap.open);
+const canMove = () => me && me.mode === 'loco' && !(typeof GuideModal !== 'undefined' && GuideModal.isOpen) && !Selfie.on && !Insp.on && !Letter.on && !Photo.on && !Dance.on && !Skill.on && !editorOpen && !MG.on && !Winter.cine && !(typeof ScopeView !== 'undefined' && ScopeView.on) && !(typeof WorldMap !== 'undefined' && WorldMap.open);
 
 const isMouseLocked = () => !!(renderer && document.pointerLockElement === renderer.domElement);
 const unlockMouse = () => { if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (err) { } } };
@@ -6543,7 +7103,16 @@ function onPUp(e) {
 }
 function onKey(e) {
     const tag = e.target && e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (Cam.mode === 'intro' && IntroCine.on) {
+        if (e.code === 'Escape') { e.preventDefault(); IntroCine.skip(); return; }
+        if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); IntroCine.next(); return; }
+        return;
+    }
+    if (typeof GuideModal !== 'undefined' && GuideModal.isOpen) {
+        if (e.code === 'Escape') { e.preventDefault(); GuideModal.close(); }
+        return;
+    }
     if (typeof PianoSys !== 'undefined' && PianoSys.isOpen) {
         if (e.code === 'Escape') { PianoSys.close(); return; }
         if (!e.repeat && PianoSys.onKeyCode(e.code)) { e.preventDefault(); return; }
@@ -6557,12 +7126,12 @@ function onKey(e) {
         case 'KeyE': if (Insp.on) closeInspect(); else if (Letter.on) closeLetter(); else if (curInter) doInteract(curInter); break;
         case 'KeyF': if (!editorOpen) toggleDance(); break;
         case 'KeyG': if (!editorOpen) triggerSkill(); break;
-        case 'KeyC': if (!editorOpen) Cam.toggleFP(); break;
+        case 'KeyC': if (!editorOpen && !Selfie.on && !Dine.active && !(typeof Film !== 'undefined' && Film.focus)) Cam.toggleFP(); break;
         case 'KeyV': if (!editorOpen) VoiceSys.togglePanel(); break;
         case 'KeyT': if (!editorOpen && !Selfie.on) { unlockMouse(); EmoteSys.toggle(); } break;
         case 'ControlLeft': case 'ControlRight': case 'KeyL': toggleMouseLock(); break;
         case 'Escape': if (isMouseLocked()) { unlockMouse(); return; } goBack(); break;
-        case 'KeyM': setSound(!Audio.enabled); break;
+        case 'KeyM': if (e.shiftKey) setSound(!Audio.enabled); break;
         case 'KeyP': unlockMouse(); Selfie.toggle(); break;
         case 'KeyH': if (!editorOpen && !Selfie.on) WishSys.open(); break;
         case 'KeyB': if (!editorOpen && !Selfie.on) SnowballSys.throwBall(); break;
@@ -6630,6 +7199,8 @@ function stopTour(silent) {
     if (wasOn && !silent) showToast('Аяллыг зогсоолоо — одоо өөрөө алхаарай');
 }
 function goBack() {
+    if (typeof GuideModal !== 'undefined' && GuideModal.isOpen) { GuideModal.close(); return; }
+    if (typeof Film !== 'undefined' && Film.focus) { Film.setFocus(false); return; }
     if (Selfie.on) { Selfie.close(); return; }
     if (typeof WishSys !== 'undefined' && WishSys.isOpen) { WishSys.close(); return; }
     if (typeof CapsuleSys !== 'undefined' && CapsuleSys.isOpen) { CapsuleSys.close(); return; }
@@ -6825,12 +7396,47 @@ function enterMuseum() {
     Cam.mode = 'intro'; Cam.introT = 0; Cam.introFrom.copy(camera.position); Cam.introLook.copy(Cam.look);
     Cam.yaw = me.heading + Math.PI; Cam.pitch = 0.2;
     document.body.classList.add('cine');
+    if (!ENGINE_MODE) IntroCine.start();
 }
+const GuideModal = {
+    isOpen: false,
+    setTab(which) {
+        const pc = which !== 'mb';
+        const pPc = $('gd-pane-pc'), pMb = $('gd-pane-mb');
+        if (pPc) pPc.style.display = pc ? '' : 'none';
+        if (pMb) pMb.style.display = pc ? 'none' : '';
+        if ($('gd-tab-pc')) $('gd-tab-pc').classList.toggle('on', pc);
+        if ($('gd-tab-mb')) $('gd-tab-mb').classList.toggle('on', !pc);
+    },
+    open(force) {
+        const el = $('guide-modal'); if (!el) return;
+        if (!force) {
+            try { if (localStorage.getItem('lamour-guide-hide') === '1') return; } catch (e) {}
+        }
+        unlockMouse();
+        this.setTab(IS_TOUCH ? 'mb' : 'pc');
+        const chk = $('gd-no-again');
+        if (chk) { try { chk.checked = localStorage.getItem('lamour-guide-hide') === '1'; } catch (e) {} }
+        el.classList.remove('hidden');
+        this.isOpen = true;
+    },
+    close() {
+        const el = $('guide-modal'); if (!el) return;
+        const chk = $('gd-no-again');
+        if (chk) { try { localStorage.setItem('lamour-guide-hide', chk.checked ? '1' : '0'); } catch (e) {} }
+        el.classList.add('hidden');
+        this.isOpen = false;
+    }
+};
 function finishIntro() {
+    IntroCine.stop();
     Cam.mode = 'follow';
     document.body.classList.remove('cine');
     document.body.classList.add('playing');
-    setTimeout(() => showToast(IS_TOUCH ? '👈 Зүүн талд хуруугаа тавьж алхаарай • Зураг руу ойртоход ✦ товч гарна' : '✦ WASD-ээр алхаж, зураг руу ойртоод [E] дарж тайлбарыг уншаарай', 5200), 400);
+    setTimeout(() => {
+        if (!ENGINE_MODE) GuideModal.open(false);
+        if (!GuideModal.isOpen) showToast(IS_TOUCH ? '👈 Зүүн талд хуруугаа тавьж алхаарай • Зураг руу ойртоход ✦ товч гарна' : '✦ WASD-ээр алхаж, зураг руу ойртоод [E] дарж тайлбарыг уншаарай', 5200);
+    }, 350);
 }
 
 /* ---------- HUD ---------- */
@@ -7017,7 +7623,7 @@ const WorldMap = {
         { id: 'rotunda', x: 0, z: 7.5, ic: 'dome', nm: 'Төв Танхим', sub: 'Ордны гол танхим' },
         { id: 'west', x: -16.6, z: 0.6, ic: 'frame', nm: 'Баруун жигүүр', sub: 'Дурсамжийн галерей' },
         { id: 'east', x: 16.6, z: 0.6, ic: 'frame', nm: 'Зүүн жигүүр', sub: 'Дурсамжийн галерей' },
-        { id: 'north', x: 0, z: -15.6, ic: 'moon', nm: 'Сарны Дэнж', sub: 'Нуман хаалга ба усан толь' },
+        { id: 'north', x: 0, z: -15.6, ic: 'moon', nm: 'Сарны Дэнж', sub: 'Том дэлгэц, захидал ба зургийн арк' },
         { id: 'dine', x: 0, z: 18.5, ic: 'dine', nm: 'Оройн зоог', sub: 'Романтик ресторан' },
         { id: 'ice', x: 14.5, z: -25.0, ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
         { id: 'snowman', x: 15.8, z: -14.2, ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
@@ -7165,6 +7771,13 @@ function downloadURL(url, name) {
 /* ---------- editor ---------- */
 function openEditor() {
     if (host.locked() || data.giftMode) return;
+    unlockMouse();
+    if (Selfie.on) Selfie.close();
+    if (Dine.active) Dine.leave();
+    if (Letter.on) closeLetter();
+    if (typeof Film !== 'undefined' && Film.focus) Film.setFocus(false);
+    if (typeof PianoSys !== 'undefined' && PianoSys.isOpen) PianoSys.close();
+    if (typeof EmoteSys !== 'undefined' && EmoteSys.open) EmoteSys.close();
     if (Dance.on) stopDance(); if (Insp.on) closeInspect();
     editorOpen = true;
     buildEditor();
@@ -7357,7 +7970,9 @@ function recToggle() {
     Rec.rec.onstop = () => {
         clearInterval(Rec.timer); $('rec-btn').classList.remove('on');
         Rec.blob = new Blob(Rec.chunks, { type: Rec.rec.mimeType || Rec.mime || 'video/webm' });
-        const v = $('rec-video'); v.srcObject = null; v.src = URL.createObjectURL(Rec.blob); v.muted = false; v.loop = true; v.classList.remove('mirror'); v.controls = true; v.play().catch(() => { });
+        if (Rec.url) { try { URL.revokeObjectURL(Rec.url); } catch (e) { } }
+        Rec.url = URL.createObjectURL(Rec.blob);
+        const v = $('rec-video'); v.srcObject = null; v.src = Rec.url; v.muted = false; v.loop = true; v.classList.remove('mirror'); v.controls = true; v.play().catch(() => { });
         $('rec-after').classList.remove('hidden');
     };
     Rec.rec.start(250); Rec.t0 = performance.now();
@@ -7382,6 +7997,7 @@ function closeRecorder() {
     if (Rec.rec && Rec.rec.state === 'recording') { Rec.rec.onstop = null; Rec.rec.stop(); }
     stopStream();
     const v = $('rec-video'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.controls = false;
+    if (Rec.url) { try { URL.revokeObjectURL(Rec.url); } catch (e) { } Rec.url = null; }
     $('rec-modal').classList.add('hidden');
 }
 
@@ -8379,7 +8995,7 @@ const SF_FILTERS = [
     ['bw', 'Сонгодог', 'grayscale(1) contrast(1.14) brightness(1.03)']
 ];
 const SF_POSE_FACE = { peace: null, lean: ['smile', 'shy'], lens: ['laugh', 'wink'], bunny: ['wink', 'wink'], cute: ['wow', 'kiss'], strong: ['angry', 'wow'] };
-const SF_POSE_GAP = { peace: 0.44, lean: 0.36, lens: 0.38, bunny: 0.3, cute: 0.44, strong: 0.34 };
+const SF_POSE_GAP = { peace: 0.33, lean: 0.27, lens: 0.31, bunny: 0.28, cute: 0.34, strong: 0.32 };
 
 /* ---------- anywhere expressions, free poses & 3D held smartphone ---------- */
 const EmoteSys = {
@@ -8459,7 +9075,7 @@ const EmoteSys = {
         build('em-row-pose', 'Поз', EM_POSE, me.freePose || 'none', id => this.setMyPose(id));
     },
     activeFor(A) { return !!(A && (A.freePose || A.camHold)); },
-    arms(t) {
+    arms(t, cuddle = 0) {
         const pool = this._pool || (this._pool = Array.from({ length: 64 }, () => new V3())); let pi = 0;
         const v = () => pool[pi++].set(0, 0, 0);
         const U = v().set(0, 1, 0);
@@ -8521,12 +9137,16 @@ const EmoteSys = {
                 const w = A.arms[s].wr, def = w.children[w.children.length - 1];
                 const e = shapes.find(([B, t]) => B === A && t === s), kind = e ? e[2] : null;
                 w.quaternion.identity();
-                A.peace[s].visible = kind === 'peace';
-                A.hsh[s].point.visible = kind === 'point';
-                A.hsh[s].cup.visible = kind === 'cup';
-                A.hsh[s].fist.visible = kind === 'fist';
-                def.visible = !kind || kind === 'open';
-                if (kind === 'open' && def.morphTargetInfluences) def.morphTargetInfluences[0] = 0.08;
+                if (A.peace && A.peace[s]) A.peace[s].visible = kind === 'peace';
+                if (A.hsh && A.hsh[s]) {
+                    A.hsh[s].point.visible = kind === 'point';
+                    A.hsh[s].cup.visible = kind === 'cup';
+                    A.hsh[s].fist.visible = kind === 'fist';
+                }
+                if (def) {
+                    def.visible = !kind || kind === 'open';
+                    if (kind === 'open' && def.morphTargetInfluences) def.morphTargetInfluences[0] = 0.08;
+                }
             });
         });
         (this._aims || []).forEach(([A, s, fd, pd]) => aimHand(A, s, fd, pd));
@@ -8549,13 +9169,22 @@ const WishSys = {
         $('wish-modal').classList.add('hidden');
     },
     makeTextSprite(text, isBig) {
-        const tex = canvasTex(isBig ? 1024 : 768, isBig ? 192 : 128, (c, w, h) => {
+        const tex = canvasTex(isBig ? 1536 : 768, isBig ? 320 : 128, (c, w, h) => {
             c.clearRect(0, 0, w, h);
             if (isBig) {
-                c.shadowColor = 'rgba(255,155,195,0.95)'; c.shadowBlur = 28;
-                c.fillStyle = '#fff1d0'; c.font = 'italic 700 84px "Cormorant Garamond", Georgia, serif';
+                const grd = c.createRadialGradient(w / 2, h / 2, 16, w / 2, h / 2, w * 0.44);
+                grd.addColorStop(0, 'rgba(255,140,185,0.28)');
+                grd.addColorStop(0.55, 'rgba(255,210,130,0.12)');
+                grd.addColorStop(1, 'rgba(255,140,185,0)');
+                c.fillStyle = grd; c.fillRect(0, 0, w, h);
                 c.textAlign = 'center'; c.textBaseline = 'middle';
-                c.fillText(text, w / 2, h / 2, w - 80);
+                c.font = 'italic 700 124px "Cormorant Garamond", Georgia, serif';
+                c.shadowColor = 'rgba(255,130,185,0.98)'; c.shadowBlur = 42;
+                c.strokeStyle = 'rgba(255,185,120,0.9)'; c.lineWidth = 4;
+                c.strokeText(text, w / 2, h / 2, w - 120);
+                c.shadowColor = 'rgba(255,228,155,0.95)'; c.shadowBlur = 22;
+                c.fillStyle = '#fff6de';
+                c.fillText(text, w / 2, h / 2, w - 120);
             } else {
                 const disp = text.length > 44 ? text.slice(0, 43) + '…' : text;
                 let fs = 30;
@@ -8570,7 +9199,7 @@ const WishSys = {
             }
         });
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
-        sp.scale.set(isBig ? 12.5 : 2.6, isBig ? 2.35 : 0.44, 1);
+        sp.scale.set(isBig ? 34 : 2.6, isBig ? 7.1 : 0.44, 1);
         return sp;
     },
     launchLantern(text, x, z, fromRemote) {
@@ -8598,16 +9227,24 @@ const WishSys = {
     launchNameFireworks(x, z, fromRemote) {
         const px = Number.isFinite(x) ? x : me.root.position.x;
         const pz = Number.isFinite(z) ? z : me.root.position.z;
-        const fwdX = Math.sin(me.heading), fwdZ = Math.cos(me.heading);
-        const bx = fromRemote ? px : px + fwdX * 14;
-        const bz = fromRemote ? pz : pz + fwdZ * 14;
+        camera.getWorldDirection(_v1);
+        const hLen = Math.hypot(_v1.x, _v1.z);
+        const fwdX = hLen > 0.05 ? _v1.x / hLen : Math.sin(me.heading);
+        const fwdZ = hLen > 0.05 ? _v1.z / hLen : Math.cos(me.heading);
+        const rightX = -fwdZ, rightZ = fwdX;
+        const bx = fromRemote ? px : px + fwdX * 44;
+        const bz = fromRemote ? pz : pz + fwdZ * 44;
+        const faceYaw = Math.atan2(px - bx, pz - bz);
         if (Audio.ready && !Audio.enabled) setSound(true);
-        nyLaunch(bx - 5.5, bz - 2, 24, 0, true);
-        nyLaunch(bx, bz, 28, 0.35, true);
-        nyLaunch(bx + 5.5, bz + 2, 25, 0.7, true);
-        const sp = this.makeTextSprite(`${data.him || 'Бат'} ♥ ${data.her || 'Сараа'}`, true);
-        sp.position.set(bx, 24.5, bz); sp.material.opacity = 0; scene.add(sp);
-        this.banners.push({ sp, age: 0, max: 7.5 });
+        nyLaunch(bx, bz, 26, 0, true, 1.95, faceYaw);
+        nyLaunch(bx - rightX * 12, bz - rightZ * 12, 22, 0.28, true, 1.55, faceYaw);
+        nyLaunch(bx + rightX * 12, bz + rightZ * 12, 23, 0.42, true, 1.55, faceYaw);
+        nyLaunch(bx - rightX * 21, bz - rightZ * 21, 19, 0.68, false, 1.45, faceYaw);
+        nyLaunch(bx + rightX * 21, bz + rightZ * 21, 20, 0.84, false, 1.45, faceYaw);
+        nyLaunch(bx, bz, 30, 1.15, true, 2.1, faceYaw);
+        const sp = this.makeTextSprite(`✦ ${data.him || 'Бат'} ♥ ${data.her || 'Сараа'} ✦`, true);
+        sp.position.set(bx, 22.5, bz); sp.material.opacity = 0; scene.add(sp);
+        this.banners.push({ sp, age: 0, max: 11.0 });
         if (!fromRemote) {
             this.close();
             showToast('Тэнгэрт хоёрын нэрээр зүрхэн салют буудлаа!', 3000);
@@ -9126,7 +9763,7 @@ const Selfie = {
     },
     placeCouple() {
         const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        const half = (SF_POSE_GAP[this.pose] || 0.44) / 2, back = this.pose === 'bunny' ? 0.12 : this.pose === 'strong' ? 0.15 : 0;
+        const half = (SF_POSE_GAP[this.pose] || 0.33) / 2, back = this.pose === 'bunny' ? 0.16 : this.pose === 'strong' ? 0.15 : 0.055;
         const place = (A, side, b) => {
             let x = this.cx + rx * half * side - fx * b, z = this.cz + rz * half * side - fz * b;
             const ok = (x, z) => ENGINE_MODE || walkable(x, z);
@@ -9321,8 +9958,8 @@ const Selfie = {
                 break;
             }
             case 'bunny':
-                arm(H, 'R', at(hO, 0.04, 0.15, -0.03), -0.05, -0.8, -0.15, 'peace', dir(0, 1, 0), dir(0, 0, 1));
-                arm(O, 'L', at(hO, 0.1, -0.13, 0.07), null, 0, 0, 'point', dir(-0.25, 1, 0.1), dir(0, 0, 1));
+                arm(H, 'R', at(hO, 0.01, 0.17, -0.16), 0.22, -0.45, -0.48, 'peace', dir(0, 1, 0), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.11, -0.10, 0.09), -0.22, -0.65, 0.14, 'point', dir(0.65, 0.72, 0.1), dir(0, 0, 1));
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'cute':
@@ -9334,7 +9971,7 @@ const Selfie = {
             case 'strong':
                 arm(H, 'R', at(shoulder(H, 'R'), -0.2, 0.3, 0), -0.6, -0.15, -0.1, 'fist', dir(0, 1, 0), dir(1, 0, 0));
                 if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.2, 0.24, 0), 0.6, -0.15, -0.1, 'fist', dir(0, 1, 0), dir(-1, 0, 0));
-                arm(O, 'R', at(hO, 0.0, 0.075, 0.1), -0.45, -0.25, 0.2, 'open', dir(1, 0.2, 0), dir(0, 0, -1));
+                arm(O, 'R', at(hO, -0.09, -0.11, 0.14), -0.18, -0.68, 0.18, 'open', dir(0.45, 0.88, -0.1), dir(0, 0, -1));
                 break;
             default:
                 arm(H, 'R', at(hH, -0.03, -0.17, 0.15), -0.15, -0.6, 0.05, 'peace', dir(-0.15, 1, 0), dir(0, 0, 1));
@@ -9354,22 +9991,27 @@ const Selfie = {
             const w = A.arms[s].wr, def = w.children[w.children.length - 1];
             const e = shapes.find(([B, t]) => B === A && t === s), kind = e ? e[2] : null;
             w.quaternion.identity();
-            A.peace[s].visible = kind === 'peace';
-            A.hsh[s].point.visible = kind === 'point';
-            A.hsh[s].cup.visible = kind === 'cup';
-            A.hsh[s].fist.visible = kind === 'fist';
-            def.visible = !kind || kind === 'open';
-            if (kind === 'open') def.morphTargetInfluences[0] = 0.08;
+            if (A.peace && A.peace[s]) A.peace[s].visible = kind === 'peace';
+            if (A.hsh && A.hsh[s]) {
+                A.hsh[s].point.visible = kind === 'point';
+                A.hsh[s].cup.visible = kind === 'cup';
+                A.hsh[s].fist.visible = kind === 'fist';
+            }
+            if (def) {
+                def.visible = !kind || kind === 'open';
+                if (kind === 'open' && def.morphTargetInfluences) def.morphTargetInfluences[0] = 0.08;
+            }
         }));
         (this.aims || []).forEach(([A, s, fd, pd]) => aimHand(A, s, fd, pd));
-        if (this.coupleSub === 'arm') { const w = this.holder.arms.L.wr; w.rotation.set(0.6, 0, 0); w.children[w.children.length - 1].morphTargetInfluences[0] = 0.85; }
+        if (this.coupleSub === 'arm') { const w = this.holder.arms.L.wr; w.rotation.set(0.6, 0, 0); const d = w.children[w.children.length - 1]; if (d && d.morphTargetInfluences) d.morphTargetInfluences[0] = 0.85; }
     },
     lean() {
         if (this.cam !== 'couple') return;
-        const H = this.holder, O = this.other, k = { lean: 1, lens: 0.8, bunny: 0.55, cute: 0.35, strong: 0.1 }[this.pose] ?? 0.45;
-        H.spine.rotation.z += 0.05 * k; H.neck.rotation.z += 0.08 * k; H.head.rotation.z += 0.16 * k;
-        O.spine.rotation.z -= 0.07 * k; O.neck.rotation.z -= 0.1 * k; O.head.rotation.z -= 0.2 * k;
-        if (this.coupleSub === 'arm') { H.chest.rotation.y -= 0.12; H.head.rotation.x -= 0.06; O.head.rotation.x -= 0.06; }
+        const H = this.holder, O = this.other, k = { lean: 1.25, lens: 0.95, bunny: 0.72, cute: 0.65, strong: 0.35 }[this.pose] ?? 0.85;
+        H.spine.rotation.z += 0.08 * k; H.chest.rotation.z += 0.05 * k; H.neck.rotation.z += 0.08 * k; H.head.rotation.z += 0.15 * k;
+        O.spine.rotation.z -= 0.10 * k; O.chest.rotation.z -= 0.06 * k; O.neck.rotation.z -= 0.10 * k; O.head.rotation.z -= 0.18 * k;
+        H.chest.rotation.y -= 0.10 * k; O.chest.rotation.y += 0.13 * k;
+        if (this.coupleSub === 'arm') { H.chest.rotation.y -= 0.10; H.head.rotation.x -= 0.05; O.head.rotation.x -= 0.05; }
     },
     shoot(fromRemote) {
         if (!this.on || this.counting) return;
@@ -9953,6 +10595,32 @@ function setupUI() {
     $('sf-thumb').onclick = () => Selfie.preview();
     window.addEventListener('resize', () => Selfie.layout());
     $('btn-edit').onclick = openEditor;
+    if ($('btn-guide')) $('btn-guide').onclick = () => GuideModal.open(true);
+    document.body.classList.add('hud-clean');
+    const btnHud = $('btn-hud-toggle');
+    const syncHudBtn = () => {
+        if (!btnHud) return;
+        const open = !document.body.classList.contains('hud-clean');
+        btnHud.classList.toggle('on', open);
+        btnHud.innerHTML = open
+            ? '<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>'
+            : '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+        btnHud.title = open ? 'Дэлгэцийн цэс нуух (Tab)' : 'Дэлгэцийн цэс нээх (Tab)';
+    };
+    const toggleHud = () => { document.body.classList.toggle('hud-clean'); syncHudBtn(); };
+    if (btnHud) btnHud.onclick = toggleHud;
+    window.addEventListener('keydown', e => {
+        if (e.code === 'Tab' && playing() && !editorOpen && !Selfie.on && !Letter.on && !Insp.on && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
+            e.preventDefault();
+            toggleHud();
+        }
+    });
+    syncHudBtn();
+    if ($('gd-close')) $('gd-close').onclick = () => GuideModal.close();
+    if ($('gd-start')) $('gd-start').onclick = () => GuideModal.close();
+    if ($('gd-tab-pc')) $('gd-tab-pc').onclick = () => GuideModal.setTab('pc');
+    if ($('gd-tab-mb')) $('gd-tab-mb').onclick = () => GuideModal.setTab('mb');
+    if ($('guide-modal')) $('guide-modal').addEventListener('click', e => { if (e.target.id === 'guide-modal') GuideModal.close(); });
     $('btn-settings').onclick = () => { $('set-modal').classList.remove('hidden'); $('q-high').classList.toggle('gold', QUALITY === 'high'); $('q-low').classList.toggle('gold', QUALITY === 'low'); $('th-classic').classList.toggle('gold', data.theme !== 'newyear'); $('th-newyear').classList.toggle('gold', data.theme === 'newyear'); };
     $('set-close').onclick = () => $('set-modal').classList.add('hidden');
     const setQ = (q) => { try { localStorage.setItem('lamour-q', q); } catch (e) { } saveNow().then(() => location.reload()); };
@@ -9982,7 +10650,16 @@ function setupUI() {
     $('ph-close').onclick = () => { $('photo-modal').classList.add('hidden'); if (Photo.on) endPhoto(); };
     ['mp-modal', 'set-modal', 'photo-modal'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id) { $(id).classList.add('hidden'); if (id === 'photo-modal' && Photo.on) endPhoto(); } }));
     setupMP();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else if (MP.peer && MP.peer.disconnected && !MP.peer.destroyed) { try { MP.peer.reconnect(); } catch (e) {} } });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            Input.keys = {};
+            if (typeof Film !== 'undefined' && Film.m && !Film.m.el.paused) { Film._hidPaused = true; Film.m.el.pause(); }
+            saveNow();
+        } else {
+            if (typeof Film !== 'undefined' && Film._hidPaused && Film.m && !Film.userPaused) { Film._hidPaused = false; Film.m.el.play().catch(() => { }); }
+            if (MP.peer && MP.peer.disconnected && !MP.peer.destroyed) { try { MP.peer.reconnect(); } catch (e) {} }
+        }
+    });
 }
 
 /* =====================================================================
@@ -10419,7 +11096,7 @@ async function boot() {
     setLoad(84, 'Бичлэгүүдээ бэлдэж байна...'); await nextFrame();
     syncFrameMedia(null);
     for (const [i, rec] of mediaLoadQueue) { try { await applyMedia(i, rec, false); } catch (e) { console.warn(e); } }
-    if (filmLoad) { try { await Film.apply(filmLoad.blob, filmLoad.save); } catch (e) { console.warn(e); } filmLoad = null; }
+    if (filmLoad) { try { if (filmLoad.playlist) await Film.restorePlaylist(filmLoad.playlist, filmLoad.idx); else await Film.apply(filmLoad.blob, filmLoad.save, filmLoad.name || ''); } catch (e) { console.warn(e); } filmLoad = null; }
     setupInput(); setupUI(); Winter.ui();
     window.addEventListener('resize', onResize); onResize();
     setLoad(94, 'Лаагаа асааж байна...'); await nextFrame();
@@ -10633,7 +11310,7 @@ function buildWinter() {
             mesh(new THREE.ConeGeometry(r * s, h * s, 9), MAT.pine, x, y0 + y * s, z);
             const cap = mesh(new THREE.ConeGeometry(r * s * 0.86, h * s * 0.5, 9), MAT.pineSnow, x, y0 + (y + h * 0.27) * s, z); cap.rotation.y = 0.3;
         });
-        obstacles.push({ t: 'c', x, z, r: 0.75 * s });
+        obstacles.push({ t: 'c', x, z, r: 0.42 * s });
     };
     const R = wRng(7);
     [
@@ -14983,7 +15660,7 @@ const CoupleQuiz = {
         q.o.forEach((opt, i) => {
             const b = document.createElement('button'); b.type = 'button';
             b.dataset.i = i;
-            b.innerHTML = `<span class='ql'>${letters[i]}.</span><span>${opt}</span>`;
+            b.innerHTML = `<span class='ql'>${letters[i]}.</span><span>${escapeHTML(String(opt))}</span>`;
             b.onclick = () => this.pick(i);
             box.append(b);
         });
@@ -15397,7 +16074,7 @@ function loop() {
         holdW = damp(holdW, holdTarget(), 5.5, dt);
         if (holdW > 0.01) holdHands(holdW);
         if (cuddle > 0) armAround(cuddle);
-        if (EmoteSys.activeFor(HIM) || EmoteSys.activeFor(HER)) EmoteSys.arms(t);
+        if (EmoteSys.activeFor(HIM) || EmoteSys.activeFor(HER)) EmoteSys.arms(t, cuddle);
     }
     armIK(HIM); armIK(HER); orientGrip();
     if (Dance.on) {
@@ -15448,7 +16125,16 @@ function loop() {
     updateLiving(dt, t, me ? me.root.position : V0);
     updateCamera(dt, t);
     updateShadowCam();
-    if (frameN % 10 === 0) Audio.setFountain(0.05 * clamp(1 - camera.position.length() / 13, 0, 1));
+    if (frameN % 10 === 0) {
+        Audio.setFountain(0.05 * clamp(1 - camera.position.length() / 13, 0, 1));
+        if (!window._cullLights) { window._cullLights = []; scene.traverse(o => { if (o.isPointLight && o.distance > 0) window._cullLights.push(o); }); }
+        const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+        for (let i = 0; i < window._cullLights.length; i++) {
+            const pl = window._cullLights[i], dx = pl.position.x - cx, dy = pl.position.y - cy, dz = pl.position.z - cz;
+            const lim = pl.distance + 14;
+            pl.visible = (dx * dx + dy * dy + dz * dz) < (lim * lim);
+        }
+    }
     // continuous dynamic resolution: adjust BEFORE renderer.render() so setSize() never leaves a black frame
     const now = performance.now(), raw = PERF.last ? (now - PERF.last) / 1000 : 0.016; PERF.last = now;
     if (playing() && playT > 1.5 && !window.__NOADAPT && raw < 0.5) {

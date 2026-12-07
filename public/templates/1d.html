@@ -13,19 +13,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --ink: #0b151e;
-  --glass: rgba(14, 27, 36, 0.78);
-  --line: rgba(238, 204, 146, 0.32);
-  --gold: #e7c083;
-  --gold2: #fbe5be;
-  --rose: #f29bb4;
-  --crimson: #b82946;
-  --pine: #16332f;
-  --frost: #d8eef8;
-  --text: #fdf8f0;
-  --muted: #c8beb5;
-  --paper: #fcf6ee;
-  --paper-ink: #26181d;
+  --ink: #0d090b;
+  --glass: rgba(18, 12, 16, 0.78);
+  --line: rgba(226, 193, 138, 0.24);
+  --gold: #d9b57c;
+  --gold2: #f4dfc0;
+  --rose: #e89ab1;
+  --crimson: #9a2440;
+  --pine: #122420;
+  --frost: #e4eef5;
+  --text: #faf5ee;
+  --muted: #b9ada6;
+  --paper: #faf4ec;
+  --paper-ink: #24171c;
 }
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { scroll-behavior: smooth; background: var(--ink); }
@@ -43,9 +43,10 @@ input, textarea { font-family: inherit; }
 /* Ambient Fullscreen Canvas (Snowflakes, Gold Dust & New Year Fireworks) */
 #ambient-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
 #scroll-progress {
-  position: fixed; top: 0; left: 0; height: 3px; width: 0%; z-index: 60;
-  background: linear-gradient(90deg, #b82946, var(--gold2), #6fd6ff, var(--gold));
-  box-shadow: 0 0 14px rgba(245, 214, 158, 0.8);
+  position: fixed; top: 0; left: 0; height: 2px; width: 100%; z-index: 60;
+  transform-origin: 0 50%; transform: scaleX(0); will-change: transform;
+  background: linear-gradient(90deg, #9a2440, var(--gold), var(--gold2));
+  box-shadow: 0 0 10px rgba(226, 193, 138, 0.55);
 }
 .glass {
   background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
@@ -62,77 +63,80 @@ input, textarea { font-family: inherit; }
 #loading {
   position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column;
   align-items: center; justify-content: center; padding: 24px; text-align: center;
-  background: radial-gradient(80% 60% at 50% 38%, #16323f, #09131a 74%);
-  transition: opacity 0.8s ease, visibility 0.8s;
+  background: radial-gradient(80% 60% at 50% 38%, #26121b, #0d080b 74%);
+  transition: opacity 0.4s ease, visibility 0.4s;
 }
 #loading.out { opacity: 0; visibility: hidden; pointer-events: none; }
 .crest {
-  width: 72px; height: 72px; border-radius: 50%; border: 1px solid rgba(238, 204, 146, 0.6);
-  display: flex; align-items: center; justify-content: center; font-size: 30px;
-  background: radial-gradient(circle, rgba(231, 192, 131, 0.18), transparent 70%);
-  box-shadow: 0 0 48px rgba(232, 195, 142, 0.28); margin-bottom: 18px;
+  width: 68px; height: 68px; border-radius: 50%; border: 1px solid rgba(226, 193, 138, 0.5);
+  display: flex; align-items: center; justify-content: center; font-size: 28px;
+  background: radial-gradient(circle, rgba(217, 181, 124, 0.14), transparent 70%);
+  box-shadow: 0 0 44px rgba(217, 181, 124, 0.22); margin-bottom: 18px;
   animation: crestGlow 2.4s ease-in-out infinite;
 }
-@keyframes crestGlow { 50% { box-shadow: 0 0 75px rgba(232, 195, 142, 0.52); transform: scale(1.04); } }
-.eyebrow { font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+@keyframes crestGlow { 50% { box-shadow: 0 0 68px rgba(217, 181, 124, 0.42); transform: scale(1.03); } }
+.eyebrow { font-size: 10.5px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
 #load-names { font-size: clamp(34px, 7vw, 56px); font-weight: 600; margin: 8px 0 10px; }
 #load-status { font-size: 13px; color: var(--muted); margin-bottom: 20px; min-height: 18px; }
-.load-bar-wrap { width: min(300px, 70vw); height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 9px; overflow: hidden; }
-#load-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #b82946, #e9c48d, #d8eef8); transition: width 0.3s ease; }
+.load-bar-wrap { width: min(300px, 70vw); height: 2px; background: rgba(255, 255, 255, 0.12); border-radius: 9px; overflow: hidden; }
+#load-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #9a2440, #d9b57c, #f4dfc0); transition: width 0.3s ease; }
 
 #cover {
   position: fixed; inset: 0; z-index: 80; display: flex; align-items: safe center; justify-content: center;
   padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
-  background: #091924; isolation: isolate;
-  transition: opacity 0.85s ease, visibility 0.85s, transform 0.85s ease;
+  background: #0d080b; isolation: isolate;
+  transition: opacity 0.42s ease, visibility 0.42s, transform 0.42s ease;
   overflow-y: auto;
 }
-#cover.out { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.03); }
-#winter-view { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+#cover.out { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.02); }
+#winter-view { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.44; filter: blur(1.5px); }
 
 .cover-card {
-  position: relative; max-width: 570px; width: 100%; text-align: center; margin: auto;
-  padding: 34px 24px 30px; border-radius: 28px;
-  background: linear-gradient(155deg, rgba(16, 38, 48, 0.84), rgba(11, 22, 32, 0.92));
-  border: 1px solid rgba(231, 192, 131, 0.42);
-  box-shadow: 0 28px 85px rgba(2, 8, 14, 0.78), inset 0 0 0 6px rgba(238, 212, 153, 0.05);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  position: relative; max-width: 560px; width: 100%; text-align: center; margin: auto;
+  padding: 40px 30px 34px; border-radius: 26px;
+  background: linear-gradient(160deg, rgba(24, 14, 20, 0.88), rgba(12, 8, 11, 0.94));
+  border: 1px solid rgba(226, 193, 138, 0.32);
+  box-shadow: 0 32px 90px rgba(4, 2, 4, 0.82), inset 0 0 0 1px rgba(244, 223, 192, 0.06);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
 .winter-badge {
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 5px 16px; border-radius: 999px; margin-bottom: 12px;
-  background: rgba(184, 41, 70, 0.24); border: 1px solid rgba(238, 204, 146, 0.4);
-  color: var(--gold2); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600;
+  padding: 5px 16px; border-radius: 999px; margin-bottom: 14px;
+  background: rgba(217, 181, 124, 0.1); border: 1px solid rgba(217, 181, 124, 0.3);
+  color: var(--gold2); font-size: 10.5px; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600;
 }
 #cover-names {
-  font-size: clamp(42px, 9.5vw, 78px); font-weight: 600; line-height: 1.02;
-  margin: 8px 0 8px; text-shadow: 0 8px 34px rgba(0, 0, 0, 0.65);
-  background: linear-gradient(180deg, #ffffff, #f8e3bc);
+  font-size: clamp(44px, 9.5vw, 76px); font-weight: 600; line-height: 1.02;
+  margin: 6px 0 8px; text-shadow: 0 8px 34px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, #fffdf9, #f2d9b2);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
-#cover-since { font-size: clamp(17px, 3.6vw, 22px); font-style: italic; color: var(--gold2); margin-bottom: 22px; }
+#cover-since { font-size: clamp(17px, 3.6vw, 22px); font-style: italic; color: var(--gold2); margin-bottom: 24px; opacity: 0.92; }
 .counter-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-  max-width: 460px; margin: 0 auto 22px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  max-width: 440px; margin: 0 auto 24px; padding: 12px 4px;
+  border-radius: 16px; background: rgba(9, 6, 8, 0.45);
+  border: 1px solid rgba(226, 193, 138, 0.2);
 }
 .c-box {
-  padding: 13px 6px; border-radius: 18px;
-  background: rgba(9, 20, 28, 0.68); border: 1px solid rgba(231, 192, 131, 0.28);
+  padding: 4px 6px; border-radius: 0; background: transparent;
+  border: none; border-right: 1px solid rgba(226, 193, 138, 0.16);
 }
-.c-num { font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(28px, 6vw, 40px); font-weight: 700; color: var(--gold2); line-height: 1; }
-.c-lbl { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-top: 5px; }
+.c-box:last-child { border-right: none; }
+.c-num { font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(28px, 6vw, 38px); font-weight: 600; color: var(--gold2); line-height: 1; }
+.c-lbl { font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-top: 5px; }
 #cover-gift {
-  margin: 0 auto 22px; padding: 16px 20px; border-radius: 20px; max-width: 460px;
+  margin: 0 auto 24px; padding: 16px 20px; border-radius: 18px; max-width: 440px;
   text-align: left; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 18.5px; line-height: 1.55;
 }
 .cta-enter {
-  padding: 15px 40px; border-radius: 999px; font-weight: 700; font-size: 15px; letter-spacing: 0.04em;
-  color: #23160c; background: linear-gradient(115deg, #cf9c60, #f7e1b5 52%, #e3b271);
-  box-shadow: 0 12px 34px rgba(232, 195, 142, 0.38); transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 15px 42px; border-radius: 999px; font-weight: 600; font-size: 14.5px; letter-spacing: 0.06em;
+  color: #1f130a; background: linear-gradient(115deg, #c69a5e, #f2d9ad 52%, #d8ae72);
+  box-shadow: 0 12px 32px rgba(217, 181, 124, 0.3); transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.cta-enter:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(232, 195, 142, 0.52); }
+.cta-enter:hover { transform: translateY(-2px); box-shadow: 0 16px 38px rgba(217, 181, 124, 0.45); }
 .cta-enter:active { transform: scale(0.96); }
-.cover-hint { margin-top: 14px; font-size: 11.5px; color: var(--muted); }
+.cover-hint { margin-top: 14px; font-size: 11.5px; color: var(--muted); opacity: 0.85; }
 
 /* =====================================================================
    2. FLOATING TOP HUD & 4-ROOM NAVIGATOR
@@ -163,8 +167,9 @@ body.entered #hud { opacity: 1; }
 .ib {
   height: 40px; min-width: 40px; padding: 0 10px; border-radius: 14px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 15px; transition: transform 0.18s ease, border-color 0.2s;
+  font-size: 15px; color: var(--gold2); transition: transform 0.18s ease, border-color 0.2s;
 }
+.ib svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .ib:hover { border-color: rgba(247, 223, 186, 0.7); }
 .ib:active { transform: scale(0.93); }
 .ib.on { background: linear-gradient(135deg, rgba(214, 158, 118, 0.35), rgba(184, 41, 70, 0.5)); border-color: rgba(244, 212, 168, 0.85); }
@@ -172,6 +177,7 @@ body.entered #hud { opacity: 1; }
   padding: 0 14px; font-size: 12.5px; font-weight: 700; color: #1c1216;
   background: linear-gradient(135deg, #cf9c60, #f3d9a3); border: none;
 }
+.ib.edit-btn svg { stroke: #1c1216; }
 @media (max-width: 860px) {
   .room-nav {
     position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom));
@@ -191,155 +197,158 @@ body.entered #hud { opacity: 1; }
    ===================================================================== */
 main { position: relative; z-index: 2; }
 .room-section {
-  position: relative; padding: 112px 18px 96px; overflow: hidden;
+  position: relative; padding: 96px 20px 92px; overflow: hidden;
 }
 .fairy-garland {
-  position: absolute; top: 0; left: 0; right: 0; height: 28px; pointer-events: none; z-index: 3;
-  background-image:
-    radial-gradient(circle at 24px 10px, #ffe8a3 3px, rgba(255, 210, 120, 0.35) 8px, transparent 15px),
-    radial-gradient(circle at 72px 16px, #ffd0d9 3px, rgba(255, 140, 165, 0.3) 8px, transparent 15px),
-    radial-gradient(circle at 120px 11px, #fff3c4 3.2px, rgba(255, 224, 150, 0.38) 9px, transparent 16px);
-  background-size: 144px 28px;
-  animation: twinkleLights 3.2s ease-in-out infinite alternate;
+  position: absolute; top: 0; left: 0; right: 0; height: 2px; pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, transparent 6%, rgba(217, 181, 124, 0.35) 50%, transparent 94%);
 }
-@keyframes twinkleLights {
-  0% { opacity: 0.65; filter: brightness(0.95); }
-  100% { opacity: 1; filter: brightness(1.22); }
+.fairy-garland::after {
+  content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: min(560px, 85vw); height: 64px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(244, 223, 192, 0.14), transparent 72%);
 }
 
-.room-inner { max-width: 1020px; margin: 0 auto; position: relative; z-index: 2; }
+.room-inner { max-width: 1040px; margin: 0 auto; position: relative; z-index: 2; }
 
 #room-rotunda {
   background:
-    radial-gradient(65% 42% at 50% 4%, rgba(255, 224, 175, 0.22), transparent 68%),
-    radial-gradient(80% 60% at 50% 50%, rgba(138, 30, 56, 0.34), transparent 75%),
-    linear-gradient(180deg, #24111b 0%, #371825 50%, #1c1118 100%);
+    radial-gradient(62% 38% at 50% 4%, rgba(244, 214, 168, 0.14), transparent 68%),
+    radial-gradient(75% 55% at 50% 46%, rgba(112, 24, 48, 0.28), transparent 74%),
+    linear-gradient(180deg, #160b10 0%, #221017 50%, #11090c 100%);
 }
-#room-rotunda::before {
-  content: ''; position: absolute; inset: 0; opacity: 0.12; pointer-events: none;
-  background-image: radial-gradient(circle at 24px 24px, #f0c994 1.5px, transparent 1.6px),
-                    radial-gradient(circle at 0 0, #f0c994 1px, transparent 1.1px);
-  background-size: 48px 48px;
-}
+#room-rotunda::before { display: none; }
 
 #room-east {
   background:
-    radial-gradient(65% 45% at 50% 8%, rgba(255, 232, 188, 0.22), transparent 70%),
-    linear-gradient(180deg, #132421 0%, #1b332e 52%, #111f1d 100%);
+    radial-gradient(62% 38% at 50% 6%, rgba(244, 220, 178, 0.12), transparent 68%),
+    linear-gradient(180deg, #0b1614 0%, #11221e 52%, #0a1210 100%);
 }
-#room-east::before {
-  content: ''; position: absolute; inset: 0; opacity: 0.1; pointer-events: none;
-  background-image: repeating-linear-gradient(45deg, rgba(228, 196, 138, 0.35) 0 1px, transparent 1px 36px),
-                    repeating-linear-gradient(-45deg, rgba(228, 196, 138, 0.35) 0 1px, transparent 1px 36px);
-}
+#room-east::before { display: none; }
 
 #room-west {
   background:
-    radial-gradient(70% 45% at 50% 10%, rgba(110, 185, 235, 0.18), transparent 70%),
-    linear-gradient(180deg, #0d182c 0%, #162644 52%, #0c1526 100%);
+    radial-gradient(68% 42% at 50% 8%, rgba(128, 178, 232, 0.14), transparent 70%),
+    linear-gradient(180deg, #09101f 0%, #101b33 52%, #080d18 100%);
 }
 #room-west::before {
-  content: ''; position: absolute; inset: 0; opacity: 0.35; pointer-events: none;
+  content: ''; position: absolute; inset: 0; opacity: 0.28; pointer-events: none;
   background-image:
-    radial-gradient(1.5px 1.5px at 14% 22%, #fff8dc, transparent),
-    radial-gradient(1.2px 1.2px at 38% 12%, #fff8dc, transparent),
-    radial-gradient(1.8px 1.8px at 72% 18%, #f6dcae, transparent),
-    radial-gradient(1.2px 1.2px at 88% 34%, #fff8dc, transparent),
-    radial-gradient(1.5px 1.5px at 26% 64%, #ffd6e6, transparent),
-    radial-gradient(1.4px 1.4px at 64% 72%, #fff8dc, transparent),
-    radial-gradient(1.6px 1.6px at 82% 84%, #f6dcae, transparent);
+    radial-gradient(1.3px 1.3px at 14% 22%, #fff8dc, transparent),
+    radial-gradient(1.1px 1.1px at 38% 12%, #fff8dc, transparent),
+    radial-gradient(1.5px 1.5px at 72% 18%, #f6dcae, transparent),
+    radial-gradient(1.1px 1.1px at 88% 34%, #fff8dc, transparent),
+    radial-gradient(1.3px 1.3px at 26% 64%, #ffd6e6, transparent),
+    radial-gradient(1.2px 1.2px at 64% 72%, #fff8dc, transparent),
+    radial-gradient(1.4px 1.4px at 82% 84%, #f6dcae, transparent);
 }
 
 #room-north {
-  padding-bottom: 130px;
+  padding-bottom: 132px;
   background:
-    radial-gradient(circle at 78% 14%, rgba(255, 244, 214, 0.24), transparent 34%),
-    radial-gradient(60% 40% at 25% 20%, rgba(64, 175, 165, 0.16), transparent 65%),
-    linear-gradient(180deg, #081320 0%, #122638 46%, #24213e 78%, #12101e 100%);
+    radial-gradient(circle at 78% 14%, rgba(255, 244, 214, 0.18), transparent 34%),
+    radial-gradient(58% 38% at 25% 20%, rgba(64, 155, 165, 0.12), transparent 65%),
+    linear-gradient(180deg, #080d19 0%, #101b30 46%, #18142b 78%, #0d090e 100%);
 }
 
 .arch-divider {
-  position: relative; height: 64px; display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(90deg, transparent, rgba(228, 190, 132, 0.28), transparent);
-  border-top: 1px solid rgba(228, 190, 132, 0.38);
-  border-bottom: 1px solid rgba(228, 190, 132, 0.38);
+  position: relative; height: 56px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(90deg, transparent, rgba(217, 181, 124, 0.14), transparent);
+  border-top: 1px solid rgba(217, 181, 124, 0.22);
+  border-bottom: 1px solid rgba(217, 181, 124, 0.22);
   z-index: 3;
 }
 .arch-badge {
-  padding: 6px 22px; border-radius: 999px; background: #101b24;
-  border: 1px solid var(--gold); color: var(--gold2);
-  font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600;
+  padding: 6px 22px; border-radius: 999px; background: #120b0f;
+  border: 1px solid rgba(217, 181, 124, 0.45); color: var(--gold2);
+  font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 600;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
 }
-.room-header { text-align: center; margin-bottom: 52px; }
+.room-header { text-align: center; margin-bottom: 36px; }
 .room-header h2 {
-  font-size: clamp(34px, 7vw, 56px); font-weight: 600; margin: 8px 0 10px; line-height: 1.05;
+  font-size: clamp(36px, 7vw, 56px); font-weight: 600; margin: 8px 0 12px; line-height: 1.05;
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
-.room-header p { max-width: 540px; margin: 0 auto; color: var(--muted); font-size: 14.5px; }
+.room-header p { max-width: 520px; margin: 0 auto; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
 
 /* =====================================================================
-   4. ORNATE GOLD-FRAMED ARTWORK GRID & SPOTLIGHT CONES
+   4. EDITORIAL CHAMPAGNE-FRAMED ARTWORK GRID & MUSEUM WASH LIGHTING
    ===================================================================== */
 .gallery-grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 44px 34px;
-  margin-bottom: 64px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 52px 38px;
+  margin-bottom: 72px;
 }
-@media (max-width: 720px) { .gallery-grid { grid-template-columns: 1fr; gap: 38px; } }
+@media (max-width: 720px) { .gallery-grid { grid-template-columns: 1fr; gap: 44px; } }
 .exhibit-card {
   position: relative; display: flex; flex-direction: column; align-items: center;
-  cursor: pointer; opacity: 0; transform: translateY(28px);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer; opacity: 0; transform: translate3d(0, 14px, 0);
+  contain: layout style;
+  transition: opacity 0.38s ease-out, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.exhibit-card.show { opacity: 1; transform: none; }
+.exhibit-card.show { opacity: 1; transform: translate3d(0, 0, 0); }
 .spot-lamp {
-  width: 68px; height: 8px; border-radius: 99px; margin-bottom: 14px;
-  background: linear-gradient(90deg, #8f632b, #f7dd9f, #8f632b);
-  box-shadow: 0 6px 26px rgba(255, 224, 165, 0.65); position: relative;
+  width: 112px; height: 2px; border-radius: 99px; margin-bottom: 16px;
+  background: linear-gradient(90deg, transparent, rgba(236, 206, 152, 0.78), transparent);
+  box-shadow: 0 2px 18px rgba(244, 218, 168, 0.45); position: relative;
 }
 .spot-lamp::after {
-  content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-  width: 240px; height: 90px; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 232, 185, 0.22), transparent);
-  clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+  content: ''; position: absolute; top: 2px; left: 50%; transform: translateX(-50%);
+  width: 260px; height: 78px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 236, 198, 0.14), transparent 72%);
 }
 .gold-frame {
-  width: 100%; padding: 14px; border-radius: 6px;
-  background: linear-gradient(135deg, #f8dea2 0%, #c69148 35%, #f0cf8c 65%, #895c25 100%);
+  position: relative; width: 100%; padding: 4px; border-radius: 3px; overflow: hidden;
+  background: linear-gradient(135deg, #e7c995 0%, #a98349 42%, #f0d7a8 74%, #7c5c2d 100%);
   box-shadow:
-    0 22px 48px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 2px rgba(95, 58, 18, 0.55),
-    inset 0 0 0 6px rgba(255, 244, 212, 0.45);
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    0 24px 54px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 1px rgba(255, 244, 218, 0.35);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+.gold-frame::after {
+  content: ''; position: absolute; inset: -40%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 36%, rgba(255, 250, 232, 0.28) 50%, transparent 64%);
+  transform: translateX(-110%); transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .exhibit-card:hover .gold-frame {
-  transform: translateY(-5px) scale(1.015);
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.68), 0 0 28px rgba(232, 195, 142, 0.32);
+  transform: translateY(-5px) scale(1.012);
+  box-shadow: 0 32px 66px rgba(0, 0, 0, 0.74), 0 0 28px rgba(217, 181, 124, 0.28);
 }
+.exhibit-card:hover .gold-frame::after { transform: translateX(110%); }
 .frame-mat {
-  padding: 10px; background: #fbf4e9;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.22);
+  position: relative; z-index: 1; padding: 16px; background: #faf5ec;
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.16);
 }
 .frame-viewport {
   position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden;
-  background: #141c24; box-shadow: inset 0 0 0 1px rgba(60, 36, 18, 0.5);
+  background: #141115; box-shadow: inset 0 0 0 1px rgba(60, 40, 24, 0.3);
 }
+.card-heart {
+  position: absolute; top: 10px; right: 10px; z-index: 3;
+  width: 34px; height: 34px; border-radius: 99px; border: 1px solid rgba(255, 240, 220, 0.32);
+  background: rgba(18, 12, 16, 0.72); color: #fdf5ea;
+  font-size: 16px; line-height: 1; display: grid; place-items: center; cursor: pointer;
+  transition: transform 0.22s ease, background 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+.card-heart:hover { transform: scale(1.12); background: rgba(28, 18, 24, 0.78); }
+.card-heart.liked, #i-heart.liked { color: #ff6b94; border-color: rgba(255, 107, 148, 0.65); background: rgba(255, 107, 148, 0.16); }
+.hud-sub-row { display: flex; align-items: center; gap: 8px; }
+#hud-progress { font-size: 10px; letter-spacing: 0.08em; color: var(--gold2); opacity: 0.9; }
 .frame-viewport canvas,
 .frame-viewport img,
 .frame-viewport video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .live-pill {
   position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 99px;
-  background: rgba(14, 22, 30, 0.82); color: var(--gold2); font-size: 10px; font-weight: 600;
-  border: 1px solid rgba(232, 195, 142, 0.4);
+  background: rgba(18, 12, 16, 0.82); color: var(--gold2); font-size: 10px; font-weight: 600;
+  border: 1px solid rgba(226, 193, 138, 0.4);
 }
 .placard {
-  margin-top: 14px; padding: 9px 18px; min-width: 210px; max-width: 92%;
-  text-align: center; border-radius: 6px;
-  background: linear-gradient(180deg, #fdf7ee, #efe2d0); color: #2a1b20;
-  border: 1px solid #c99d5e; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  margin-top: 16px; padding: 4px 12px; min-width: 180px; max-width: 92%;
+  text-align: center; border-radius: 0;
+  background: transparent; color: #f9f2e7;
+  border: none; box-shadow: none;
 }
-.placard-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 20px; font-weight: 700; line-height: 1.15; }
-.placard-date { font-size: 10.5px; letter-spacing: 0.14em; color: #8c5d38; font-weight: 600; margin-top: 2px; }
+.placard-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1.18; letter-spacing: 0.01em; color: #faf4ec; }
+.placard-date { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); font-weight: 500; margin-top: 4px; opacity: 0.9; }
 
 /* =====================================================================
    5. SCULPTURE SHOWCASE PEDESTAL
@@ -440,6 +449,9 @@ main { position: relative; z-index: 2; }
 .inspect-card {
   width: min(860px, 100%); max-height: 90dvh; border-radius: 26px;
   display: grid; grid-template-columns: 1.25fr 1fr; overflow: hidden;
+  background: linear-gradient(160deg, rgba(24, 15, 20, 0.96), rgba(12, 8, 11, 0.98));
+  border: 1px solid rgba(226, 193, 138, 0.34); color: var(--text);
+  box-shadow: 0 32px 84px rgba(3, 2, 4, 0.85);
 }
 .inspect-media {
   background: #0d141c; display: flex; align-items: center; justify-content: center;
@@ -458,18 +470,22 @@ main { position: relative; z-index: 2; }
   .inspect-info { max-height: none; overflow-y: visible; }
 }
 .i-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-#i-cat { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; color: #9e6a46; }
+#i-cat { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; color: var(--gold); }
 .cb {
   width: 32px; height: 32px; border-radius: 50%; background: rgba(0, 0, 0, 0.07);
   display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: #2a1b20; font-size: 15px;
 }
-#i-title { font-size: 30px; font-weight: 700; line-height: 1.08; margin: 2px 0 4px; color: #1e1216; }
-#i-date { font-size: 12px; color: #966845; font-weight: 600; margin-bottom: 12px; }
+.inspect-card .cb { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(226, 193, 138, 0.28); color: var(--gold2); }
+#i-title { font-size: 30px; font-weight: 700; line-height: 1.08; margin: 2px 0 4px; color: #faf4ec; }
+#i-date { font-size: 12px; color: var(--gold); font-weight: 600; margin-bottom: 12px; }
 .rule { width: 46px; height: 1px; background: rgba(201, 158, 107, 0.7); margin-bottom: 12px; flex: none; }
-#i-desc { font-size: 14px; line-height: 1.65; color: #4a373d; margin: 0 0 16px; white-space: pre-wrap; flex: 1; }
+.inspect-card .rule { background: rgba(226, 193, 138, 0.45); }
+#i-desc { font-size: 14px; line-height: 1.65; color: rgba(245, 236, 226, 0.88); margin: 0 0 16px; white-space: pre-wrap; flex: 1; }
 .pbtn { width: 100%; padding: 11px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; text-align: center; flex: none; }
 .pbtn.dark { background: #1e151c; color: #fbf2e8; }
 .pbtn.soft { background: rgba(158, 59, 85, 0.1); color: #802840; border: 1px solid rgba(158, 59, 85, 0.25); margin-bottom: 8px; }
+.inspect-card .pbtn.dark { background: rgba(226, 193, 138, 0.14); color: var(--gold2); border: 1px solid rgba(226, 193, 138, 0.42); }
+.inspect-card .pbtn.soft { background: rgba(232, 154, 177, 0.14); color: #f8c4d4; border: 1px solid rgba(232, 154, 177, 0.34); }
 .pbtn.gold { background: linear-gradient(135deg, #c99568, #ebd0a0); color: #1c1216; font-weight: 700; }
 
 /* Editor Drawer */
@@ -511,6 +527,147 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
 @media (max-width: 860px) { .lamour-demo-link { bottom: max(56px, calc(env(safe-area-inset-bottom) + 52px)); } }
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
+
+/* =====================================================================
+   ROUND 4: HEARTFELT INTERACTIVE JOURNEY (BLOOM, FROST, LANTERNS, COUPONS)
+   ===================================================================== */
+#cover-bloom {
+  position: fixed; inset: 0; z-index: 56; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 58%, rgba(242, 212, 162, 0.52), rgba(212, 118, 146, 0.24) 38%, transparent 72%);
+  transform: scale(0.45); transition: opacity 0.48s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#cover-bloom.pulse { opacity: 1; transform: scale(1.45); }
+.cta-enter { animation: heartPulse 3.2s ease-in-out infinite; }
+@keyframes heartPulse {
+  0%, 100% { box-shadow: 0 12px 32px rgba(201, 149, 104, 0.32), 0 0 0 0 rgba(235, 208, 160, 0.35); }
+  50% { box-shadow: 0 14px 36px rgba(201, 149, 104, 0.45), 0 0 0 10px rgba(235, 208, 160, 0); }
+}
+
+/* Room 1 Candlelight Spotlight Reveal */
+.exhibit-card.dimmed .frame-viewport img,
+.exhibit-card.dimmed .frame-viewport canvas,
+.exhibit-card.dimmed .frame-viewport video {
+  filter: brightness(0.62) saturate(0.8);
+  transition: filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.exhibit-card.lit .frame-viewport img,
+.exhibit-card.lit .frame-viewport canvas,
+.exhibit-card.lit .frame-viewport video {
+  filter: brightness(1) saturate(1.04);
+  transition: filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.light-cue {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4;
+  padding: 5px 14px; border-radius: 999px; font-size: 11px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--gold2); pointer-events: none;
+  background: rgba(16, 10, 14, 0.76); border: 1px solid rgba(226, 193, 138, 0.42);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.exhibit-card.lit .light-cue { opacity: 0; transform: translate(-50%, 6px); }
+
+/* Room 2 Frost Scratch-to-Reveal */
+.frost-veil {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6;
+  cursor: crosshair; touch-action: none; transition: opacity 0.75s ease;
+}
+.frost-veil.cleared { opacity: 0; pointer-events: none; }
+
+/* Room 3 Atmosphere & Lantern Bar */
+.mood-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  margin: -12px auto 38px; max-width: 720px;
+}
+.mood-group {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+}
+.mood-btn {
+  padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  color: rgba(245, 236, 226, 0.78); transition: all 0.25s ease;
+}
+.mood-btn:hover { color: var(--gold2); }
+.mood-btn.active {
+  background: linear-gradient(135deg, rgba(217, 181, 124, 0.24), rgba(184, 52, 82, 0.34));
+  border: 1px solid rgba(226, 193, 138, 0.48); color: #fff6ea;
+}
+.lantern-btn {
+  padding: 9px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  color: var(--gold2); background: rgba(226, 193, 138, 0.12);
+  border: 1px solid rgba(226, 193, 138, 0.45); transition: all 0.25s ease;
+}
+.lantern-btn:hover { background: rgba(226, 193, 138, 0.22); transform: translateY(-1px); }
+
+/* Room 4 3D Flipping Love Coupons */
+.coupons-section {
+  max-width: 880px; margin: 0 auto 62px; text-align: center;
+}
+.coupons-head { margin-bottom: 24px; }
+.coupons-head h3 {
+  font-size: clamp(26px, 5vw, 36px); font-weight: 600; margin: 6px 0 8px; color: #faf4ec;
+}
+.coupons-head p { font-size: 13.5px; color: var(--muted); margin: 0; }
+.coupons-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+}
+@media (max-width: 720px) { .coupons-grid { grid-template-columns: 1fr; max-width: 340px; margin: 0 auto; } }
+.coupon-card {
+  perspective: 1000px; height: 196px; cursor: pointer; background: transparent; border: none; padding: 0; text-align: left;
+}
+.coupon-inner {
+  position: relative; width: 100%; height: 100%;
+  transform-style: preserve-3d; transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.coupon-card.flipped .coupon-inner { transform: rotateY(180deg); }
+.coupon-face {
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 20px; padding: 20px 18px; display: flex; flex-direction: column;
+  justify-content: space-between; align-items: center; text-align: center;
+  border: 1px solid rgba(226, 193, 138, 0.34);
+  background: linear-gradient(155deg, rgba(30, 18, 24, 0.94), rgba(14, 9, 12, 0.96));
+  box-shadow: 0 18px 42px rgba(4, 2, 5, 0.55);
+}
+.coupon-front::after {
+  content: ''; position: absolute; inset: 7px; border-radius: 14px;
+  border: 1px dashed rgba(226, 193, 138, 0.24); pointer-events: none;
+}
+.coupon-num { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.coupon-title { font-size: 22px; font-weight: 600; color: #faf4ec; line-height: 1.2; margin: 4px 0; }
+.coupon-tap { font-size: 11px; color: rgba(226, 193, 138, 0.76); letter-spacing: 0.14em; text-transform: uppercase; }
+.coupon-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(155deg, rgba(44, 20, 30, 0.96), rgba(18, 10, 14, 0.98));
+  border-color: rgba(235, 208, 160, 0.62);
+}
+.coupon-desc { font-size: 13.5px; line-height: 1.55; color: rgba(248, 240, 232, 0.92); margin: 6px 0; }
+.coupon-stamp {
+  padding: 5px 14px; border-radius: 999px; font-size: 10.5px; letter-spacing: 0.18em;
+  text-transform: uppercase; font-weight: 700; color: #1c1216;
+  background: linear-gradient(135deg, #cf9c60, #f3d9a3);
+}
+
+/* Dark Obsidian Snap Modal */
+.snap-card {
+  width: min(390px, 100%); max-height: 92dvh; border-radius: 26px; padding: 20px; text-align: center;
+  background: linear-gradient(160deg, rgba(24, 15, 20, 0.97), rgba(12, 8, 11, 0.98));
+  border: 1px solid rgba(226, 193, 138, 0.36); color: var(--text);
+  box-shadow: 0 32px 84px rgba(3, 2, 4, 0.85);
+  display: flex; flex-direction: column;
+}
+.snap-card .cb { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(226, 193, 138, 0.28); color: var(--gold2); }
+#snap-preview {
+  border-radius: 14px; overflow: hidden; margin-bottom: 14px;
+  border: 1px solid rgba(226, 193, 138, 0.4); max-height: 62dvh;
+  display: flex; align-items: center; justify-content: center; background: #0c080b;
+}
+#snap-preview img { max-height: 62dvh; width: auto; max-width: 100%; display: block; }
+.ny-toast-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.story-cta-btn {
+  padding: 12px 22px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  color: var(--gold2); background: rgba(226, 193, 138, 0.12);
+  border: 1px solid rgba(226, 193, 138, 0.45); transition: all 0.25s ease;
+}
+.story-cta-btn:hover { background: rgba(226, 193, 138, 0.22); transform: translateY(-1px); }
+
 </style>
 </head>
 <body class="locked">
@@ -519,7 +676,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 
 <!-- Loading Overlay -->
 <div id="loading">
-  <div class="crest" data-off="♥">🎄</div>
+  <div class="crest" data-off="♡">✦</div>
   <div class="eyebrow" data-off="L'AMOUR • Хайрын Дурсамжийн Музей">L'AMOUR • Шинэ Жилийн Хайрын Музей</div>
   <div id="load-names" class="serif">Бат &amp; Сараа</div>
   <div id="load-status" data-off="Дурсамжийн гэрлийг асааж байна...">Шинэ жилийн гэрлэн чимэглэлийг асааж байна...</div>
@@ -527,10 +684,11 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 </div>
 
 <!-- Grand New Year Winter Cover -->
+<div id="cover-bloom" aria-hidden="true"></div>
 <section id="cover" aria-label="Нүүр хуудас">
   <canvas id="winter-view" aria-hidden="true"></canvas>
   <div class="cover-card">
-    <div class="winter-badge" data-off="✦ L’AMOUR · Хайрын Үдэш ✦">❄ L’AMOUR · Шинэ Жилийн Үдэш ❄</div>
+    <div class="winter-badge" data-off="✦ L’AMOUR · Хайрын Үдэш ✦">✦ L’AMOUR · Шинэ Жилийн Үдэш ✦</div>
     <h1 id="cover-names" class="serif">Бат &amp; Сараа</h1>
     <div id="cover-since" class="serif">2024.12.01 — Хамтдаа 0 өдөр</div>
     <div class="counter-grid" aria-label="Хамтдаа өнгөрүүлсэн хугацаа">
@@ -541,7 +699,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     </div>
     <div id="cover-gift" class="paper hidden"></div>
     <button id="btn-enter" class="cta-enter">Дурсамжаараа аялах ✦</button>
-    <div class="cover-hint">🎧 Дуутайгаар үзэхэд хамгийн гоё • 4 Танхим • 15 Үзмэр • 🎆 Баярын Салют</div>
+    <div class="cover-hint">Дуутайгаар үзэхэд хамгийн гоё • 4 Танхим • 15 Үзмэр • Баярын Салют</div>
   </div>
 </section>
 
@@ -549,7 +707,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 <header id="hud">
   <div class="hud-pill glass">
     <div class="hud-names"><span class="hud-dot"></span><span id="hud-nm">Бат &amp; Сараа</span></div>
-    <div id="hud-room">❄ Төв Танхим</div>
+    <div class="hud-sub-row"><div id="hud-room">✦ Төв Танхим</div><span id="hud-progress" title="Үзсэн дурсамж">✦ 0/15</span></div>
   </div>
   <nav class="room-nav glass" aria-label="Танхим сонгох">
     <button class="r-tab active" data-target="room-rotunda">Төв Танхим</button>
@@ -558,10 +716,11 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <button class="r-tab" data-target="room-north">Сарны Дэнж</button>
   </nav>
   <div class="hud-tools">
-    <button id="btn-fireworks" class="ib glass" title="Шинэ жилийн салют буудуулах" aria-label="Шинэ жилийн салют буудуулах" data-off="-">🎆</button>
-    <button id="btn-music" class="ib glass" title="Төгөлдөр хуурын ая">🎵</button>
-    <button id="btn-snap" class="ib glass" title="Дурсамжийн карт авах">📸</button>
-    <button id="btn-edit" class="ib edit-btn" title="Музейгээ засах"><span>✏️</span><span class="lbl">Засах</span></button>
+    <button id="btn-tour" class="ib glass" title="Хөтөчтэй аялал" aria-label="Хөтөчтэй аялал"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></button>
+    <button id="btn-fireworks" class="ib glass" title="Шинэ жилийн салют буудуулах" aria-label="Шинэ жилийн салют буудуулах" data-off="-"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/><circle cx="12" cy="12" r="2.2"/></svg></button>
+    <button id="btn-music" class="ib glass" title="Төгөлдөр хуурын ая" aria-label="Төгөлдөр хуурын ая"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+    <button id="btn-snap" class="ib glass" title="Дурсамжийн карт авах" aria-label="Дурсамжийн карт авах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button id="btn-edit" class="ib edit-btn" title="Музейгээ засах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="lbl">Засах</span></button>
   </div>
 </header>
 
@@ -572,7 +731,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow" data-off="I • Төв Танхим ✦">I • Төв Танхим ❄</div>
+        <div class="eyebrow" data-off="I • Төв Танхим ✦">I • Төв Танхим ✦</div>
         <h2 class="serif">Анхны Харц ба Гэрэлт Үдэш</h2>
         <p data-off="Дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.">Шинэ жилийн дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.</p>
       </div>
@@ -581,14 +740,14 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     </div>
   </section>
 
-  <div class="arch-divider"><span class="arch-badge">❄ ✦ Анхны Мөчүүд рүү ✦ ❄</span></div>
+  <div class="arch-divider"><span class="arch-badge">✦ Анхны Мөчүүд рүү ✦</span></div>
 
   <!-- ROOM 2: EAST WING -->
   <section id="room-east" class="room-section" data-room="Анхны Мөчүүд">
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">II • Зүүн Жигүүр 🌲</div>
+        <div class="eyebrow">II • Зүүн Жигүүр ✦</div>
         <h2 class="serif">Анхны Мөчүүд</h2>
         <p>Халуун кофе, хаврын интоор, намрын алхалт — өдөр бүрийн дулаан дурсамжууд.</p>
       </div>
@@ -597,23 +756,31 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     </div>
   </section>
 
-  <div class="arch-divider"><span class="arch-badge">❄ ✦ Хамтын Аялал руу ✦ ❄</span></div>
+  <div class="arch-divider"><span class="arch-badge">✦ Хамтын Аялал руу ✦</span></div>
 
   <!-- ROOM 3: WEST WING -->
   <section id="room-west" class="room-section" data-room="Хамтын Аялал">
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">III • Баруун Жигүүр ✨</div>
+        <div class="eyebrow">III • Баруун Жигүүр ✦</div>
         <h2 class="serif">Хамтын Аялал</h2>
         <p>Тэнгэрийн дэнлүү, одтой нуур, тал нутгийн сүүн зам дорх мөнхийн аяллууд.</p>
+      </div>
+      <div class="mood-bar" aria-label="Уур амьсгал сонгох">
+        <div class="mood-group glass">
+          <button type="button" class="mood-btn active" data-mood="piano">✦ Төгөлдөр хуур</button>
+          <button type="button" class="mood-btn" data-mood="fire">✦ Ил гал ба цас</button>
+          <button type="button" class="mood-btn" data-mood="rain">✦ Шөнийн бороо</button>
+        </div>
+        <button type="button" id="btn-lantern" class="lantern-btn">✦ Хүслийн дэнлүү хөөргөх</button>
       </div>
       <div class="gallery-grid" id="grid-west"></div>
       <div class="sculpture-showcase glass" id="sculpt-card-2"></div>
     </div>
   </section>
 
-  <div class="arch-divider"><span class="arch-badge">❄ ✦ Сарны Дэнж рүү ✦ ❄</span></div>
+  <div class="arch-divider"><span class="arch-badge">✦ Сарны Дэнж рүү ✦</span></div>
 
   <!-- ROOM 4: NORTH MOON TERRACE -->
   <section id="room-north" class="room-section" data-room="Сарны Дэнж">
@@ -622,9 +789,60 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="steppe-hills"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow" data-off="IV • Одот Хүрээлэн ✦">IV • Шинэ Жилийн Одот Хүрээлэн 🥂</div>
+        <div class="eyebrow" data-off="IV • Одот Хүрээлэн ✦">IV • Шинэ Жилийн Одот Хүрээлэн ✦</div>
         <h2 class="serif">Сарны Дэнж</h2>
         <p data-off="Одтой энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.">Цас бударсан шинэ жилийн энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.</p>
+      </div>
+      <div class="coupons-section">
+        <div class="coupons-head">
+          <div class="eyebrow">✦ Чамдаа зориулсан бэлэг ✦</div>
+          <h3 class="serif">Хайрын 3 Эрх</h3>
+          <p>Дуртай картаа дарж эргүүлээд өөрийн болгоорой</p>
+        </div>
+        <div class="coupons-grid" id="coupons-grid">
+          <button type="button" class="coupon-card" data-coupon="0">
+            <div class="coupon-inner">
+              <div class="coupon-face coupon-front">
+                <span class="coupon-num">ЭРХ I</span>
+                <div class="coupon-title serif">Оройн болзоо</div>
+                <span class="coupon-tap">Дарж нээх ✦</span>
+              </div>
+              <div class="coupon-face coupon-back">
+                <span class="coupon-num">I • ОРОЙН БОЛЗОО</span>
+                <p class="coupon-desc">Чиний сонгосон газар, зөвхөн хоёулаа дулаахан үдшийг өнгөрүүлнэ.</p>
+                <span class="coupon-stamp">Хүлээж авлаа ✦</span>
+              </div>
+            </div>
+          </button>
+          <button type="button" class="coupon-card" data-coupon="1">
+            <div class="coupon-inner">
+              <div class="coupon-face coupon-front">
+                <span class="coupon-num">ЭРХ II</span>
+                <div class="coupon-title serif">Нэг хүсэл биелүүлэх</div>
+                <span class="coupon-tap">Дарж нээх ✦</span>
+              </div>
+              <div class="coupon-face coupon-back">
+                <span class="coupon-num">II • ХҮСЛИЙН ЭРХ</span>
+                <p class="coupon-desc">Хэзээ ч, ямар ч хүсэл байсан — эргэлзэхгүйгээр 100% зөвшөөрнө.</p>
+                <span class="coupon-stamp">Хүлээж авлаа ✦</span>
+              </div>
+            </div>
+          </button>
+          <button type="button" class="coupon-card" data-coupon="2">
+            <div class="coupon-inner">
+              <div class="coupon-face coupon-front">
+                <span class="coupon-num">ЭРХ III</span>
+                <div class="coupon-title serif">Кино ба тэврэлт</div>
+                <span class="coupon-tap">Дарж нээх ✦</span>
+              </div>
+              <div class="coupon-face coupon-back">
+                <span class="coupon-num">III • ДУЛААН ҮДЭШ</span>
+                <p class="coupon-desc">Утсаа унтраагаад, дулаан хөнжил дор хамтдаа дуртай киногоо үзнэ.</p>
+                <span class="coupon-stamp">Хүлээж авлаа ✦</span>
+              </div>
+            </div>
+          </button>
+        </div>
       </div>
       <div class="monument-wrap">
         <div class="eyebrow">✦ Мөнхийн Хайрын Дурсгал ✦</div>
@@ -641,22 +859,24 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
           <div id="l-days">Хамтдаа 0 өдөр • Үүрд хамтдаа</div>
         </div>
         <div class="ny-toast-bar" data-off="-">
-          <button id="btn-ny-celebrate" class="ny-toast-btn">🥂 Шинэ оны баярын салют буудуулах 🎆</button>
+          <button id="btn-ny-celebrate" class="ny-toast-btn">✦ Шинэ оны баярын салют буудуулах ✦</button>
+          <button id="btn-story-poster" class="story-cta-btn">✦ Story постер хадгалах</button>
         </div>
       </div>
-      <div class="footer-credit" data-off="✦ L'AMOUR • Хайрын Дурсамжийн 1D Музей ✦">❄ L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей ❄</div>
+      <div class="footer-credit" data-off="✦ L'AMOUR • Хайрын Дурсамжийн 1D Музей ✦">✦ L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей ✦</div>
     </div>
   </section>
 </main>
 
 <!-- Inspect Modal (Lightbox for all 15 Exhibits) -->
 <div id="inspect-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="i-title">
-  <div class="inspect-card paper">
+  <div class="inspect-card">
     <div class="inspect-media" id="i-media"></div>
     <div class="inspect-info">
       <div class="i-top">
         <span id="i-cat">Уран зураг</span>
         <div style="display:flex; gap:6px;">
+          <button class="cb" id="i-heart" title="Зүрх дарах" aria-label="Зүрх дарах">♡</button>
           <button class="cb" id="i-prev" title="Өмнөх" aria-label="Өмнөх">‹</button>
           <button class="cb" id="i-next" title="Дараах" aria-label="Дараах">›</button>
           <button class="cb" id="i-close" title="Хаах" aria-label="Хаах">✕</button>
@@ -672,15 +892,15 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
   </div>
 </div>
 
-<!-- Keepsake Card Modal -->
+<!-- Keepsake Story Poster Modal -->
 <div id="snap-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="snap-title">
-  <div class="paper" style="width:min(420px,100%); border-radius:24px; padding:20px; text-align:center;">
+  <div class="snap-card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <strong id="snap-title" class="serif" style="font-size:24px;" data-off="Дурсамжийн карт 📸">Шинэ жилийн дурсамжийн карт 📸</strong>
+      <strong id="snap-title" class="serif" style="font-size:20px; color:#faf4ec;" data-off="Дурсамжийн постер ✦">Story Постер ✦</strong>
       <button class="cb" id="snap-close" aria-label="Хаах">✕</button>
     </div>
-    <div id="snap-preview" style="border-radius:14px; overflow:hidden; margin-bottom:14px; border:1px solid rgba(201,158,107,0.5);"></div>
-    <button class="pbtn dark" id="snap-save">⬇ Зургийг хадгалах (PNG)</button>
+    <div id="snap-preview"></div>
+    <button class="pbtn gold" id="snap-save">✦ Постерыг хадгалах (9:16 PNG)</button>
   </div>
 </div>
 
@@ -1391,6 +1611,55 @@ const Piano = {
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.0001;
     this.master.connect(this.ctx.destination);
+    try {
+      const sr = this.ctx.sampleRate, len = Math.floor(sr * 2.1);
+      const ir = this.ctx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+      }
+      const conv = this.ctx.createConvolver(); conv.buffer = ir;
+      const wet = this.ctx.createGain(); wet.gain.value = 0.26;
+      this.master.connect(conv); conv.connect(wet); wet.connect(this.ctx.destination);
+    } catch (e) {}
+  },
+  boom() {
+    this.init();
+    if (!this.ctx || !this.on || document.hidden) return;
+    const ac = this.ctx, t = ac.currentTime, sr = ac.sampleRate;
+    // 1. Short outdoor air-pressure thump
+    const len1 = Math.floor(sr * 0.22), b1 = ac.createBuffer(1, len1, sr), d1 = b1.getChannelData(0);
+    for (let i = 0; i < len1; i++) {
+      const u = i / len1;
+      d1[i] = (Math.random() * 2 - 1) * Math.min(1, u * 18) * Math.pow(1 - u, 3.2);
+    }
+    const s1 = ac.createBufferSource(); s1.buffer = b1;
+    const lp1 = ac.createBiquadFilter(); lp1.type = 'lowpass';
+    lp1.frequency.setValueAtTime(280, t); lp1.frequency.exponentialRampToValueAtTime(62, t + 0.2);
+    const g1 = ac.createGain(); g1.gain.value = 0.26;
+    s1.connect(lp1); lp1.connect(g1); g1.connect(ac.destination); s1.start(t);
+    // 2. Rolling low-end valley rumble
+    const len2 = Math.floor(sr * 1.35), b2 = ac.createBuffer(1, len2, sr), d2 = b2.getChannelData(0);
+    for (let i = 0; i < len2; i++) {
+      const u = i / len2;
+      d2[i] = (Math.random() * 2 - 1) * Math.sin(Math.min(1, u * 4.5) * Math.PI * 0.5) * Math.pow(1 - u, 2.1);
+    }
+    const s2 = ac.createBufferSource(); s2.buffer = b2;
+    const lp2 = ac.createBiquadFilter(); lp2.type = 'lowpass';
+    lp2.frequency.setValueAtTime(150, t + 0.06); lp2.frequency.exponentialRampToValueAtTime(48, t + 1.35);
+    const g2 = ac.createGain(); g2.gain.value = 0.16;
+    s2.connect(lp2); lp2.connect(g2); g2.connect(ac.destination); s2.start(t + 0.06);
+    // 3. Subtle distant crackles
+    const cracks = 3 + ((Math.random() * 3) | 0);
+    for (let k = 0; k < cracks; k++) {
+      const ct = t + 0.24 + Math.random() * 0.55;
+      const lc = Math.floor(sr * 0.04), bc = ac.createBuffer(1, lc, sr), dc = bc.getChannelData(0);
+      for (let i = 0; i < lc; i++) dc[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / lc, 4);
+      const sc = ac.createBufferSource(); sc.buffer = bc;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + Math.random() * 1400; bp.Q.value = 2.4;
+      const gc = ac.createGain(); gc.gain.value = 0.045;
+      sc.connect(bp); bp.connect(gc); gc.connect(ac.destination); sc.start(ct);
+    }
   },
   note(midi, dur = 1.4, vel = 0.12, bell = false) {
     if (!this.ctx) return;
@@ -1442,7 +1711,7 @@ const Piano = {
       }, 480);
     }
     $('btn-music').classList.toggle('on', v);
-    $('btn-music').textContent = v ? '🔊' : '🎵';
+    $('btn-music').innerHTML = v ? '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
   },
   chime(festive = false) {
     this.init();
@@ -1455,6 +1724,82 @@ const Piano = {
 };
 
 document.addEventListener('visibilitychange', () => Piano.updateGain());
+
+const Mood = {
+  cur: 'piano',
+  node: null,
+  gain: null,
+  stopNoise() {
+    try { if (this.node) this.node.stop(); } catch (e) {}
+    try { if (this.node) this.node.disconnect(); } catch (e) {}
+    try { if (this.gain) this.gain.disconnect(); } catch (e) {}
+    this.node = null; this.gain = null;
+  },
+  startNoise(kind) {
+    this.stopNoise();
+    Piano.init();
+    if (!Piano.ctx) return;
+    if (Piano.ctx.state === 'suspended') Piano.ctx.resume();
+    const sr = Piano.ctx.sampleRate;
+    const len = sr * 2;
+    const buf = Piano.ctx.createBuffer(1, len, sr);
+    const ch = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (kind === 'fire') {
+        last = (last + 0.03 * w) / 1.03;
+        const crackle = Math.random() < 0.0016 ? (Math.random() * 0.55) : 0;
+        ch[i] = last * 1.9 + crackle;
+      } else {
+        last = (last + 0.08 * w) / 1.08;
+        ch[i] = last * 1.15;
+      }
+    }
+    const src = Piano.ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const filt = Piano.ctx.createBiquadFilter();
+    filt.type = kind === 'fire' ? 'lowpass' : 'bandpass';
+    filt.frequency.value = kind === 'fire' ? 420 : 1200;
+    const g = Piano.ctx.createGain();
+    g.gain.value = kind === 'fire' ? 0.14 : 0.075;
+    src.connect(filt); filt.connect(g); g.connect(Piano.ctx.destination);
+    src.start();
+    this.node = src; this.gain = g;
+  },
+  set(m) {
+    this.cur = m;
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('active', b.dataset.mood === m));
+    if (m === 'piano') {
+      this.stopNoise();
+      if (!Piano.on) Piano.setOn(true);
+      showToast('✦ Төгөлдөр хуурын зөөлөн ая');
+    } else if (m === 'fire') {
+      this.startNoise('fire');
+      showToast('✦ Ил гал ба өвлийн дулаан уур амьсгал');
+    } else if (m === 'rain') {
+      this.startNoise('rain');
+      showToast('✦ Шөнийн намуухан бороо');
+    }
+  }
+};
+
+const skyLanterns = [];
+function releaseLanterns(count = 5) {
+  for (let i = 0; i < count; i++) {
+    skyLanterns.push({
+      x: AW * (0.16 + Math.random() * 0.68),
+      y: AH + 28 + i * 38,
+      vx: (Math.random() - 0.5) * 0.32,
+      vy: -(0.52 + Math.random() * 0.42),
+      s: 0.72 + Math.random() * 0.48,
+      ph: Math.random() * TAU,
+      alpha: 0.96
+    });
+  }
+  Piano.chime(true);
+  showToast('✦ Хүслийн дэнлүү тэнгэр өөд хөөрлөө');
+}
 
 /* =====================================================================
    6. RENDERING THE 4 ROOMS, 12 ARTWORKS & 3 SCULPTURES
@@ -1473,8 +1818,20 @@ function buildExhibitOrder() {
 }
 
 const revealObs = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('show'); });
-}, { threshold: 0.12 });
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('show');
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { rootMargin: '180px 0px 180px 0px', threshold: 0.01 });
+const visibleCanvases = new WeakSet();
+const visCanvasObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) visibleCanvases.add(e.target);
+    else visibleCanvases.delete(e.target);
+  });
+}, { rootMargin: '120px 0px 120px 0px' });
 
 function updateNamesAndCounter() {
   host.lock(data.giftMode);
@@ -1523,13 +1880,14 @@ function renderMuseum() {
     const m = media[idx];
     const exIndex = EXHIBITS.findIndex(e => e.kind === 'frame' && e.idx === idx);
     const card = document.createElement('article');
-    card.className = 'exhibit-card';
+    const isRotunda = def.room === 'rotunda';
+    card.className = 'exhibit-card' + (isRotunda ? (litExhibits.has(exIndex) ? ' lit' : ' dimmed') : '');
     card.id = `ex-card-${idx}`;
     card.innerHTML = `
       <div class="spot-lamp"></div>
       <div class="gold-frame">
         <div class="frame-mat">
-          <div class="frame-viewport" id="vp-${idx}"></div>
+          <div class="frame-viewport" id="vp-${idx}">${isRotunda ? '<span class="light-cue">✦ Гэрэл асаах</span>' : ''}</div>
         </div>
       </div>
       <div class="placard">
@@ -1537,10 +1895,78 @@ function renderMuseum() {
         <div class="placard-date" id="pl-date-${idx}">${escapeHTML(f.date)}</div>
       </div>
     `;
-    card.addEventListener('click', () => openInspect(exIndex));
+    card.addEventListener('click', () => {
+      if (isRotunda && card.classList.contains('dimmed')) {
+        card.classList.remove('dimmed');
+        card.classList.add('lit');
+        litExhibits.add(exIndex);
+        Piano.chime(false);
+        spawnHeartBurst(8);
+      }
+      openInspect(exIndex);
+    });
     grids[def.room].appendChild(card);
     revealObs.observe(card);
     const vp = card.querySelector(`#vp-${idx}`);
+    const hb = document.createElement('button');
+    hb.className = 'card-heart' + (likedExhibits.has(exIndex) ? ' liked' : '');
+    hb.type = 'button';
+    hb.dataset.ex = String(exIndex);
+    hb.title = 'Зүрх дарах';
+    hb.setAttribute('aria-label', 'Зүрх дарах');
+    hb.textContent = likedExhibits.has(exIndex) ? '♥' : '♡';
+    hb.addEventListener('click', ev => { ev.stopPropagation(); toggleHeart(exIndex); });
+    vp.appendChild(hb);
+    if (def.room === 'east' && grids.east.children.length === 1) {
+      const fv = document.createElement('canvas');
+      fv.className = 'frost-veil';
+      fv.width = 480; fv.height = 270;
+      const fctx = fv.getContext('2d');
+      const fg = fctx.createLinearGradient(0, 0, 480, 270);
+      fg.addColorStop(0, 'rgba(30, 22, 32, 0.94)');
+      fg.addColorStop(0.5, 'rgba(46, 36, 48, 0.92)');
+      fg.addColorStop(1, 'rgba(22, 16, 24, 0.95)');
+      fctx.fillStyle = fg; fctx.fillRect(0, 0, 480, 270);
+      for (let k = 0; k < 65; k++) {
+        fctx.fillStyle = 'rgba(232, 222, 240, 0.14)';
+        fctx.beginPath(); fctx.arc((k * 73) % 480, (k * 41) % 270, 8 + (k % 22), 0, TAU); fctx.fill();
+      }
+      fctx.strokeStyle = 'rgba(226, 193, 138, 0.35)'; fctx.lineWidth = 2;
+      fctx.strokeRect(14, 14, 452, 242);
+      fctx.textAlign = 'center'; fctx.fillStyle = '#f3dcb3';
+      fctx.font = '600 18px "Cormorant Garamond", Georgia, serif';
+      fctx.fillText('✦  Нууц Дурсамж  ✦', 240, 124);
+      fctx.fillStyle = 'rgba(245, 236, 226, 0.78)';
+      fctx.font = '500 13px Inter, sans-serif';
+      fctx.fillText('Хуруугаараа арчиж нээгээрэй', 240, 154);
+
+      const wiped = new Set();
+      let down = false, done = false;
+      const scratch = (ev) => {
+        if (done) return;
+        const r = fv.getBoundingClientRect();
+        const cx = ((ev.clientX - r.left) / r.width) * 480;
+        const cy = ((ev.clientY - r.top) / r.height) * 270;
+        fctx.globalCompositeOperation = 'destination-out';
+        const rg = fctx.createRadialGradient(cx, cy, 4, cx, cy, 38);
+        rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        fctx.fillStyle = rg;
+        fctx.beginPath(); fctx.arc(cx, cy, 38, 0, TAU); fctx.fill();
+        wiped.add(Math.floor(cx / 40) + ',' + Math.floor(cy / 40));
+        if (wiped.size >= 16) {
+          done = true;
+          fv.classList.add('cleared');
+          Piano.chime(true);
+          spawnHeartBurst(16);
+          showToast('✦ Нууц дурсамж нээгдлээ');
+        }
+      };
+      fv.addEventListener('pointerdown', ev => { ev.stopPropagation(); down = true; fv.setPointerCapture(ev.pointerId); scratch(ev); });
+      fv.addEventListener('pointermove', ev => { if (down) { ev.stopPropagation(); scratch(ev); } });
+      fv.addEventListener('pointerup', ev => { ev.stopPropagation(); down = false; });
+      fv.addEventListener('click', ev => { ev.stopPropagation(); });
+      vp.appendChild(fv);
+    }
     if (m && m.type === 'image') {
       const img = document.createElement('img');
       img.src = m.url; img.alt = f.title; img.loading = 'lazy';
@@ -1557,6 +1983,7 @@ function renderMuseum() {
       if (SAMPLE_ART && def.theme.endsWith('_live')) {
         paintLivingTheme(c.getContext('2d'), def.theme, 512, 384, 0);
         liveArtCanvases.push({ canvas: c, theme: def.theme, frameIdx: idx });
+        visCanvasObs.observe(c);
         vp.appendChild(c);
         vp.insertAdjacentHTML('beforeend', '<span class="live-pill">✦ Амьд дурсамж</span>');
       } else {
@@ -1580,7 +2007,9 @@ function renderMuseum() {
       </div>
     `;
     box.onclick = () => openInspect(exIndex);
-    sculptCanvases.push({ canvas: box.querySelector(`#sc-cv-${idx}`), kind: def.kind });
+    const scCv = box.querySelector(`#sc-cv-${idx}`);
+    visCanvasObs.observe(scCv);
+    sculptCanvases.push({ canvas: scCv, kind: def.kind });
   });
 }
 
@@ -1590,10 +2019,47 @@ function renderMuseum() {
 let curInspect = -1;
 let activeInspectVideo = null;
 let activeInspectAnim = null;
+const visitedExhibits = new Set();
+const likedExhibits = new Set();
+const litExhibits = new Set();
+let allVisitedCelebrated = false;
+
+function updateVisitedHUD() {
+  const el = $('hud-progress');
+  if (el) el.textContent = `✦ ${visitedExhibits.size}/${EXHIBITS.length}`;
+}
+function syncHeartUI(exIdx) {
+  const liked = likedExhibits.has(exIdx);
+  const cardBtn = document.querySelector(`.card-heart[data-ex="${exIdx}"]`);
+  if (cardBtn) { cardBtn.classList.toggle('liked', liked); cardBtn.textContent = liked ? '♥' : '♡'; }
+  if (curInspect === exIdx) {
+    const mb = $('i-heart');
+    if (mb) { mb.classList.toggle('liked', liked); mb.textContent = liked ? '♥' : '♡'; }
+  }
+}
+function toggleHeart(exIdx) {
+  if (exIdx < 0 || exIdx >= EXHIBITS.length) return;
+  if (likedExhibits.has(exIdx)) likedExhibits.delete(exIdx);
+  else {
+    likedExhibits.add(exIdx);
+    Piano.chime(false);
+    spawnHeartBurst(10);
+  }
+  syncHeartUI(exIdx);
+}
 
 function openInspect(exIdx) {
   if (exIdx < 0 || exIdx >= EXHIBITS.length) return;
   curInspect = exIdx;
+  visitedExhibits.add(exIdx);
+  updateVisitedHUD();
+  syncHeartUI(exIdx);
+  if (visitedExhibits.size === EXHIBITS.length && !allVisitedCelebrated) {
+    allVisitedCelebrated = true;
+    launchFireworks(6);
+    spawnHeartBurst(36);
+    showToast('✨ Бүх 15 дурсамжийг үзэж дууслаа! Хайр мөнх оршиг! 💛');
+  }
   if (activeInspectVideo) { activeInspectVideo.pause(); activeInspectVideo = null; }
   activeInspectAnim = null;
   Piano.setDuck(false);
@@ -1689,60 +2155,76 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
 
 async function generateKeepsake() {
   const c = document.createElement('canvas');
-  c.width = 1080; c.height = 1350;
+  c.width = 1080; c.height = 1920;
   const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 0, 1350);
-  bg.addColorStop(0, '#102532'); bg.addColorStop(0.5, '#171b2e'); bg.addColorStop(1, '#0c101a');
-  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
 
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = `rgba(255,244,218,${0.15 + (i % 5) * 0.08})`;
-    g.beginPath(); g.arc((i * 173) % 1080, (i * 229) % 1350, 1.5 + (i % 3), 0, TAU); g.fill();
+  // Obsidian-burgundy velvet background
+  const bg = g.createLinearGradient(0, 0, 0, 1920);
+  bg.addColorStop(0, '#140b10'); bg.addColorStop(0.45, '#1d1016'); bg.addColorStop(1, '#0b0609');
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
+
+  const glow = g.createRadialGradient(540, 380, 40, 540, 380, 680);
+  glow.addColorStop(0, 'rgba(226, 193, 138, 0.16)'); glow.addColorStop(1, 'rgba(226, 193, 138, 0)');
+  g.fillStyle = glow; g.fillRect(0, 0, 1080, 1920);
+
+  for (let i = 0; i < 95; i++) {
+    g.fillStyle = `rgba(244,218,168,${0.1 + (i % 5) * 0.06})`;
+    g.beginPath(); g.arc((i * 173) % 1080, (i * 293) % 1920, 1.5 + (i % 3), 0, TAU); g.fill();
   }
 
-  g.strokeStyle = '#e7c083'; g.lineWidth = 4; g.strokeRect(42, 42, 996, 1266);
-  g.lineWidth = 1.5; g.strokeRect(58, 58, 964, 1234);
+  // Double hairline champagne border
+  g.strokeStyle = 'rgba(226, 193, 138, 0.72)'; g.lineWidth = 3; g.strokeRect(46, 46, 988, 1828);
+  g.strokeStyle = 'rgba(226, 193, 138, 0.34)'; g.lineWidth = 1.2; g.strokeRect(64, 64, 952, 1792);
 
-  g.textAlign = 'center'; g.fillStyle = '#e7c083'; g.font = '600 22px Inter, sans-serif';
-  g.fillText("❄  L'AMOUR  •  ШИНЭ ЖИЛИЙН ДУРСАМЖИЙН МУЗЕЙ  ❄", 540, 130);
-  g.fillStyle = '#fdf6ee'; g.font = '700 82px "Cormorant Garamond", Georgia, serif';
-  g.fillText(coupleNames(), 540, 224);
-  g.fillStyle = '#fbe5be'; g.font = 'italic 600 35px "Cormorant Garamond", Georgia, serif';
-  g.fillText(`${dateDots()}  •  Хамтдаа ${daysTogether().toLocaleString()} өдөр`, 540, 286);
+  g.textAlign = 'center'; g.fillStyle = '#e2c18a'; g.font = '600 22px Inter, sans-serif';
+  g.fillText("✦  L'AMOUR  •  ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ  ✦", 540, 152);
+  g.fillStyle = '#faf4ec'; g.font = '700 94px "Cormorant Garamond", Georgia, serif';
+  g.fillText(coupleNames(), 540, 266);
+  g.fillStyle = '#f3dcb3'; g.font = 'italic 600 38px "Cormorant Garamond", Georgia, serif';
+  g.fillText(`${dateDots()}  •  Хамтдаа ${daysTogether().toLocaleString()} өдөр`, 540, 336);
 
-  g.fillStyle = '#e7c083'; g.fillRect(144, 334, 792, 602);
-  g.fillStyle = '#fbf4e9'; g.fillRect(154, 344, 772, 582);
+  // Helper to draw a framed photo slot (user image or fallback painted art)
+  const userImgs = media.filter(m => m && m.type === 'image' && m.url);
+  const drawSlot = async (x, y, w, h, imgItem, fallbackTheme) => {
+    g.fillStyle = '#d9b57c'; g.fillRect(x - 10, y - 10, w + 20, h + 20);
+    g.fillStyle = '#f8f1e6'; g.fillRect(x - 3, y - 3, w + 6, h + 6);
+    let drew = false;
+    if (imgItem && imgItem.url) {
+      try {
+        const img = await new Promise((res, rej) => {
+          const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = imgItem.url;
+        });
+        const sc = Math.max(w / img.width, h / img.height);
+        const sw = w / sc, sh = h / sc;
+        g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+        drew = true;
+      } catch (e) {}
+    }
+    if (!drew) {
+      const art = document.createElement('canvas'); art.width = w; art.height = h;
+      paintStaticTheme(art.getContext('2d'), fallbackTheme, w, h);
+      g.drawImage(art, x, y, w, h);
+    }
+  };
 
-  const firstImgMedia = media.find(m => m && m.type === 'image');
-  let drewUserImg = false;
-  if (firstImgMedia && firstImgMedia.url) {
-    try {
-      const img = await new Promise((res, rej) => {
-        const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = firstImgMedia.url;
-      });
-      const tw = 760, th = 570, tx = 160, ty = 350;
-      const sc = Math.max(tw / img.width, th / img.height);
-      const sw = tw / sc, sh = th / sc;
-      const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
-      g.drawImage(img, sx, sy, sw, sh, tx, ty, tw, th);
-      drewUserImg = true;
-    } catch (e) {}
-  }
-  if (!drewUserImg) {
-    const art = document.createElement('canvas'); art.width = 760; art.height = 570;
-    paintStaticTheme(art.getContext('2d'), 'sunset', 760, 570);
-    g.drawImage(art, 160, 350, 760, 570);
-  }
+  // 3-Photo Editorial Collage (1 Hero + 2 Side-by-Side)
+  await drawSlot(126, 404, 828, 520, userImgs[0], 'sunset');
+  await drawSlot(126, 972, 396, 308, userImgs[1], 'heartstars');
+  await drawSlot(558, 972, 396, 308, userImgs[2], 'steppe');
 
-  g.fillStyle = '#d8eef8'; g.font = 'italic 500 30px "Cormorant Garamond", Georgia, serif';
+  // Hairline rule + italic quote from love letter
+  g.fillStyle = 'rgba(226, 193, 138, 0.5)'; g.fillRect(460, 1364, 160, 1.5);
+  g.fillStyle = 'rgba(248, 240, 232, 0.9)'; g.font = 'italic 500 36px "Cormorant Garamond", Georgia, serif';
   const quote = `“${(data.letter || '').trim()}”`;
-  wrapCanvasText(g, quote, 540, 1015, 820, 40, 3);
+  wrapCanvasText(g, quote, 540, 1440, 820, 50, 4);
 
-  g.fillStyle = '#e7c083'; g.font = '600 24px Inter, sans-serif';
-  g.fillText(NY_SEASON ? '🥂  Шинэ оны мэнд хүргэе • Үүрд хамтдаа  ♥' : '♥  Үүрд хамтдаа  ♥', 540, 1218);
+  // Bottom champagne seal
+  g.fillStyle = '#e2c18a'; g.font = '600 24px Inter, sans-serif';
+  g.fillText("✦  Үүрд хамтдаа  •  L'AMOUR  ✦", 540, 1786);
 
   lastSnapUrl = c.toDataURL('image/png');
-  $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Дурсамжийн карт" style="width:100%;display:block;">`;
+  $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Story Дурсамжийн Постер">`;
+  $('toast').classList.remove('on');
   $('snap-modal').classList.add('on');
   Piano.chime(true);
 }
@@ -2050,8 +2532,9 @@ function launchFireworks(salvos = 5) {
           alpha: 1, size: rand(1.8, 3.4), decay: rand(0.012, 0.022)
         });
       }
+      Piano.boom();
       if (s === 0) Piano.chime(true);
-    }, s * 320);
+    }, s * 340);
   }
 }
 
@@ -2069,10 +2552,10 @@ function initAmbient() {
   resizeAmb();
   resizeWinter();
   window.addEventListener('resize', () => { resizeAmb(); resizeWinter(); });
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < 38; i++) {
     particles.push({
       x: Math.random() * AW, y: Math.random() * AH,
-      r: rand(2.2, 5.2), vy: rand(0.3, 0.85), ph: rand(0, TAU),
+      r: rand(1.6, 3.6), vy: rand(0.25, 0.72), ph: rand(0, TAU),
       crystal: NY_SEASON && i % 2 === 0
     });
   }
@@ -2090,16 +2573,46 @@ function animLoop(now) {
     p.x += Math.sin(p.ph) * 0.42;
     p.y += p.vy;
     if (p.y > AH + 12) { p.y = -10; p.x = Math.random() * AW; }
-    ambCtx.save(); ambCtx.translate(p.x, p.y); ambCtx.rotate(p.ph * 0.6);
-    if (p.crystal) {
-      ambCtx.strokeStyle = 'rgba(225, 244, 255, 0.68)';
-      ambCtx.lineWidth = 1.1;
-      drawCrystalSnowflake(ambCtx, p.r);
+    if (Mood.cur === 'rain') {
+      p.y += p.vy * 4.2;
+      if (p.y > AH + 20) { p.y = -18; p.x = Math.random() * AW; }
+      ambCtx.strokeStyle = 'rgba(205, 224, 245, 0.24)';
+      ambCtx.lineWidth = 1;
+      ambCtx.beginPath(); ambCtx.moveTo(p.x, p.y); ambCtx.lineTo(p.x - 2, p.y + 16); ambCtx.stroke();
     } else {
-      ambCtx.fillStyle = 'rgba(250, 224, 165, 0.52)';
-      ambCtx.beginPath(); ambCtx.arc(0, 0, p.r * 0.55, 0, TAU); ambCtx.fill();
+      const rad = p.r * 1.45;
+      const g = ambCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      if (Mood.cur === 'fire') {
+        g.addColorStop(0, 'rgba(255, 190, 118, 0.48)');
+        g.addColorStop(1, 'rgba(255, 130, 72, 0)');
+      } else if (p.crystal) {
+        g.addColorStop(0, 'rgba(235, 245, 255, 0.38)');
+        g.addColorStop(1, 'rgba(235, 245, 255, 0)');
+      } else {
+        g.addColorStop(0, 'rgba(244, 218, 168, 0.38)');
+        g.addColorStop(1, 'rgba(244, 218, 168, 0)');
+      }
+      ambCtx.fillStyle = g;
+      ambCtx.beginPath(); ambCtx.arc(p.x, p.y, rad, 0, TAU); ambCtx.fill();
     }
-    ambCtx.restore();
+  }
+
+  for (let i = skyLanterns.length - 1; i >= 0; i--) {
+    const L = skyLanterns[i];
+    L.ph += 0.03;
+    L.x += L.vx + Math.sin(L.ph) * 0.25;
+    L.y += L.vy;
+    if (L.y < -60) { skyLanterns.splice(i, 1); continue; }
+    const w = 18 * L.s, h = 24 * L.s;
+    const halo = ambCtx.createRadialGradient(L.x, L.y, 2, L.x, L.y, w * 2.3);
+    halo.addColorStop(0, 'rgba(255, 214, 140, 0.45)');
+    halo.addColorStop(1, 'rgba(255, 170, 90, 0)');
+    ambCtx.fillStyle = halo;
+    ambCtx.beginPath(); ambCtx.arc(L.x, L.y, w * 2.3, 0, TAU); ambCtx.fill();
+    ambCtx.fillStyle = 'rgba(255, 206, 134, 0.86)';
+    ambCtx.beginPath(); ambCtx.roundRect(L.x - w / 2, L.y - h / 2, w, h, 5); ambCtx.fill();
+    ambCtx.fillStyle = 'rgba(255, 248, 224, 0.95)';
+    ambCtx.beginPath(); ambCtx.arc(L.x, L.y + h * 0.18, w * 0.22, 0, TAU); ambCtx.fill();
   }
 
   for (let i = fireworks.length - 1; i >= 0; i--) {
@@ -2123,14 +2636,14 @@ function animLoop(now) {
   }
   ambCtx.globalAlpha = 1;
 
-  if (now - lastLiveDraw > 40) {
+  if (now - lastLiveDraw > 45) {
     lastLiveDraw = now;
-    paintWinterCover(t);
+    if (!$('cover').classList.contains('out')) paintWinterCover(t);
     liveArtCanvases.forEach(item => {
-      if (!media[item.frameIdx]) paintLivingTheme(item.canvas.getContext('2d'), item.theme, 512, 384, t);
+      if (!media[item.frameIdx] && visibleCanvases.has(item.canvas)) paintLivingTheme(item.canvas.getContext('2d'), item.theme, 512, 384, t);
     });
     sculptCanvases.forEach(sc => {
-      drawSculptureCanvas(sc.canvas.getContext('2d'), sc.kind, 200, 220, t);
+      if (visibleCanvases.has(sc.canvas)) drawSculptureCanvas(sc.canvas.getContext('2d'), sc.kind, 200, 220, t);
     });
     if (activeInspectAnim) {
       const ctx = activeInspectAnim.canvas.getContext('2d');
@@ -2155,28 +2668,85 @@ function setupScrollSpy() {
       if (target) target.scrollIntoView({ behavior: 'smooth' });
     });
   });
-  window.addEventListener('scroll', () => {
+  let scrollRaf = 0, lastActive = '';
+  const onScroll = () => {
+    scrollRaf = 0;
     const docH = document.documentElement.scrollHeight - window.innerHeight;
-    $('scroll-progress').style.width = (docH > 0 ? (window.scrollY / docH) * 100 : 0) + '%';
+    const ratio = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
+    $('scroll-progress').style.transform = `scaleX(${ratio})`;
     const mid = window.scrollY + window.innerHeight * 0.38;
     let activeId = 'room-rotunda';
     for (const sec of sections) {
       if (sec.offsetTop <= mid) activeId = sec.id;
     }
-    const secEl = $(activeId);
-    if (secEl) $('hud-room').textContent = '❄ ' + secEl.dataset.room;
-    tabs.forEach(t => t.classList.toggle('active', t.dataset.target === activeId));
-  }, { passive: true });
+    if (activeId !== lastActive) {
+      lastActive = activeId;
+      const secEl = $(activeId);
+      if (secEl) $('hud-room').textContent = '✦ ' + secEl.dataset.room;
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.target === activeId));
+    }
+  };
+  window.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(onScroll); }, { passive: true });
+}
+
+let tourRaf = null, tourOn = false;
+function stopStoryTour(silent) {
+  if (!tourOn) return;
+  tourOn = false;
+  if (tourRaf) { cancelAnimationFrame(tourRaf); tourRaf = null; }
+  const btn = $('btn-tour');
+  if (btn) { btn.classList.remove('on'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>'; }
+  if (!silent) showToast('Аяллыг зогсоолоо');
+}
+function startStoryTour() {
+  if (tourOn) { stopStoryTour(); return; }
+  tourOn = true;
+  const btn = $('btn-tour');
+  if (btn) { btn.classList.add('on'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
+  showToast('✨ Хөтөчтэй аялал эхэллээ — дэлгэцэнд хүрвэл зогсоно');
+  const step = () => {
+    if (!tourOn) return;
+    if (curInspect < 0 && !$('editor').classList.contains('on')) {
+      const maxY = document.documentElement.scrollHeight - window.innerHeight;
+      if (window.scrollY >= maxY - 2) { stopStoryTour(true); showToast('✨ Бүх танхимаар аялж дууслаа 💛'); return; }
+      window.scrollBy(0, 0.9);
+    }
+    tourRaf = requestAnimationFrame(step);
+  };
+  tourRaf = requestAnimationFrame(step);
 }
 
 function bindEvents() {
   $('btn-enter').addEventListener('click', () => {
-    $('cover').classList.add('out');
-    document.body.classList.remove('locked');
-    document.body.classList.add('entered');
+    const bloom = $('cover-bloom');
+    if (bloom) bloom.classList.add('pulse');
     Piano.setOn(true);
-    launchFireworks(3);
+    Piano.chime(false);
+    setTimeout(() => {
+      $('cover').classList.add('out');
+      document.body.classList.remove('locked');
+      document.body.classList.add('entered');
+      if (bloom) bloom.classList.remove('pulse');
+    }, 360);
   });
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => Mood.set(btn.dataset.mood));
+  });
+  if ($('btn-lantern')) $('btn-lantern').addEventListener('click', () => releaseLanterns(5));
+  if ($('btn-story-poster')) $('btn-story-poster').addEventListener('click', generateKeepsake);
+  document.querySelectorAll('.coupon-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const wasFlipped = card.classList.toggle('flipped');
+      if (wasFlipped) {
+        Piano.chime(true);
+        spawnHeartBurst(14);
+        showToast('✦ Хайрын эрхээ хүлээж авлаа');
+      }
+    });
+  });
+  $('btn-tour').addEventListener('click', startStoryTour);
+  window.addEventListener('wheel', () => { if (tourOn) stopStoryTour(true); }, { passive: true });
+  window.addEventListener('touchstart', () => { if (tourOn) stopStoryTour(true); }, { passive: true });
   $('btn-fireworks').addEventListener('click', () => {
     launchFireworks(5);
     showToast('🎆 Шинэ оны мэнд хүргэе! 🥂');
@@ -2210,9 +2780,17 @@ function bindEvents() {
       if (i >= txt.length) clearInterval(letterTimer);
     }, 24);
   });
+  $('i-heart').addEventListener('click', () => toggleHeart(curInspect));
   $('i-close').addEventListener('click', closeInspect);
   $('i-back').addEventListener('click', closeInspect);
   $('inspect-modal').addEventListener('click', e => { if (e.target.id === 'inspect-modal') closeInspect(); });
+  let swipeX = 0;
+  $('inspect-modal').addEventListener('touchstart', e => { if (e.touches && e.touches.length === 1) swipeX = e.touches[0].clientX; }, { passive: true });
+  $('inspect-modal').addEventListener('touchend', e => {
+    if (curInspect < 0 || !e.changedTouches || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - swipeX;
+    if (Math.abs(dx) > 48) openInspect((curInspect + (dx < 0 ? 1 : -1) + EXHIBITS.length) % EXHIBITS.length);
+  }, { passive: true });
   $('i-prev').addEventListener('click', () => openInspect((curInspect - 1 + EXHIBITS.length) % EXHIBITS.length));
   $('i-next').addEventListener('click', () => openInspect((curInspect + 1) % EXHIBITS.length));
   $('i-sound').addEventListener('click', () => {

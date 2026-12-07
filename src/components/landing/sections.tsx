@@ -246,52 +246,179 @@ export const HowSection = memo(function HowSection() {
 });
 
 /** The sample printable card. Its QR is real and opens the 3D demo; the QR library loads only here. */
+const SAMPLE_THEMES = {
+  ivory: {
+    label: "Хааны урилга",
+    swatch: "linear-gradient(135deg,#fbf6ec,#dfc184)",
+    cardBg: "linear-gradient(155deg,#fdfaf3,#f4ead8)",
+    ink: "#260b11",
+    muted: "rgba(38,11,17,0.62)",
+    accent: "#7c1a2e",
+    border: "rgba(181,134,56,0.65)",
+    archBg: "rgba(255,253,249,0.92)",
+    qrBg: "#fffdf9",
+    qrInk: "#260b11",
+    seal: "radial-gradient(circle at 32% 30%,#a3223a,#5a0e1d 72%,#2a050d)",
+    sealInk: "#f7dfb0",
+  },
+  velvet: {
+    label: "Шөнийн хилэн",
+    swatch: "linear-gradient(135deg,#380d19,#150409)",
+    cardBg: "linear-gradient(155deg,#2c0a14,#17050a)",
+    ink: "#fdf5e6",
+    muted: "rgba(253,245,230,0.68)",
+    accent: "#f2d28b",
+    border: "rgba(212,164,78,0.62)",
+    archBg: "rgba(255,248,236,0.06)",
+    qrBg: "#fdf9f1",
+    qrInk: "#260b11",
+    seal: "radial-gradient(circle at 32% 30%,#d8a852,#8f611c 72%,#3c2407)",
+    sealInk: "#260b11",
+  },
+  blush: {
+    label: "Сарнайн захидал",
+    swatch: "linear-gradient(135deg,#fdf2f0,#e8b8b8)",
+    cardBg: "linear-gradient(155deg,#fff8f7,#f7e5e3)",
+    ink: "#3a121c",
+    muted: "rgba(58,18,28,0.62)",
+    accent: "#9a2d47",
+    border: "rgba(195,131,114,0.68)",
+    archBg: "rgba(255,253,252,0.94)",
+    qrBg: "#fffdfd",
+    qrInk: "#3a121c",
+    seal: "radial-gradient(circle at 32% 30%,#c2556b,#7d2438 72%,#3b0b16)",
+    sealInk: "#fff4ed",
+  },
+} as const;
+
+type SampleThemeKey = keyof typeof SAMPLE_THEMES;
+
 export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
+  const [themeKey, setThemeKey] = useState<SampleThemeKey>("ivory");
   const [demoQr, setDemoQr] = useState("");
+  const t = SAMPLE_THEMES[themeKey];
+
   useEffect(() => {
+    let active = true;
     import("qrcode")
       .then((QRCode) =>
         QRCode.toDataURL(`${window.location.origin}/templates/3d.html?demo=1`, {
           width: 220,
-          margin: 0,
-          color: { dark: "#23090e", light: "#fbf7ef" },
+          margin: 1,
+          errorCorrectionLevel: "H",
+          color: { dark: t.qrInk, light: t.qrBg },
         })
       )
-      .then(setDemoQr)
+      .then((url) => {
+        if (active) setDemoQr(url);
+      })
       .catch(() => {});
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [t.qrInk, t.qrBg]);
 
   return (
     <section id="gift" className="wall px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-6 flex justify-center">
-          <div className="placard relative w-full max-w-[26rem] aspect-[3/2] p-6 sm:p-7 flex flex-col justify-between -rotate-2 shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)]">
-            <div className="absolute inset-2 border border-gilt-lo/60 pointer-events-none" aria-hidden="true" />
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm text-ink/60">L&apos;AMOUR, хайрын дурсамжийн музей</p>
-                <p className="mt-2 font-display text-3xl sm:text-4xl leading-none break-words">{coupleLabel}</p>
+        <div className="lg:col-span-6 flex flex-col items-center gap-6">
+          <div
+            className="relative w-full max-w-[29rem] aspect-[3/2] rounded-[22px] p-5 sm:p-6 -rotate-1 hover:rotate-0 transition-transform duration-500 shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)] overflow-hidden"
+            style={{ background: t.cardBg, color: t.ink, border: `1px solid ${t.border}` }}
+          >
+            {/* Double gold-foil inner borders */}
+            <div className="absolute inset-2.5 rounded-[16px] pointer-events-none" style={{ border: `1.5px solid ${t.border}` }} aria-hidden="true" />
+            <div className="absolute inset-3.5 rounded-[12px] pointer-events-none opacity-60" style={{ border: `1px solid ${t.border}` }} aria-hidden="true" />
+
+            <div className="relative h-full grid grid-cols-12 gap-3 items-stretch px-2 py-1.5">
+              {/* Left editorial invitation */}
+              <div className="col-span-7 flex flex-col justify-between pr-2" style={{ borderRight: `1px solid ${t.border}` }}>
+                <div>
+                  <p className="text-[10px] tracking-[0.18em] uppercase font-semibold" style={{ color: t.accent }}>
+                    ✦ L&apos;AMOUR • МУЗЕЙ
+                  </p>
+                  <p className="mt-2.5 font-display italic text-2xl sm:text-[2rem] leading-[1.08] break-words">
+                    {coupleLabel}
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-2" aria-hidden="true">
+                    <span className="h-px w-8" style={{ background: t.border }} />
+                    <span className="text-[10px]" style={{ color: t.accent }}>♥</span>
+                    <span className="h-px w-8" style={{ background: t.border }} />
+                  </div>
+                </div>
+                <div>
+                  <p className="font-display italic text-sm sm:text-base leading-snug">
+                    Камераараа уншуулаад бидний ордонд зочлоорой.
+                  </p>
+                  <p className="mt-2 text-[10px] tracking-wide" style={{ color: t.muted }}>
+                    lamour.mn/s/ta-hoyor
+                  </p>
+                </div>
               </div>
-              <LamourCrest tone="ink" className="w-10 h-10 shrink-0" />
+
+              {/* Right cathedral-arched QR medallion */}
+              <div className="col-span-5 flex flex-col items-center justify-center relative">
+                <div
+                  className="w-full h-full max-w-[144px] rounded-t-full rounded-b-xl px-2.5 pt-4 pb-2.5 flex flex-col items-center justify-between relative"
+                  style={{ background: t.archBg, border: `1.5px solid ${t.border}` }}
+                >
+                  <span className="text-[8.5px] tracking-[0.16em] uppercase font-semibold" style={{ color: t.accent }}>
+                    ✦ ХУВИЙН УРИЛГА
+                  </span>
+                  <div className="relative p-1.5 rounded-lg" style={{ background: t.qrBg, border: `1px solid ${t.border}` }}>
+                    {demoQr ? (
+                      <img src={demoQr} alt="Жишээ 3D музейг нээх QR код" width={88} height={88} className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] block" />
+                    ) : (
+                      <span className="block w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] bg-ink/10" aria-hidden="true" />
+                    )}
+                  </div>
+                  <span className="text-[8.5px] tracking-[0.12em] uppercase" style={{ color: t.muted }}>
+                    SCAN TO ENTER
+                  </span>
+                </div>
+                {/* 3D Embossed Wax Seal */}
+                <span
+                  className="absolute -left-2 -bottom-1 w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_18px_rgba(0,0,0,0.45)] text-xs"
+                  style={{ background: t.seal, color: t.sealInk, border: "1.5px solid rgba(255,235,200,0.35)" }}
+                  aria-hidden="true"
+                >
+                  ♥
+                </span>
+              </div>
             </div>
-            <div className="flex items-end justify-between gap-4">
-              <p className="text-sm text-ink/70 max-w-[12rem] leading-snug">Камераараа уншуулаад бидний музейд зочлоорой.</p>
-              {demoQr ? (
-                // a data: URL generated in the page; next/image has nothing to optimise
-                <img src={demoQr} alt="Жишээ 3D музейг нээх QR код" width={104} height={104} className="w-24 h-24" />
-              ) : (
-                <span className="w-24 h-24 bg-ink/10" aria-hidden="true" />
-              )}
-            </div>
-            <span className="wax-seal-emblem absolute -right-3 -top-3 w-12 h-12 rounded-full" aria-hidden="true" />
+          </div>
+
+          {/* 3 Couture theme swatches */}
+          <div className="flex flex-wrap justify-center gap-2" role="radiogroup" aria-label="Картны 3 загвар">
+            {(Object.keys(SAMPLE_THEMES) as SampleThemeKey[]).map((key) => {
+              const item = SAMPLE_THEMES[key];
+              const active = key === themeKey;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setThemeKey(key)}
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs border transition-all cursor-pointer ${
+                    active
+                      ? "border-gilt-hi bg-gilt/15 text-ivory"
+                      : "border-white/15 bg-white/5 text-blush hover:border-gilt/50 hover:text-ivory"
+                  }`}
+                >
+                  <span className="w-3 h-3 rounded-full border border-white/30" style={{ background: item.swatch }} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="lg:col-span-6">
           <h2 className="font-display text-4xl sm:text-5xl leading-tight">Бэлгээ ингэж гардуулна</h2>
           <p className="mt-4 text-base sm:text-lg text-blush leading-relaxed max-w-[34rem]">
-            Төлбөр баталгаажмагц ийм карт бэлэн болно. Хэвлээд цэцэг, бэлэгтэйгээ хамт өгөх эсвэл холбоосоор нь илгээнэ. Жишээ
-            картын QR жинхэнэ: уншуулаад үзээрэй.
+            Төлбөр баталгаажмагц 3 загвараас сонгоод 1800×1200 HD картаа хэвлэх эсвэл холбоосоор нь илгээнэ. Жишээ картын QR
+            жинхэнэ: уншуулаад үзээрэй.
           </p>
           <ul className="mt-8 space-y-5 max-w-[34rem]">
             {GIFT_POINTS.map(([title, body]) => (
@@ -300,6 +427,12 @@ export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
                 <p className="mt-1 text-base text-blush leading-relaxed">{body}</p>
               </li>
             ))}
+            <li className="border-l border-gilt/50 pl-5">
+              <p className="font-display text-2xl">Ойн өдрүүдээрээ шинэ дурсамж нэмээрэй</p>
+              <p className="mt-1 text-base text-blush leading-relaxed">
+                Нэг удаа үзээд дуусах биш — засварлах хувийн холбоосоороо хүссэн үедээ орж шинэ зураг, захидал нэмэн баяжуулна.
+              </p>
+            </li>
           </ul>
         </div>
       </div>
