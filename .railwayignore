@@ -13,3 +13,4 @@ art-src/
 reference/
 docs/
 audit-shots.mjs
+scripts/capture-*.mjs

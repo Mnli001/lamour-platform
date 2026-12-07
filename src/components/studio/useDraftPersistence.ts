@@ -59,13 +59,24 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
         }
       }
 
+      const urlTier = params.get("tier");
+      const urlHim = params.get("him")?.trim() || "";
+      const urlHer = params.get("her")?.trim() || "";
+      const hasUrlPrefill = Boolean(urlHim || urlHer);
+
       const stored = params.get("new") ? null : loadStoredStudio();
-      if (stored) {
-        s.setDraft(stored.draft);
+      if (stored && !(hasUrlPrefill && stored.publishedSlug)) {
+        const nextDraft = { ...stored.draft };
+        if (!stored.publishedSlug) {
+          if (urlTier === "1d" || urlTier === "2d" || urlTier === "3d") nextDraft.tier = urlTier;
+          if (urlHim) nextDraft.him = urlHim.slice(0, 24);
+          if (urlHer) nextDraft.her = urlHer.slice(0, 24);
+        }
+        s.setDraft(nextDraft);
         s.setEditToken(stored.editToken);
         s.setPhone(stored.phone);
         s.setEmail(stored.email);
-        s.setStep(Math.min(5, Math.max(1, stored.step)));
+        s.setStep(hasUrlPrefill ? 1 : Math.min(5, Math.max(1, stored.step)));
         if (stored.publishedSlug) {
           s.setIsPublished(true);
           s.setPublishedSlug(stored.publishedSlug);

@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { MuseumData, Role } from "@/lib/schema";
+import { PRICES_MNT, type MuseumData, type Role } from "@/lib/schema";
 import { LETTER_PRESETS, TIER_CARDS } from "./constants";
 import { renameCouple, type CheckItem } from "./logic";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
@@ -70,7 +70,8 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
                 <span className="block font-serif text-xl text-ivory">{tc.name}</span>
                 <span className="block text-sm text-mute leading-relaxed">{tc.blurb}</span>
               </span>
-              <span className="mt-4 pt-3 border-t border-white/10 flex items-center justify-end w-full">
+              <span className="mt-4 pt-3 border-t border-white/10 flex items-baseline justify-between gap-2 w-full">
+                <span className={`font-serif text-lg ${selected ? "text-gilt-hi" : "text-ivory"}`}>{PRICES_MNT[tc.id].toLocaleString("en-US")}₮</span>
                 <span className={`text-xs ${selected ? "text-gilt-hi" : "text-mute"}`}>{selected ? "Сонгосон" : "Сонгох"}</span>
               </span>
             </button>

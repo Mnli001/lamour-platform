@@ -9,8 +9,10 @@ export type LocalPreview = { url: string; type: "image" | "video" };
 /** Shrinks a photo to WebP (or whatever the browser can encode) before upload; the original on failure. */
 function compressImageToWebP(file: File, maxDim: number): Promise<File> {
   return new Promise((resolve) => {
+    const srcUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
+      URL.revokeObjectURL(srcUrl);
       let w = img.width;
       let h = img.height;
       if (w > maxDim || h > maxDim) {
@@ -41,8 +43,11 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
         0.84
       );
     };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(srcUrl);
+      resolve(file);
+    };
+    img.src = srcUrl;
   });
 }
 

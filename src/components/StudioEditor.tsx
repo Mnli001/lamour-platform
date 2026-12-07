@@ -69,6 +69,17 @@ export default function StudioEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, [previewFull]);
 
+  // Warn before closing the tab while media is actively uploading or saving.
+  useEffect(() => {
+    if (!media.isUploadingAny && !saving) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [media.isUploadingAny, saving]);
+
   const saveDraft = () => saveDraftToServer({ draft, editToken, phone, email });
 
   async function publishChanges() {

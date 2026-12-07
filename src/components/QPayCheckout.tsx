@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Tier } from "@/lib/schema";
+import { PRICES_MNT, type Tier } from "@/lib/schema";
 import { STORAGE_DAYS } from "@/lib/site";
 import { loadPending, savePending, usePaymentPoll, type BankLink } from "@/lib/use-payment-poll";
 import QPayInvoice from "./QPayInvoice";
@@ -85,7 +85,7 @@ export default function QPayCheckout({
   // A payment opened before a refresh: pick it up again (the server would also hand back the same one).
   useEffect(() => {
     const p = loadPending(museumId);
-    if (p) setInvoice({ ...p, amountMnt: 0, slug });
+    if (p) setInvoice({ ...p, amountMnt: PRICES_MNT[tier], slug });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [museumId]);
 
@@ -117,8 +117,15 @@ export default function QPayCheckout({
         body: JSON.stringify({ action: "create_invoice", museumId, editToken }),
       });
       const data = await res.json();
+      if (res.status === 409 && data.published && data.slug) {
+        savePending(museumId, null);
+        return onSuccess({ slug: data.slug, museumId, tier });
+      }
       if (!res.ok || !data.ok) throw new Error(data.error || "Нэхэмжлэх үүсгэж чадсангүй.");
-      if (data.alreadyPaid) return onSuccess({ slug: data.slug, museumId, tier: data.tier });
+      if (data.alreadyPaid) {
+        savePending(museumId, null);
+        return onSuccess({ slug: data.slug, museumId, tier: data.tier });
+      }
       savePending(museumId, { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() });
       setInvoice(data);
     } catch (err) {
