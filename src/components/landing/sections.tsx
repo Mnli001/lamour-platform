@@ -83,7 +83,7 @@ export function HeroSection({
           </p>
         </div>
 
-        <div className="lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2 lights-up">
+        <div className="lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2">
           <TrailerStage tier={heroTier} onTier={setHeroTier} hold={demoOpen} onOpen={openDemo} />
         </div>
 
