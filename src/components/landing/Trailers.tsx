@@ -75,15 +75,15 @@ export const TrailerStage = memo(function TrailerStage({
               ref={(el) => {
                 videos.current[t] = el;
               }}
-              poster={`/videos/poster-${t}.jpg?v=11`}
+              poster={`/videos/poster-${t}.jpg?v=${t === "3d" ? 12 : 11}`}
               loop
               muted
               playsInline
-              preload={loaded[t] ? "auto" : "none"}
+              preload={t === tier && running ? "auto" : "none"}
               aria-hidden={t !== tier}
               className={`stage-film absolute inset-0 w-full h-full object-cover ${t === tier ? "opacity-100" : "opacity-0"}`}
             >
-              {loaded[t] && <source src={`/videos/trailer-${t}.mp4?v=11`} type="video/mp4" />}
+              {loaded[t] && <source src={`/videos/trailer-${t}.mp4?v=${t === "3d" ? 12 : 11}`} type="video/mp4" />}
             </video>
           ))}
           <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent">
@@ -127,16 +127,16 @@ export const TrailerStage = memo(function TrailerStage({
 });
 
 /** A trailer hung in a gilt frame. Plays while on screen. */
-export const FramedTrailer = memo(function FramedTrailer({ tier, onOpen }: { tier: Tier; onOpen: (t: Tier) => void }) {
+export const FramedTrailer = memo(function FramedTrailer({ tier, hold = false, onOpen }: { tier: Tier; hold?: boolean; onOpen: (t: Tier) => void }) {
   const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.3);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    if (visible) v.play().catch(() => {});
+    if (visible && !hold) v.play().catch(() => {});
     else v.pause();
-  }, [visible]);
+  }, [visible, hold]);
 
   return (
     <div ref={boxRef} className="picture-light">
@@ -149,14 +149,14 @@ export const FramedTrailer = memo(function FramedTrailer({ tier, onOpen }: { tie
         <span className="canvas block aspect-[16/10]">
           <video
             ref={video}
-            poster={`/videos/poster-${tier}.jpg?v=11`}
+            poster={`/videos/poster-${tier}.jpg?v=${tier === "3d" ? 12 : 11}`}
             loop
             muted
             playsInline
             preload="none"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-[var(--ease-curtain)] group-hover:scale-[1.025]"
           >
-            <source src={`/videos/trailer-${tier}.mp4?v=11`} type="video/mp4" />
+            <source src={`/videos/trailer-${tier}.mp4?v=${tier === "3d" ? 12 : 11}`} type="video/mp4" />
           </video>
           <span className="absolute left-3 bottom-3 btn btn-gilt px-3.5 py-2 text-xs opacity-0 translate-y-1 transition duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
             Дотогш орж үзэх

@@ -47,7 +47,7 @@ export default function Landing() {
           openDemo={setDemoTier}
           resume={resume}
         />
-        <ExhibitsSection him={him} her={her} openDemo={setDemoTier} />
+        <ExhibitsSection him={him} her={her} demoOpen={demoTier !== null} openDemo={setDemoTier} />
         <HowSection />
         <GiftSection coupleLabel={coupleLabel} />
         <FaqSection />

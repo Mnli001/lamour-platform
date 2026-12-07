@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
       {
         source: "/templates/:file(.*\\.html)",
         headers: [
-          { key: "Cache-Control", value: "public, max-age=300, stale-while-revalidate=3600" },
+          { key: "Cache-Control", value: "public, max-age=600, stale-while-revalidate=86400" },
         ],
       },
       {

@@ -131,7 +131,7 @@ export function HeroSection({
 }
 
 /** Hung salon-style, the largest room largest. */
-export function ExhibitsSection({ him, her, openDemo }: { him: string; her: string; openDemo: (t: Tier) => void }) {
+export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string; her: string; demoOpen: boolean; openDemo: (t: Tier) => void }) {
   return (
     <section id="exhibits" className="px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
       <div className="max-w-7xl mx-auto">
@@ -149,7 +149,7 @@ export function ExhibitsSection({ him, her, openDemo }: { him: string; her: stri
             const orderClass = t === "1d" ? "lg:order-4" : t === "2d" ? "lg:order-2" : "lg:order-1";
             return (
               <article key={t} className={`${big ? "lg:col-span-7" : "lg:col-span-5"} ${orderClass}`}>
-                <FramedTrailer tier={t} onOpen={openDemo} />
+                <FramedTrailer tier={t} hold={demoOpen} onOpen={openDemo} />
                 <div className={`relative mt-6 ${big ? "sm:flex sm:gap-8" : ""}`}>
                   <div className="flex-1">
                     <div className="flex items-baseline justify-between gap-4">

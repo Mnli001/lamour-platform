@@ -221,7 +221,9 @@ export async function isMediaOpen(fileUrl: string): Promise<boolean> {
   const closed = new Set(Object.values(store.published).filter(p => isClosed(p)).map(p => p.museum_id));
   let usedByClosed = false;
   for (const m of Object.values(store.museums)) {
-    if (!JSON.stringify(m.draft).includes(fileUrl)) continue;
+    const frames = m.draft && Array.isArray(m.draft.frames) ? m.draft.frames : [];
+    const hit = frames.some(f => typeof f.mediaUrl === "string" && (f.mediaUrl === fileUrl || f.mediaUrl.includes(fileUrl)));
+    if (!hit) continue;
     if (!closed.has(m.id)) return true;
     usedByClosed = true;
   }

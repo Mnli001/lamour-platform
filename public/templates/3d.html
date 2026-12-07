@@ -55,7 +55,7 @@ body.cine .lb{height:8.5vh}
 .cta{padding:15px 38px;border-radius:999px;font-weight:700;font-size:15px;letter-spacing:.04em;color:#1c1216;background:linear-gradient(135deg,#c99568,#f3d6a4 60%,#fff0d6);box-shadow:0 10px 30px rgba(232,195,142,.35);transition:transform .2s}
 .cta:active{transform:scale(.96)}
 .t-hint{margin-top:14px;font-size:11.5px;color:var(--muted)}
-@media (max-width:560px){#hud-tr{flex-direction:column;gap:7px}#hud-tr .ib{width:40px;height:40px}.ib.edit{width:40px;padding:0}.ib.edit span{display:none}#mini{width:84px;height:84px;border-radius:15px;padding:4px}#pill{max-width:calc(100vw - 84px - 24px - 10px - 52px);padding:8px 11px}#pill-names{font-size:18px}#mp-pill{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 190px)}}
+@media (max-width:560px){#hud-tr{flex-direction:row;gap:7px}#hud-tr .ib{width:40px;height:40px}.ib.edit{width:40px;padding:0}.ib.edit span{display:none}body:not(.hud-clean) #hud-tr{display:grid;grid-template-columns:repeat(3,40px);gap:7px;padding:8px;border-radius:16px;background:rgba(16,10,16,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(232,195,142,.26);box-shadow:0 16px 40px rgba(0,0,0,.55);max-height:calc(100dvh - 100px);overflow-y:auto}body.touch:not(.hud-clean) #act{opacity:0!important;pointer-events:none!important}#mini{width:84px;height:84px;border-radius:15px;padding:4px}#pill{max-width:calc(100vw - 84px - 24px - 10px - 52px);padding:8px 11px}#pill-names{font-size:18px}#mp-pill{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 190px)}}
 body.touch #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 104px)}
 body.touch #prompt-btn{max-width:min(78vw,420px);overflow:hidden;text-overflow:ellipsis}
 body.touch #prompt-t{overflow:hidden;text-overflow:ellipsis}
@@ -165,7 +165,7 @@ body.dancing #dance-hud{opacity:1;pointer-events:auto!important}
 .pbtn.soft{background:rgba(158,59,85,.1);color:#802840;border:1px solid rgba(158,59,85,.25);margin-bottom:8px}
 .gold{background:linear-gradient(135deg,#c99568,#ebd0a0)!important;color:#1c1216!important}
 @media (max-width:640px) and (orientation:portrait){#inspect{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;width:auto;padding:16px}#i-title{font-size:25px}#i-desc{max-height:20vh;font-size:13px;margin-bottom:10px}}
-@media (max-height:520px){#inspect{width:min(330px,46vw);padding:14px;max-height:calc(100vh - 24px);overflow:auto}#i-title{font-size:22px}#i-desc{max-height:30vh;font-size:12.5px}#mini{width:84px;height:84px}#pill{padding:7px 10px}#pill-names{font-size:17px}#pill-days{display:none}#btn-action{width:64px;height:64px;font-size:26px}.rb{width:46px;height:46px;font-size:20px}#act{gap:8px}#prompt{bottom:max(12px,env(safe-area-inset-bottom))}}
+@media (max-height:520px){#inspect{width:min(330px,46vw);padding:14px;max-height:calc(100dvh - 24px);overflow:auto}#i-title{font-size:22px}#i-desc{max-height:30dvh;font-size:12.5px}#mini{width:84px;height:84px}#pill{padding:7px 10px}#pill-names{font-size:17px}#pill-days{display:none}#btn-action{width:58px;height:58px;font-size:24px}.rb{width:42px;height:42px;font-size:18px}body.touch #act{display:grid;grid-template-columns:repeat(2,auto);gap:6px;align-items:center;justify-items:center}body.touch:not(.hud-clean) #hud-tr{display:grid;grid-template-columns:repeat(5,38px);gap:6px;padding:7px;border-radius:14px;background:rgba(16,10,16,.86);backdrop-filter:blur(16px);border:1px solid rgba(232,195,142,.26)}body.touch:not(.hud-clean) #act{opacity:0!important;pointer-events:none!important}#prompt{bottom:max(12px,env(safe-area-inset-bottom))}}
 /* ---------- letter ---------- */
 #letter{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,5,8,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);transition:opacity .6s}
 #letter.off{opacity:0;pointer-events:none}
@@ -364,7 +364,7 @@ body.piano-open #help,body.piano-open #prompt,body.emote-open #help,body.ln-open
 body.selfie #photo-modal{z-index:80}
 
 /* ---------- record player ---------- */
-#jb{position:fixed;z-index:45;right:max(14px,env(safe-area-inset-right));bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));width:min(92vw,356px);max-height:calc(100vh - 120px);overflow-y:auto;padding:16px;border-radius:20px;background:rgba(26,13,19,.92);border:1px solid rgba(240,207,150,.4);box-shadow:0 22px 50px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff4e6;font:500 13px/1.35 Inter,system-ui,sans-serif;transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .25s}
+#jb{position:fixed;z-index:45;right:max(14px,env(safe-area-inset-right));bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));width:min(92vw,356px);max-height:calc(100dvh - 120px);overflow-y:auto;padding:16px;border-radius:20px;background:rgba(26,13,19,.92);border:1px solid rgba(240,207,150,.4);box-shadow:0 22px 50px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff4e6;font:500 13px/1.35 Inter,system-ui,sans-serif;transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .25s}
 #jb.on{transform:none;opacity:1;pointer-events:auto}
 #jb h3{margin:0;font:italic 600 21px/1.1 "Cormorant Garamond",Georgia,serif;color:#f3d49b}
 #jb .jb-sub{color:#cdb5aa;font-size:12px;margin:3px 0 12px}
@@ -461,10 +461,9 @@ body.cinema-open #hint{opacity:0;pointer-events:none}
 #prompt{transition:bottom .22s ease,opacity .25s,transform .35s cubic-bezier(.22,1,.36,1)}
 body.cinema-open #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}
 body.cinema-open.cinema-has-vid #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 146px)}
-body.touch.cinema-open #act{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 168px);transition:bottom .22s ease}
-body.touch.cinema-open #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 168px)}
-body.touch.cinema-open.cinema-has-vid #act{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 204px)}
-body.touch.cinema-open.cinema-has-vid #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 204px)}
+body.touch.cinema-open #act{opacity:0!important;pointer-events:none!important}
+body.touch.cinema-open #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 174px)!important}
+body.touch.cinema-open.cinema-has-vid #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 212px)!important}
 @media(max-width:640px){#cinema-bar{bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 10px;border-radius:15px}.cn-vol{width:50px}.cn-btn{height:30px;min-width:28px;padding:0 6px;font-size:11.5px}}
 #intro-fade{position:fixed;inset:0;z-index:24;background:radial-gradient(circle at 50% 50%,rgba(16,8,12,.42),rgba(8,4,7,.92));opacity:0;pointer-events:none;transition:opacity .26s ease}
 #intro-fade.on{opacity:1}
@@ -508,6 +507,20 @@ body.touch.cinema-open.cinema-has-vid #prompt{bottom:calc(max(16px,env(safe-area
 .gd-go:hover{filter:brightness(1.06)}
 .gd-go:active{transform:scale(.97)}
 @media (max-width:560px){.gd-card{padding:18px 16px 16px;border-radius:20px}.gd-title{font-size:20px}.gd-grid{grid-template-columns:1fr}.gd-foot{flex-direction:column;align-items:stretch}.gd-go{width:100%;text-align:center}}
+@media (max-width:560px){#hud-tl{gap:8px}#mini{width:74px;height:74px;border-radius:14px;padding:4px}#pill{max-width:calc(100vw - 238px);padding:7px 10px;border-radius:14px;overflow:hidden}#pill-names{font-size:16px;gap:5px}#pill-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pill-room{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pill-days{display:none}#hud-tr{gap:6px}#hud-tr .ib{width:38px;height:38px;border-radius:12px}body:not(.hud-clean) #hud-tr{grid-template-columns:repeat(3,38px);gap:6px}body:not(.hud-clean) #pill{opacity:0;pointer-events:none}}
+#rotate-lock{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:radial-gradient(90% 70% at 50% 38%,#2b1622,#120b10 72%);touch-action:none}
+.rl-card{width:min(340px,100%);padding:30px 24px 26px;border-radius:26px;background:rgba(28,16,24,.9);border:1px solid rgba(232,199,140,.24);box-shadow:0 24px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,244,225,.08);text-align:center;color:var(--cream);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.rl-ic{width:76px;height:76px;margin:0 auto 18px;border-radius:22px;background:rgba(232,199,140,.08);border:1px solid rgba(232,199,140,.22);display:grid;place-items:center;color:var(--gold)}
+.rl-ic svg{width:44px;height:44px;animation:rotPhone 2.6s ease-in-out infinite}
+@keyframes rotPhone{0%,18%{transform:rotate(0deg)}45%,68%{transform:rotate(-90deg)}92%,100%{transform:rotate(0deg)}}
+.rl-eyebrow{font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);opacity:.88;margin-bottom:8px}
+.rl-title{margin:0 0 10px;font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:500;line-height:1.15;color:var(--cream)}
+.rl-desc{margin:0 0 16px;font-size:13.5px;line-height:1.58;color:rgba(251,243,230,.82)}
+.rl-tip{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(232,199,140,.14);font-size:11.5px;line-height:1.48;color:rgba(251,243,230,.64)}
+#err{z-index:10001}
+@media (orientation:portrait) and (max-width:900px){body.touch #rotate-lock{display:flex}}
+@media (prefers-reduced-motion:reduce){.rl-ic svg{animation:none}}
+body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 </style>
 
@@ -968,6 +981,24 @@ body.playing .lamour-demo-link{display:none}
 <div id="sf-flash"></div>
 <div id="vote" role="status" aria-live="polite"><span class="v-ic" id="v-ic">💃</span><div style="flex:1;min-width:0"><div class="v-t" id="v-t"></div><div class="v-sub" id="v-sub"></div></div><span class="v-dots" aria-hidden="true"><i id="v-d1"></i><i id="v-d2"></i></span><span class="v-n" id="v-n">1/2</span><span id="v-btns" style="display:flex;gap:6px"></span></div>
 <div id="toast" aria-live="polite"></div>
+<div id="rotate-lock" role="dialog" aria-modal="true" aria-labelledby="rl-title">
+  <div class="rl-card">
+    <div class="rl-ic" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="14" y="6" width="20" height="36" rx="4"/>
+        <line x1="21" y1="37" x2="27" y2="37"/>
+        <path d="M7 18a18 18 0 0 1 4-8"/>
+        <polyline points="7 10 11 10 11 14"/>
+        <path d="M41 30a18 18 0 0 1-4 8"/>
+        <polyline points="41 38 37 38 37 34"/>
+      </svg>
+    </div>
+    <div class="rl-eyebrow">L'AMOUR • 3D ОРДОН</div>
+    <h2 class="rl-title" id="rl-title">Утсаа хэвтээ болгоно уу</h2>
+    <p class="rl-desc">3D дурсамжийн ордноор чөлөөтэй зугаалахын тулд утсаа хэвтээ (landscape) байрлалд эргүүлнэ үү.</p>
+    <div class="rl-tip">Дэлгэц эргэхгүй байвал утасныхаа дэлгэц түгжигч (Orientation Lock)-ийг унтраана уу.</div>
+  </div>
+</div>
 <div id="err"></div>
 <script src="../assets/three.r170.lamour.js"></script>
 <script type="application/json" id="lamour-data"></script>
@@ -1216,7 +1247,26 @@ const XAXIS = new V3(1, 0, 0), YAXIS = new V3(0, 1, 0);
 
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
 const IS_MOBILE = IS_TOUCH && Math.min(screen.width, screen.height) < 900;
-if (IS_TOUCH) document.body.classList.add('touch');
+if (IS_TOUCH) {
+  document.body.classList.add('touch');
+  const resetTouchInputOnPortrait = () => {
+    if (window.innerHeight > window.innerWidth && typeof Input !== 'undefined') {
+      if (Input.keys && typeof Input.keys.clear === 'function') Input.keys.clear();
+      else if (Input.keys) Object.keys(Input.keys).forEach((k) => { Input.keys[k] = false; });
+      Input.joyId = null; Input.jx = 0; Input.jy = 0;
+      const joyEl = $('joy');
+      if (joyEl) joyEl.classList.remove('on');
+      document.body.classList.remove('joying');
+    }
+  };
+  window.addEventListener('orientationchange', resetTouchInputOnPortrait, { passive: true });
+  window.addEventListener('resize', resetTouchInputOnPortrait, { passive: true });
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement && screen.orientation && typeof screen.orientation.lock === 'function') {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  });
+}
 
 function escapeHTML(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
@@ -1956,7 +2006,7 @@ const Audio = {
             try {
                 let ab;
                 if (emb[n]) { const bin = atob(emb[n]); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ab = u.buffer; }
-                else { const r = await fetch(SAMPLE_BASE + n + '.mp3'); if (!r.ok) throw new Error(r.status); ab = await r.arrayBuffer(); }
+                else { const sig = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined; const r = await fetch(SAMPLE_BASE + n + '.mp3', sig ? { signal: sig } : undefined); if (!r.ok) throw new Error(r.status); ab = await r.arrayBuffer(); }
                 this.sampleBytes[n] = ab.slice(0);
                 this.samples.set(noteMidi(n), await dec(ab));
             } catch (e) { }
@@ -2385,7 +2435,7 @@ function buildSkyAndLights() {
     scene.add(hemi); dyn.hemi = hemi;
     dirLight = new THREE.DirectionalLight(0xffd8b8, 0.55);
     dirLight.position.set(8, 18, 6);
-    dirLight.castShadow = QUALITY === 'high' || !IS_MOBILE;
+    dirLight.castShadow = QUALITY === 'high' && !IS_MOBILE;
     const sm = QUALITY === 'high' ? 1024 : 512;
     dirLight.shadow.mapSize.set(sm, sm);
     const sc = dirLight.shadow.camera; sc.near = 1; sc.far = 50; sc.left = -9; sc.right = 9; sc.top = 9; sc.bottom = -9;
@@ -4491,15 +4541,21 @@ function manageVideos(dt, playerPos, inspectFrame) {
         else if (!want && !m.el.paused) m.el.pause();
     });
 }
-let _livTick = 0;
+let _livTick = 0, _livCursor = 0;
 function updateLiving(dt, t, playerPos) {
-    _livTick += dt; if (_livTick < 1 / 24) return; _livTick = 0;
-    LIVING.forEach(item => {
-        if (media[item.idx]) return;
+    if (!LIVING.length) return;
+    const step = IS_MOBILE || QUALITY !== 'high' ? 1 / 4 : 1 / 8;
+    _livTick += dt; if (_livTick < step) return; _livTick = 0;
+    const maxDistSq = 16 * 16;
+    for (let tries = 0; tries < LIVING.length; tries++) {
+        const item = LIVING[_livCursor++ % LIVING.length];
+        if (media[item.idx]) continue;
         const s = FRAME_SLOTS[item.idx].pos;
-        if (Math.hypot(playerPos.x - s.x, playerPos.z - s.z) > 24) return;
+        const dx = playerPos.x - s.x, dz = playerPos.z - s.z;
+        if (dx * dx + dz * dz > maxDistSq) continue;
         drawLiving(item, t);
-    });
+        break;
+    }
 }
 
 /* =====================================================================
@@ -7740,13 +7796,17 @@ function minimapJump() {
 }
 const _bp = new V3();
 function projectBubbles() {
-    [[0, me], [1, partner]].forEach(([k, A]) => {
-        const el = $('bubble-' + k); if (el.style.opacity !== '1') return;
+    for (let k = 0; k < 2; k++) {
+        const el = $('bubble-' + k); if (!el || el.style.opacity !== '1') continue;
+        const A = k === 0 ? me : partner; if (!A) continue;
         A.head.getWorldPosition(_bp); _bp.y += 0.32; _bp.project(camera);
-        if (_bp.z > 1) { el.style.display = 'none'; return; }
-        el.style.display = 'block';
-        el.style.left = ((_bp.x * 0.5 + 0.5) * innerWidth) + 'px'; el.style.top = ((-_bp.y * 0.5 + 0.5) * innerHeight) + 'px';
-    });
+        if (_bp.z > 1) { if (el.style.display !== 'none') el.style.display = 'none'; continue; }
+        if (el.style.display !== 'block') el.style.display = 'block';
+        const lx = Math.round((_bp.x * 0.5 + 0.5) * innerWidth) + 'px';
+        const ty = Math.round((-_bp.y * 0.5 + 0.5) * innerHeight) + 'px';
+        if (el.style.left !== lx) el.style.left = lx;
+        if (el.style.top !== ty) el.style.top = ty;
+    }
 }
 function bubble(k, text) {
     const el = $('bubble-' + k); el.textContent = text; el.style.opacity = '1';
@@ -10682,11 +10742,12 @@ function initRenderer() {
     scene.fog = new THREE.FogExp2(0x1b121c, 0.0065);
     camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.08, 1100);
     camera.position.set(0, 4, 12);
-    renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
-    PERF.cap = Math.min(devicePixelRatio, QUALITY === 'high' ? 1.85 : 1.35);
+    renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high' && !IS_MOBILE, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+    PERF.cap = Math.min(devicePixelRatio, IS_MOBILE ? 1.15 : (QUALITY === 'high' ? 1.5 : 1.15));
     renderer.setPixelRatio(PERF.cap);
     renderer.setSize(innerWidth, innerHeight);
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (QUALITY !== 'high' || IS_MOBILE) { PERF.shadowsOff = true; document.body.classList.add('low-q'); }
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     $('stage').appendChild(renderer.domElement);
@@ -11065,7 +11126,7 @@ async function boot() {
     await loadData();
     refreshNames();
     if (ENGINE_MODE) return startEngineMode();
-    try { await Promise.race([Promise.all([document.fonts.load('700 40px "Cormorant Garamond"'), document.fonts.load('italic 700 40px "Cormorant Garamond"'), document.fonts.load('600 20px Inter')]), sleep(2500)]); } catch (e) { }
+    try { await Promise.race([Promise.all([document.fonts.load('700 40px "Cormorant Garamond"'), document.fonts.load('italic 700 40px "Cormorant Garamond"'), document.fonts.load('600 20px Inter')]), sleep(450)]); } catch (e) { }
     setLoad(14, 'Шалаа гялалзуулж байна...'); await nextFrame();
     initRenderer();
     buildMaterials();
@@ -11079,14 +11140,14 @@ async function boot() {
     setLoad(28, 'Төв танхимаа засаж байна...'); await nextFrame();
     buildRotunda();
     setLoad(42, 'Үзэсгэлэнгийн танхимаа бэлдэж байна...'); await nextFrame();
-    buildEastWing(); buildWestWing();
+    buildEastWing(); await nextFrame(); buildWestWing();
     setLoad(55, 'Дэнж дээрээ од асааж байна...'); await nextFrame();
-    buildConservatory(); buildCastleExterior(); buildRestaurant(); buildParticles(); if (nyActive()) buildNewYear(); buildWinter();
+    buildConservatory(); await nextFrame(); buildCastleExterior(); await nextFrame(); buildRestaurant(); await nextFrame(); buildParticles(); if (nyActive()) buildNewYear(); await nextFrame(); buildWinter();
     $('t-eyebrow').textContent = nyActive() ? `L'AMOUR • Шинэ оны мэнд ${NY_YEAR} ✦` : "L'AMOUR • Бидний дурсамжийн музей";
     setLoad(66, 'Зургуудаа өлгөж байна...'); await nextFrame();
     buildFrameSlots();
     for (let i = 0; i < 12; i++) createFrame(i);
-    buildInstances(); batchStatics();
+    await nextFrame(); buildInstances(); batchStatics();
     setLoad(76, 'Хоёулаа хувцаслаж байна...'); await nextFrame();
     HIM = buildAvatar('m'); HER = buildAvatar('f'); applyLook();
     HIM.root.position.set(-0.32, 0, 8.6); HER.root.position.set(0.3, 0, 8.6);
@@ -15999,6 +16060,7 @@ function updateShadowCam() {
 
 function loop() {
     requestAnimationFrame(loop);
+    if (document.hidden || (IS_TOUCH && innerWidth <= 900 && innerHeight > innerWidth)) { clock.getDelta(); PERF.last = 0; return; }
     const dt = Math.min(clock.getDelta(), window.__DTMAX || 0.05), t = clock.elapsedTime;
     frameN++;
     if (playing()) {
@@ -16114,7 +16176,7 @@ function loop() {
         manageVideos(dt, me.root.position, Insp.frame);
         Film.tick(dt, me.root.position);
         updateHUD();
-        if (frameN % 3 === 0) { drawMinimap(); if (WorldMap.open) WorldMap.draw(); }
+        if (frameN % (IS_MOBILE ? 6 : 3) === 0) { drawMinimap(); if (WorldMap.open) WorldMap.draw(); }
         if (ScopeView.on) ScopeView.tick(dt, t);
         WishSys.tick(dt, t);
         CapsuleSys.tick(t);
@@ -16136,21 +16198,23 @@ function loop() {
         }
     }
     // continuous dynamic resolution: adjust BEFORE renderer.render() so setSize() never leaves a black frame
-    const now = performance.now(), raw = PERF.last ? (now - PERF.last) / 1000 : 0.016; PERF.last = now;
-    if (playing() && playT > 1.5 && !window.__NOADAPT && raw < 0.5) {
+    const now = performance.now(), raw = PERF.last ? Math.min((now - PERF.last) / 1000, 0.25) : 0.016; PERF.last = now;
+    if (!window.__NOADAPT && (playT > 1.0 || frameN > 30)) {
         PERF.acc += raw; PERF.n++;
-        if (PERF.n >= 45) {
+        if (PERF.n >= 20) {
             const avg = PERF.acc / PERF.n; PERF.acc = 0; PERF.n = 0;
             const pr = renderer.getPixelRatio();
-            if (avg > 1 / 34) {
+            if (avg > 1 / 32) {
                 PERF.good = 0;
-                const nextPr = Math.max(PERF.min, +(pr * 0.85).toFixed(2));
+                document.body.classList.add('low-q');
+                if (avg > 1 / 24 && !PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
+                const nextPr = Math.max(PERF.min, +(pr * 0.78).toFixed(2));
                 if (pr - nextPr > 0.04) { renderer.setPixelRatio(nextPr); onResize(); }
-                else if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; }
-            } else if (avg < 1 / 56) {
-                if (++PERF.good >= 8 && pr < PERF.cap - 0.04) {
+                else if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
+            } else if (avg < 1 / 55) {
+                if (++PERF.good >= 10 && pr < PERF.cap - 0.04) {
                     PERF.good = 0;
-                    renderer.setPixelRatio(Math.min(PERF.cap, +(pr + 0.12).toFixed(2)));
+                    renderer.setPixelRatio(Math.min(PERF.cap, +(pr + 0.1).toFixed(2)));
                     onResize();
                 }
             } else PERF.good = 0;
