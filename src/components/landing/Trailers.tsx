@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import type { Tier } from "@/lib/schema";
 import { DWELL_MS, EXHIBITS, TIERS } from "./content";
 
-function useOnScreen<T extends Element>(threshold = 0.25, initial = false) {
+function useOnScreen<T extends Element>(threshold = 0.15, initial = false) {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(initial);
   useEffect(() => {
@@ -13,6 +13,27 @@ function useOnScreen<T extends Element>(threshold = 0.25, initial = false) {
     return () => io.disconnect();
   }, [threshold]);
   return [ref, visible] as const;
+}
+
+/**
+ * Safari ignores autoPlay before React hydrates because React omits the HTML `muted`
+ * attribute in SSR output. Explicitly enforcing both DOM properties and HTML attributes
+ * right before `play()` ensures instant muted inline playback without requiring scroll.
+ */
+function ensureMutedPlay(v: HTMLVideoElement | null) {
+  if (!v) return;
+  v.defaultMuted = true;
+  v.muted = true;
+  v.playsInline = true;
+  if (!v.hasAttribute("muted")) v.setAttribute("muted", "");
+  if (!v.hasAttribute("playsinline")) v.setAttribute("playsinline", "");
+  if (v.networkState === 0 && v.getAttribute("src")) {
+    try { v.load(); } catch {}
+  }
+  if (v.paused) {
+    const p = v.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
 }
 
 /**
@@ -31,7 +52,7 @@ export const TrailerStage = memo(function TrailerStage({
   hold: boolean;
   onOpen: (t: Tier) => void;
 }) {
-  const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.3, true); // top of the page: play at once, don't wait for the observer
+  const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.1, true); // top of the page: play at once, don't wait for the observer
   const videos = useRef<Record<Tier, HTMLVideoElement | null>>({ "1d": null, "2d": null, "3d": null });
   // The initial tier starts loaded from SSR so Safari/browsers stream it immediately without waiting for hydration.
   const [loaded, setLoaded] = useState<Record<Tier, boolean>>(() => ({
@@ -50,14 +71,31 @@ export const TrailerStage = memo(function TrailerStage({
       const v = videos.current[t];
       if (!v) continue;
       if (t === tier && running) {
-        if (v.readyState > 0 && v.currentTime > 0.05) {
+        if (v.paused && v.readyState > 0 && v.currentTime > 0.05) {
           try { v.currentTime = 0; } catch {}
         }
-        if (v.paused) v.play().catch(() => {});
+        ensureMutedPlay(v);
       } else if (!v.paused) {
         v.pause();
       }
     }
+
+    if (!running) return;
+    const retry = () => {
+      const active = videos.current[tier];
+      if (active && active.paused && !document.hidden) ensureMutedPlay(active);
+    };
+    const timers = [150, 500, 1200].map((ms) => setTimeout(retry, ms));
+    const onVis = () => { if (!document.hidden) retry(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pointerdown", retry, { passive: true, once: true });
+    window.addEventListener("touchstart", retry, { passive: true, once: true });
+    return () => {
+      timers.forEach(clearTimeout);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pointerdown", retry);
+      window.removeEventListener("touchstart", retry);
+    };
   }, [tier, running, loaded]);
 
   useEffect(() => {
@@ -88,10 +126,14 @@ export const TrailerStage = memo(function TrailerStage({
               muted
               playsInline
               preload={t === tier && running ? "auto" : "none"}
+              onLoadedMetadata={(e) => {
+                if (t === tier && running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
+              }}
+              onLoadedData={(e) => {
+                if (t === tier && running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
+              }}
               onCanPlay={(e) => {
-                if (t === tier && running && e.currentTarget.paused) {
-                  e.currentTarget.play().catch(() => {});
-                }
+                if (t === tier && running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
               }}
               aria-hidden={t !== tier}
               className={`stage-film absolute inset-0 w-full h-full object-cover ${t === tier ? "opacity-100" : "opacity-0"}`}
@@ -139,15 +181,29 @@ export const TrailerStage = memo(function TrailerStage({
 
 /** A trailer hung in a gilt frame. Plays while on screen. */
 export const FramedTrailer = memo(function FramedTrailer({ tier, hold = false, onOpen }: { tier: Tier; hold?: boolean; onOpen: (t: Tier) => void }) {
-  const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.3);
+  const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.15);
   const video = useRef<HTMLVideoElement>(null);
+  const running = visible && !hold;
 
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    if (visible && !hold) v.play().catch(() => {});
-    else v.pause();
-  }, [visible, hold]);
+    if (!running) {
+      if (!v.paused) v.pause();
+      return;
+    }
+    ensureMutedPlay(v);
+    const retry = () => {
+      if (video.current && video.current.paused && !document.hidden) ensureMutedPlay(video.current);
+    };
+    const timers = [200, 800].map((ms) => setTimeout(retry, ms));
+    const onVis = () => { if (!document.hidden) retry(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      timers.forEach(clearTimeout);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [running]);
 
   return (
     <div ref={boxRef} className="picture-light">
@@ -162,14 +218,19 @@ export const FramedTrailer = memo(function FramedTrailer({ tier, hold = false, o
             ref={video}
             src={`/videos/trailer-${tier}.mp4?v=${tier === "3d" ? 12 : 11}`}
             poster={`/videos/poster-${tier}.jpg?v=${tier === "3d" ? 12 : 11}`}
+            autoPlay={running}
             loop
             muted
             playsInline
-            preload="metadata"
+            preload={visible ? "auto" : "metadata"}
+            onLoadedMetadata={(e) => {
+              if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
+            }}
+            onLoadedData={(e) => {
+              if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
+            }}
             onCanPlay={(e) => {
-              if (visible && !hold && e.currentTarget.paused) {
-                e.currentTarget.play().catch(() => {});
-              }
+              if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
             }}
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-[var(--ease-curtain)] group-hover:scale-[1.025]"
           />
