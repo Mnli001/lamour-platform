@@ -33,8 +33,12 @@ export const TrailerStage = memo(function TrailerStage({
 }) {
   const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.3, true); // top of the page: play at once, don't wait for the observer
   const videos = useRef<Record<Tier, HTMLVideoElement | null>>({ "1d": null, "2d": null, "3d": null });
-  // A film is only fetched once its turn comes, then stays loaded.
-  const [loaded, setLoaded] = useState<Record<Tier, boolean>>({ "1d": false, "2d": false, "3d": false });
+  // The initial tier starts loaded from SSR so Safari/browsers stream it immediately without waiting for hydration.
+  const [loaded, setLoaded] = useState<Record<Tier, boolean>>(() => ({
+    "1d": tier === "1d",
+    "2d": tier === "2d",
+    "3d": tier === "3d",
+  }));
   const running = visible && !hold;
 
   useEffect(() => {
@@ -46,9 +50,11 @@ export const TrailerStage = memo(function TrailerStage({
       const v = videos.current[t];
       if (!v) continue;
       if (t === tier && running) {
-        v.currentTime = 0;
-        v.play().catch(() => {});
-      } else {
+        if (v.readyState > 0 && v.currentTime > 0.05) {
+          try { v.currentTime = 0; } catch {}
+        }
+        if (v.paused) v.play().catch(() => {});
+      } else if (!v.paused) {
         v.pause();
       }
     }
@@ -75,16 +81,21 @@ export const TrailerStage = memo(function TrailerStage({
               ref={(el) => {
                 videos.current[t] = el;
               }}
+              src={loaded[t] ? `/videos/trailer-${t}.mp4?v=${t === "3d" ? 12 : 11}` : undefined}
               poster={`/videos/poster-${t}.jpg?v=${t === "3d" ? 12 : 11}`}
+              autoPlay={t === tier && running}
               loop
               muted
               playsInline
               preload={t === tier && running ? "auto" : "none"}
+              onCanPlay={(e) => {
+                if (t === tier && running && e.currentTarget.paused) {
+                  e.currentTarget.play().catch(() => {});
+                }
+              }}
               aria-hidden={t !== tier}
               className={`stage-film absolute inset-0 w-full h-full object-cover ${t === tier ? "opacity-100" : "opacity-0"}`}
-            >
-              {loaded[t] && <source src={`/videos/trailer-${t}.mp4?v=${t === "3d" ? 12 : 11}`} type="video/mp4" />}
-            </video>
+            />
           ))}
           <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent">
             <span>
@@ -149,15 +160,19 @@ export const FramedTrailer = memo(function FramedTrailer({ tier, hold = false, o
         <span className="canvas block aspect-[16/10]">
           <video
             ref={video}
+            src={`/videos/trailer-${tier}.mp4?v=${tier === "3d" ? 12 : 11}`}
             poster={`/videos/poster-${tier}.jpg?v=${tier === "3d" ? 12 : 11}`}
             loop
             muted
             playsInline
-            preload="none"
+            preload="metadata"
+            onCanPlay={(e) => {
+              if (visible && !hold && e.currentTarget.paused) {
+                e.currentTarget.play().catch(() => {});
+              }
+            }}
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-[var(--ease-curtain)] group-hover:scale-[1.025]"
-          >
-            <source src={`/videos/trailer-${tier}.mp4?v=${tier === "3d" ? 12 : 11}`} type="video/mp4" />
-          </video>
+          />
           <span className="absolute left-3 bottom-3 btn btn-gilt px-3.5 py-2 text-xs opacity-0 translate-y-1 transition duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
             Дотогш орж үзэх
           </span>
