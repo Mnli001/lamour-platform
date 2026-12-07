@@ -10,7 +10,7 @@ export default function ServiceUnavailable({ reset }: { error: unknown; reset: (
       <div className="max-w-md text-center space-y-4">
         <h1 className="font-serif text-3xl">Үйлчилгээ түр ажиллахгүй байна</h1>
         <p className="text-sm text-[#e3c2ba]">
-          Уучлаарай, систем түр саатаж байна. Таны музей, дурсамжууд хадгалагдсан хэвээр. Хэдэн минутын дараа дахин оролдоно уу.
+          Уучлаарай, систем түр гацчихлаа. Таны музей, зургууд устаагүй хэвээрээ байгаа. Хэдхэн минутын дараа дахиад оролдоод үзээрэй.
         </p>
         <button type="button" onClick={() => reset()} className="btn btn-gilt px-5 py-3 text-sm">
           Дахин оролдох

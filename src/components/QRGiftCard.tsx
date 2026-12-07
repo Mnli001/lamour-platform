@@ -87,9 +87,9 @@ export default function QRGiftCard({ slug, him, her, start, tier, editUrl }: QRG
   return (
     <div className="space-y-7 max-w-2xl">
       <div>
-        <h3 className="font-serif text-3xl text-ivory">Музей тань нийтлэгдлээ</h3>
+        <h3 className="font-serif text-3xl text-ivory">Музей бэлэн боллоо!</h3>
         <p className="mt-2 text-base text-blush leading-relaxed">
-          Хүссэн загвараа сонгоод картаа хэвлэн бэлэгтэйгээ хамт өгөх, эсвэл холбоосыг нь илгээгээрэй.
+          Дуртай загвараа сонгоод картаа хэвлэж бэлэгтэйгээ өгөөрэй, эсвэл шууд холбоосоор нь явуулж болно.
         </p>
       </div>
 
@@ -158,10 +158,9 @@ export default function QRGiftCard({ slug, him, her, start, tier, editUrl }: QRG
         </div>
         {editUrl && (
           <div className="py-4 border-b border-white/12">
-            <dt className="text-mute">Засварлах хувийн холбоос • Дараа дахин нэмж баяжуулаарай</dt>
+            <dt className="text-mute">Засах хувийн холбоос • Дараа нь ч зураг нэмж болно</dt>
             <dd className="mt-1 text-blush leading-relaxed">
-              Энэ холбоосоор ойн өдөр эсвэл шинэ дурсамж бүтэх бүрд ямар ч төхөөрөмжөөс орж шинэ зураг, захидлаа нэмээд хадгалж
-              болно. Зөвхөн өөртөө хадгалаарай: холбоостой хүн бүр музейг засаж чадна.
+              Шинэ зураг, дурсамж нэмэх бол аль ч утас, компьютерээс энэ холбоосоор ороод засаж болно. Холбоостой хүн бүр өөрчилж чадах тул зөвхөн өөртөө хадгалаарай.
             </dd>
             <dd className="mt-3">
               <button type="button" onClick={() => copy("edit", editUrl)} className="btn btn-line px-4 py-2.5 text-sm">

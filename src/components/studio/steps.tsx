@@ -43,11 +43,11 @@ export function StepButtons({ back, next }: { back?: { label: string; onClick: (
 export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void }) {
   return (
     <div className="space-y-6">
-      <StepTitle title="Өөрт тохирох музейн загвараа сонгоорой" sub="Та хүссэн үедээ мэдээллээ алдахгүйгээр загвараа сольж үзэх боломжтой." />
+      <StepTitle title="Музейн загвараа сонгоорой" sub="Оруулсан мэдээлэл чинь устахгүй тул аль ч загварыг сольж үзэж болно." />
 
       {isPublished && (
         <p className="text-sm text-blush border-l border-gilt/50 pl-4">
-          Музей тань нийтлэгдсэн тул загвар болон дүрийн төрх түгжигдсэн. Зураг, бичлэг, захидлаа чөлөөтэй засаарай.
+          Музей нийтлэгдсэн тул загвар, дүр хоёр түгжигдсэн. Зураг, бичлэг, захидлаа бол хэдийд ч засаж болно.
         </p>
       )}
       <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -103,14 +103,14 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={fieldLabel}>Дурсамж эхэлсэн огноо *</label>
+          <label className={fieldLabel}>Танилцсан өдөр *</label>
           <input type="date" value={draft.start} onChange={(e) => setDraft((p) => ({ ...p, start: e.target.value }))} className={input} />
         </div>
         <div>
-          <label className={fieldLabel}>Бэлэглэгч нь хэн бэ?</label>
+          <label className={fieldLabel}>Хэн нь бэлэглэж байгаа вэ?</label>
           <select value={draft.creatorRole} onChange={(e) => setDraft((p) => ({ ...p, creatorRole: e.target.value as Role }))} className={input}>
-            <option value="him">Залуу нь бэлэглэж байна</option>
-            <option value="her">Бүсгүй нь бэлэглэж байна</option>
+            <option value="him">Залуу нь өгч байна</option>
+            <option value="her">Бүсгүй нь өгч байна</option>
           </select>
         </div>
       </div>
@@ -121,19 +121,19 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
 export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: SetDraft }) {
   return (
     <div>
-      <label className={fieldLabel}>Сэтгэлийн захидал (Музейн төв хэсэгт нээгдэнэ) *</label>
+      <label className={fieldLabel}>Захидал (Музейн голд нээгдэнэ) *</label>
       <textarea
         rows={5}
         value={letter}
         maxLength={TEXT_LIMITS.letter}
         onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
         className="w-full bg-black/50 border border-white/15 p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
-        placeholder="Хайртай хүндээ зориулан чин сэтгэлийн үгээ бичээрэй..."
+        placeholder="Хэлмээр байгаа үгээ чөлөөтэй бичээрэй..."
       />
       <LimitCount value={letter} max={TEXT_LIMITS.letter} />
       <div className="mt-3">
         <div className="text-[11px] font-semibold text-[#d9b872] mb-1.5 flex items-center gap-1.5">
-          <span>Захидлын бэлэн санаанууд (дарж сонгох):</span>
+          <span>Бэлэн санаанууд (дарвал шууд орно):</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {LETTER_PRESETS.map((lp, idx) => (
@@ -160,7 +160,7 @@ export function ReviewStep({
 }) {
   return (
     <div className="space-y-6">
-      <StepTitle title="Нийтлэхийн өмнө шалгана" sub="Музейд орж, зураг, захидлаа яг хайртынхаа харах байдлаар үзээрэй." />
+      <StepTitle title="Нийтлэхээс өмнө шалгая" sub="Яг л хайртын чинь нүдээр яаж харагдахыг орж шалгаад үзээрэй." />
 
       <ul className="border-t border-white/12">
         {checklist.map((item) => (
