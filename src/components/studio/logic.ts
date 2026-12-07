@@ -24,7 +24,7 @@ export function cyrillicToLatinSlug(text: string): string {
 }
 
 export function autoSlug(him: string, her: string): string {
-  return `${cyrillicToLatinSlug(him)}-${cyrillicToLatinSlug(her)}`;
+  return [cyrillicToLatinSlug(him), cyrillicToLatinSlug(her)].filter(Boolean).join("-");
 }
 
 /** Renames one of the couple; the link follows the names until someone edits it by hand. */

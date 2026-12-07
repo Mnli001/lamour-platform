@@ -47,7 +47,7 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
 
       {isPublished && (
         <p className="text-sm text-blush border-l border-gilt/50 pl-4">
-          Музей тань нийтлэгдсэн тул загвар нь түгжигдсэн. Зураг, захидал, дүр төрхөө чөлөөтэй засаарай.
+          Музей тань нийтлэгдсэн тул загвар болон дүрийн төрх түгжигдсэн. Зураг, бичлэг, захидлаа чөлөөтэй засаарай.
         </p>
       )}
       <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">

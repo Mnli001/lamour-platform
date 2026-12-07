@@ -42,7 +42,10 @@ export async function POST(req: Request) {
     // The type comes from the browser; a missing one is taken from the file name's ending. Either way the
     // bytes are checked against it below, and the stored name's ending comes from the type, never the name.
     const declaredType = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    const ext = (decodeURIComponent(req.headers.get("x-file-name") || "").toLowerCase().match(/\.[a-z0-9]+$/)?.[0]) || "";
+    const rawFileName = req.headers.get("x-file-name") || "";
+    let decodedFileName = rawFileName;
+    try { decodedFileName = decodeURIComponent(rawFileName); } catch {}
+    const ext = (decodedFileName.toLowerCase().match(/\.[a-z0-9]+$/)?.[0]) || "";
     const mime = isAllowedMediaMime(declaredType) ? declaredType : (MIME_BY_EXT[ext] || "");
     if (!mime) return fail("Зөвхөн зураг эсвэл видео файл оруулна уу.", 400);
     const isVideo = mime.startsWith("video/");

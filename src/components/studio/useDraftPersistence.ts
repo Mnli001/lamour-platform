@@ -1,7 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
 import { loadStoredStudio, saveStoredStudio } from "@/lib/studio-storage";
-import { newEditToken } from "./logic";
+import { newEditToken, renameCouple } from "./logic";
 import type { Notify } from "./useNotice";
 
 export interface StudioSession {
@@ -66,11 +66,11 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
 
       const stored = params.get("new") ? null : loadStoredStudio();
       if (stored && !(hasUrlPrefill && stored.publishedSlug)) {
-        const nextDraft = { ...stored.draft };
+        let nextDraft = { ...stored.draft };
         if (!stored.publishedSlug) {
           if (urlTier === "1d" || urlTier === "2d" || urlTier === "3d") nextDraft.tier = urlTier;
-          if (urlHim) nextDraft.him = urlHim.slice(0, 24);
-          if (urlHer) nextDraft.her = urlHer.slice(0, 24);
+          if (urlHim) nextDraft = renameCouple(nextDraft, "him", urlHim.slice(0, 24));
+          if (urlHer) nextDraft = renameCouple(nextDraft, "her", urlHer.slice(0, 24));
         }
         s.setDraft(nextDraft);
         s.setEditToken(stored.editToken);

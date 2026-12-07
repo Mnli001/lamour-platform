@@ -52,16 +52,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function PendingPayment({ slug }: { slug: string }) {
+function PendingPayment({ slug, pi }: { slug: string; pi: string }) {
+  const retryHref = `/s/${slug}?pi=${encodeURIComponent(pi)}`;
   return (
     <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
       <div className="max-w-md text-center space-y-4">
-                <h1 className="font-serif text-3xl">Төлбөрийг баталгаажуулж байна</h1>
+        <h1 className="font-serif text-3xl">Төлбөрийг баталгаажуулж байна</h1>
         <p className="text-sm text-[#e3c2ba]">
           Банкнаас баталгаажуулалт ирэхэд хэдэн секунд шаардагдаж магадгүй. Хуудас автоматаар шинэчлэгдэнэ.
         </p>
-        <meta httpEquiv="refresh" content="4" />
-        <a href={`/s/${slug}`} className="inline-block text-xs text-[#d9b872] underline">Одоо шинэчлэх</a>
+        <meta httpEquiv="refresh" content={`4;url=${retryHref}`} />
+        <a href={retryHref} className="inline-block text-xs text-[#d9b872] underline">Одоо шинэчлэх</a>
       </div>
     </main>
   );
@@ -115,7 +116,7 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
     paidJustNow ? getPublishedMuseumBySlug(slug) : loadPublishedMuseum(slug),
     getPublishedStatus(slug),
   ]);
-  if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} />;
+  if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} pi={pi} />;
   // Published once and now past its storage period: say so, rather than "not found".
   if (!museum && status) return <Closed slug={slug} deleted={status.deleted} />;
   if (!museum || !status) notFound();

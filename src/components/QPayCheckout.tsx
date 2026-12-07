@@ -82,23 +82,26 @@ export default function QPayCheckout({
     };
   }, [slug, museumId]);
 
+  const pendingKey = `${museumId}:${tier}`;
+
   // A payment opened before a refresh: pick it up again (the server would also hand back the same one).
   useEffect(() => {
-    const p = loadPending(museumId);
+    const p = loadPending(pendingKey);
     if (p) setInvoice({ ...p, amountMnt: PRICES_MNT[tier], slug });
+    else setInvoice(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [museumId]);
+  }, [pendingKey]);
 
   const poll = usePaymentPoll(invoice?.providerInvoiceId ?? null, (r) => {
-    savePending(museumId, null);
+    savePending(pendingKey, null);
     onSuccessRef.current({ slug: r.slug, museumId, tier: (r.tier as Tier) || tier });
   });
   useEffect(() => {
     if (poll.status !== "cancelled") return;
-    savePending(museumId, null);
+    savePending(pendingKey, null);
     setInvoice(null);
     setError("Төлбөрийн хугацаа дууссан тул нэхэмжлэх цуцлагдлаа. Доорх товчоор шинээр төлнө үү.");
-  }, [poll.status, museumId]);
+  }, [poll.status, pendingKey]);
 
   const submitting = useRef(false);
   async function createInvoice() {
@@ -118,15 +121,15 @@ export default function QPayCheckout({
       });
       const data = await res.json();
       if (res.status === 409 && data.published && data.slug) {
-        savePending(museumId, null);
+        savePending(pendingKey, null);
         return onSuccess({ slug: data.slug, museumId, tier });
       }
       if (!res.ok || !data.ok) throw new Error(data.error || "Нэхэмжлэх үүсгэж чадсангүй.");
       if (data.alreadyPaid) {
-        savePending(museumId, null);
+        savePending(pendingKey, null);
         return onSuccess({ slug: data.slug, museumId, tier: data.tier });
       }
-      savePending(museumId, { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() });
+      savePending(pendingKey, { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() });
       setInvoice(data);
     } catch (err) {
       setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.");
@@ -147,7 +150,7 @@ export default function QPayCheckout({
         body: JSON.stringify({ action: "simulate_paid", providerInvoiceId: invoice.providerInvoiceId }),
       });
       const data = await res.json();
-      if (data.ok && data.paid) { savePending(museumId, null); onSuccess({ slug: data.slug, museumId, tier: data.tier }); }
+      if (data.ok && data.paid) { savePending(pendingKey, null); onSuccess({ slug: data.slug, museumId, tier: data.tier }); }
       else setError(data.error || "Туршилтын төлбөр амжилтгүй.");
     } catch {
       setError("Сүлжээний алдаа.");
@@ -268,7 +271,7 @@ export default function QPayCheckout({
             </div>
           )}
 
-          <button type="button" onClick={() => { savePending(museumId, null); setInvoice(null); }} className="text-sm text-mute link-quiet cursor-pointer">
+          <button type="button" onClick={() => { savePending(pendingKey, null); setInvoice(null); }} className="text-sm text-mute link-quiet cursor-pointer">
             Хаягаа өөрчлөх
           </button>
         </div>
