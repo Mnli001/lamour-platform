@@ -278,6 +278,50 @@ function drawWaxSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: n
   ctx.restore();
 }
 
+/** Draws the official L'AMOUR arched L'A monogram crest cleanly at (x, y) with width `size`. */
+function drawLamourCrest(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, theme: CardTheme) {
+  const s = size / 80;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+
+  const grad = ctx.createLinearGradient(0, 0, 80, 82);
+  grad.addColorStop(0, theme.foilA);
+  grad.addColorStop(0.5, theme.foilB);
+  grad.addColorStop(1, theme.foilC);
+  ctx.strokeStyle = grad;
+
+  // Outer museum arch
+  ctx.lineWidth = 2.0;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(new Path2D("M12 76V34C12 18.5 24.5 6 40 6C55.5 6 68 18.5 68 34V76H12Z"));
+
+  // Inner arch hairline
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 0.9;
+  ctx.stroke(new Path2D("M16.5 72V35C16.5 21.8 27 11 40 11C53 11 63.5 21.8 63.5 35V72"));
+  ctx.restore();
+
+  // Interlocking Serif L
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = "square";
+  ctx.stroke(new Path2D("M26 27H32.5M29.2 27V57H43.5V52.5"));
+
+  // Delicate apostrophe
+  ctx.lineWidth = 1.9;
+  ctx.lineCap = "round";
+  ctx.stroke(new Path2D("M36.5 24.5C37.3 25.8 36.8 27.8 35.4 29"));
+
+  // Interlocking Serif A
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = "square";
+  ctx.stroke(new Path2D("M36 57L46.5 29L56.5 57M39.8 47.5H52.5M33.5 57H39M53.5 57H59"));
+
+  ctx.restore();
+}
+
 export interface RenderGiftCardParams {
   /** Destination encoded inside the QR code. */
   qrUrl: string;
@@ -395,19 +439,24 @@ export async function renderGiftCardDataUrl(params: RenderGiftCardParams): Promi
   drawSparkle(ctx, splitX - 88, padY + 260, 7, foil);
   drawSparkle(ctx, splitX - 110, padY + cardH - 180, 9, foil);
 
-  // 3. LEFT SIDE: Editorial invitation typography
+  // 3. LEFT SIDE: Official top-left L'AMOUR logo lockup + editorial invitation typography
   const leftX = padX + 120;
   const leftMaxW = splitX - leftX - 68;
 
+  // Official L'AMOUR arched crest + wordmark in the top-left corner
+  drawLamourCrest(ctx, leftX - 6, padY + 114, 84, theme);
   ctx.textAlign = "left";
   ctx.fillStyle = theme.accent;
-  ctx.font = `600 24px ${sans}`;
-  ctx.fillText("✦   L'AMOUR  •  ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ", leftX, padY + 168);
+  ctx.font = `600 36px ${display}`;
+  ctx.fillText("L'AMOUR", leftX + 94, padY + 154);
+  ctx.fillStyle = theme.muted;
+  ctx.font = `600 17px ${sans}`;
+  ctx.fillText("ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ", leftX + 96, padY + 184);
 
-  const nameSize = fitText(ctx, title, display, 146, leftMaxW, "italic 600");
+  const nameSize = fitText(ctx, title, display, 142, leftMaxW, "italic 600");
   ctx.fillStyle = theme.ink;
   ctx.font = `italic 600 ${nameSize}px ${display}`;
-  const nameY = padY + 235 + nameSize * 0.92;
+  const nameY = padY + 260 + nameSize * 0.92;
   ctx.fillText(title, leftX - 4, nameY);
 
   const divY = nameY + 46;
