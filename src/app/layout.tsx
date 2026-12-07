@@ -17,9 +17,9 @@ const sans = Golos_Text({
   display: "swap",
 });
 
-const title = "L'AMOUR — Хосуудын Хувийн Дижитал Музей";
+const title = "L'AMOUR — Хосуудын хувийн дурсамжийн музей";
 const description =
-  "Хайртай хүндээ зориулан хамтын дурсамж, бичлэг, сэтгэлийн захидлаа 1D, 2D эсвэл 3D хувийн музей болгон бэлэглээрэй.";
+  "Хайртай хүнтэйгээ хамт авахуулсан зураг, бичлэг, сэтгэлийн үгээ 1D, 2D, 3D хувийн музей болгоод бэлэглээрэй.";
 
 // og:image / twitter:image come from app/opengraph-image.png automatically.
 export const metadata: Metadata = {

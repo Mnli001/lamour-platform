@@ -165,7 +165,7 @@ export const TrailerStage = memo(function TrailerStage({
               <span className="block font-display text-xl sm:text-2xl text-ivory leading-tight">{EXHIBITS[tier].name}</span>
               <span className="block text-xs sm:text-sm text-blush">{EXHIBITS[tier].kind}</span>
             </span>
-            <span className="btn btn-gilt px-3.5 py-2 text-xs sm:text-sm shrink-0">Дотогш орох</span>
+            <span className="btn btn-gilt px-3.5 py-2 text-xs sm:text-sm shrink-0">Орж үзэх</span>
           </span>
         </div>
       </div>
@@ -277,7 +277,7 @@ export const FramedTrailer = memo(function FramedTrailer({ tier, hold = false, o
             />
           )}
           <span className="absolute z-20 left-3 bottom-3 btn btn-gilt px-3.5 py-2 text-xs opacity-0 translate-y-1 transition duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 pointer-events-none">
-            Дотогш орж үзэх
+            Орж үзэх
           </span>
         </div>
       </div>

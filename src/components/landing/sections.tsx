@@ -30,8 +30,8 @@ export function SiteHeader({ resume }: { resume: Resume }) {
 
         <div className="flex items-center gap-2.5">
           <Link href={resume ? "/create" : "/create?tier=3d"} className="btn btn-gilt px-4 sm:px-5 py-2.5 text-sm whitespace-nowrap">
-            <span className="sm:hidden">{resume ? "Үргэлжлүүлэх" : "Бүтээх"}</span>
-            <span className="hidden sm:inline">{resume ? "Музейгээ үргэлжлүүлэх" : "Музей бүтээх"}</span>
+            <span className="sm:hidden">{resume ? "Үргэлжлүүлэх" : "Хийх"}</span>
+            <span className="hidden sm:inline">{resume ? "Музейгээ үргэлжлүүлэх" : "Музей хийх"}</span>
           </Link>
           <button
             type="button"
@@ -73,13 +73,13 @@ export function HeroSection({
     <section id="top" className="wall px-5 sm:px-8 pt-10 pb-16 sm:pt-14 sm:pb-24">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-8 items-center">
         <div className="lg:col-span-5 lg:self-end">
-          <p className="text-sm text-gilt-hi">Хосуудад зориулсан хувийн музей</p>
+          <p className="text-sm text-gilt-hi">Зөвхөн та хоёрын дурсамжийн музей</p>
           <h1 className="mt-3 font-display text-[2.6rem] leading-[1.06] sm:text-6xl xl:text-[4.25rem] xl:leading-[1.03] text-ivory">
             Та хоёрын дурсамж <span className="text-gilt-grad">музей болно</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg leading-relaxed text-blush max-w-[32rem]">
-            Зураг, бичлэг, захидлаа оруулахад та хоёрын нэртэй музей бүтнэ. Хайрт тань QR картаа уншуулаад дотор нь орж,
-            дурсамжуудаараа алхана.
+            Зураг, бичлэг, сэтгэлийн үгээ оруулаад л та хоёрын нэртэй музей бэлэн болно. Хайрт тань QR картаа уншуулаад
+            шууд дотор нь орж, дурсамжаараа аялна.
           </p>
         </div>
 
@@ -96,7 +96,7 @@ export function HeroSection({
               window.location.assign(createHref(heroTier, him, her));
             }}
           >
-            <p className="font-display text-xl text-ivory">Та хоёрын нэрээр эхлүүлнэ</p>
+            <p className="font-display text-xl text-ivory">Хоёулангийнхаа нэрийг бичээд эхэлье</p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <label className="block text-sm text-blush">
                 Залуугийн нэр
@@ -108,20 +108,20 @@ export function HeroSection({
               </label>
             </div>
             <button type="submit" className="btn btn-gilt mt-4 w-full px-5 py-4 text-base">
-              {him.trim() && her.trim() ? `${him.trim()} & ${her.trim()}: музейгээ бүтээх` : "Музейгээ үнэгүй бүтээж эхлэх"}
+              {him.trim() && her.trim() ? `${him.trim()} & ${her.trim()} — музейгээ хийж эхлэх` : "Музейгээ үнэгүй хийж эхлэх"}
             </button>
             <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-blush">
-              <li>Бүтээх, үзэх үнэгүй</li>
-              <li>Хэвлэх QR карттай</li>
+              <li>Хийж үзэх нь үнэгүй</li>
+              <li>Хэвлээд өгөх QR карттай</li>
             </ul>
           </form>
 
           {resume && (
             <p className="mt-4 text-sm text-blush">
               {resume.names ? `«${resume.names}» ` : ""}
-              {resume.published ? "музей тань нийтлэгдсэн байна. " : "ноорог тань хадгалагдсан байна. "}
+              {resume.published ? "музей чинь нээлттэй байна. " : "хийж байсан ноорог чинь хадгалагдсан байна. "}
               <Link href="/create" className="link-quiet text-gilt-hi">
-                {resume.published ? "Засварлах" : "Үргэлжлүүлэх"}
+                {resume.published ? "Засах" : "Үргэлжлүүлэх"}
               </Link>
             </p>
           )}
@@ -137,9 +137,9 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
     <section id="exhibits" className="px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
       <div className="max-w-7xl mx-auto">
         <div className="max-w-2xl">
-          <h2 className="font-display text-4xl sm:text-5xl leading-tight">Гурван загвар, нэг түүх</h2>
+          <h2 className="font-display text-4xl sm:text-5xl leading-tight">3 өөр загвараас сонгоорой</h2>
           <p className="mt-4 text-base sm:text-lg text-blush leading-relaxed">
-            Оруулсан зураг, захидал тань гурвууланд нь адилхан ажиллана. Бүтээх явцдаа хүссэн үедээ сольж үзээрэй.
+            Нэг удаа зураг, захиагаа оруулчихвал гурвууланд нь шууд таарна. Хийж байхдаа аль нь гоё харагдахыг сольж үзээд сонгоорой.
           </p>
         </div>
 
@@ -169,10 +169,10 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
                     </ul>
                     <div className="mt-5 flex flex-wrap gap-3">
                       <Link href={createHref(t, him, her)} className="btn btn-gilt px-4 py-2.5 text-sm">
-                        Энэ загвараар бүтээх
+                        Энэ загвараар хийх
                       </Link>
                       <button type="button" onClick={() => openDemo(t)} className="btn btn-line px-4 py-2.5 text-sm">
-                        Орж үзэх
+                        Туршиж үзэх
                       </button>
                     </div>
                   </div>
@@ -197,24 +197,24 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
               </figcaption>
             </figure>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs tracking-wider uppercase text-blush/80">Шинэ үеийн 3D ордон</span>
+              <span className="text-xs tracking-wider uppercase text-blush/80">Шинэ хувилбар</span>
             </div>
             <h3 className="mt-4 font-display text-3xl sm:text-4xl text-ivory">3D-PLUS Version</h3>
             <p className="mt-3 text-base leading-relaxed text-ivory/90 max-w-[38rem]">
-              Илүү гайхалтай, илүү уудам орон зай. Та хоёрын дурсамжийг зөвхөн үзээд өнгөрөх бус, дотор нь бодитоор амьдарч мэдрэх цоо шинэ 3D ертөнц удахгүй нээгдэнэ.
+              Илүү том, илүү бодит орчин. Зургаа зүгээр нэг хараад өнгөрөх биш, яг л хамтдаа болзоонд явж байгаа юм шиг мэдрэмж өгөх шинэ 3D ордон удахгүй гарна.
             </p>
             <ul className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm text-blush">
               <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Илүү том, уудам орчин — кино танхим, ресторан, одон орны дуран, нууц цэцэрлэг
+                Том орон зай — кино танхим, ресторан, дурантай тагт, нууц цэцэрлэг
               </li>
               <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Илүү олон функц — хамт зураг зурах, хундага тулгах, вальс, хүслийн дэнлүү
+                Олон үйлдэл — хамт зураг зурах, хундага тулгах, вальс эргэх, дэнлүү хөөргөх
               </li>
               <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Илүү гоё мэдрэмж — бодит дүрүүд, орон зайн дуу чимээ, зөөлөн гэрэл сүүдэр
+                Бодит мэдрэмж — амьд хөдөлгөөнтэй дүрүүд, орчны дуу чимээ, зөөлөн гэрэл
               </li>
               <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Илүү өөр шинэ зүйлс — тасралтгүй нэмэгдэх романтик гэнэтийн бэлгүүд
+                Шинэ сюрпризүүд — цаашдаа ч романтик шинэ зүйлс нэмэгдээд явна
               </li>
             </ul>
           </article>
@@ -229,7 +229,7 @@ export const HowSection = memo(function HowSection() {
   return (
     <section id="how" className="wall-deep px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
       <div className="max-w-7xl mx-auto">
-        <h2 className="font-display text-4xl sm:text-5xl leading-tight max-w-2xl">Гурван алхмаар бэлэн болно</h2>
+        <h2 className="font-display text-4xl sm:text-5xl leading-tight max-w-2xl">Ердөө 3 алхмаар бэлэн болно</h2>
         <ol className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-0">
           {STEPS.map((s, i) => (
             <li key={s.title} className="md:px-8 md:first:pl-0 md:last:pr-0 md:border-l md:first:border-l-0 border-gilt/25">
@@ -289,7 +289,7 @@ export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
                 className="w-full aspect-[3/2] rounded-2xl border border-gilt/25 bg-white/[0.04] flex items-center justify-center text-sm text-blush shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)]"
                 aria-hidden="true"
               >
-                Урилгын карт бэлтгэж байна…
+                Картыг ачаалж байна…
               </div>
             )}
           </div>
@@ -320,10 +320,10 @@ export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
         </div>
 
         <div className="lg:col-span-6">
-          <h2 className="font-display text-4xl sm:text-5xl leading-tight">Бэлгээ ингэж гардуулна</h2>
+          <h2 className="font-display text-4xl sm:text-5xl leading-tight">Хайртдаа ингэж бэлэглэнэ</h2>
           <p className="mt-4 text-base sm:text-lg text-blush leading-relaxed max-w-[34rem]">
-            Төлбөр баталгаажмагц 3 загвараас сонгоод 1800×1200 HD картаа хэвлэх эсвэл холбоосоор нь илгээнэ. Жишээ картын QR
-            жинхэнэ: уншуулаад үзээрэй.
+            Төлбөрөө хийнгүүт 3 өнгөний загвараас сонгоод хэвлэхэд бэлэн чанартай QR картаа татаж авна, эсвэл линкээр нь
+            шууд явуулчихна. Хажуугийн жишээ QR жинхэнэ шүү — утсаараа уншуулаад үзээрэй.
           </p>
           <ul className="mt-8 space-y-5 max-w-[34rem]">
             {GIFT_POINTS.map(([title, body]) => (
@@ -333,9 +333,9 @@ export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
               </li>
             ))}
             <li className="border-l border-gilt/50 pl-5">
-              <p className="font-display text-2xl">Ойн өдрүүдээрээ шинэ дурсамж нэмээрэй</p>
+              <p className="font-display text-2xl">Ойн өдрүүдээрээ зураг нэмээд яваарай</p>
               <p className="mt-1 text-base text-blush leading-relaxed">
-                Нэг удаа үзээд дуусах биш — засварлах хувийн холбоосоороо хүссэн үедээ орж шинэ зураг, захидал нэмэн баяжуулна.
+                Нэг үзээд орхих бэлэг биш — засах линкээрээ хэзээ ч ороод шинэ зураг, захиа нэмж баяжуулж болно.
               </p>
             </li>
           </ul>
@@ -350,7 +350,7 @@ export const FaqSection = memo(function FaqSection() {
   return (
     <section id="faq" className="wall-deep px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
       <div className="max-w-3xl mx-auto">
-        <h2 className="font-display text-4xl sm:text-5xl leading-tight">Түгээмэл асуулт</h2>
+        <h2 className="font-display text-4xl sm:text-5xl leading-tight">Түгээмэл асуултууд</h2>
         <div className="mt-10 border-t border-gilt/30">
           {FAQS.map((item, idx) => {
             const open = openFaq === idx;
@@ -391,17 +391,17 @@ export function ClosingSection({ ctaHref, resume, openDemo }: { ctaHref: string;
       <div className="max-w-3xl mx-auto">
         <LamourCrest className="w-14 h-14 mx-auto" />
         <h2 className="mt-6 font-display text-4xl sm:text-6xl leading-[1.08]">
-          Эхний танхимаа <span className="text-gilt-grad">өнөөдөр нээгээрэй</span>
+          Өөрсдийн музейгээ <span className="text-gilt-grad">өнөөдөр хийж үзээрэй</span>
         </h2>
         <p className="mt-5 text-base sm:text-lg text-blush leading-relaxed max-w-xl mx-auto">
-          Эхлээд бүтээгээд, дотор нь орж үзээрэй. Сэтгэлд хүрсэн үедээ л нийтэлнэ.
+          Эхлээд үнэгүй хийгээд, дотор нь орж шалгаарай. Яг таалагдсан үедээ л нээгээд хайртдаа бэлэглээрэй.
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <Link href={ctaHref} className="btn btn-gilt px-7 py-4 text-base">
-            {resume ? "Музейгээ үргэлжлүүлэх" : "Музейгээ бүтээж эхлэх"}
+            {resume ? "Музейгээ үргэлжлүүлэх" : "Үнэгүй хийж эхлэх"}
           </Link>
           <button type="button" onClick={() => openDemo("3d")} className="btn btn-line px-7 py-4 text-base">
-            Жишээ музейд орох
+            Жишээ музейг үзэх
           </button>
         </div>
       </div>
