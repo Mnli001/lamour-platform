@@ -4,5 +4,12 @@ node_modules/
 temp_frame_*.jpg
 *.tsbuildinfo
 public/videos/*.webm
+public/videos/*.sb-*
 .lamour-data/
 uploads/
+screenshots/
+.audit-shots/
+art-src/
+reference/
+docs/
+audit-shots.mjs

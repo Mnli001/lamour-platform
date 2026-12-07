@@ -68,7 +68,15 @@ export async function GET(req: Request, context: { params: Promise<{ filename: s
     };
     if (size === null) {
       if (storageMode() !== "r2" || (!row && !fromBucket)) return NOT_FOUND();
-      return new NextResponse(null, { status: 302, headers: { ...headers, "Cache-Control": "private, no-store", Location: presignedGetUrl(filename, PRESIGN_SECONDS) } });
+      return new NextResponse(null, {
+        status: 302,
+        headers: {
+          ...headers,
+          // Let browsers reuse the signed R2 redirect for 3 min (well within 10 min presign TTL) to avoid repeated Railway/DB hits during video seeking.
+          "Cache-Control": signed ? "private, max-age=180" : "private, no-store",
+          Location: presignedGetUrl(filename, PRESIGN_SECONDS),
+        },
+      });
     }
 
     const ext = path.extname(filename).toLowerCase();

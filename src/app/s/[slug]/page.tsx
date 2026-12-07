@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getPublishedMuseumBySlug, getPublishedStatus } from "@/lib/supabase";
 import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
@@ -14,10 +15,13 @@ interface Props {
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace(/\/$/, "");
 
+// Deduplicates the Supabase read shared by generateMetadata() and RecipientGiftPage() within one request.
+const loadPublishedMuseum = cache((slug: string) => getPublishedMuseumBySlug(slug));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   // the page itself reports a database failure (error.tsx); the head falls back to the generic title
-  const museum = await getPublishedMuseumBySlug(slug).catch(() => null);
+  const museum = await loadPublishedMuseum(slug).catch(() => null);
 
   const title = museum
     ? `${museum.him} & ${museum.her} — Хайрын Дурсамжийн Музей`
@@ -37,8 +41,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "L'AMOUR",
       locale: "mn_MN",
       type: "website",
+      images: [{ url: `${APP_URL}/videos/poster-3d.jpg`, width: 1280, height: 800, alt: title }],
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [`${APP_URL}/videos/poster-3d.jpg`],
+    },
   };
 }
 
@@ -101,8 +111,10 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
     }
   }
 
-  const museum = await getPublishedMuseumBySlug(slug);
-  const status = await getPublishedStatus(slug);
+  const [museum, status] = await Promise.all([
+    paidJustNow ? getPublishedMuseumBySlug(slug) : loadPublishedMuseum(slug),
+    getPublishedStatus(slug),
+  ]);
   if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} />;
   // Published once and now past its storage period: say so, rather than "not found".
   if (!museum && status) return <Closed slug={slug} deleted={status.deleted} />;
@@ -116,7 +128,7 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
         src={templateSrc}
         className="w-full h-full border-0 absolute inset-0 z-0"
         title={`${museum.him} & ${museum.her} Музей`}
-        allow="autoplay; fullscreen; xr-spatial-tracking"
+        allow="autoplay; fullscreen; camera; microphone; xr-spatial-tracking"
         allowFullScreen
       />
 

@@ -24,6 +24,8 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // pages and templates; not Next's hashed build files, not /api (see above)
-  matcher: ["/((?!_next/static|_next/image|api/).*)"],
+  // pages and HTML templates; skip Next's hashed build files, /api (see above), and static assets/videos
+  matcher: [
+    "/((?!_next/static|_next/image|api/|videos/|assets/|templates/engine/|favicon\\.ico|robots\\.txt|sitemap\\.xml|lamour-logo\\.svg).*)",
+  ],
 };
