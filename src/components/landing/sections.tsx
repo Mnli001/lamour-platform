@@ -1,6 +1,7 @@
 import { memo, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Tier } from "@/lib/schema";
+import { CARD_THEMES, renderGiftCardDataUrl, type CardTheme, type CardThemeId } from "@/lib/gift-card-render";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import LamourLogo, { LamourCrest } from "../LamourLogo";
 import { createHref, EXHIBITS, FAQS, GIFT_POINTS, NAV, STEPS } from "./content";
@@ -245,161 +246,65 @@ export const HowSection = memo(function HowSection() {
   );
 });
 
-/** The sample printable card. Its QR is real and opens the 3D demo; the QR library loads only here. */
-const SAMPLE_THEMES = {
-  ivory: {
-    label: "Хааны урилга",
-    swatch: "linear-gradient(135deg,#fbf6ec,#dfc184)",
-    cardBg: "linear-gradient(155deg,#fdfaf3,#f4ead8)",
-    ink: "#260b11",
-    muted: "rgba(38,11,17,0.62)",
-    accent: "#7c1a2e",
-    border: "rgba(181,134,56,0.65)",
-    archBg: "rgba(255,253,249,0.92)",
-    qrBg: "#fffdf9",
-    qrInk: "#260b11",
-    seal: "radial-gradient(circle at 32% 30%,#a3223a,#5a0e1d 72%,#2a050d)",
-    sealInk: "#f7dfb0",
-  },
-  velvet: {
-    label: "Шөнийн хилэн",
-    swatch: "linear-gradient(135deg,#380d19,#150409)",
-    cardBg: "linear-gradient(155deg,#2c0a14,#17050a)",
-    ink: "#fdf5e6",
-    muted: "rgba(253,245,230,0.68)",
-    accent: "#f2d28b",
-    border: "rgba(212,164,78,0.62)",
-    archBg: "rgba(255,248,236,0.06)",
-    qrBg: "#fdf9f1",
-    qrInk: "#260b11",
-    seal: "radial-gradient(circle at 32% 30%,#d8a852,#8f611c 72%,#3c2407)",
-    sealInk: "#260b11",
-  },
-  blush: {
-    label: "Сарнайн захидал",
-    swatch: "linear-gradient(135deg,#fdf2f0,#e8b8b8)",
-    cardBg: "linear-gradient(155deg,#fff8f7,#f7e5e3)",
-    ink: "#3a121c",
-    muted: "rgba(58,18,28,0.62)",
-    accent: "#9a2d47",
-    border: "rgba(195,131,114,0.68)",
-    archBg: "rgba(255,253,252,0.94)",
-    qrBg: "#fffdfd",
-    qrInk: "#3a121c",
-    seal: "radial-gradient(circle at 32% 30%,#c2556b,#7d2438 72%,#3b0b16)",
-    sealInk: "#fff4ed",
-  },
-} as const;
-
-type SampleThemeKey = keyof typeof SAMPLE_THEMES;
-
+/** The sample printable card — rendered with the exact same 1800×1200 couture renderer used after checkout. */
 export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
-  const [themeKey, setThemeKey] = useState<SampleThemeKey>("ivory");
-  const [demoQr, setDemoQr] = useState("");
-  const t = SAMPLE_THEMES[themeKey];
+  const [themeId, setThemeId] = useState<CardThemeId>("ivory");
+  const [cardUrl, setCardUrl] = useState("");
 
   useEffect(() => {
     let active = true;
-    import("qrcode")
-      .then((QRCode) =>
-        QRCode.toDataURL(`${window.location.origin}/templates/3d.html?demo=1`, {
-          width: 220,
-          margin: 1,
-          errorCorrectionLevel: "H",
-          color: { dark: t.qrInk, light: t.qrBg },
-        })
-      )
+    const origin = window.location.origin;
+    renderGiftCardDataUrl({
+      qrUrl: `${origin}/templates/3d.html?demo=1`,
+      displayUrl: `${origin.replace(/^https?:\/\//, "")}/s/ta-hoyor`,
+      title: coupleLabel,
+      tier: "3d",
+      themeId,
+    })
       .then((url) => {
-        if (active) setDemoQr(url);
+        if (active && url) setCardUrl(url);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [t.qrInk, t.qrBg]);
+  }, [coupleLabel, themeId]);
 
   return (
     <section id="gift" className="wall px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-6 flex flex-col items-center gap-6">
-          <div
-            className="relative w-full max-w-[29rem] aspect-[3/2] rounded-[22px] p-5 sm:p-6 -rotate-1 hover:rotate-0 transition-transform duration-500 shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)] overflow-hidden"
-            style={{ background: t.cardBg, color: t.ink, border: `1px solid ${t.border}` }}
-          >
-            {/* Double gold-foil inner borders */}
-            <div className="absolute inset-2.5 rounded-[16px] pointer-events-none" style={{ border: `1.5px solid ${t.border}` }} aria-hidden="true" />
-            <div className="absolute inset-3.5 rounded-[12px] pointer-events-none opacity-60" style={{ border: `1px solid ${t.border}` }} aria-hidden="true" />
-
-            <div className="relative h-full grid grid-cols-12 gap-3 items-stretch px-2 py-1.5">
-              {/* Left editorial invitation */}
-              <div className="col-span-7 flex flex-col justify-between pr-2" style={{ borderRight: `1px solid ${t.border}` }}>
-                <div>
-                  <p className="text-[10px] tracking-[0.18em] uppercase font-semibold" style={{ color: t.accent }}>
-                    ✦ L&apos;AMOUR • МУЗЕЙ
-                  </p>
-                  <p className="mt-2.5 font-display italic text-2xl sm:text-[2rem] leading-[1.08] break-words">
-                    {coupleLabel}
-                  </p>
-                  <div className="mt-2.5 flex items-center gap-2" aria-hidden="true">
-                    <span className="h-px w-8" style={{ background: t.border }} />
-                    <span className="text-[10px]" style={{ color: t.accent }}>♥</span>
-                    <span className="h-px w-8" style={{ background: t.border }} />
-                  </div>
-                </div>
-                <div>
-                  <p className="font-display italic text-sm sm:text-base leading-snug">
-                    Камераараа уншуулаад бидний ордонд зочлоорой.
-                  </p>
-                  <p className="mt-2 text-[10px] tracking-wide" style={{ color: t.muted }}>
-                    lamour.mn/s/ta-hoyor
-                  </p>
-                </div>
+          <div className="w-full max-w-[33rem] -rotate-1 hover:rotate-0 transition-transform duration-500">
+            {cardUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={cardUrl}
+                alt="Жишээ 3D музейг нээх L'AMOUR хэвлэлийн QR бэлгийн карт"
+                width={1800}
+                height={1200}
+                className="w-full h-auto rounded-2xl shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)] block"
+              />
+            ) : (
+              <div
+                className="w-full aspect-[3/2] rounded-2xl border border-gilt/25 bg-white/[0.04] flex items-center justify-center text-sm text-blush shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)]"
+                aria-hidden="true"
+              >
+                Урилгын карт бэлтгэж байна…
               </div>
-
-              {/* Right cathedral-arched QR medallion */}
-              <div className="col-span-5 flex flex-col items-center justify-center relative">
-                <div
-                  className="w-full h-full max-w-[144px] rounded-t-full rounded-b-xl px-2.5 pt-4 pb-2.5 flex flex-col items-center justify-between relative"
-                  style={{ background: t.archBg, border: `1.5px solid ${t.border}` }}
-                >
-                  <span className="text-[8.5px] tracking-[0.16em] uppercase font-semibold" style={{ color: t.accent }}>
-                    ✦ ХУВИЙН УРИЛГА
-                  </span>
-                  <div className="relative p-1.5 rounded-lg" style={{ background: t.qrBg, border: `1px solid ${t.border}` }}>
-                    {demoQr ? (
-                      <img src={demoQr} alt="Жишээ 3D музейг нээх QR код" width={88} height={88} className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] block" />
-                    ) : (
-                      <span className="block w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] bg-ink/10" aria-hidden="true" />
-                    )}
-                  </div>
-                  <span className="text-[8.5px] tracking-[0.12em] uppercase" style={{ color: t.muted }}>
-                    SCAN TO ENTER
-                  </span>
-                </div>
-                {/* 3D Embossed Wax Seal */}
-                <span
-                  className="absolute -left-2 -bottom-1 w-10 h-10 rounded-full flex items-center justify-center shadow-[0_8px_18px_rgba(0,0,0,0.45)] text-xs"
-                  style={{ background: t.seal, color: t.sealInk, border: "1.5px solid rgba(255,235,200,0.35)" }}
-                  aria-hidden="true"
-                >
-                  ♥
-                </span>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* 3 Couture theme swatches */}
           <div className="flex flex-wrap justify-center gap-2" role="radiogroup" aria-label="Картны 3 загвар">
-            {(Object.keys(SAMPLE_THEMES) as SampleThemeKey[]).map((key) => {
-              const item = SAMPLE_THEMES[key];
-              const active = key === themeKey;
+            {(Object.values(CARD_THEMES) as CardTheme[]).map((item) => {
+              const active = item.id === themeId;
               return (
                 <button
-                  key={key}
+                  key={item.id}
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() => setThemeKey(key)}
+                  onClick={() => setThemeId(item.id)}
                   className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs border transition-all cursor-pointer ${
                     active
                       ? "border-gilt-hi bg-gilt/15 text-ivory"
