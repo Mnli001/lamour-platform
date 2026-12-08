@@ -468,12 +468,10 @@ body.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-guide):not(#btn-sound){
 .cn-vol-wrap .cn-btn{background:none;border:none;height:30px;min-width:28px;padding:0 4px}
 .cn-vol{width:68px;flex:none}
 body.cinema-open #hint{opacity:0;pointer-events:none}
+body.cinema-open .lamour-demo-back{display:none!important}
 #prompt{transition:bottom .22s ease,opacity .25s,transform .35s cubic-bezier(.22,1,.36,1)}
-body.cinema-open #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 114px)}
-body.cinema-open.cinema-has-vid #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 146px)}
+body.cinema-open #prompt,body.cinema-open.cinema-has-vid #prompt,body.touch.cinema-open #prompt,body.touch.cinema-open.cinema-has-vid #prompt{top:max(10px,env(safe-area-inset-top))!important;bottom:auto!important}
 body.touch.cinema-open #act{opacity:0!important;pointer-events:none!important}
-body.touch.cinema-open #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 174px)!important}
-body.touch.cinema-open.cinema-has-vid #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 212px)!important}
 @media(max-width:640px){#cinema-bar{bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 10px;border-radius:15px}.cn-vol{width:50px}.cn-btn{height:30px;min-width:28px;padding:0 6px;font-size:11.5px}}
 #intro-fade{position:fixed;inset:0;z-index:24;background:radial-gradient(circle at 50% 50%,rgba(16,8,12,.42),rgba(8,4,7,.92));opacity:0;pointer-events:none;transition:opacity .26s ease}
 #intro-fade.on{opacity:1}
@@ -3210,10 +3208,10 @@ function buildRestaurant() {
     const wall = (w, x, z, ry) => { boxM(w, H, 0.4, MAT.rWall, x, H / 2, z, S, ry); blocker(w, H, 0.4, x, H / 2, z, ry); };
     wall(D + 0.4, x0 - 0.2, cz, Math.PI / 2); wall(D + 0.4, x1 + 0.2, cz, Math.PI / 2); wall(W + 0.8, cx, z1 + 0.2, 0);
     [-1, 1].forEach(s => wall(4.6, s * 7.2, z0 + 0.25, 0));
-    // Seal upper archway bulkhead & solid roof deck so night sky never leaks above the restaurant ceiling (offset above y=H to prevent z-fighting with ceiling plane)
-    boxM(W + 0.8, 0.36, D + 1.4, MAT.rWood, cx, H + 0.26, cz - 0.35);
-    boxM(10.6, 2.6, 0.75, MAT.rWall, 0, H + 1.24, z0 + 0.08);
-    boxM(6.2, 0.32, 1.8, MAT.rWood, 0, H + 0.22, z0 - 0.55);
+    // Seal upper archway bulkhead & solid roof deck flush behind z0 so nothing protrudes into the Rotunda
+    boxM(W + 0.8, 0.36, D + 0.4, MAT.rWood, cx, H + 0.26, cz);
+    boxM(10.6, 2.6, 0.55, MAT.rWall, 0, H + 1.24, z0 + 0.18);
+    boxM(6.0, 0.28, 0.55, MAT.rWood, 0, H + 0.18, z0 + 0.18);
     // wainscot, rails and crown all round
     const trim = (len, x, z, ry) => {
         boxM(len, 1.15, 0.05, MAT.rWood, x, 0.575, z, S, ry); boxM(len, 0.05, 0.07, MAT.gold, x, 1.17, z, S, ry);
@@ -3307,8 +3305,8 @@ function wingShell(sign) {
             boxM(2.0, 0.025, 0.035, MAT.gold, cx + px, 0.9, fz); boxM(2.0, 0.025, 0.035, MAT.gold, cx + px, 0.22, fz);
             boxM(0.025, 0.68, 0.035, MAT.gold, cx + px - 1.0, 0.56, fz); boxM(0.025, 0.68, 0.035, MAT.gold, cx + px + 1.0, 0.56, fz);
         }
-        // fill between rotunda vertex and wing wall
-        boxM(0.55, 7.6, 1.7, mat, sign * 11.4, 3.8, sz * 5.55); blocker(0.55, 7.6, 1.7, sign * 11.4, 3.8, sz * 5.55);
+        // fill between rotunda vertex and wing wall (inset slightly to prevent coplanar z-fighting seams)
+        boxM(0.52, 7.54, 1.44, mat, sign * 11.44, 3.77, sz * 5.42); blocker(0.55, 7.6, 1.7, sign * 11.4, 3.8, sz * 5.55);
     });
     const ex = sign * 29.15;
     boxM(0.3, 7.6, 12.9, sign > 0 ? MAT.roseWall : MAT.plum, ex, 3.8, 0); blocker(0.3, 7.6, 12.9, ex, 3.8, 0);
@@ -10937,7 +10935,7 @@ function initRenderer() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x120d14);
     scene.fog = new THREE.FogExp2(0x1b121c, 0.0065);
-    camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.08, 1100);
+    camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 650);
     camera.position.set(0, 4, 12);
     renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
     PERF.cap = Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
