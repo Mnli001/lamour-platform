@@ -18,7 +18,7 @@ export default function GiftCornerBadge({ slug, daysLeft }: { slug: string; days
       {!hidden && (
         <div className="flex items-center gap-1 rounded-full bg-night/85 backdrop-blur-md border border-gilt/45 shadow-lg pl-3.5 pr-1.5 py-1">
           <a
-            href="/"
+            href="/?ref=gift"
             target="_blank"
             rel="noopener noreferrer"
             className="text-[11px] sm:text-xs text-gilt-hi hover:text-ivory transition-colors whitespace-nowrap"

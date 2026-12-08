@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PRICES_MNT, type Tier } from "@/lib/schema";
 import { CARD_THEMES, renderGiftCardDataUrl, type CardTheme, type CardThemeId } from "@/lib/gift-card-render";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
+import { trackEvent } from "@/lib/analytics";
 import LamourLogo, { LamourCrest } from "../LamourLogo";
 import { createHref, EXHIBITS, FAQS, GIFT_POINTS, NAV, STEPS } from "./content";
 import { FramedTrailer, TrailerStage } from "./Trailers";
@@ -93,6 +94,7 @@ export function HeroSection({
             className="panel p-5 sm:p-6 max-w-[30rem]"
             onSubmit={(e) => {
               e.preventDefault();
+              trackEvent("studio_start", { tier: heroTier, hasNames: Boolean(him.trim() || her.trim()) });
               window.location.assign(createHref(heroTier, him, her));
             }}
           >
@@ -110,9 +112,11 @@ export function HeroSection({
             <button type="submit" className="btn btn-gilt mt-4 w-full px-5 py-4 text-base">
               {him.trim() && her.trim() ? `${him.trim()} & ${her.trim()} — музейгээ хийж эхлэх` : "Музейгээ үнэгүй хийж эхлэх"}
             </button>
-            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-blush">
-              <li>Хийж үзэх нь үнэгүй</li>
-              <li>Хэвлээд өгөх QR карттай</li>
+            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs sm:text-sm text-blush">
+              <li>✦ Хийж үзэх нь үнэгүй</li>
+              <li>✦ 5 минутад бэлэн</li>
+              <li>✦ QPay-ээр шууд нээгдэнэ</li>
+              <li>✦ Хэвлэх QR карттай</li>
             </ul>
           </form>
 

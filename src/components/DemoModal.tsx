@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { Tier } from "../lib/schema";
+import { PRICES_MNT, type Tier } from "../lib/schema";
+import { trackEvent } from "../lib/analytics";
 import LamourLogo from "./LamourLogo";
 
 type WebkitFullscreenDocument = Document & {
@@ -149,9 +150,10 @@ export default function DemoModal({ tier, onClose }: { tier: Tier; onClose: () =
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href={`/create?tier=${activeTier}`}
+            onClick={() => trackEvent("demo_to_studio", { tier: activeTier })}
             className="btn-couture-gold px-4 py-1.5 text-xs font-semibold"
           >
-            Энэ загвараар бүтээх
+            Энэ загвараар бүтээх · {PRICES_MNT[activeTier].toLocaleString("en-US")}₮
           </Link>
           <button
             type="button"

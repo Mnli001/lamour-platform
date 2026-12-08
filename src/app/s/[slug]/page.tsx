@@ -28,8 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? `${museum.him} & ${museum.her} — Хайрын Дурсамжийн Музей`
     : "L'AMOUR — Хайрын Дурсамжийн Музей";
   const description = museum
-    ? `${museum.him} & ${museum.her} хоёрын нандин дурсамжуудаар бүтээсэн интерактив виртуал музейд зочлоорой.`
+    ? `${museum.him} & ${museum.her} хоёрын нандин дурсамжуудаар бүтээсэн хувийн музейд зочлоорой.`
     : "Монголын анхны интерактив дижитал бэлгийн платформ";
+  const previewImage = museum ? `${APP_URL}/videos/poster-${museum.tier}.jpg` : `${APP_URL}/opengraph-image.png`;
 
   return {
     title,
@@ -42,13 +43,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "L'AMOUR",
       locale: "mn_MN",
       type: "website",
-      images: [{ url: `${APP_URL}/videos/poster-3d.jpg`, width: 1280, height: 800, alt: title }],
+      images: [{ url: previewImage, width: 1280, height: 800, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [`${APP_URL}/videos/poster-3d.jpg`],
+      images: [previewImage],
     },
   };
 }
