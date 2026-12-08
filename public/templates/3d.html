@@ -535,6 +535,8 @@ body.touch .lamour-demo-link {top:max(10px,env(safe-area-inset-top));right:max(1
 .lamour-demo-back:hover {border-color:#e8c38ec8;background:#1c141bf2}
 .lamour-demo-back:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
 body.touch .lamour-demo-back {bottom:auto;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));transform:none;padding:6px 12px;font-size:11px}
+body.touch.playing .lamour-demo-back {top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));padding:5px 10px;font-size:10px;opacity:.85}
+@media (max-height:480px){#hud-tl{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));gap:6px}#mini{width:58px;height:58px;border-radius:12px;padding:3px}.mini-exp{width:15px;height:15px;font-size:9px;right:4px;bottom:4px}#pill{padding:5px 9px;border-radius:12px;max-width:170px}#pill-names{font-size:14px;gap:5px}#pill-room{font-size:10px;margin-top:2px}#pill-days{display:none}#hud-tr{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}#hud-tr .ib{width:34px;height:34px;border-radius:10px;font-size:15px}#hud-tr .ib svg{width:16px;height:16px}#act{right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));gap:6px}.rb{width:38px;height:38px;font-size:16px}.rb svg{width:16px;height:16px}#btn-action{width:52px;height:52px;font-size:22px}#joy-hint{width:76px;height:76px;font-size:9px;left:max(14px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}#toast{top:max(8px,env(safe-area-inset-top));width:min(56vw,340px);gap:4px}#toast.below-hunt{top:calc(max(8px,env(safe-area-inset-top)) + 34px)}.toast-item{padding:5px 12px;font-size:11px;line-height:1.25}#prompt{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px)}#prompt-btn{padding:6px 14px;font-size:12.5px}}
 .trial-locked{opacity:.58!important;position:relative}
 .ib.trial-locked::after,.rb.trial-locked::after{content:'🔒';position:absolute;right:-3px;bottom:-3px;font-size:10px;line-height:1;background:rgba(18,12,17,.92);border:1px solid rgba(232,195,142,.55);border-radius:999px;padding:2px}
 </style>
@@ -7513,6 +7515,7 @@ function enterMuseum() {
     if (IS_TOUCH && window.self === window.top && !document.fullscreenElement) {
         try { document.documentElement.requestFullscreen?.().catch?.(() => {}); } catch {}
     }
+    if (IS_TOUCH && innerHeight < 500) { Cam.dist = Cam.distT = Math.max(Cam.distT, 5.4); }
     Audio.init(); setSound(true);
     me = selectedRole === 'her' ? HER : HIM; partner = me === HIM ? HER : HIM;
     refreshSkillBtn();
@@ -10950,7 +10953,7 @@ function initRenderer() {
 }
 function onResize() {
     camera.aspect = innerWidth / innerHeight;
-    camera.fov = camera.aspect < 0.8 ? 64 : camera.aspect < 1.2 ? 58 : 52;
+    camera.fov = camera.aspect < 0.8 ? 66 : (innerHeight < 500 ? 64 : camera.aspect < 1.2 ? 58 : 52);
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     const v = new THREE.Vector2(); renderer.getDrawingBufferSize(v);
