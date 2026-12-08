@@ -224,7 +224,12 @@ export async function buildStatusReport(): Promise<string> {
   const freeGb = disk ? (disk.free / 1024 ** 3).toFixed(2) : "—";
   const totalGb = disk ? (disk.total / 1024 ** 3).toFixed(2) : "—";
   const uptimeMin = Math.floor(process.uptime() / 60);
-  const r2Ok = Boolean(process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID);
+  const r2Ok = Boolean(
+    process.env.R2_BUCKET_NAME &&
+      process.env.R2_ACCESS_KEY_ID &&
+      process.env.R2_SECRET_ACCESS_KEY &&
+      (process.env.R2_ACCOUNT_ID || process.env.R2_ENDPOINT),
+  );
   const wireOk = Boolean(process.env.WIRE_API_KEY);
   const adminOk = Boolean(process.env.ADMIN_KEY);
   const todayErrs = errs.filter((e) => ubDateKey(e.at) === stats.todayDateUb).length;
