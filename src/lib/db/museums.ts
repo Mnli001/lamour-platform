@@ -259,3 +259,48 @@ export async function getPublishedInfo(museumId: string): Promise<{ slug: string
   const pub = Object.values(store.published).find(p => p.museum_id === museumId);
   return pub ? { slug: pub.slug, tier: pub.tier } : null;
 }
+
+/** Reads the museum owner's saved contact email/phone and couple names (for confirmation emails). */
+export async function getMuseumContact(museumId: string): Promise<{ email: string | null; phone: string | null; him: string; her: string } | null> {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from("museums").select("recovery_email, recovery_phone, draft").eq("id", museumId).maybeSingle();
+    if (error) dbError(error);
+    if (!data) return null;
+    const d = (data.draft ?? {}) as { him?: string; her?: string };
+    return {
+      email: typeof data.recovery_email === "string" && data.recovery_email.trim() ? data.recovery_email.trim() : null,
+      phone: typeof data.recovery_phone === "string" && data.recovery_phone.trim() ? data.recovery_phone.trim() : null,
+      him: typeof d.him === "string" ? d.him : "",
+      her: typeof d.her === "string" ? d.her : "",
+    };
+  }
+  const m = (await getLocalStore()).museums[museumId];
+  if (!m) return null;
+  return {
+    email: m.recovery_email?.trim() || null,
+    phone: m.recovery_phone?.trim() || null,
+    him: m.draft?.him || "",
+    her: m.draft?.her || "",
+  };
+}
+
+/** Lists all unique customer email addresses collected before checkout (for /admin announcements). */
+export async function listCustomerEmails(): Promise<string[]> {
+  const sb = getSupabase();
+  const emails = new Set<string>();
+  if (sb) {
+    const { data, error } = await sb.from("museums").select("recovery_email").not("recovery_email", "is", null);
+    if (error) dbError(error);
+    for (const row of data ?? []) {
+      const e = typeof row.recovery_email === "string" ? row.recovery_email.trim().toLowerCase() : "";
+      if (e && e.includes("@")) emails.add(e);
+    }
+    return Array.from(emails);
+  }
+  for (const m of Object.values((await getLocalStore()).museums)) {
+    const e = m.recovery_email?.trim().toLowerCase() || "";
+    if (e && e.includes("@")) emails.add(e);
+  }
+  return Array.from(emails);
+}

@@ -290,10 +290,10 @@ export default function QPayCheckout({
               <input type="tel" autoComplete="tel" value={phone} onChange={(e) => onPhoneChange(e.target.value)} placeholder="9911 0000" className={`${INPUT} mt-1`} />
             </label>
             <label className="block text-sm text-mute">
-              И-мэйл
-              <input type="email" autoComplete="email" value={email} onChange={(e) => onEmailChange(e.target.value)} placeholder="ner@example.com" className={`${INPUT} mt-1`} />
+              И-мэйл (Gmail)
+              <input type="email" autoComplete="email" value={email} onChange={(e) => onEmailChange(e.target.value)} placeholder="ner@gmail.com" className={`${INPUT} mt-1`} />
             </label>
-            <p className="sm:col-span-2 text-sm text-mute">Засварлах холбоосоо гээсэн үед таныг танихад л ашиглана.</p>
+            <p className="sm:col-span-2 text-sm text-mute">Музейн бэлгийн холбоос, төлбөрийн баталгаажуулалт болон мэдээллийг таны и-мэйл рүү илгээнэ.</p>
           </fieldset>
 
           {/* Coupon code section */}

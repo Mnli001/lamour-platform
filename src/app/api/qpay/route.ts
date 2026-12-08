@@ -108,6 +108,19 @@ export async function POST(req: Request) {
             }),
           )
           .catch(() => {});
+        void import("@/lib/email")
+          .then((m) =>
+            m.notifyCustomerEmail({
+              dedupeKey: `free:${museumId}:${result.slug}`,
+              museumId,
+              slug: result.slug,
+              tier,
+              amountMnt: 0,
+              kind: "publish",
+              couponCode: appliedCouponCode,
+            }),
+          )
+          .catch(() => {});
         return NextResponse.json({ ok: true, alreadyPaid: true, freeCoupon: true, amountMnt: 0, ...result });
       }
       const checkout = await startPaymentAttempt({

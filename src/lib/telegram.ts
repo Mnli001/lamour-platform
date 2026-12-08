@@ -292,7 +292,7 @@ export async function notifyTelegramSale(p: {
     "",
     `• Хувилбар: <b>${tierLabel(p.tier)}</b>`,
     `• Дүн: <b>${mnt(p.amountMnt)}</b>`,
-    `• Музей: <a href="${baseUrl}/m/${encodeURIComponent(p.slug)}">/${escapeHtml(p.slug)}</a>`,
+    `• Музей: <a href="${baseUrl}/s/${encodeURIComponent(p.slug)}">/s/${escapeHtml(p.slug)}</a>`,
     ...(p.couponCode ? [`• Купон: <code>${escapeHtml(p.couponCode)}</code>`] : []),
     `• Цаг (УБ): <code>${formatUbTime(new Date().toISOString())}</code>`,
   ];

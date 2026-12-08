@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { adminKeySet, isAdmin } from "@/lib/admin";
 import { diskSpace, listBackups, recentErrors } from "@/lib/ops";
-import { getAdminSnapshot, listCoupons } from "@/lib/supabase";
+import { getAdminSnapshot, listCoupons, listCustomerEmails } from "@/lib/supabase";
+import { getEmailConfig } from "@/lib/email";
 import { getTelegramConfig } from "@/lib/telegram";
 import AdminCoupons from "@/components/AdminCoupons";
+import AdminEmail from "@/components/AdminEmail";
 import AdminTelegram from "@/components/AdminTelegram";
 
 export const dynamic = "force-dynamic";
@@ -67,15 +69,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [snap, errors, backups, disk, coupons] = await Promise.all([
+  const [snap, errors, backups, disk, coupons, customerEmails] = await Promise.all([
     getAdminSnapshot(),
     recentErrors(),
     listBackups(),
     diskSpace(),
     listCoupons().catch(() => []),
+    listCustomerEmails().catch(() => []),
   ]);
 
   const tg = getTelegramConfig();
+  const emailCfg = getEmailConfig();
   const open = snap.published.filter((p) => !p.closed);
   const closed = snap.published.filter((p) => p.closed);
   const stats: [string, string][] = [
@@ -117,6 +121,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         note="Шинэ худалдан авалт, серверийн алдаа болон өдөр бүрийн 21:00 цагийн тайланг Telegram руу шууд авна."
       >
         <AdminTelegram hasToken={Boolean(tg.token)} hasChatId={tg.chatIds.length > 0} />
+      </Section>
+
+      <Section
+        title="Хэрэглэгчийн И-мэйл (Gmail)"
+        note="Төлбөр төлсөн хэрэглэгч рүү бэлгийн холбоос, баримт автоматаар илгээх болон цугларсан имэйлүүд рүү мэдээлэл явуулна."
+      >
+        <AdminEmail
+          gmailUser={emailCfg.user}
+          hasPassword={Boolean(emailCfg.pass)}
+          customerEmailCount={customerEmails.length}
+        />
       </Section>
 
       <Section

@@ -159,6 +159,18 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
       }),
     )
     .catch(() => {});
+  void import("./email")
+    .then((m) =>
+      m.notifyCustomerEmail({
+        dedupeKey: pi.id,
+        museumId: result.museumId,
+        slug: result.slug,
+        tier: result.tier,
+        amountMnt: pi.amount as number,
+        kind,
+      }),
+    )
+    .catch(() => {});
   return { paid: true, state: "paid", ...result };
 }
 
