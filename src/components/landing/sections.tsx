@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import Link from "next/link";
-import type { Tier } from "@/lib/schema";
+import { PRICES_MNT, type Tier } from "@/lib/schema";
 import { CARD_THEMES, renderGiftCardDataUrl, type CardTheme, type CardThemeId } from "@/lib/gift-card-render";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import LamourLogo, { LamourCrest } from "../LamourLogo";
@@ -143,24 +143,30 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
           </p>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-16 items-start">
+        <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-14 items-start">
           {(["3d", "2d", "1d"] as Tier[]).map((t) => {
             const ex = EXHIBITS[t];
             const big = t === "3d";
-            const orderClass = t === "1d" ? "lg:order-4" : t === "2d" ? "lg:order-2" : "lg:order-1";
+            const price = `${PRICES_MNT[t].toLocaleString("en-US")}₮`;
             return (
-              <article key={t} className={`${big ? "lg:col-span-7" : "lg:col-span-5"} ${orderClass}`}>
-                <FramedTrailer tier={t} hold={demoOpen} onOpen={openDemo} />
-                <div className={`relative mt-6 ${big ? "sm:flex sm:gap-8" : ""}`}>
-                  <div className="flex-1">
+              <article key={t} className={big ? "lg:col-span-12" : "lg:col-span-6"}>
+                <div className={big ? "grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" : ""}>
+                  <div className={big ? "lg:col-span-7" : ""}>
+                    <FramedTrailer tier={t} hold={demoOpen} onOpen={openDemo} />
+                  </div>
+                  <div className={big ? "lg:col-span-5" : "mt-6"}>
+                    {big && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gilt/15 text-gilt-hi border border-gilt/40 mb-3">
+                        ✦ Хамгийн их сонгогддог
+                      </span>
+                    )}
                     <div className="flex items-baseline justify-between gap-4">
                       <h3 className={`font-display ${big ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl"}`}>{ex.name}</h3>
+                      <span className={`font-display shrink-0 ${big ? "text-3xl sm:text-4xl text-gilt-hi" : "text-2xl sm:text-3xl text-gilt-hi"}`}>{price}</span>
                     </div>
-                    <p className="mt-1 text-sm text-gilt-hi">{ex.tab}, {ex.kind.toLowerCase()}</p>
+                    <p className="mt-1 text-sm text-gilt-hi/90">{ex.tab} · {ex.kind.toLowerCase()}</p>
                     <p className="mt-3 text-base leading-relaxed text-ivory/90 max-w-[34rem]">{ex.summary}</p>
-                  </div>
-                  <div className={big ? "sm:w-[17rem] mt-4 sm:mt-1" : "mt-4"}>
-                    <ul className="text-sm text-blush space-y-1.5">
+                    <ul className="mt-4 text-sm text-blush space-y-1.5">
                       {ex.features.map((f) => (
                         <li key={f} className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
                           {f}
@@ -168,10 +174,10 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
                       ))}
                     </ul>
                     <div className="mt-5 flex flex-wrap gap-3">
-                      <Link href={createHref(t, him, her)} className="btn btn-gilt px-4 py-2.5 text-sm">
+                      <Link href={createHref(t, him, her)} className="btn btn-gilt px-5 py-2.5 text-sm">
                         Энэ загвараар хийх
                       </Link>
-                      <button type="button" onClick={() => openDemo(t)} className="btn btn-line px-4 py-2.5 text-sm">
+                      <button type="button" onClick={() => openDemo(t)} className="btn btn-line px-5 py-2.5 text-sm">
                         Туршиж үзэх
                       </button>
                     </div>
@@ -180,45 +186,33 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
               </article>
             );
           })}
-          <article className="lg:col-span-7 lg:order-3 rounded-2xl border border-gilt/25 bg-gilt/[0.04] p-7 sm:p-9 relative overflow-hidden">
-            <figure className="relative -mx-7 -mt-7 sm:-mx-9 sm:-mt-9 mb-7 aspect-video overflow-hidden">
-              <img
-                src="/assets/3d-plus-rotunda.webp"
-                alt="3D-PLUS ордны бөмбөгөр танхим, усан оргилуур"
-                width={960}
-                height={540}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" aria-hidden />
-              <figcaption className="absolute inset-x-0 bottom-5 text-center font-display text-3xl sm:text-4xl text-ivory drop-shadow-lg">
-                Тун удахгүй
-              </figcaption>
-            </figure>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs tracking-wider uppercase text-blush/80">Шинэ хувилбар</span>
-            </div>
-            <h3 className="mt-4 font-display text-3xl sm:text-4xl text-ivory">3D-PLUS Version</h3>
-            <p className="mt-3 text-base leading-relaxed text-ivory/90 max-w-[38rem]">
-              Илүү том, илүү бодит орчин. Зургаа зүгээр нэг хараад өнгөрөх биш, яг л хамтдаа болзоонд явж байгаа юм шиг мэдрэмж өгөх шинэ 3D ордон удахгүй гарна.
-            </p>
-            <ul className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm text-blush">
-              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Том орон зай — кино танхим, ресторан, дурантай тагт, нууц цэцэрлэг
-              </li>
-              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Олон үйлдэл — хамт зураг зурах, хундага тулгах, вальс эргэх, дэнлүү хөөргөх
-              </li>
-              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Бодит мэдрэмж — амьд хөдөлгөөнтэй дүрүүд, орчны дуу чимээ, зөөлөн гэрэл
-              </li>
-              <li className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                Шинэ сюрпризүүд — цаашдаа ч романтик шинэ зүйлс нэмэгдээд явна
-              </li>
-            </ul>
-          </article>
         </div>
+
+        {/* Compact future teaser below the 3 buyable tiers so it doesn't compete with current purchases */}
+        <article className="mt-16 rounded-2xl border border-gilt/20 bg-gilt/[0.03] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+          <figure className="relative lg:col-span-5 aspect-video lg:aspect-auto lg:h-full overflow-hidden">
+            <img
+              src="/assets/3d-plus-rotunda.webp"
+              alt="3D-PLUS ордны бөмбөгөр танхим, усан оргилуур"
+              width={960}
+              height={540}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent" aria-hidden />
+            <figcaption className="absolute left-5 bottom-4 font-display text-2xl text-ivory drop-shadow-lg">
+              Тун удахгүй
+            </figcaption>
+          </figure>
+          <div className="lg:col-span-7 p-6 sm:p-8">
+            <span className="text-xs tracking-wider uppercase text-gilt-hi/80">Дараагийн шинэчлэл</span>
+            <h3 className="mt-2 font-display text-2xl sm:text-3xl text-ivory">3D-PLUS Version</h3>
+            <p className="mt-2 text-sm sm:text-base leading-relaxed text-blush max-w-[38rem]">
+              Илүү том, илүү бодит орчин — кино танхим, ресторан, дурантай тагт, нууц цэцэрлэгтэй шинэ 3D ордон удахгүй гарна.
+            </p>
+          </div>
+        </article>
       </div>
     </section>
   );

@@ -37,13 +37,13 @@ export default function CharacterCustomizer({
   };
 
   return (
-    <div className="p-4 bg-black/45 border border-white/10 space-y-4">
+    <div className="p-4 rounded-xl bg-black/45 border border-white/10 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-xs font-semibold text-[#d9b872] ">
             Хосын дүр төрх &amp; гоёл сонгох
           </div>
-          <p className="text-[11px] text-[#b39a93] mt-0.5">
+          <p className="text-xs text-[#cbb5ae] mt-0.5">
             {locked
               ? "Нийтлэгдсэн музейн дүр төрх түгжигдсэн тул өөрчлөх боломжгүй."
               : "Баруун талд хоёр дүр гар хөтлөлцөн шууд шинэчлэгдэж харагдана"}

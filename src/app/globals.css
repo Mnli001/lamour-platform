@@ -16,8 +16,8 @@
   --color-gilt: #d9b872;
   --color-gilt-hi: #ead49b;
   --color-gilt-lo: #9c7a3c;
-  --color-blush: #e3c2ba;
-  --color-mute: #b39a93;
+  --color-blush: #ebd0c8;
+  --color-mute: #c7b0a9;
 
   --font-display: var(--font-display), "Forum", Georgia, serif;
   --font-serif: var(--font-display), "Forum", Georgia, serif;
@@ -85,12 +85,14 @@ html {
 .panel {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
   border: 1px solid rgba(234, 212, 155, 0.32);
+  border-radius: 0.75rem;
   box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.9);
 }
 .field {
   width: 100%;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.5rem;
   padding: 0.8rem 0.9rem;
   font-size: 1rem;
   color: var(--color-ivory);
@@ -167,6 +169,7 @@ html {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  border-radius: 0.5rem;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.14s var(--ease-curtain), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
@@ -177,6 +180,7 @@ html {
 .btn-gilt, .btn-couture-gold {
   background: linear-gradient(180deg, #efdcab 0%, #d3ae63 100%);
   color: var(--color-ink);
+  border-radius: 0.5rem;
   font-weight: 600;
   box-shadow: 0 1px 0 rgba(255, 250, 230, 0.7) inset, 0 8px 18px -8px rgba(20, 3, 6, 0.8);
   transition: transform 0.14s var(--ease-curtain), filter 0.16s ease, box-shadow 0.16s ease;
@@ -194,6 +198,7 @@ html {
   background: transparent;
   color: var(--color-ivory);
   border: 1px solid rgba(234, 212, 155, 0.45);
+  border-radius: 0.5rem;
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease-curtain);
 }
 .btn-line:hover, .btn-couture-glass:hover { background: rgba(234, 212, 155, 0.1); border-color: var(--color-gilt-hi); }

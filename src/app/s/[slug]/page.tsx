@@ -7,6 +7,7 @@ import { logError } from "@/lib/ops";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
 import { headers } from "next/headers";
 import { isRateLimited } from "@/lib/rate-limit";
+import GiftCornerBadge from "@/components/GiftCornerBadge";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -133,24 +134,7 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
         allowFullScreen
       />
 
-      <div className="fixed bottom-4 right-4 z-50 pointer-events-auto flex flex-col items-end gap-2">
-        {status.daysLeft <= 5 && (
-          <a
-            href={`/renew/${slug}`}
-            className="px-3.5 py-2 bg-gilt text-ink text-xs font-medium hover:bg-gilt-hi transition-colors"
-          >
-            {status.daysLeft <= 1 ? "Музей маргааш хаагдана" : `Музей ${status.daysLeft} хоногийн дараа хаагдана`}. Сунгах
-          </a>
-        )}
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-3.5 py-2 bg-night/85 border border-gilt/50 text-xs text-gilt-hi hover:border-gilt-hi transition-colors flex items-center gap-1.5"
-        >
-          <span>L&apos;AMOUR-аар бүтээв. Өөрийнхөө музейг бүтээх</span>
-        </a>
-      </div>
+      <GiftCornerBadge slug={slug} daysLeft={status.daysLeft} />
     </div>
   );
 }

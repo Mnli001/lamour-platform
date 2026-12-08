@@ -19,11 +19,11 @@ function StepPills({ steps, step, go, mobile }: { steps: StepItem[]; step: numbe
           onClick={() => go(s.num)}
           className={
             mobile
-              ? `relative before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] shrink-0 px-2.5 py-1 text-[11px] font-semibold transition flex items-center gap-1 ${
-                  step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#b39a93] bg-white/[0.03]"
+              ? `relative before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1 ${
+                  step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#cbb5ae] bg-white/[0.04]"
                 }`
-              : `relative before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5 ${
-                  step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#b39a93] hover:bg-white/5"
+              : `relative before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
+                  step === s.num ? "bg-[#d9b872] text-[#1d090d] shadow" : step > s.num ? "bg-white/10 text-[#d9b872]" : "text-[#cbb5ae] hover:bg-white/5"
                 }`
           }
         >
@@ -58,7 +58,7 @@ export function StudioHeader({
       </div>
 
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onStartOver} className="hidden sm:inline-block px-2 py-1.5 text-xs text-mute hover:text-ivory link-quiet cursor-pointer">
+        <button type="button" onClick={onStartOver} className="px-2 py-1.5 text-xs text-mute hover:text-ivory link-quiet cursor-pointer">
           Шинээр эхлэх
         </button>
         {isPublished ? (
@@ -67,7 +67,7 @@ export function StudioHeader({
           </button>
         ) : (
           step < 5 && (
-            <button type="button" onClick={() => go(step + 1)} className="btn btn-gilt px-4 py-2 text-xs sm:text-sm">
+            <button type="button" onClick={() => go(step + 1)} className="hidden lg:inline-flex btn btn-gilt px-4 py-2 text-sm">
               Дараах алхам
             </button>
           )
@@ -143,28 +143,28 @@ export function MobileBottomBar({ steps, step, setStep, go }: { steps: StepItem[
           <button
             type="button"
             onClick={() => setStep((p) => Math.max(1, p - 1))}
-            className="px-3.5 py-1.5 text-xs font-semibold border border-white/20 text-[#e3c2ba] hover:text-white"
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-white/20 text-[#ebd0c8] hover:text-white"
           >
-            Буцах
+            ← Буцах
           </button>
         ) : (
-          <span className="text-[11px] text-[#b39a93]">Алхам 1 / 5</span>
+          <span className="text-xs text-[#cbb5ae]">Алхам 1 / 5</span>
         )}
       </div>
       <div className="text-center">
-        <span className="text-[11px] font-semibold text-[#d9b872]">{steps[step - 1]?.title}</span>
+        <span className="text-xs font-semibold text-[#d9b872]">{steps[step - 1]?.title}</span>
       </div>
       <div>
         {step < 5 ? (
           <button
             type="button"
             onClick={() => go(step + 1)}
-            className="px-4 py-1.5 text-xs font-bold bg-[#d9b872] text-[#1d090d] hover:brightness-105 shadow transition"
+            className="px-4 py-2 rounded-lg text-xs font-bold bg-[#d9b872] text-[#1d090d] hover:brightness-105 shadow transition"
           >
-            Дараах
+            Дараах →
           </button>
         ) : (
-          <span className="text-[11px] text-mute">Алхам 5 / 5</span>
+          <span className="text-xs text-mute">Алхам 5 / 5</span>
         )}
       </div>
     </div>
@@ -184,6 +184,7 @@ export function PreviewPanel({
   full: boolean;
   setFull: Dispatch<SetStateAction<boolean>>;
 }) {
+  const [collapsed, setCollapsed] = useState(false);
   return (
     <div
       className={`border-b lg:border-b-0 lg:border-l border-white/10 bg-black flex flex-col ${
@@ -194,23 +195,25 @@ export function PreviewPanel({
             ? "flex-1 min-h-[420px]"
             : "hidden lg:flex"
           : step === 2 && tier !== "1d"
-            ? "order-first lg:order-last h-[230px] sm:h-[260px] shrink-0 lg:h-full"
+            ? collapsed
+              ? "order-first lg:order-last h-auto shrink-0 lg:h-full"
+              : "order-first lg:order-last h-[220px] sm:h-[260px] shrink-0 lg:h-full"
             : "hidden lg:flex"}`
       }`}
     >
-      <div className="px-4 py-2 border-b border-white/10 bg-[#1d090d] flex flex-wrap items-center justify-between gap-2 text-xs text-[#b39a93]">
+      <div className="px-4 py-2 border-b border-white/10 bg-[#1d090d] flex flex-wrap items-center justify-between gap-2 text-xs text-[#cbb5ae]">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400" />
           <span>
-            Шууд урьдчилан харах:{" "}
+            Шууд харах:{" "}
             <strong className="text-[#d9b872] uppercase">{tier}</strong>
           </span>
           {step === 2 && tier === "3d" && previewZoom !== "museum" && (
-            <span className="hidden xl:inline text-[11px] text-[#b39a93]">• Чирээд эргүүлж харна уу</span>
+            <span className="hidden xl:inline text-xs text-[#cbb5ae]">• Чирээд эргүүлж харна уу</span>
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          {step === 2 && tier !== "1d" && (
+          {step === 2 && tier !== "1d" && !collapsed && (
             <Segmented<PreviewZoom>
               size="bar"
               value={previewZoom}
@@ -218,7 +221,12 @@ export function PreviewPanel({
               options={[{ id: "body", label: "Бие" }, { id: "face", label: "Царай" }, { id: "museum", label: "Музей" }]}
             />
           )}
-          <button type="button" onClick={() => setFull((v) => !v)} className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-[#f4ede1] transition">
+          {step === 2 && tier !== "1d" && !full && (
+            <button type="button" onClick={() => setCollapsed((v) => !v)} className="lg:hidden px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[#f4ede1] transition">
+              {collapsed ? "Дүр харах ▾" : "Хураах ▴"}
+            </button>
+          )}
+          <button type="button" onClick={() => { setCollapsed(false); setFull((v) => !v); }} className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[#f4ede1] transition">
             {full ? "Хаах ✕" : "Бүтэн дэлгэцээр"}
           </button>
         </div>
@@ -227,7 +235,7 @@ export function PreviewPanel({
       <iframe
         ref={iframeRef}
         src={`/templates/${tier}.html?preview=1`}
-        className="w-full flex-1 border-0"
+        className={`w-full flex-1 border-0 ${collapsed && !full && step === 2 ? "hidden lg:block" : ""}`}
         title="L'AMOUR Live Preview"
         allow="autoplay; fullscreen"
       />

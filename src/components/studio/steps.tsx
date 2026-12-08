@@ -6,7 +6,7 @@ import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
 
-const input = "w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none";
+const input = "w-full bg-black/50 border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none";
 const fieldLabel = "block text-xs font-semibold text-[#f4ede1] mb-1.5";
 
 /** "n / max" once a field nears its server limit; silent before that. */
@@ -26,13 +26,13 @@ export function StepTitle({ title, sub }: { title: string; sub?: string }) {
 
 export function StepButtons({ back, next }: { back?: { label: string; onClick: () => void }; next: { label: string; onClick: () => void } }) {
   return (
-    <div className={`pt-4 flex ${back ? "justify-between" : "justify-end"}`}>
+    <div className={`pt-4 hidden lg:flex ${back ? "justify-between" : "justify-end"}`}>
       {back && (
-        <button onClick={back.onClick} className="btn-couture-glass px-5 py-3 text-xs sm:text-sm font-medium text-[#e3c2ba] hover:text-white">
+        <button onClick={back.onClick} className="btn-couture-glass px-5 py-3 text-sm font-medium text-[#ebd0c8] hover:text-white">
           {back.label}
         </button>
       )}
-      <button onClick={next.onClick} className="btn-couture-gold px-7 py-3.5 text-xs sm:text-sm font-semibold tracking-wide shadow-lg">
+      <button onClick={next.onClick} className="btn-couture-gold px-7 py-3.5 text-sm font-semibold tracking-wide shadow-lg">
         {next.label}
       </button>
     </div>
@@ -61,7 +61,7 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
               aria-checked={selected}
               disabled={isPublished && !selected}
               onClick={() => setDraft((p) => ({ ...p, tier: tc.id }))}
-              className={`p-5 text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={`p-5 rounded-xl text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
                 selected ? "bg-gilt/12 border-gilt" : "bg-black/25 border-white/12 hover:border-gilt/60"
               }`}
             >
@@ -127,7 +127,7 @@ export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: S
         value={letter}
         maxLength={TEXT_LIMITS.letter}
         onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
-        className="w-full bg-black/50 border border-white/15 p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
+        className="w-full bg-black/50 border border-white/15 rounded-lg p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
         placeholder="Хэлмээр байгаа үгээ чөлөөтэй бичээрэй..."
       />
       <LimitCount value={letter} max={TEXT_LIMITS.letter} />
