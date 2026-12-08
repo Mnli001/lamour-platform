@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { adminKeySet, isAdmin } from "@/lib/admin";
 import { diskSpace, listBackups, recentErrors } from "@/lib/ops";
 import { getAdminSnapshot, listCoupons } from "@/lib/supabase";
+import { getTelegramConfig } from "@/lib/telegram";
 import AdminCoupons from "@/components/AdminCoupons";
+import AdminTelegram from "@/components/AdminTelegram";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Админ — L'AMOUR", robots: { index: false, follow: false } };
@@ -73,6 +75,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     listCoupons().catch(() => []),
   ]);
 
+  const tg = getTelegramConfig();
   const open = snap.published.filter((p) => !p.closed);
   const closed = snap.published.filter((p) => p.closed);
   const stats: [string, string][] = [
@@ -108,6 +111,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </dl>
+
+      <Section
+        title="Telegram Админ Бот"
+        note="Шинэ худалдан авалт, серверийн алдаа болон өдөр бүрийн 21:00 цагийн тайланг Telegram руу шууд авна."
+      >
+        <AdminTelegram hasToken={Boolean(tg.token)} hasChatId={tg.chatIds.length > 0} />
+      </Section>
 
       <Section
         title="Хөнгөлөлтийн кодууд"

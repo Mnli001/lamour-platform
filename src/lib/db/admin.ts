@@ -48,6 +48,137 @@ function summarize(museums: { id: string; slug: string | null }[], invoices: Inv
   };
 }
 
+export interface TierBreakdown {
+  "1d": { count: number; revenueMnt: number };
+  "2d": { count: number; revenueMnt: number };
+  "3d": { count: number; revenueMnt: number };
+}
+
+export interface PaidOrderSummary {
+  slug: string;
+  tier: Tier;
+  amountMnt: number;
+  kind: "publish" | "renew";
+  couponCode: string | null;
+  paidAt: string;
+}
+
+export interface DetailedSalesStats extends AdminSnapshot {
+  todayDateUb: string;
+  todayPaidCount: number;
+  todayRevenueMnt: number;
+  todayRenewals: number;
+  todayByTier: TierBreakdown;
+  totalByTier: TierBreakdown;
+  totalRenewals: number;
+  recentOrders: PaidOrderSummary[];
+  storageMode: "supabase" | "local";
+}
+
+type DetailedInvoiceRow = InvoiceRow & { paid_at?: string | null; coupon_code?: string | null };
+
+function emptyBreakdown(): TierBreakdown {
+  return {
+    "1d": { count: 0, revenueMnt: 0 },
+    "2d": { count: 0, revenueMnt: 0 },
+    "3d": { count: 0, revenueMnt: 0 },
+  };
+}
+
+/** YYYY-MM-DD in Ulaanbaatar time (UTC+8). */
+export function ubDateKey(date: Date | string = new Date()): string {
+  const ms = typeof date === "string" ? Date.parse(date) : date.getTime();
+  if (!Number.isFinite(ms)) return "";
+  return new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** Full sales & tier breakdown for Telegram daily reports and bot commands. */
+export async function getDetailedSalesStats(): Promise<DetailedSalesStats> {
+  const sb = getSupabase();
+  let museums: { id: string; slug: string | null }[];
+  let invoices: DetailedInvoiceRow[];
+  let published: PublishedRow[];
+  let storageMode: "supabase" | "local";
+
+  if (sb) {
+    storageMode = "supabase";
+    const [m, i, p] = await Promise.all([
+      sb.from("museums").select("id, slug"),
+      sb.from("qpay_invoices").select("museum_id, tier, amount_mnt, state, kind, created_at, paid_at, coupon_code"),
+      sb.from("published_museums").select("slug, museum_id, tier, published_at, paid_until"),
+    ]);
+    for (const r of [m, i, p]) if (r.error) dbError(r.error);
+    museums = m.data ?? [];
+    invoices = (i.data ?? []) as DetailedInvoiceRow[];
+    published = (p.data ?? []) as PublishedRow[];
+  } else {
+    storageMode = "local";
+    const store = await getLocalStore();
+    museums = Object.values(store.museums);
+    invoices = Object.values(store.invoices) as DetailedInvoiceRow[];
+    published = Object.values(store.published);
+  }
+
+  const base = summarize(museums, invoices, published);
+  const todayDateUb = ubDateKey();
+  const slugOf = (museumId: string) =>
+    published.find(p => p.museum_id === museumId)?.slug ||
+    museums.find(m => m.id === museumId)?.slug ||
+    museumId;
+
+  const todayByTier = emptyBreakdown();
+  const totalByTier = emptyBreakdown();
+  let todayPaidCount = 0;
+  let todayRevenueMnt = 0;
+  let todayRenewals = 0;
+  let totalRenewals = 0;
+
+  const paid = invoices.filter(i => i.state === "paid");
+  for (const inv of paid) {
+    const tier = inv.tier in totalByTier ? inv.tier : "2d";
+    const kind: "publish" | "renew" = inv.kind === "renew" ? "renew" : "publish";
+    const ts = inv.paid_at || inv.created_at;
+    const isToday = ubDateKey(ts) === todayDateUb;
+
+    totalByTier[tier].count += 1;
+    totalByTier[tier].revenueMnt += inv.amount_mnt;
+    if (kind === "renew") totalRenewals += 1;
+
+    if (isToday) {
+      todayPaidCount += 1;
+      todayRevenueMnt += inv.amount_mnt;
+      todayByTier[tier].count += 1;
+      todayByTier[tier].revenueMnt += inv.amount_mnt;
+      if (kind === "renew") todayRenewals += 1;
+    }
+  }
+
+  const recentOrders: PaidOrderSummary[] = paid
+    .map(inv => ({
+      slug: slugOf(inv.museum_id),
+      tier: inv.tier,
+      amountMnt: inv.amount_mnt,
+      kind: (inv.kind === "renew" ? "renew" : "publish") as "publish" | "renew",
+      couponCode: inv.coupon_code ?? null,
+      paidAt: inv.paid_at || inv.created_at,
+    }))
+    .sort((a, b) => b.paidAt.localeCompare(a.paidAt))
+    .slice(0, 10);
+
+  return {
+    ...base,
+    todayDateUb,
+    todayPaidCount,
+    todayRevenueMnt,
+    todayRenewals,
+    todayByTier,
+    totalByTier,
+    totalRenewals,
+    recentOrders,
+    storageMode,
+  };
+}
+
 /** Everything the admin page shows. Throws when the store cannot be read (the health check relies on that). */
 export async function getAdminSnapshot(): Promise<AdminSnapshot> {
   const sb = getSupabase();

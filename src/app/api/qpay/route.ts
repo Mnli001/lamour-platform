@@ -95,6 +95,19 @@ export async function POST(req: Request) {
       // 100% discount coupon: publish immediately in one atomic transaction without Wire/QPay.
       if (amountMnt === 0 && appliedCouponCode) {
         const result = await publishWithFreeCoupon({ museumId, tier, couponCode: appliedCouponCode });
+        void import("@/lib/telegram")
+          .then((m) =>
+            m.notifyTelegramSale({
+              dedupeKey: `free:${museumId}:${result.slug}`,
+              slug: result.slug,
+              tier,
+              amountMnt: 0,
+              kind: "publish",
+              couponCode: appliedCouponCode,
+              freeCoupon: true,
+            }),
+          )
+          .catch(() => {});
         return NextResponse.json({ ok: true, alreadyPaid: true, freeCoupon: true, amountMnt: 0, ...result });
       }
       const checkout = await startPaymentAttempt({

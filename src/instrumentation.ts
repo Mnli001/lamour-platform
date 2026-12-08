@@ -10,5 +10,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production") {
     const { scheduleDailyCleanup } = await import("./lib/daily-cleanup");
     scheduleDailyCleanup();
+    const { scheduleDailyTelegramReport } = await import("./lib/telegram");
+    scheduleDailyTelegramReport();
   }
 }

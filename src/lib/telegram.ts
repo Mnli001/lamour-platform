@@ -1,0 +1,383 @@
+import { getDetailedSalesStats, ubDateKey, type TierBreakdown } from "./db/admin";
+import { diskSpace, recentErrors } from "./ops";
+import type { Tier } from "./schema";
+
+export interface TelegramUpdate {
+  update_id?: number;
+  message?: {
+    message_id?: number;
+    text?: string;
+    chat?: { id?: number | string; first_name?: string; username?: string };
+  };
+  callback_query?: {
+    id?: string;
+    data?: string;
+    message?: { chat?: { id?: number | string } };
+  };
+}
+
+export function getTelegramConfig() {
+  const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  const chatIds = (process.env.TELEGRAM_CHAT_ID || "")
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const webhookSecret = (process.env.TELEGRAM_WEBHOOK_SECRET || "").trim();
+  return { token, chatIds, webhookSecret };
+}
+
+export function isTelegramConfigured(): boolean {
+  const { token, chatIds } = getTelegramConfig();
+  return Boolean(token && chatIds.length > 0);
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function mnt(n: number): string {
+  return `${Math.round(n).toLocaleString("en-US")}₮`;
+}
+
+function tierLabel(t: Tier): string {
+  return t === "1d" ? "1D Цомог" : t === "2d" ? "2D Музей" : "3D Ордон";
+}
+
+function formatUbTime(iso: string): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return iso;
+  return new Date(ms + 8 * 3_600_000).toISOString().replace("T", " ").slice(0, 16);
+}
+
+function formatBreakdown(b: TierBreakdown): string {
+  return [
+    `  • <b>1D:</b> ${b["1d"].count} ш — ${mnt(b["1d"].revenueMnt)}`,
+    `  • <b>2D:</b> ${b["2d"].count} ш — ${mnt(b["2d"].revenueMnt)}`,
+    `  • <b>3D:</b> ${b["3d"].count} ш — ${mnt(b["3d"].revenueMnt)}`,
+  ].join("\n");
+}
+
+const MENU_MARKUP = {
+  inline_keyboard: [
+    [
+      { text: "📊 Өнөөдөр", callback_data: "/today" },
+      { text: "💰 Нийт статистик", callback_data: "/stats" },
+    ],
+    [
+      { text: "🧾 Сүүлийн захиалгууд", callback_data: "/recent" },
+      { text: "🚨 Алдаанууд", callback_data: "/errors" },
+    ],
+    [{ text: "🖥 Серверийн төлөв", callback_data: "/status" }],
+  ],
+};
+
+async function telegramApi<T = unknown>(
+  method: string,
+  payload: Record<string, unknown>,
+): Promise<{ ok: boolean; result?: T; description?: string }> {
+  const { token } = getTelegramConfig();
+  if (!token) return { ok: false, description: "TELEGRAM_BOT_TOKEN тохируулагдаагүй байна." };
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const json = (await res.json().catch(() => ({}))) as { ok?: boolean; result?: T; description?: string };
+    return { ok: Boolean(res.ok && json.ok), result: json.result, description: json.description || `HTTP ${res.status}` };
+  } catch (err) {
+    return { ok: false, description: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function sendTelegramMessage(
+  text: string,
+  opts: { chatId?: string; withMenu?: boolean } = {},
+): Promise<{ ok: boolean; error?: string }> {
+  const { token, chatIds } = getTelegramConfig();
+  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN тохируулагдаагүй байна." };
+  const targets = opts.chatId ? [opts.chatId] : chatIds;
+  if (targets.length === 0) return { ok: false, error: "TELEGRAM_CHAT_ID тохируулагдаагүй байна." };
+
+  let lastError: string | undefined;
+  let anyOk = false;
+  for (const chatId of targets) {
+    const r = await telegramApi("sendMessage", {
+      chat_id: chatId,
+      text: text.slice(0, 4000),
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+      ...(opts.withMenu ? { reply_markup: MENU_MARKUP } : {}),
+    });
+    if (r.ok) anyOk = true;
+    else lastError = r.description;
+  }
+  return anyOk ? { ok: true } : { ok: false, error: lastError || "Илгээж чадсангүй." };
+}
+
+export async function setupTelegramWebhook(
+  origin: string,
+): Promise<{ ok: boolean; webhookUrl?: string; error?: string }> {
+  const { token, webhookSecret } = getTelegramConfig();
+  if (!token) return { ok: false, error: "TELEGRAM_BOT_TOKEN тохируулагдаагүй байна." };
+  const webhookUrl = `${origin.replace(/\/$/, "")}/api/telegram/webhook`;
+  const r = await telegramApi("setWebhook", {
+    url: webhookUrl,
+    allowed_updates: ["message", "callback_query"],
+    ...(webhookSecret ? { secret_token: webhookSecret } : {}),
+  });
+  if (!r.ok) return { ok: false, error: r.description };
+  await telegramApi("setMyCommands", {
+    commands: [
+      { command: "today", description: "Өнөөдрийн борлуулалт ба тойм" },
+      { command: "stats", description: "Нийт орлого ба хувилбаруудын задаргаа" },
+      { command: "recent", description: "Сүүлийн 10 худалдан авалт" },
+      { command: "errors", description: "Сүүлийн серверийн алдаанууд" },
+      { command: "status", description: "Сервер, DB, диск, төлбөрийн төлөв" },
+      { command: "help", description: "Бүх командын жагсаалт" },
+    ],
+  });
+  return { ok: true, webhookUrl };
+}
+
+export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн тайлан"): Promise<string> {
+  const [stats, errs] = await Promise.all([getDetailedSalesStats(), recentErrors(50)]);
+  const todayErrs = errs.filter((e) => ubDateKey(e.at) === stats.todayDateUb);
+  const openCount = stats.published.filter((p) => !p.closed).length;
+  const closedCount = stats.published.length - openCount;
+
+  const lines = [
+    `<b>${escapeHtml(title)}</b>`,
+    `📅 Огноо (УБ): <b>${stats.todayDateUb}</b>`,
+    "",
+    `<b>🛒 Өнөөдрийн борлуулалт:</b>`,
+    `• Нийт: <b>${stats.todayPaidCount}</b> захиалга (${stats.todayRenewals} сунгалт)`,
+    `• Орлого: <b>${mnt(stats.todayRevenueMnt)}</b>`,
+    formatBreakdown(stats.todayByTier),
+    "",
+    `<b>💰 Бүх цаг үеийн нийт:</b>`,
+    `• Нийт захиалга: <b>${stats.paidCount}</b> | Нийт орлого: <b>${mnt(stats.revenueMnt)}</b>`,
+    `• Музей: <b>${openCount}</b> нээлттэй / <b>${closedCount}</b> хаалттай / <b>${stats.drafts}</b> ноорог`,
+    `• Гацсан төлбөр (&gt;15м): <b>${stats.stuck.length}</b>`,
+    `• Өнөөдрийн алдаа: <b>${todayErrs.length}</b>`,
+  ];
+
+  if (todayErrs.length > 0) {
+    lines.push("", "<b>🚨 Өнөөдрийн сүүлийн алдаанууд:</b>");
+    for (const e of todayErrs.slice(0, 3)) {
+      lines.push(`• <code>${formatUbTime(e.at).slice(11)}</code> ${escapeHtml(e.where)}: ${escapeHtml(e.msg.slice(0, 120))}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+export async function buildFullStatsReport(): Promise<string> {
+  const stats = await getDetailedSalesStats();
+  const openCount = stats.published.filter((p) => !p.closed).length;
+  const closedCount = stats.published.length - openCount;
+  return [
+    `<b>💰 L'AMOUR — Нийт статистик</b>`,
+    "",
+    `<b>Нийт орлого:</b> <b>${mnt(stats.revenueMnt)}</b>`,
+    `<b>Нийт төлөгдсөн:</b> ${stats.paidCount} (үүнээс сунгалт: ${stats.totalRenewals})`,
+    "",
+    `<b>Хувилбараар (нийт):</b>`,
+    formatBreakdown(stats.totalByTier),
+    "",
+    `<b>Өнөөдөр (${stats.todayDateUb}):</b> ${stats.todayPaidCount} ш — <b>${mnt(stats.todayRevenueMnt)}</b>`,
+    `<b>Музейн тоо:</b> ${openCount} нээлттэй, ${closedCount} хаалттай, ${stats.drafts} ноорог`,
+    `<b>Гацсан төлбөр:</b> ${stats.stuck.length}`,
+  ].join("\n");
+}
+
+export async function buildRecentOrdersReport(): Promise<string> {
+  const stats = await getDetailedSalesStats();
+  if (stats.recentOrders.length === 0) {
+    return "<b>🧾 Сүүлийн захиалгууд</b>\nОдоогоор баталгаажсан захиалга алга байна.";
+  }
+  const lines = ["<b>🧾 Сүүлийн 10 худалдан авалт</b>", ""];
+  for (const o of stats.recentOrders) {
+    const kind = o.kind === "renew" ? "🔄 Сунгалт" : "✨ Шинэ";
+    const coupon = o.couponCode ? ` [купон: ${escapeHtml(o.couponCode)}]` : "";
+    lines.push(
+      `• <b>${escapeHtml(o.slug)}</b> — ${tierLabel(o.tier)} — <b>${mnt(o.amountMnt)}</b> (${kind}${coupon})\n  <code>${formatUbTime(o.paidAt)}</code>`,
+    );
+  }
+  return lines.join("\n");
+}
+
+export async function buildErrorsReport(): Promise<string> {
+  const errs = await recentErrors(10);
+  if (errs.length === 0) {
+    return "<b>✅ Алдааны лог цэвэр байна</b>\nСүүлийн үед бүртгэгдсэн алдаа алга.";
+  }
+  const lines = [`<b>🚨 Сүүлийн ${errs.length} алдаа</b>`, ""];
+  for (const e of errs) {
+    lines.push(`• <code>${formatUbTime(e.at)}</code> <b>${escapeHtml(e.where)}</b>\n  ${escapeHtml(e.msg.slice(0, 180))}`);
+  }
+  return lines.join("\n");
+}
+
+export async function buildStatusReport(): Promise<string> {
+  const [stats, disk, errs] = await Promise.all([getDetailedSalesStats(), diskSpace(), recentErrors(50)]);
+  const freeGb = disk ? (disk.free / 1024 ** 3).toFixed(2) : "—";
+  const totalGb = disk ? (disk.total / 1024 ** 3).toFixed(2) : "—";
+  const uptimeMin = Math.floor(process.uptime() / 60);
+  const r2Ok = Boolean(process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID);
+  const wireOk = Boolean(process.env.WIRE_API_KEY);
+  const adminOk = Boolean(process.env.ADMIN_KEY);
+  const todayErrs = errs.filter((e) => ubDateKey(e.at) === stats.todayDateUb).length;
+
+  return [
+    `<b>🖥 L'AMOUR — Серверийн төлөв</b>`,
+    "",
+    `• Өгөгдлийн сан: <b>${stats.storageMode === "supabase" ? "Supabase Postgres ✅" : "Local JSON ⚠️"}</b>`,
+    `• Cloudflare R2: <b>${r2Ok ? "Холбогдсон ✅" : "Тохируулаагүй ⚠️"}</b>`,
+    `• Wire.mn QPay: <b>${wireOk ? "Идэвхтэй ✅" : "Тест горим ⚠️"}</b>`,
+    `• Админ нууц үг: <b>${adminOk ? "Идэвхтэй ✅" : "Тохируулаагүй ⚠️"}</b>`,
+    `• Дискний сул зай: <b>${freeGb} GB / ${totalGb} GB</b>`,
+    `• Ажилласан хугацаа: <b>${Math.floor(uptimeMin / 60)}ц ${uptimeMin % 60}м</b>`,
+    `• Гацсан төлбөр: <b>${stats.stuck.length}</b> | Өнөөдрийн алдаа: <b>${todayErrs}</b>`,
+  ].join("\n");
+}
+
+export function buildHelpReport(): string {
+  return [
+    `<b>🤖 L'AMOUR Админ Бот — Командууд</b>`,
+    "",
+    `/today — Өнөөдрийн борлуулалт, хувилбар ба орлого`,
+    `/stats — Бүх цаг үеийн нийт орлого ба задаргаа`,
+    `/recent — Сүүлийн 10 худалдан авалт`,
+    `/errors — Сүүлийн 10 серверийн алдаа`,
+    `/status — Сервер, DB, R2, Wire.mn, дискний төлөв`,
+    `/help — Энэ тусламжийн цэс`,
+  ].join("\n");
+}
+
+const notifiedSales = new Set<string>();
+const lastErrorAt = new Map<string, number>();
+
+export async function notifyTelegramSale(p: {
+  dedupeKey: string;
+  slug: string;
+  tier: Tier;
+  amountMnt: number;
+  kind: "publish" | "renew";
+  couponCode?: string | null;
+  freeCoupon?: boolean;
+}): Promise<void> {
+  if (!isTelegramConfigured()) return;
+  if (notifiedSales.has(p.dedupeKey)) return;
+  notifiedSales.add(p.dedupeKey);
+  if (notifiedSales.size > 500) {
+    const first = notifiedSales.values().next().value;
+    if (first) notifiedSales.delete(first);
+  }
+
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-platform-production.up.railway.app").replace(/\/$/, "");
+  const header = p.freeCoupon
+    ? "🎟 <b>Шинэ музей (100% купон)</b>"
+    : p.kind === "renew"
+      ? "🔄 <b>Шинэ сунгалт баталгаажлаа!</b>"
+      : "🎉 <b>Шинэ худалдан авалт!</b>";
+
+  const lines = [
+    header,
+    "",
+    `• Хувилбар: <b>${tierLabel(p.tier)}</b>`,
+    `• Дүн: <b>${mnt(p.amountMnt)}</b>`,
+    `• Музей: <a href="${baseUrl}/m/${encodeURIComponent(p.slug)}">/${escapeHtml(p.slug)}</a>`,
+    ...(p.couponCode ? [`• Купон: <code>${escapeHtml(p.couponCode)}</code>`] : []),
+    `• Цаг (УБ): <code>${formatUbTime(new Date().toISOString())}</code>`,
+  ];
+  await sendTelegramMessage(lines.join("\n"));
+}
+
+export async function notifyTelegramError(where: string, msg: string): Promise<void> {
+  if (!isTelegramConfigured()) return;
+  const key = `${where}:${msg.slice(0, 80)}`;
+  const now = Date.now();
+  const prev = lastErrorAt.get(key) || 0;
+  if (now - prev < 5 * 60_000) return;
+  lastErrorAt.set(key, now);
+  if (lastErrorAt.size > 200) lastErrorAt.clear();
+
+  const text = [
+    `🚨 <b>Серверийн алдаа гарлаа</b>`,
+    `• Хаана: <code>${escapeHtml(where)}</code>`,
+    `• Тайлбар: ${escapeHtml(msg.slice(0, 350))}`,
+    `• Цаг (УБ): <code>${formatUbTime(new Date().toISOString())}</code>`,
+  ].join("\n");
+  await sendTelegramMessage(text);
+}
+
+export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void> {
+  const { chatIds } = getTelegramConfig();
+  const isCallback = Boolean(update.callback_query);
+  const rawChatId = isCallback ? update.callback_query?.message?.chat?.id : update.message?.chat?.id;
+  if (rawChatId === undefined || rawChatId === null) return;
+  const chatId = String(rawChatId);
+
+  if (update.callback_query?.id) {
+    void telegramApi("answerCallbackQuery", { callback_query_id: update.callback_query.id });
+  }
+
+  const rawText = (isCallback ? update.callback_query?.data : update.message?.text) || "";
+  const cmd = rawText.trim().split(/\s+/)[0].split("@")[0].toLowerCase();
+
+  // If TELEGRAM_CHAT_ID is not set yet, reply with the user's Chat ID on /start so setup takes 10 seconds
+  if (chatIds.length === 0) {
+    await sendTelegramMessage(
+      `👋 Сайн байна уу!\n\nТаны Telegram Chat ID: <code>${escapeHtml(chatId)}</code>\n\nҮүнийг Railway → Variables хэсэгт <code>TELEGRAM_CHAT_ID=${escapeHtml(chatId)}</code> гэж нэмээд серверээ дахин асаагаарай.`,
+      { chatId },
+    );
+    return;
+  }
+
+  if (!chatIds.includes(chatId)) {
+    await sendTelegramMessage("⛔ Энэ бот зөвхөн L'AMOUR админд зориулагдсан.", { chatId });
+    return;
+  }
+
+  let reply: string;
+  if (cmd === "/today" || cmd === "/start") reply = await buildTodayReport();
+  else if (cmd === "/stats") reply = await buildFullStatsReport();
+  else if (cmd === "/recent") reply = await buildRecentOrdersReport();
+  else if (cmd === "/errors") reply = await buildErrorsReport();
+  else if (cmd === "/status") reply = await buildStatusReport();
+  else reply = buildHelpReport();
+
+  await sendTelegramMessage(reply, { chatId, withMenu: true });
+}
+
+let dailySchedulerStarted = false;
+
+/** Sends the daily summary automatically at 21:00 Ulaanbaatar time (UTC+8). */
+export function scheduleDailyTelegramReport(): void {
+  if (dailySchedulerStarted) return;
+  dailySchedulerStarted = true;
+
+  const scheduleNext = () => {
+    const now = Date.now();
+    const ubNow = new Date(now + 8 * 3_600_000);
+    const targetUb = Date.UTC(ubNow.getUTCFullYear(), ubNow.getUTCMonth(), ubNow.getUTCDate(), 21, 0, 0) - 8 * 3_600_000;
+    const delayMs = targetUb > now ? targetUb - now : targetUb + 24 * 3_600_000 - now;
+
+    const timer = setTimeout(async () => {
+      try {
+        if (isTelegramConfigured()) {
+          const report = await buildTodayReport("🌙 L'AMOUR — Өдрийн нэгдсэн тайлан (21:00)");
+          await sendTelegramMessage(report, { withMenu: true });
+        }
+      } catch (err) {
+        console.error("[telegram daily report]", err instanceof Error ? err.message : String(err));
+      } finally {
+        scheduleNext();
+      }
+    }, delayMs);
+    timer.unref?.();
+  };
+
+  scheduleNext();
+}

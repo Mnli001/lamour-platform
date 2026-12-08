@@ -147,6 +147,18 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
     paidAmountMnt: pi.amount,
     invoiceId,
   });
+  const kind = pi.metadata?.kind === "renew" ? "renew" : "publish";
+  void import("./telegram")
+    .then((m) =>
+      m.notifyTelegramSale({
+        dedupeKey: pi.id,
+        slug: result.slug,
+        tier: result.tier,
+        amountMnt: pi.amount as number,
+        kind,
+      }),
+    )
+    .catch(() => {});
   return { paid: true, state: "paid", ...result };
 }
 
