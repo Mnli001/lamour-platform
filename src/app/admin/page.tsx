@@ -130,6 +130,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <AdminEmail
           gmailUser={emailCfg.user}
           hasPassword={Boolean(emailCfg.pass)}
+          hasScriptUrl={Boolean(emailCfg.scriptUrl)}
           customerEmailCount={customerEmails.length}
         />
       </Section>

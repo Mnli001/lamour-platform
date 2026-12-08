@@ -23,13 +23,19 @@ export async function POST(req: Request) {
   const cfg = getEmailConfig();
   if (!cfg.configured) {
     return NextResponse.json(
-      { ok: false, error: "Railway дээр GMAIL_USER болон GMAIL_APP_PASSWORD хувьсагчаа эхлээд нэмнэ үү." },
+      { ok: false, error: "Railway дээр GMAIL_SCRIPT_URL (эсвэл GMAIL_USER + GMAIL_APP_PASSWORD) хувьсагчаа эхлээд нэмнэ үү." },
       { status: 400 },
     );
   }
 
   if (body.action === "test") {
     const to = (body.to || cfg.user).trim();
+    if (!to) {
+      return NextResponse.json(
+        { ok: false, error: "Тест имэйл хүлээн авах GMAIL_USER хаягаа Railway дээр оруулна уу." },
+        { status: 400 },
+      );
+    }
     const res = await sendEmail({
       to,
       subject: "L'AMOUR — Gmail имэйл систем амжилттай холбогдлоо ✨",

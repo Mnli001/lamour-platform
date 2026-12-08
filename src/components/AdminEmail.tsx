@@ -5,16 +5,17 @@ import { useState } from "react";
 interface AdminEmailProps {
   gmailUser: string;
   hasPassword: boolean;
+  hasScriptUrl: boolean;
   customerEmailCount: number;
 }
 
-export default function AdminEmail({ gmailUser, hasPassword, customerEmailCount }: AdminEmailProps) {
+export default function AdminEmail({ gmailUser, hasPassword, hasScriptUrl, customerEmailCount }: AdminEmailProps) {
   const [busy, setBusy] = useState<"test" | "broadcast" | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
 
-  const ready = Boolean(gmailUser && hasPassword);
+  const ready = Boolean(hasScriptUrl || (gmailUser && hasPassword));
 
   async function sendTest() {
     setBusy("test");
@@ -73,12 +74,16 @@ export default function AdminEmail({ gmailUser, hasPassword, customerEmailCount 
         </span>
         <span
           className={`px-2.5 py-1 border ${
-            hasPassword
+            hasScriptUrl
               ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
-              : "border-amber-400/40 bg-amber-500/10 text-amber-200"
+              : hasPassword
+                ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                : "border-amber-400/40 bg-amber-500/10 text-amber-200"
           }`}
         >
-          GMAIL_APP_PASSWORD: {hasPassword ? "Тохирсон ✓" : "Оруулаагүй"}
+          {hasScriptUrl
+            ? "HTTPS Apps Script ✓"
+            : `GMAIL_APP_PASSWORD: ${hasPassword ? "Тохирсон ✓" : "Оруулаагүй"}`}
         </span>
         <span className="px-2.5 py-1 border border-gilt/30 bg-gilt/10 text-gilt-hi">
           Цугларсан имэйл: {customerEmailCount}

@@ -12,8 +12,11 @@ import { logError } from "./ops";
 export function getEmailConfig() {
   const user = (process.env.GMAIL_USER || "").trim();
   const pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "").trim();
+  const scriptUrl = (process.env.GMAIL_SCRIPT_URL || "").trim();
+  const scriptSecret = (process.env.GMAIL_SCRIPT_SECRET || "").trim();
   const fromName = (process.env.EMAIL_FROM_NAME || "L'AMOUR Музей").trim();
-  return { user, pass, fromName, configured: Boolean(user && pass) };
+  const mode: "script" | "smtp" | "none" = scriptUrl ? "script" : user && pass ? "smtp" : "none";
+  return { user, pass, scriptUrl, scriptSecret, fromName, mode, configured: mode !== "none" };
 }
 
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
@@ -162,6 +165,18 @@ function smtpSendRaw(opts: {
   });
 }
 
+function describeErr(err: unknown): string {
+  if (err instanceof AggregateError) {
+    const parts = err.errors.map((e) => (e instanceof Error ? `${(e as NodeJS.ErrnoException).code || ""} ${e.message}`.trim() : String(e))).filter(Boolean);
+    return parts.join("; ") || err.message || "AggregateError (SMTP port blocked)";
+  }
+  if (err instanceof Error) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return [code, err.message].filter(Boolean).join(": ") || err.name;
+  }
+  return String(err);
+}
+
 export async function sendEmail(opts: {
   to: string;
   subject: string;
@@ -170,12 +185,50 @@ export async function sendEmail(opts: {
 }): Promise<{ ok: boolean; error?: string }> {
   const cfg = getEmailConfig();
   if (!cfg.configured) {
-    return { ok: false, error: "GMAIL_USER эсвэл GMAIL_APP_PASSWORD тохируулагдаагүй байна." };
+    return { ok: false, error: "GMAIL_SCRIPT_URL эсвэл GMAIL_USER + GMAIL_APP_PASSWORD тохируулагдаагүй байна." };
   }
   const to = opts.to.trim();
   if (!isValidEmail(to)) {
     return { ok: false, error: "Имэйл хаяг буруу форматтай байна." };
   }
+
+  // Preferred on Railway (HTTPS port 443 is never blocked unlike SMTP port 465)
+  if (cfg.mode === "script") {
+    try {
+      const res = await fetch(cfg.scriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to,
+          subject: opts.subject,
+          html: opts.html,
+          text: opts.text,
+          fromName: cfg.fromName,
+          ...(cfg.scriptSecret ? { secret: cfg.scriptSecret } : {}),
+        }),
+        redirect: "follow",
+        signal: AbortSignal.timeout(15_000),
+      });
+      const bodyText = await res.text();
+      let parsed: { ok?: boolean; error?: string } | null = null;
+      try {
+        parsed = JSON.parse(bodyText) as { ok?: boolean; error?: string };
+      } catch {
+        parsed = null;
+      }
+      if (!res.ok || (parsed && parsed.ok === false)) {
+        const msg = parsed?.error || `Apps Script HTTP ${res.status}: ${bodyText.slice(0, 160)}`;
+        await logError("Gmail Script send error:", msg);
+        return { ok: false, error: msg };
+      }
+      return { ok: true };
+    } catch (err) {
+      const msg = describeErr(err);
+      await logError("Gmail Script send error:", msg);
+      return { ok: false, error: msg };
+    }
+  }
+
   try {
     const raw = buildMimeMessage({
       fromName: cfg.fromName,
@@ -188,7 +241,7 @@ export async function sendEmail(opts: {
     await smtpSendRaw({ user: cfg.user, pass: cfg.pass, to, raw });
     return { ok: true };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = describeErr(err);
     await logError("Gmail SMTP send error:", msg);
     return { ok: false, error: msg };
   }
