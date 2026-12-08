@@ -3610,22 +3610,41 @@ function stopStoryTour(silent) {
   if (!tourOn) return;
   tourOn = false;
   if (tourRaf) { cancelAnimationFrame(tourRaf); tourRaf = null; }
+  document.documentElement.style.scrollBehavior = '';
   const btn = $('btn-tour');
   if (btn) { btn.classList.remove('on'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>'; }
   if (!silent) showToast('Аяллыг зогсоолоо');
 }
 function startStoryTour() {
   if (tourOn) { stopStoryTour(); return; }
+  if (document.body.classList.contains('locked')) {
+    $('cover').classList.add('out');
+    document.body.classList.remove('locked');
+    document.body.classList.add('entered');
+  }
+  const initialMaxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  document.documentElement.style.scrollBehavior = 'auto';
+  if (window.scrollY >= initialMaxY - 10) {
+    window.scrollTo(0, 0);
+  }
   tourOn = true;
   const btn = $('btn-tour');
   if (btn) { btn.classList.add('on'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
   showToast('✨ Хөтөчтэй аялал эхэллээ — дэлгэцэнд хүрвэл зогсоно');
-  const step = () => {
+  let tourY = window.scrollY;
+  let lastTs = performance.now();
+  const speedPxPerSec = 68;
+  const step = (now) => {
     if (!tourOn) return;
+    const dt = Math.min(0.1, Math.max(0, (now - lastTs) / 1000));
+    lastTs = now;
     if (curInspect < 0 && !$('editor').classList.contains('on')) {
-      const maxY = document.documentElement.scrollHeight - window.innerHeight;
-      if (window.scrollY >= maxY - 2) { stopStoryTour(true); showToast('✨ Бүх танхимаар аялж дууслаа 💛'); return; }
-      window.scrollBy(0, 0.9);
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (tourY >= maxY - 2) { stopStoryTour(true); showToast('✨ Бүх танхимаар аялж дууслаа 💛'); return; }
+      tourY = Math.min(maxY, tourY + speedPxPerSec * dt);
+      window.scrollTo(0, Math.round(tourY));
+    } else {
+      tourY = window.scrollY;
     }
     tourRaf = requestAnimationFrame(step);
   };
@@ -3662,7 +3681,9 @@ function bindEvents() {
   });
   $('btn-tour').addEventListener('click', startStoryTour);
   window.addEventListener('wheel', () => { if (tourOn) stopStoryTour(true); }, { passive: true });
-  window.addEventListener('touchstart', () => { if (tourOn) stopStoryTour(true); }, { passive: true });
+  window.addEventListener('touchstart', (ev) => {
+    if (tourOn && (!ev.target || !ev.target.closest('#btn-tour'))) stopStoryTour(true);
+  }, { passive: true });
   $('btn-fireworks').addEventListener('click', () => {
     launchFireworks(5);
     showToast('🎆 Шинэ оны мэнд хүргэе! 🥂');
