@@ -1600,47 +1600,196 @@ function drawSculptureCanvas(ctx, kind, w, h, t) {
 }
 
 /* =====================================================================
-   5. WEB AUDIO ROMANTIC NEW YEAR PIANO & CELESTA ENGINE
+   5. AUDIO — real piano: Salamander Grand Piano samples (CC BY 3.0)
+      + public-domain/CC piano recording (Wikimedia Commons)
    ===================================================================== */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const SAMPLE_BASE = 'https://tonejs.github.io/audio/salamander/';
+const SAMPLE_NOTES = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6', 'Ds6', 'Fs6', 'A6', 'C7'];
+const noteMidi = (n) => { const m = n.match(/^(C|Ds|Fs|A)(\d)$/); return 12 * (+m[2] + 1) + { C: 0, Ds: 3, Fs: 6, A: 9 }[m[1]]; };
+
+/* ambient fallback piece (used only if the recording can't stream) */
+const AMB_CHORDS = [
+  [36, 43, 48, 52, 55, 52, 48, 43], [35, 43, 47, 50, 55, 50, 47, 43], [33, 40, 45, 48, 52, 48, 45, 40], [31, 40, 43, 47, 52, 47, 43, 40],
+  [29, 36, 41, 45, 48, 45, 41, 36], [28, 36, 40, 43, 48, 43, 40, 36], [26, 33, 38, 41, 45, 41, 38, 33], [31, 38, 43, 47, 50, 47, 43, 38]
+];
+const AMB_MEL = [
+  [[0, 76, 4], [4, 79, 2], [6, 76, 2]], [[0, 74, 6], [6, 71, 2]], [[0, 72, 4], [4, 76, 2], [6, 81, 2]], [[0, 79, 8]],
+  [[0, 81, 2], [2, 79, 2], [4, 77, 2], [6, 81, 2]], [[0, 79, 4], [4, 76, 4]], [[0, 77, 2], [2, 76, 2], [4, 74, 2], [6, 77, 2]], [[0, 74, 4], [4, 71, 2], [6, 67, 2]]
+];
+
+/* ---------- real piano recording (streamed, same as 3D) ---------- */
+const WM = 'https://upload.wikimedia.org/wikipedia/commons/';
+const TRACKS = [
+  { name: 'Эрик Сати — Гимнопеди №1 (Намуухан төгөлдөр хуур)', f: 'Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg', h: '9/90' }
+];
+const Music = {
+  el: null, i: 0, on: false, ducked: false, fallback: false, fails: 0, tryAlt: false, vol: 0.26, fadeTm: null, watchTm: null, announced: -1,
+  init() {
+    if (this.el) return;
+    const el = this.el = document.createElement('audio');
+    el.preload = 'auto'; el.loop = true; el.volume = this.vol;
+    el.addEventListener('ended', () => this.next());
+    el.addEventListener('error', () => this.onErr());
+    el.addEventListener('stalled', () => { if (this.on && !this.ducked) this.fallback = true; });
+    el.addEventListener('waiting', () => {
+      clearTimeout(this.watchTm);
+      this.watchTm = setTimeout(() => { if (this.on && !this.ducked && (this.el.paused || this.el.readyState < 3)) this.fallback = true; }, 2500);
+    });
+    el.addEventListener('playing', () => {
+      this.fails = 0; this.fallback = false; clearTimeout(this.watchTm);
+      if (this.announced !== this.i) { this.announced = this.i; showToast('🎹 ' + TRACKS[this.i].name, 3400); }
+    });
+    const wake = () => { if (this.on && !this.ducked && this.el && this.el.paused) this.play(); };
+    window.addEventListener('pointerdown', wake, { passive: true });
+    window.addEventListener('keydown', wake, { passive: true });
+    document.body.appendChild(el);
+    this.load(this.i);
+  },
+  urls(i) {
+    const t = TRACKS[i], ogg = WM + t.h + '/' + encodeURI(t.f), mp3 = WM + 'transcoded/' + t.h + '/' + encodeURI(t.f) + '/' + encodeURI(t.f) + '.mp3';
+    const canOgg = this.el.canPlayType('audio/ogg; codecs="vorbis"');
+    return canOgg ? [ogg, mp3] : [mp3, ogg];
+  },
+  load(i, alt = false) { this.i = i; this.tryAlt = alt; this.el.src = this.urls(i)[alt ? 1 : 0]; this.el.load(); },
+  play() {
+    if (!this.el || !this.on || this.ducked) return;
+    this.el.volume = this.vol;
+    const p = this.el.play();
+    if (p && p.catch) p.catch(() => { this.fallback = true; });
+    clearTimeout(this.watchTm);
+    this.watchTm = setTimeout(() => { if (this.el.paused || this.el.readyState < 3) { this.fallback = true; } }, 2500);
+  },
+  onErr() {
+    if (!this.tryAlt) { this.load(this.i, true); this.play(); return; }
+    this.fails++;
+    if (this.fails >= TRACKS.length) { this.fallback = true; return; }
+    this.load((this.i + 1) % TRACKS.length); this.play();
+  },
+  next() { if (!this.el) return; this.load((this.i + 1) % TRACKS.length); this.play(); },
+  setOn(on) {
+    this.init(); this.on = on;
+    if (on) this.play(); else { clearInterval(this.fadeTm); this.el.pause(); }
+  },
+  fade(to, ms, done) {
+    clearInterval(this.fadeTm);
+    const el = this.el, from = el.volume, t0 = performance.now();
+    this.fadeTm = setInterval(() => {
+      const u = Math.min(1, (performance.now() - t0) / ms);
+      try { el.volume = clamp(from + (to - from) * u, 0, 1); } catch (e) {}
+      if (u >= 1) { clearInterval(this.fadeTm); if (done) done(); }
+    }, 40);
+  },
+  duck(d) {
+    if (!this.el || this.ducked === d) return;
+    this.ducked = d;
+    if (d) this.fade(0, 700, () => { if (this.ducked) this.el.pause(); });
+    else if (this.on) { this.el.volume = 0; const p = this.el.play(); if (p && p.catch) p.catch(() => {}); this.fade(this.vol, 1500); }
+  }
+};
+
 const Piano = {
-  ctx: null, master: null, on: false, ducked: false, timer: null, step: 0,
-  chords: [
-    [53, 60, 64, 67, 69, 67, 64, 60],
-    [52, 60, 64, 67, 72, 67, 64, 60],
-    [50, 57, 62, 65, 69, 65, 62, 57],
-    [46, 53, 58, 62, 65, 62, 58, 53]
-  ],
-  melody: [
-    [[0, 76, 1.8], [4, 79, 1.2], [6, 77, 1.2]],
-    [[0, 76, 2.2], [5, 72, 1.4]],
-    [[0, 74, 1.8], [4, 77, 1.2], [6, 81, 1.2]],
-    [[0, 79, 2.4], [6, 76, 1.2]]
-  ],
+  ctx: null, master: null, music: null, verb: null, on: false, ducked: false, timer: null,
+  ambStep: 0, ambNext: 0, samples: new Map(), keys: [], sampleReady: false, sampLoading: false,
   init() {
     if (this.ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
+    const ctx = this.ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 2.5;
+    this.master = ctx.createGain();
     this.master.gain.value = 0.0001;
-    this.master.connect(this.ctx.destination);
+    this.master.connect(comp); comp.connect(ctx.destination);
+    this.music = ctx.createGain();
+    this.music.gain.value = 0.34;
+    this.music.connect(this.master);
     try {
-      const sr = this.ctx.sampleRate, len = Math.floor(sr * 2.1);
-      const ir = this.ctx.createBuffer(2, len, sr);
+      const sr = ctx.sampleRate, len = Math.floor(sr * 3.2);
+      const ir = ctx.createBuffer(2, len, sr);
       for (let ch = 0; ch < 2; ch++) {
         const d = ir.getChannelData(ch);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.6) * (i < 600 ? i / 600 : 1);
       }
-      const conv = this.ctx.createConvolver(); conv.buffer = ir;
-      const wet = this.ctx.createGain(); wet.gain.value = 0.26;
-      this.master.connect(conv); conv.connect(wet); wet.connect(this.ctx.destination);
+      this.verb = ctx.createConvolver(); this.verb.buffer = ir;
+      const wet = ctx.createGain(); wet.gain.value = 0.32;
+      this.music.connect(this.verb); this.verb.connect(wet); wet.connect(this.master);
     } catch (e) {}
+    this.timer = setInterval(() => this.tick(), 60);
+    this.loadSamples();
+  },
+  async loadSamples() {
+    if (this.sampLoading || !this.ctx) return;
+    this.sampLoading = true;
+    const emb = (EMBEDDED && EMBEDDED.samples) || {};
+    const dec = (ab) => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej));
+    await Promise.all(SAMPLE_NOTES.map(async n => {
+      try {
+        let ab;
+        if (emb[n]) {
+          const bin = atob(emb[n]);
+          const u = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          ab = u.buffer;
+        } else {
+          const sig = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined;
+          const r = await fetch(SAMPLE_BASE + n + '.mp3', sig ? { signal: sig } : undefined);
+          if (!r.ok) throw new Error(r.status);
+          ab = await r.arrayBuffer();
+        }
+        this.samples.set(noteMidi(n), await dec(ab));
+      } catch (e) {}
+    }));
+    this.sampleReady = this.samples.size >= 10;
+    this.keys = [...this.samples.keys()].sort((a, b) => a - b);
+  },
+  /* one piano note: real sampled grand when loaded, warm felt-piano synth otherwise */
+  piano(m, t, dur, vel) {
+    const ctx = this.ctx;
+    if (!ctx || !this.music) return;
+    if (this.sampleReady) {
+      let best = this.keys[0], bd = 99;
+      for (const k of this.keys) { const d = Math.abs(k - m); if (d < bd) { bd = d; best = k; } }
+      const src = ctx.createBufferSource(); src.buffer = this.samples.get(best);
+      src.playbackRate.value = Math.pow(2, (m - best) / 12);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 850 + 2400 * vel * vel;
+      const g = ctx.createGain(); const pk = 0.38 * vel;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk, t + 0.014);
+      g.gain.setValueAtTime(pk, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.38);
+      src.connect(lp); lp.connect(g); g.connect(this.music);
+      src.start(t); src.stop(t + dur + 2.4);
+      return;
+    }
+    const f = mtof(m), o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o1.type = 'sine'; o1.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.0; g2.gain.value = 0.08;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(1400, f * 2.4), t); lp.frequency.exponentialRampToValueAtTime(Math.max(220, f * 1.15), t + dur + 0.9);
+    const pk = 0.095 * vel;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), t + 0.026);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk * 0.36), t + 0.42); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 1.0);
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); lp.connect(this.music);
+    o1.start(t); o2.start(t); o1.stop(t + dur + 1.1); o2.stop(t + dur + 1.1);
+  },
+  tick() {
+    if (!this.ctx || !this.on || this.ducked || document.hidden || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime, ahead = now + 0.3;
+    if (Music.ducked) { this.ambNext = now + 0.1; return; }
+    const trackPlaying = Music.on && !Music.fallback && Music.el && !Music.el.paused && Music.el.readyState >= 3;
+    if (trackPlaying) { this.ambNext = now + 0.1; return; }
+    const E = 60 / 52 / 2;
+    if (this.ambNext < now - 0.5) this.ambNext = now + 0.05;
+    while (this.ambNext < ahead) { this.ambientStep(this.ambStep, this.ambNext, E); this.ambStep++; this.ambNext += E; }
+  },
+  ambientStep(s, t, E) {
+    const bar = Math.floor(s / 8) % 8, e = s % 8, loop = Math.floor(s / 64);
+    const ch = AMB_CHORDS[bar], hum = (Math.random() - 0.5) * 0.012;
+    this.piano(ch[e], t + hum, E * (8 - e) + 0.45, e === 0 ? 0.28 : 0.16 + 0.04 * Math.sin(e));
+    if (loop % 3 !== 2) AMB_MEL[bar].forEach(n => { if (n[0] === e) { this.piano(n[1] - 12, t + 0.014, n[2] * E + 0.5, 0.32); } });
   },
   boom() {
     this.init();
     if (!this.ctx || !this.on || document.hidden) return;
     const ac = this.ctx, t = ac.currentTime, sr = ac.sampleRate;
-    // 1. Short outdoor air-pressure thump
     const len1 = Math.floor(sr * 0.22), b1 = ac.createBuffer(1, len1, sr), d1 = b1.getChannelData(0);
     for (let i = 0; i < len1; i++) {
       const u = i / len1;
@@ -1651,7 +1800,6 @@ const Piano = {
     lp1.frequency.setValueAtTime(280, t); lp1.frequency.exponentialRampToValueAtTime(62, t + 0.2);
     const g1 = ac.createGain(); g1.gain.value = 0.26;
     s1.connect(lp1); lp1.connect(g1); g1.connect(ac.destination); s1.start(t);
-    // 2. Rolling low-end valley rumble
     const len2 = Math.floor(sr * 1.35), b2 = ac.createBuffer(1, len2, sr), d2 = b2.getChannelData(0);
     for (let i = 0; i < len2; i++) {
       const u = i / len2;
@@ -1662,7 +1810,6 @@ const Piano = {
     lp2.frequency.setValueAtTime(150, t + 0.06); lp2.frequency.exponentialRampToValueAtTime(48, t + 1.35);
     const g2 = ac.createGain(); g2.gain.value = 0.16;
     s2.connect(lp2); lp2.connect(g2); g2.connect(ac.destination); s2.start(t + 0.06);
-    // 3. Subtle distant crackles
     const cracks = 3 + ((Math.random() * 3) | 0);
     for (let k = 0; k < cracks; k++) {
       const ct = t + 0.24 + Math.random() * 0.55;
@@ -1674,29 +1821,13 @@ const Piano = {
       sc.connect(bp); bp.connect(gc); gc.connect(ac.destination); sc.start(ct);
     }
   },
-  note(midi, dur = 1.4, vel = 0.12, bell = false) {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    const freq = 440 * Math.pow(2, (midi - 69) / 12);
-    const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
-    const lp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
-    o1.type = bell ? 'sine' : 'triangle'; o1.frequency.value = freq;
-    o2.type = 'sine'; o2.frequency.value = freq * (bell ? 3.0 : 2.002);
-    const g2 = this.ctx.createGain(); g2.gain.value = bell ? 0.22 : 0.16;
-    lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(3800, freq * 5.5), now);
-    lp.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.4), now + dur);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(vel, now + 0.015);
-    g.gain.exponentialRampToValueAtTime(vel * 0.3, now + 0.4);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(this.master);
-    o1.start(now); o2.start(now); o1.stop(now + dur + 0.05); o2.stop(now + dur + 0.05);
-  },
   updateGain() {
+    const shouldDuck = this.ducked || document.hidden;
+    Music.duck(shouldDuck);
     if (!this.ctx || !this.master) return;
-    const target = (this.on && !this.ducked && !document.hidden) ? 0.85 : 0.0001;
+    const target = (this.on && !shouldDuck) ? 0.9 : 0.0001;
     this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.22);
+    this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
   },
   setDuck(d) {
     this.ducked = !!d;
@@ -1704,35 +1835,22 @@ const Piano = {
   },
   setOn(v) {
     this.init();
-    if (!this.ctx) return;
-    this.on = v;
-    if (v && this.ctx.state === 'suspended') this.ctx.resume();
-    this.updateGain();
-    clearInterval(this.timer);
-    if (v) {
-      this.timer = setInterval(() => {
-        if (!this.on || this.ducked || document.hidden) return;
-        const bar = Math.floor(this.step / 8) % 4, e = this.step % 8;
-        this.note(this.chords[bar][e], 1.5, e === 0 ? 0.12 : 0.07, false);
-        this.melody[bar].forEach(n => {
-          if (n[0] === e) {
-            this.note(n[1], n[2], 0.14, false);
-            if (e === 0) this.note(n[1] + 12, 0.9, 0.045, true);
-          }
-        });
-        this.step++;
-      }, 480);
+    this.on = !!v;
+    if (this.ctx) {
+      if (this.on && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.on) this.ambNext = Math.max(this.ambNext, this.ctx.currentTime + 0.15);
     }
-    $('btn-music').classList.toggle('on', v);
-    $('btn-music').innerHTML = v ? '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+    Music.setOn(this.on);
+    this.updateGain();
+    $('btn-music').classList.toggle('on', this.on);
+    $('btn-music').innerHTML = this.on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
   },
   chime(festive = false) {
-    this.init();
-    if (!this.ctx) return;
+    if (!this.on || !this.ctx || document.hidden) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();
-    if (!this.on) this.master.gain.setValueAtTime(0.65, this.ctx.currentTime);
-    const notes = festive ? [72, 76, 79, 84, 88, 91] : [76, 81, 84, 88];
-    notes.forEach((m, i) => setTimeout(() => this.note(m, 1.3, 0.11, true), i * 80));
+    const t = this.ctx.currentTime;
+    const notes = festive ? [79, 83, 88, 91] : [83, 88, 91];
+    notes.forEach((m, i) => this.piano(m, t + i * 0.08, 1.2, festive ? 0.30 : 0.26));
   }
 };
 
