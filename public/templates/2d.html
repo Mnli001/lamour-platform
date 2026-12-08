@@ -2987,7 +2987,7 @@ function drawHairBack(P, C) {
     const k = P.k, f = sgn(P.sxe), hs = C.hairStyle || 0;
     if (hs === 1) {
         const bx = P.headC.x - f * 17.5 * k, by = P.headC.y - 3 * k;
-        ctx.fillStyle = rgr(bx - f * 3 * k, by - 3 * k, 2 * k, 13 * k, [[0, shade(C.hair, 0.14)], [1, shade(C.hair, -0.24)]]);
+        ctx.fillStyle = rgr(bx - f * 3 * k, by - 3 * k, 2 * k, 13 * k, [[0, shade(C.hair, 0.12)], [1, shade(C.hair, -0.24)]]);
         ctx.beginPath(); ctx.ellipse(bx, by, 10.5 * k, 9.5 * k, -f * 0.2, 0, TAU); ctx.fill();
         ctx.fillStyle = shade(C.hair, -0.18);
         ctx.beginPath(); ctx.ellipse(bx - f * 3.5 * k, by + 4 * k, 6 * k, 5.5 * k, 0, 0, TAU); ctx.fill();
@@ -2996,27 +2996,27 @@ function drawHairBack(P, C) {
     }
     const H = P.hair;
     const n = hs === 2 ? Math.min(4, H.length) : H.length;
-    const wBase = hs === 2 ? 14.5 : hs === 3 ? 11.5 : 13.5;
-    const wTaper = hs === 2 ? 1.2 : hs === 3 ? 1.2 : 1.75;
+    const wBase = hs === 2 ? 14.5 : hs === 3 ? 11.8 : 13.5;
+    const wTaper = hs === 2 ? 0.65 : hs === 3 ? 1.1 : 1.7;
+    const waveAmp = hs === 3 ? 0.35 : hs === 2 ? 0.7 : 1.55;
     const L = [], R = [];
     for (let i = 0; i < n; i++) {
         const a = H[Math.max(0, i - 1)], b = H[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-        const wave = Math.sin(i * 1.15) * 1.6 * k;
-        const w = (i === 0 ? 8.5 : Math.max(3.5, wBase - i * wTaper)) * k, nx = -dy / d * w, ny = dx / d * w;
+        const wave = Math.sin(i * 1.15) * waveAmp * k;
+        const w = (i === 0 ? 8.5 : Math.max(4.0, wBase - i * wTaper)) * k, nx = -dy / d * w, ny = dx / d * w;
         L.push([H[i].x + nx + wave, H[i].y + ny]); R.push([H[i].x - nx + wave, H[i].y - ny]);
     }
     ctx.fillStyle = lgr(H[0].x, H[0].y, H[n - 1].x, H[n - 1].y, [[0, shade(C.hair, -0.04)], [0.55, C.hair], [1, shade(C.hair, -0.22)]]);
     ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
     for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(L[i][0], L[i][1], (L[i][0] + L[i + 1][0]) / 2, (L[i][1] + L[i + 1][1]) / 2);
     ctx.lineTo(L[n - 1][0], L[n - 1][1]);
-    ctx.quadraticCurveTo(H[n - 1].x - f * 2 * k, H[n - 1].y + 9 * k, R[n - 1][0], R[n - 1][1]);
+    ctx.quadraticCurveTo(H[n - 1].x - f * 2 * k, H[n - 1].y + (hs === 2 ? 4.5 : 8.5) * k, R[n - 1][0], R[n - 1][1]);
     for (let i = n - 2; i >= 1; i--) ctx.quadraticCurveTo(R[i][0], R[i][1], (R[i][0] + R[i - 1][0]) / 2, (R[i][1] + R[i - 1][1]) / 2);
     ctx.lineTo(R[0][0], R[0][1]);
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = shade(C.hair, -0.28); ctx.globalAlpha = 0.55; ctx.lineWidth = 0.8 * k; ctx.stroke();
-    ctx.strokeStyle = shade(C.hair, 0.26); ctx.globalAlpha = 0.3; ctx.lineWidth = 1.1 * k;
-    for (const o of [-0.28, 0.18]) { ctx.beginPath(); for (let i = 0; i < n; i++) { const x = lerp(L[i][0], R[i][0], 0.5 + o), y = lerp(L[i][1], R[i][1], 0.5 + o); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
-    ctx.globalAlpha = 1;
+    ctx.strokeStyle = shade(C.hair, -0.28); ctx.globalAlpha = 0.5; ctx.lineWidth = 0.8 * k; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,245,232,0.16)'; ctx.globalAlpha = 1; ctx.lineWidth = 1.0 * k;
+    for (const o of [-0.26, 0.18]) { ctx.beginPath(); for (let i = 0; i < n; i++) { const x = lerp(L[i][0], R[i][0], 0.5 + o), y = lerp(L[i][1], R[i][1], 0.5 + o); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
 }
 function drawHead(P, C) {
     const D = P.D, f = P.sex === 'f', hs = C.hairStyle || 0, bs = C.browStyle || 0;
@@ -3027,10 +3027,13 @@ function drawHead(P, C) {
     const cx = 3, cy = -D.head * 0.95, rx = f ? 17.2 : 18.8, ry = f ? 20.2 : 22;
     ctx.fillStyle = rgr(cx + 5, cy - 6, 3, rx * 1.35, [[0, shade(C.skin, 0.1)], [1, shade(C.skin, -0.06)]]);
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = shade(C.skin, -0.26); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0.4, Math.PI * 2 - 0.15); ctx.stroke();
+    // Draw face contour only along visible forehead/cheek/chin so it never pokes above the hairline
+    ctx.strokeStyle = shade(C.skin, -0.26); ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, -0.35, Math.PI * 0.85); ctx.stroke();
     ctx.fillStyle = shade(C.skin, -0.06); ctx.beginPath(); ctx.ellipse(cx - 6.5, cy + 2, 3.4, 5.2, 0.1, 0, TAU); ctx.fill();
     if (f) { ctx.fillStyle = '#f5dfa8'; ctx.beginPath(); ctx.arc(cx - 5.8, cy + 7.4, 1.8, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = rgr(cx + 9, cy + 5.5, 0.5, 6.2, [[0, f ? 'rgba(240,120,130,0.38)' : 'rgba(220,110,115,0.22)'], [1, 'rgba(240,120,130,0)']]); ctx.fillRect(cx + 1, cy - 2, 16, 15);
+    ctx.fillStyle = rgr(cx + 7.8, cy + 5.6, 0.5, 5.2, [[0, f ? 'rgba(240,120,130,0.34)' : 'rgba(220,110,115,0.18)'], [1, 'rgba(240,120,130,0)']]);
+    ctx.beginPath(); ctx.arc(cx + 7.8, cy + 5.6, 5.2, 0, TAU); ctx.fill();
     const closed = P.eyesClosed > 0.5 || P.blink > 0, ex1 = cx + 6.4, ex2 = cx + 13.0, ey = cy - 0.4;
     ctx.strokeStyle = '#241416'; ctx.lineCap = 'round';
     if (closed) {
@@ -3065,56 +3068,111 @@ function drawHead(P, C) {
     ctx.stroke();
     ctx.strokeStyle = shade(C.skin, -0.26); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(cx + rx - 2.6, cy + 1.4); ctx.quadraticCurveTo(cx + rx + 0.7, cy + 4.4, cx + rx - 2.4, cy + 5.6); ctx.stroke();
     if (f) {
+        const mx = cx + 9.8, my = cy + 10.0;
         ctx.fillStyle = C.lip;
-        ctx.beginPath(); ctx.ellipse(cx + 11.4, cy + 10.2, 2.9, 1.35, -0.05, 0, TAU); ctx.fill();
-        ctx.strokeStyle = shade(C.lip, -0.25); ctx.lineWidth = 1.0;
-        ctx.beginPath(); ctx.arc(cx + 10.4, cy + 9.2, 3.2, 0.25, Math.PI - 0.5); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mx - 2.3, my - 0.1);
+        ctx.quadraticCurveTo(mx - 0.8, my - 1.1, mx + 0.1, my - 0.62);
+        ctx.quadraticCurveTo(mx + 1.0, my - 1.1, mx + 2.2, my - 0.25);
+        ctx.quadraticCurveTo(mx + 0.1, my + 0.35, mx - 2.3, my - 0.1);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = shade(C.lip, 0.1);
+        ctx.beginPath();
+        ctx.moveTo(mx - 2.0, my);
+        ctx.quadraticCurveTo(mx + 0.1, my + 0.35, mx + 2.0, my - 0.15);
+        ctx.quadraticCurveTo(mx + 0.2, my + 1.5, mx - 2.0, my);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = shade(C.lip, -0.35); ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(mx - 2.3, my - 0.1);
+        ctx.quadraticCurveTo(mx + 0.1, my + 0.42, mx + 2.25, my - 0.25);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.beginPath(); ctx.ellipse(mx + 0.2, my + 0.72, 0.82, 0.26, -0.08, 0, TAU); ctx.fill();
     } else {
         ctx.strokeStyle = '#8c4a45'; ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.arc(cx + 10.4, cy + 9.2, 3.3, 0.25, Math.PI - 0.52); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 9.8, cy + 9.2, 3.2, 0.28, Math.PI - 0.55); ctx.stroke();
     }
     const hc = C.hair;
-    ctx.fillStyle = lgr(cx - rx, cy - ry, cx + rx, cy, [[0, shade(hc, -0.15)], [0.6, shade(hc, 0.12)], [1, hc]]);
+    ctx.fillStyle = lgr(cx - rx, cy - ry - 4, cx + rx, cy + 4, [[0, shade(hc, -0.18)], [0.55, hc], [1, shade(hc, 0.08)]]);
+    ctx.strokeStyle = shade(hc, -0.32); ctx.lineWidth = 0.75;
     if (!f) {
         if (hs === 1) {
-            ctx.beginPath(); ctx.moveTo(cx + rx - 2, cy - 10); ctx.quadraticCurveTo(cx + rx - 1, cy - ry - 1, cx + 1, cy - ry - 2);
-            ctx.quadraticCurveTo(cx - rx - 3, cy - ry + 3, cx - rx - 1, cy + 3); ctx.lineTo(cx - rx + 2, cy + 8);
-            ctx.quadraticCurveTo(cx - 10, cy + 5, cx - 8, cy - 3); ctx.quadraticCurveTo(cx - 1, cy - 11, cx + 10, cy - 11);
-            ctx.quadraticCurveTo(cx + 16, cy - 12, cx + rx - 2, cy - 10); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = shade(hc, 0.36); ctx.globalAlpha = 0.65; ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.moveTo(cx - 6, cy - ry + 4); ctx.lineTo(cx + 13, cy - 13); ctx.stroke(); ctx.globalAlpha = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + rx - 1.2, cy - 10);
+            ctx.bezierCurveTo(cx + rx + 1.4, cy - ry - 0.5, cx + 8, cy - ry - 4.2, cx - 1, cy - ry - 3.6);
+            ctx.bezierCurveTo(cx - rx - 3.2, cy - ry - 1.2, cx - rx - 3.2, cy - 3, cx - rx - 0.6, cy + 4);
+            ctx.lineTo(cx - rx + 2.2, cy + 8.5);
+            ctx.quadraticCurveTo(cx - 10, cy + 5.5, cx - 8.2, cy - 2.5);
+            ctx.quadraticCurveTo(cx - 2, cy - 11.2, cx + 6.5, cy - 11.5);
+            ctx.quadraticCurveTo(cx + 11.2, cy - 10.2, cx + 12.2, cy - 9.4);
+            ctx.quadraticCurveTo(cx + 14.5, cy - 11.5, cx + rx - 1.2, cy - 10);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,245,232,0.18)'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(cx - 7, cy - ry + 1.5); ctx.quadraticCurveTo(cx + 2, cy - ry - 1.8, cx + 11.5, cy - 14); ctx.stroke();
         } else if (hs === 2) {
-            ctx.beginPath(); ctx.moveTo(cx + rx - 2, cy - 8); ctx.quadraticCurveTo(cx + rx - 2, cy - ry + 2, cx, cy - ry + 1);
-            ctx.quadraticCurveTo(cx - rx - 2, cy - ry + 4, cx - rx, cy + 2); ctx.lineTo(cx - rx + 2, cy + 6);
-            ctx.quadraticCurveTo(cx - 10, cy + 4, cx - 8, cy - 3); ctx.quadraticCurveTo(cx - 2, cy - 11, cx + 8, cy - 12);
-            ctx.lineTo(cx + 15, cy - 9.5); ctx.closePath(); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(cx + rx - 1.5, cy - 10.5);
+            ctx.bezierCurveTo(cx + rx + 0.6, cy - ry + 0.5, cx + 6.5, cy - ry - 2.8, cx - 1, cy - ry - 2.4);
+            ctx.bezierCurveTo(cx - rx - 2.8, cy - ry + 0.2, cx - rx - 2.6, cy - 4, cx - rx - 0.4, cy + 3);
+            ctx.lineTo(cx - rx + 2.0, cy + 6.8);
+            ctx.quadraticCurveTo(cx - 10, cy + 4.2, cx - 8.2, cy - 3);
+            ctx.quadraticCurveTo(cx - 2, cy - 11.5, cx + 8, cy - 12.2);
+            ctx.quadraticCurveTo(cx + 13.5, cy - 11.8, cx + rx - 1.5, cy - 10.5);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,245,232,0.14)'; ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(cx - 7, cy - ry + 2); ctx.quadraticCurveTo(cx + 2, cy - ry - 0.8, cx + 10.5, cy - 15.5); ctx.stroke();
         } else if (hs === 3) {
-            ctx.beginPath(); ctx.moveTo(cx + rx, cy - 7); ctx.quadraticCurveTo(cx + rx + 5, cy - ry - 5, cx + 3, cy - ry - 6);
-            ctx.quadraticCurveTo(cx - 8, cy - ry - 6, cx - rx - 5, cy - ry + 4); ctx.quadraticCurveTo(cx - rx - 4, cy + 6, cx - rx + 1, cy + 12);
-            ctx.quadraticCurveTo(cx - 9, cy + 7, cx - 7, cy - 1); ctx.quadraticCurveTo(cx, cy - 8, cx + 8, cy - 8);
-            ctx.quadraticCurveTo(cx + 14, cy - 7, cx + rx, cy - 7); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = shade(hc, 0.35); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.moveTo(cx - 11, cy - ry + 2); ctx.bezierCurveTo(cx - 2, cy - ry - 5, cx + 8, cy - ry + 1, cx + 16, cy - 11); ctx.stroke(); ctx.globalAlpha = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + rx - 0.6, cy - 8.5);
+            ctx.bezierCurveTo(cx + rx + 4.2, cy - ry - 3, cx + 8, cy - ry - 6.8, cx + 0.5, cy - ry - 5.8);
+            ctx.bezierCurveTo(cx - 9, cy - ry - 6.2, cx - rx - 5, cy - ry + 0.5, cx - rx - 3.6, cy - 1);
+            ctx.quadraticCurveTo(cx - rx - 3, cy + 7, cx - rx + 1.5, cy + 11.5);
+            ctx.quadraticCurveTo(cx - 9.5, cy + 6.8, cx - 7.5, cy - 1.5);
+            ctx.quadraticCurveTo(cx - 1, cy - 9.2, cx + 7.5, cy - 8.8);
+            ctx.quadraticCurveTo(cx + 13.5, cy - 8, cx + rx - 0.6, cy - 8.5);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,245,232,0.18)'; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(cx - 10, cy - ry + 0.5); ctx.bezierCurveTo(cx - 2, cy - ry - 4.5, cx + 7, cy - ry - 0.5, cx + 14.5, cy - 12); ctx.stroke();
         } else {
-            ctx.beginPath(); ctx.moveTo(cx + rx - 1, cy - 9); ctx.quadraticCurveTo(cx + rx + 3, cy - ry - 2, cx + 2, cy - ry - 4);
-            ctx.quadraticCurveTo(cx - rx - 4, cy - ry + 2, cx - rx - 1, cy + 2); ctx.lineTo(cx - rx + 2, cy + 9); ctx.quadraticCurveTo(cx - 9, cy + 6, cx - 8, cy - 2);
-            ctx.quadraticCurveTo(cx - 3, cy - 9, cx + 4, cy - 10); ctx.quadraticCurveTo(cx + 12, cy - 13, cx + rx - 1, cy - 9); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = shade(hc, 0.35); ctx.globalAlpha = 0.6; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx - 10, cy - ry + 2); ctx.quadraticCurveTo(cx + 4, cy - ry - 3, cx + 14, cy - 14); ctx.stroke(); ctx.globalAlpha = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + rx - 1.0, cy - 9.5);
+            ctx.bezierCurveTo(cx + rx + 2.4, cy - ry - 1.5, cx + 7.5, cy - ry - 5.4, cx - 0.5, cy - ry - 4.4);
+            ctx.bezierCurveTo(cx - rx - 4.2, cy - ry - 1.0, cx - rx - 3.6, cy - 2.5, cx - rx - 0.8, cy + 4);
+            ctx.lineTo(cx - rx + 2.0, cy + 9);
+            ctx.quadraticCurveTo(cx - 9.5, cy + 6, cx - 8.2, cy - 2);
+            ctx.quadraticCurveTo(cx - 3, cy - 10, cx + 4.5, cy - 10.6);
+            ctx.quadraticCurveTo(cx + 12, cy - 13, cx + rx - 1.0, cy - 9.5);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,245,232,0.17)'; ctx.lineWidth = 1.25;
+            ctx.beginPath(); ctx.moveTo(cx - 9.5, cy - ry + 1.2); ctx.quadraticCurveTo(cx + 3, cy - ry - 2.8, cx + 13.5, cy - 14); ctx.stroke();
         }
     } else {
         if (hs === 1) {
-            ctx.beginPath(); ctx.moveTo(cx + rx - 3, cy - 8); ctx.quadraticCurveTo(cx + rx + 1, cy - ry - 1, cx - 1, cy - ry - 2);
-            ctx.quadraticCurveTo(cx - rx - 4, cy - ry + 4, cx - rx - 2, cy + 4); ctx.quadraticCurveTo(cx - rx + 1, cy + 12, cx - 10, cy + 10);
-            ctx.quadraticCurveTo(cx - 8, cy + 2, cx - 6, cy - 4); ctx.quadraticCurveTo(cx + 2, cy - 13, cx + 10, cy - 11);
-            ctx.quadraticCurveTo(cx + 15, cy - 10, cx + rx - 3, cy - 8); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = shade(hc, 0.35); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2;
-            ctx.beginPath(); ctx.moveTo(cx - 12, cy - ry + 5); ctx.quadraticCurveTo(cx + 1, cy - ry - 1, cx + 12, cy - 12); ctx.stroke(); ctx.globalAlpha = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + rx - 1.4, cy - 8.5);
+            ctx.bezierCurveTo(cx + rx + 1.6, cy - ry - 0.5, cx + 6, cy - ry - 3.4, cx - 1, cy - ry - 3.0);
+            ctx.bezierCurveTo(cx - rx - 3.5, cy - ry + 0.5, cx - rx - 3.4, cy - 1, cx - rx - 1.4, cy + 5.5);
+            ctx.quadraticCurveTo(cx - rx + 1.2, cy + 12.2, cx - 10, cy + 10.2);
+            ctx.quadraticCurveTo(cx - 8, cy + 2, cx - 6, cy - 4);
+            ctx.quadraticCurveTo(cx + 2, cy - 12.6, cx + 10, cy - 10.8);
+            ctx.quadraticCurveTo(cx + 14.5, cy - 10, cx + rx - 1.4, cy - 8.5);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,245,232,0.17)'; ctx.lineWidth = 1.15;
+            ctx.beginPath(); ctx.moveTo(cx - 11, cy - ry + 3); ctx.quadraticCurveTo(cx + 1, cy - ry - 1.6, cx + 11.5, cy - 12.5); ctx.stroke();
         } else {
             const drop = hs === 2 ? 19 : 26;
-            ctx.beginPath(); ctx.moveTo(cx + rx - 2, cy - 6); ctx.quadraticCurveTo(cx + rx + 3, cy - ry - 3, cx, cy - ry - 4);
-            ctx.quadraticCurveTo(cx - rx - 6, cy - ry + 4, cx - rx - 3, cy + 8); ctx.quadraticCurveTo(cx - rx + 1, cy + (drop - 4), cx - 10, cy + drop);
-            ctx.quadraticCurveTo(cx - 8, cy + 8, cx - 6, cy - 2); ctx.quadraticCurveTo(cx + 2, cy - 12, cx + 9, cy - 9); ctx.quadraticCurveTo(cx + 14, cy - 8, cx + rx - 2, cy - 6); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = shade(hc, 0.35); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx - 12, cy - ry + 4); ctx.quadraticCurveTo(cx + 2, cy - ry - 3, cx + 14, cy - 12); ctx.stroke(); ctx.globalAlpha = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + rx - 1.2, cy - 7);
+            ctx.bezierCurveTo(cx + rx + 2.6, cy - ry - 2, cx + 6.5, cy - ry - 4.6, cx - 0.5, cy - ry - 4.0);
+            ctx.bezierCurveTo(cx - rx - 5.2, cy - ry + 0.5, cx - rx - 4.6, cy + 1, cx - rx - 2.4, cy + 8.5);
+            ctx.quadraticCurveTo(cx - rx + 1.2, cy + (drop - 4), cx - 10, cy + drop);
+            ctx.quadraticCurveTo(cx - 8, cy + 8, cx - 6, cy - 2);
+            ctx.quadraticCurveTo(cx + 2, cy - 12, cx + 9, cy - 9.2);
+            ctx.quadraticCurveTo(cx + 14, cy - 8.4, cx + rx - 1.2, cy - 7);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,245,232,0.17)'; ctx.lineWidth = 1.15;
+            ctx.beginPath(); ctx.moveTo(cx - 11.5, cy - ry + 2.5); ctx.quadraticCurveTo(cx + 2, cy - ry - 2.8, cx + 13, cy - 12.2); ctx.stroke();
         }
         if (hs === 0) {
             const fx = cx - 8.5, fy = cy - ry + 5.5;
