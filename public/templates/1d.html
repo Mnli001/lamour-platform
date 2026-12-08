@@ -32,7 +32,7 @@ html { scroll-behavior: smooth; background: var(--ink); }
 body {
   margin: 0; min-height: 100dvh; background: var(--ink); color: var(--text);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  overflow-x: hidden; line-height: 1.55;
+  overflow-x: hidden; overflow-x: clip; line-height: 1.55;
 }
 body.locked { overflow: hidden; }
 .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
@@ -2422,17 +2422,24 @@ const TRACKS = [
   { name: 'Эрик Сати — Гимнопеди №1 (Намуухан төгөлдөр хуур)', f: 'Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg', h: '9/90' }
 ];
 const Music = {
-  el: null, i: 0, on: false, ducked: false, fallback: false, fails: 0, tryAlt: false, vol: 0.26, fadeTm: null, watchTm: null, announced: -1,
+  el: null, i: 0, on: false, ducked: false, fallback: false, fails: 0, tryAlt: false, vol: 0.36, fadeTm: null, watchTm: null, announced: -1,
   init() {
     if (this.el) return;
     const el = this.el = document.createElement('audio');
     el.preload = 'auto'; el.loop = true; el.volume = this.vol;
+    el.setAttribute('playsinline', '');
     el.addEventListener('ended', () => this.next());
     el.addEventListener('error', () => this.onErr());
+    el.addEventListener('canplay', () => {
+      if (this.on && !this.ducked && this.el.paused) {
+        const p = this.el.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    });
     el.addEventListener('stalled', () => { if (this.on && !this.ducked) this.fallback = true; });
     el.addEventListener('waiting', () => {
       clearTimeout(this.watchTm);
-      this.watchTm = setTimeout(() => { if (this.on && !this.ducked && (this.el.paused || this.el.readyState < 3)) this.fallback = true; }, 2500);
+      this.watchTm = setTimeout(() => { if (this.on && !this.ducked && (this.el.paused || this.el.readyState < 3)) this.fallback = true; }, 2200);
     });
     el.addEventListener('playing', () => {
       this.fails = 0; this.fallback = false; clearTimeout(this.watchTm);
@@ -2449,14 +2456,18 @@ const Music = {
     const canOgg = this.el.canPlayType('audio/ogg; codecs="vorbis"');
     return canOgg ? [ogg, mp3] : [mp3, ogg];
   },
-  load(i, alt = false) { this.i = i; this.tryAlt = alt; this.el.src = this.urls(i)[alt ? 1 : 0]; this.el.load(); },
+  load(i, alt = false) {
+    this.i = i; this.tryAlt = alt;
+    const nextUrl = this.urls(i)[alt ? 1 : 0];
+    if (this.el.src !== nextUrl) { this.el.src = nextUrl; this.el.load(); }
+  },
   play() {
     if (!this.el || !this.on || this.ducked) return;
     this.el.volume = this.vol;
     const p = this.el.play();
     if (p && p.catch) p.catch(() => { this.fallback = true; });
     clearTimeout(this.watchTm);
-    this.watchTm = setTimeout(() => { if (this.el.paused || this.el.readyState < 3) { this.fallback = true; } }, 2500);
+    this.watchTm = setTimeout(() => { if (this.on && !this.ducked && (this.el.paused || this.el.readyState < 3)) { this.fallback = true; } }, 2200);
   },
   onErr() {
     if (!this.tryAlt) { this.load(this.i, true); this.play(); return; }
@@ -2500,7 +2511,7 @@ const Piano = {
     this.master.gain.value = 0.0001;
     this.master.connect(comp); comp.connect(ctx.destination);
     this.music = ctx.createGain();
-    this.music.gain.value = 0.34;
+    this.music.gain.value = 0.56;
     this.music.connect(this.master);
     try {
       const sr = ctx.sampleRate, len = Math.floor(sr * 3.2);
@@ -2561,7 +2572,7 @@ const Piano = {
     const f = mtof(m), o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter();
     o1.type = 'sine'; o1.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.0; g2.gain.value = 0.08;
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(1400, f * 2.4), t); lp.frequency.exponentialRampToValueAtTime(Math.max(220, f * 1.15), t + dur + 0.9);
-    const pk = 0.095 * vel;
+    const pk = 0.24 * vel;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), t + 0.026);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk * 0.36), t + 0.42); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 1.0);
     o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); lp.connect(this.music);
@@ -3605,12 +3616,13 @@ function setupScrollSpy() {
   window.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(onScroll); }, { passive: true });
 }
 
-let tourRaf = null, tourOn = false;
+let tourRaf = null, tourOn = false, tourStartedAt = 0;
 function stopStoryTour(silent) {
   if (!tourOn) return;
   tourOn = false;
   if (tourRaf) { cancelAnimationFrame(tourRaf); tourRaf = null; }
   document.documentElement.style.scrollBehavior = '';
+  document.body.style.scrollBehavior = '';
   const btn = $('btn-tour');
   if (btn) { btn.classList.remove('on'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>'; }
   if (!silent) showToast('Аяллыг зогсоолоо');
@@ -3622,29 +3634,38 @@ function startStoryTour() {
     document.body.classList.remove('locked');
     document.body.classList.add('entered');
   }
-  const initialMaxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const scroller = document.scrollingElement || document.documentElement;
+  const getScrollY = () => Math.max(window.scrollY || 0, scroller.scrollTop || 0, document.body.scrollTop || 0);
+  const setScrollY = (y) => {
+    const ry = Math.round(y);
+    scroller.scrollTop = ry;
+    window.scrollTo(0, ry);
+  };
   document.documentElement.style.scrollBehavior = 'auto';
-  if (window.scrollY >= initialMaxY - 10) {
-    window.scrollTo(0, 0);
+  document.body.style.scrollBehavior = 'auto';
+  const initialMaxY = Math.max(0, scroller.scrollHeight - window.innerHeight);
+  if (getScrollY() >= initialMaxY - 10) {
+    setScrollY(0);
   }
   tourOn = true;
+  tourStartedAt = performance.now();
   const btn = $('btn-tour');
   if (btn) { btn.classList.add('on'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
   showToast('✨ Хөтөчтэй аялал эхэллээ — дэлгэцэнд хүрвэл зогсоно');
-  let tourY = window.scrollY;
+  let tourY = getScrollY();
   let lastTs = performance.now();
-  const speedPxPerSec = 68;
+  const speedPxPerSec = 76;
   const step = (now) => {
     if (!tourOn) return;
-    const dt = Math.min(0.1, Math.max(0, (now - lastTs) / 1000));
+    const dt = Math.min(0.1, Math.max(0.008, (now - lastTs) / 1000));
     lastTs = now;
     if (curInspect < 0 && !$('editor').classList.contains('on')) {
-      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const maxY = Math.max(0, scroller.scrollHeight - window.innerHeight);
       if (tourY >= maxY - 2) { stopStoryTour(true); showToast('✨ Бүх танхимаар аялж дууслаа 💛'); return; }
       tourY = Math.min(maxY, tourY + speedPxPerSec * dt);
-      window.scrollTo(0, Math.round(tourY));
+      setScrollY(tourY);
     } else {
-      tourY = window.scrollY;
+      tourY = getScrollY();
     }
     tourRaf = requestAnimationFrame(step);
   };
@@ -3680,9 +3701,11 @@ function bindEvents() {
     });
   });
   $('btn-tour').addEventListener('click', startStoryTour);
-  window.addEventListener('wheel', () => { if (tourOn) stopStoryTour(true); }, { passive: true });
+  window.addEventListener('wheel', (ev) => {
+    if (tourOn && performance.now() - tourStartedAt > 600 && Math.abs(ev.deltaY) > 6) stopStoryTour(true);
+  }, { passive: true });
   window.addEventListener('touchstart', (ev) => {
-    if (tourOn && (!ev.target || !ev.target.closest('#btn-tour'))) stopStoryTour(true);
+    if (tourOn && performance.now() - tourStartedAt > 600 && (!ev.target || !ev.target.closest('#btn-tour'))) stopStoryTour(true);
   }, { passive: true });
   $('btn-fireworks').addEventListener('click', () => {
     launchFireworks(5);
@@ -3794,6 +3817,7 @@ window.onload = async function () {
   buildExhibitOrder();
   $('load-bar').style.width = '65%';
   $('load-status').textContent = '4 танхимын шинэ жилийн гэрэлтүүлгийг бэлтгэж байна...';
+  Music.init();
   initFestiveDecor();
   renderMuseum();
   tickCounter();
