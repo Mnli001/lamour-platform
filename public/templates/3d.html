@@ -60,6 +60,7 @@ body.touch #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 104px)}
 body.touch #prompt-btn{max-width:min(78vw,420px);overflow:hidden;text-overflow:ellipsis}
 body.touch #prompt-t{overflow:hidden;text-overflow:ellipsis}
 @media (max-height:620px){#t-names{font-size:clamp(34px,7vw,52px);margin:6px 0 4px}#t-gift{margin-top:10px;padding:10px 14px;font-size:15px;line-height:1.45}.t-q{margin-top:12px}.roles{margin:8px 0 12px}.role{padding:9px 10px}.role .r-ic{font-size:20px}.role .r-nm{font-size:20px}.cta{padding:12px 30px}.t-hint{margin-top:8px}}
+@media (max-height:460px){#title{padding:max(42px,calc(env(safe-area-inset-top) + 36px)) 16px max(10px,env(safe-area-inset-bottom))}#t-names{font-size:clamp(28px,5.5vw,40px);margin:2px 0}#t-days{font-size:14px}.eyebrow{font-size:10px}.t-q{margin-top:6px;font-size:10px}.roles{margin:6px 0 8px;gap:10px}.role{padding:7px 10px;border-radius:14px}.role .r-ic{font-size:18px}.role .r-nm{font-size:18px;margin-top:2px}.cta{padding:9px 22px;font-size:13px}.t-hint{margin-top:5px;font-size:10.5px}#btn-rec-voice{margin-top:6px!important;padding:6px 14px!important;font-size:11px!important}}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .7s ease}
 body.playing #hud{opacity:1}
@@ -528,6 +529,7 @@ body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.t
 html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {display:none!important}
 body.playing .lamour-demo-link{display:none}
 .lamour-demo-link {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#e8c38e;font:500 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none}
+body.touch .lamour-demo-link {top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));bottom:auto;left:auto;transform:none;padding:6px 11px;font-size:10.5px;max-width:56vw}
 .lamour-demo-link:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
 .lamour-demo-back {position:fixed;z-index:9999;bottom:max(10px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));padding:8px 14px;border:1px solid #e8c38e70;border-radius:99px;background:#120d11e8;color:#f6dcae;font:600 clamp(10px,2.8vw,12px)/1.5 Inter,sans-serif;text-decoration:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .15s,background-color .15s}
 .lamour-demo-back:hover {border-color:#e8c38ec8;background:#1c141bf2}
@@ -7508,6 +7510,9 @@ function pickRole(r) {
 }
 function enterMuseum() {
     if ($('title').classList.contains('out')) return;
+    if (IS_TOUCH && window.self === window.top && !document.fullscreenElement) {
+        try { document.documentElement.requestFullscreen?.().catch?.(() => {}); } catch {}
+    }
     Audio.init(); setSound(true);
     me = selectedRole === 'her' ? HER : HIM; partner = me === HIM ? HER : HIM;
     refreshSkillBtn();
