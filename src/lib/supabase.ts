@@ -8,3 +8,4 @@ export * from "./db/museums";
 export * from "./db/payments";
 export * from "./db/media";
 export * from "./db/admin";
+export * from "./db/coupons";

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { adminKeySet, isAdmin } from "@/lib/admin";
 import { diskSpace, listBackups, recentErrors } from "@/lib/ops";
-import { getAdminSnapshot } from "@/lib/supabase";
+import { getAdminSnapshot, listCoupons } from "@/lib/supabase";
+import AdminCoupons from "@/components/AdminCoupons";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Админ — L'AMOUR", robots: { index: false, follow: false } };
@@ -64,7 +65,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [snap, errors, backups, disk] = await Promise.all([getAdminSnapshot(), recentErrors(), listBackups(), diskSpace()]);
+  const [snap, errors, backups, disk, coupons] = await Promise.all([
+    getAdminSnapshot(),
+    recentErrors(),
+    listBackups(),
+    diskSpace(),
+    listCoupons().catch(() => []),
+  ]);
 
   const open = snap.published.filter((p) => !p.closed);
   const closed = snap.published.filter((p) => p.closed);
@@ -101,6 +108,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </dl>
+
+      <Section
+        title="Хөнгөлөлтийн кодууд"
+        note="Багцаар санамсаргүй код үүсгэх эсвэл өөрийн хүссэн кодоо зохионо. Төлбөр баталгаажмагц төлөв автоматаар «Ашигласан» болно."
+      >
+        <AdminCoupons initialCoupons={coupons} />
+      </Section>
 
       <Section title="Нийтлэгдсэн музейнүүд" note="Хаагдах өдрөөр нь эрэмбэлсэн. Эхнийх нь хамгийн түрүүнд хаагдана.">
         {snap.published.length === 0 ? (

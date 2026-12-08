@@ -9,13 +9,16 @@ import { mutateStore, saveLocalStore } from "./json-store";
  * The open payment attempt for this museum, tier and kind, or a new one. Concurrent calls for one
  * museum get the same attempt (row lock in Postgres, the store queue in JSON).
  */
-export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; reuseMinutes: number }):
+export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; reuseMinutes: number; couponCode?: string | null }):
   Promise<{ id: string; providerInvoiceId: string | null; checkoutUrl: string | null; reused: boolean }> {
+  const couponCode = p.couponCode ?? null;
   const sb = getSupabase();
   if (sb) {
-    const { data, error } = await sb.rpc("begin_payment_attempt", {
+    const rpcArgs: Record<string, unknown> = {
       p_museum_id: p.museumId, p_tier: p.tier, p_kind: p.kind, p_amount: p.amountMnt, p_reuse_minutes: p.reuseMinutes,
-    });
+    };
+    if (couponCode) rpcArgs.p_coupon_code = couponCode;
+    const { data, error } = await sb.rpc("begin_payment_attempt", rpcArgs);
     if (error) dbError(error);
     const row = Array.isArray(data) ? data[0] : data;
     return { id: row.id, providerInvoiceId: row.provider_invoice_id ?? null, checkoutUrl: row.checkout_url ?? null, reused: row.reused };
@@ -25,13 +28,16 @@ export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kin
     const since = Date.now() - p.reuseMinutes * 60_000;
     const open = Object.values(store.invoices)
       .filter(i => i.museum_id === p.museumId && (i.kind ?? "publish") === p.kind && i.tier === p.tier && i.amount_mnt === p.amountMnt
+        && (i.coupon_code ?? null) === couponCode
         && i.state === "pending" && Date.parse(i.created_at) > since)
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     if (open) return { id: open.id, providerInvoiceId: open.provider_invoice_id ?? null, checkoutUrl: open.checkout_url ?? null, reused: true };
     const id = randomUUID();
     store.invoices[id] = {
       id, museum_id: p.museumId, tier: p.tier, amount_mnt: p.amountMnt, state: "pending",
-      ...(p.kind === "renew" ? { kind: "renew" as const } : {}), created_at: new Date().toISOString(),
+      ...(p.kind === "renew" ? { kind: "renew" as const } : {}),
+      ...(couponCode ? { coupon_code: couponCode } : {}),
+      created_at: new Date().toISOString(),
     };
     await saveLocalStore(store);
     return { id, providerInvoiceId: null, checkoutUrl: null, reused: false };
@@ -150,6 +156,11 @@ export async function confirmQPayPaymentAndPublish(params: {
         inv.provider_payment_id = providerPaymentId;
         inv.paid_at = now;
         pub.paid_until = extendedUntil(pub);
+        if (inv.coupon_code && store.coupons?.[inv.coupon_code]) {
+          store.coupons[inv.coupon_code].used_count += 1;
+          store.coupons[inv.coupon_code].last_used_at = now;
+          store.coupons[inv.coupon_code].last_museum_slug = pub.slug;
+        }
         await saveLocalStore(store);
       }
       return { slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
@@ -168,6 +179,11 @@ export async function confirmQPayPaymentAndPublish(params: {
       inv.state = "paid";
       inv.provider_payment_id = providerPaymentId;
       inv.paid_at = now;
+      if (inv.coupon_code && store.coupons?.[inv.coupon_code]) {
+        store.coupons[inv.coupon_code].used_count += 1;
+        store.coupons[inv.coupon_code].last_used_at = now;
+        store.coupons[inv.coupon_code].last_museum_slug = mus.slug;
+      }
     }
 
     store.published[mus.slug] = {

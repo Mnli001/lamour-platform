@@ -29,12 +29,20 @@ interface Invoice {
   slug: string;
 }
 
+interface AppliedCoupon {
+  code: string;
+  discountPercent: number;
+  originalMnt: number;
+  finalMnt: number;
+}
+
 const TIER_LABEL: Record<Tier, { label: string; price: string }> = {
   "1d": { label: "Дурсамжийн цомог (1D)", price: "4,900₮" },
   "2d": { label: "Үлгэрийн музей (2D)", price: "9,900₮" },
   "3d": { label: "Гурван хэмжээст ордон (3D)", price: "14,900₮" },
 };
 
+const fmtMnt = (n: number) => `${n.toLocaleString("en-US")}₮`;
 const cleanSlug = (v: string) => v.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 64);
 const INPUT = "w-full bg-black/40 border border-white/15 px-3.5 py-3 text-base text-ivory outline-none focus:border-gilt transition-colors";
 
@@ -56,10 +64,28 @@ export default function QPayCheckout({
   const [error, setError] = useState("");
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [host, setHost] = useState("");
+
+  // Coupon state
+  const [couponInput, setCouponInput] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
 
   useEffect(() => setHost(window.location.host), []);
+
+  // Recalculate applied coupon if the user switches tiers
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    const orig = PRICES_MNT[tier];
+    const finalMnt = appliedCoupon.discountPercent >= 100
+      ? 0
+      : Math.max(1, Math.round((orig * (100 - appliedCoupon.discountPercent)) / 100));
+    setAppliedCoupon((cur) => (cur ? { ...cur, originalMnt: orig, finalMnt } : null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tier]);
 
   // Slug availability, debounced.
   useEffect(() => {
@@ -82,12 +108,12 @@ export default function QPayCheckout({
     };
   }, [slug, museumId]);
 
-  const pendingKey = `${museumId}:${tier}`;
+  const pendingKey = `${museumId}:${tier}:${appliedCoupon?.code ?? ""}`;
 
   // A payment opened before a refresh: pick it up again (the server would also hand back the same one).
   useEffect(() => {
     const p = loadPending(pendingKey);
-    if (p) setInvoice({ ...p, amountMnt: PRICES_MNT[tier], slug });
+    if (p) setInvoice({ ...p, amountMnt: appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier], slug });
     else setInvoice(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingKey]);
@@ -103,6 +129,43 @@ export default function QPayCheckout({
     setError("Төлбөрийн хугацаа дууссан тул нэхэмжлэх цуцлагдлаа. Доорх товчоор шинээр төлнө үү.");
   }, [poll.status, pendingKey]);
 
+  async function applyCoupon() {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCouponError("");
+    setCouponLoading(true);
+    try {
+      const res = await fetch("/api/qpay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "validate_coupon", couponCode: code, tier }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setCouponError(data.error || "Код буруу байна.");
+        setAppliedCoupon(null);
+      } else {
+        setAppliedCoupon({
+          code: data.code,
+          discountPercent: data.discountPercent,
+          originalMnt: data.originalMnt,
+          finalMnt: data.finalMnt,
+        });
+        setCouponInput(data.code);
+      }
+    } catch {
+      setCouponError("Сүлжээний алдаа гарлаа. Дахин оролдоно уу.");
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
+  function removeCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+  }
+
   const submitting = useRef(false);
   async function createInvoice() {
     // one payment at a time, however fast the button is pressed
@@ -117,7 +180,12 @@ export default function QPayCheckout({
       const res = await fetch("/api/qpay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "create_invoice", museumId, editToken }),
+        body: JSON.stringify({
+          action: "create_invoice",
+          museumId,
+          editToken,
+          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
+        }),
       });
       const data = await res.json();
       if (res.status === 409 && data.published && data.slug) {
@@ -168,11 +236,23 @@ export default function QPayCheckout({
   }[slugStatus];
   const slugBad = slugStatus === "taken" || slugStatus === "invalid";
 
+  const finalPriceMnt = appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier];
+  const isFree = appliedCoupon !== null && finalPriceMnt === 0;
+
   return (
     <div className="space-y-7 max-w-xl">
       <div className="flex items-baseline justify-between gap-4 py-4 border-y border-gilt/35">
         <span className="text-base text-ivory">{TIER_LABEL[tier].label}</span>
-        <span className="font-serif text-3xl text-gilt-hi">{TIER_LABEL[tier].price}</span>
+        <div className="flex items-baseline gap-2.5">
+          {appliedCoupon && (
+            <span className="font-serif text-lg text-mute line-through tabular-nums">
+              {fmtMnt(appliedCoupon.originalMnt)}
+            </span>
+          )}
+          <span className="font-serif text-3xl text-gilt-hi tabular-nums">
+            {appliedCoupon ? (isFree ? "0₮" : fmtMnt(finalPriceMnt)) : TIER_LABEL[tier].price}
+          </span>
+        </div>
       </div>
 
       {!invoice ? (
@@ -216,6 +296,64 @@ export default function QPayCheckout({
             <p className="sm:col-span-2 text-sm text-mute">Засварлах холбоосоо гээсэн үед таныг танихад л ашиглана.</p>
           </fieldset>
 
+          {/* Coupon code section */}
+          <div>
+            <label htmlFor="coupon-code" className="block text-sm text-ivory mb-2">
+              Хөнгөлөлтийн код (заавал биш)
+            </label>
+            {appliedCoupon ? (
+              <div className="flex items-center justify-between gap-3 bg-emerald-500/10 border border-emerald-400/35 px-3.5 py-2.5 text-sm">
+                <div className="flex items-center gap-2 min-w-0">
+                  <code className="font-mono text-emerald-200 tracking-wide">{appliedCoupon.code}</code>
+                  <span className="text-emerald-300">−{appliedCoupon.discountPercent}%</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={removeCoupon}
+                  className="text-xs text-mute hover:text-ivory underline underline-offset-2 shrink-0 cursor-pointer"
+                >
+                  Арилгах
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <input
+                  id="coupon-code"
+                  type="text"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""));
+                    if (couponError) setCouponError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyCoupon();
+                    }
+                  }}
+                  placeholder="Код оруулах"
+                  className={`${INPUT} font-mono uppercase`}
+                />
+                <button
+                  type="button"
+                  onClick={applyCoupon}
+                  disabled={couponLoading || !couponInput.trim()}
+                  className="btn btn-line px-4 py-3 text-sm shrink-0"
+                >
+                  {couponLoading ? "Шалгаж байна…" : "Хэрэглэх"}
+                </button>
+              </div>
+            )}
+            {couponError && (
+              <p role="alert" className="mt-2 text-sm text-rose-200">
+                {couponError}
+              </p>
+            )}
+          </div>
+
           {error && (
             <p role="alert" className="text-sm text-rose-100 border-l-2 border-rose-400 pl-3">
               {error}
@@ -223,7 +361,9 @@ export default function QPayCheckout({
           )}
 
           <button type="button" onClick={createInvoice} disabled={loading || !slug || slugBad || slugStatus === "checking"} className="btn btn-gilt w-full px-6 py-4 text-base">
-            {loading ? "Нэхэмжлэх үүсгэж байна…" : `QPay-ээр ${TIER_LABEL[tier].price} төлөх`}
+            {loading
+              ? (isFree ? "Нийтэлж байна…" : "Нэхэмжлэх үүсгэж байна…")
+              : (isFree ? "Үнэгүй нийтлэх (100% хөнгөлөлт)" : `QPay-ээр ${fmtMnt(finalPriceMnt)} төлөх`)}
           </button>
           <p className="text-sm text-mute leading-relaxed">
             Музей нийтлэгдсэнээс хойш {STORAGE_DAYS} хоног нээлттэй байна. Төлснөөр та{" "}

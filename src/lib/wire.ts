@@ -149,10 +149,12 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
  * land on the same Wire payment; a new purchase is possible once it is paid, cancelled or 50 min old.
  */
 export async function startPaymentAttempt(p: {
-  museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; slug: string; description: string; appUrl: string;
+  museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; slug: string; description: string; appUrl: string; couponCode?: string | null;
 }): Promise<{ providerInvoiceId: string; qrText: string | null; banks: BankLink[]; alreadyPaid?: boolean }> {
   for (let round = 0; round < 2; round++) {
-    const attempt = await beginPaymentAttempt({ museumId: p.museumId, tier: p.tier, kind: p.kind, amountMnt: p.amountMnt, reuseMinutes: REUSE_MINUTES });
+    const attempt = await beginPaymentAttempt({
+      museumId: p.museumId, tier: p.tier, kind: p.kind, amountMnt: p.amountMnt, reuseMinutes: REUSE_MINUTES, couponCode: p.couponCode ?? null,
+    });
 
     if (!wireKey()) {
       if (!canSimulatePayments()) throw new WireError(0, "not_configured");

@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { refuseCrossSite } from "@/lib/csrf";
-import { PRICES_MNT } from "@/lib/schema";
+import { PRICES_MNT, type Tier } from "@/lib/schema";
 import {
+  calculateDiscountedMnt,
   confirmQPayPaymentAndPublish,
   getMuseumRecord,
   getPublishedInfo,
+  normalizeCouponCode,
+  publishWithFreeCoupon,
   tokenMatches,
   getPublishedStatus,
   isReadOnly,
   READ_ONLY,
   PaymentRefusal,
+  validateCoupon,
 } from "@/lib/supabase";
 import { canSimulatePayments, startPaymentAttempt, verifyWirePaymentAndPublish, WireError } from "@/lib/wire";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
@@ -35,10 +39,32 @@ export async function POST(req: Request) {
 
     if ((action === "create_invoice" || action === "create_renewal") && isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
 
+    // 0. VALIDATE COUPON CODE (read-only preview before creating an invoice).
+    if (action === "validate_coupon") {
+      if (await isRateLimited(req, "coupon", 20, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      const rawCode = typeof body.couponCode === "string" ? body.couponCode : "";
+      const rawTier = typeof body.tier === "string" ? body.tier : "";
+      if (!(rawTier in PRICES_MNT)) {
+        return NextResponse.json({ error: "Загварын төрөл буруу байна." }, { status: 400 });
+      }
+      const tier = rawTier as Tier;
+      const check = await validateCoupon(rawCode);
+      if (!check.valid) return NextResponse.json({ error: check.error }, { status: 400 });
+      const originalMnt = chargeMnt(PRICES_MNT[tier]);
+      const finalMnt = calculateDiscountedMnt(originalMnt, check.coupon.discount_percent);
+      return NextResponse.json({
+        ok: true,
+        code: check.coupon.code,
+        discountPercent: check.coupon.discount_percent,
+        originalMnt,
+        finalMnt,
+      });
+    }
+
     // 1. PAY FOR A MUSEUM. Tier, slug and price come from the saved draft, never from the request.
     if (action === "create_invoice") {
       if (await isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
-      const { museumId, editToken } = body as { museumId?: string; editToken?: string };
+      const { museumId, editToken, couponCode: rawCoupon } = body as { museumId?: string; editToken?: string; couponCode?: string };
       if (!museumId || typeof museumId !== "string") {
         return NextResponse.json({ error: "Нэхэмжлэх үүсгэх мэдээлэл дутуу байна." }, { status: 400 });
       }
@@ -57,13 +83,26 @@ export async function POST(req: Request) {
       if (published && published.tier === tier) {
         return NextResponse.json({ error: "Энэ музейн төлбөр аль хэдийн төлөгдсөн байна.", published: true, slug: published.slug }, { status: 409 });
       }
-      const amountMnt = chargeMnt(PRICES_MNT[tier]);
+      const baseMnt = chargeMnt(PRICES_MNT[tier]);
+      let amountMnt = baseMnt;
+      let appliedCouponCode: string | null = null;
+      if (typeof rawCoupon === "string" && rawCoupon.trim()) {
+        const check = await validateCoupon(rawCoupon);
+        if (!check.valid) return NextResponse.json({ error: check.error }, { status: 400 });
+        appliedCouponCode = normalizeCouponCode(check.coupon.code);
+        amountMnt = calculateDiscountedMnt(baseMnt, check.coupon.discount_percent);
+      }
+      // 100% discount coupon: publish immediately in one atomic transaction without Wire/QPay.
+      if (amountMnt === 0 && appliedCouponCode) {
+        const result = await publishWithFreeCoupon({ museumId, tier, couponCode: appliedCouponCode });
+        return NextResponse.json({ ok: true, alreadyPaid: true, freeCoupon: true, amountMnt: 0, ...result });
+      }
       const checkout = await startPaymentAttempt({
-        museumId, tier, kind: "publish", amountMnt, slug, appUrl: appUrl(req),
+        museumId, tier, kind: "publish", amountMnt, slug, appUrl: appUrl(req), couponCode: appliedCouponCode,
         description: `L'AMOUR Музей (${tier.toUpperCase()}) - ${slug}`,
       });
       return NextResponse.json({
-        ok: true, ...checkout, amountMnt, tier, slug,
+        ok: true, ...checkout, amountMnt, tier, slug, couponCode: appliedCouponCode,
         isWire: Boolean(checkout.qrText), canSimulate: canSimulatePayments(),
       });
     }
@@ -107,7 +146,7 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     await logError("QPay / Wire API error:", err);
     if (err instanceof WireError) return providerFailure(err);
-    if (err instanceof PaymentRefusal) return NextResponse.json({ error: err.message }, { status: 500 });
+    if (err instanceof PaymentRefusal) return NextResponse.json({ error: err.message }, { status: 400 });
     const bad = bodyErrorResponse(err);
     if (bad) return bad;
     // details stay in the log; customers get a fixed message

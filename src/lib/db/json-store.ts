@@ -3,6 +3,7 @@ import path from "node:path";
 import type { MuseumData, Tier } from "../schema";
 import { DATA_DIR, dailyBackup } from "../ops";
 import type { MediaRow } from "./media";
+import type { CouponRow } from "./coupons";
 
 /* --------------------------------------------------------------------------
    Local JSON store (development, and production until the Supabase cutover)
@@ -30,6 +31,7 @@ export interface LocalStore {
     state: "pending" | "paid" | "cancelled";
     /** "renew" buys another storage period for an already published museum. */
     kind?: "renew";
+    coupon_code?: string | null;
     paid_at?: string;
     created_at: string;
   }>;
@@ -48,6 +50,8 @@ export interface LocalStore {
   media?: Record<string, MediaRow>;
   /** Phase 4: admin sessions by token hash. */
   adminSessions?: Record<string, { created_at: string; expires_at: string; revoked_at?: string | null }>;
+  /** Promo / discount coupon codes keyed by uppercase code. */
+  coupons?: Record<string, CouponRow>;
 }
 
 // LAMOUR_DATA_DIR points at a persistent volume in production (e.g. Railway volume at /data).
@@ -67,6 +71,7 @@ function parseStore(raw: string): LocalStore {
   store.published = bare(store.published);
   if (store.media) store.media = bare(store.media);
   if (store.adminSessions) store.adminSessions = bare(store.adminSessions);
+  if (store.coupons) store.coupons = bare(store.coupons);
   return store;
 }
 
