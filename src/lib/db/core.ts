@@ -76,9 +76,20 @@ export class SlugTakenError extends Error {
 }
 
 const CONTRACT_KEYS = ["v", "id", "tier", "slug", "him", "her", "start", "letter", "creatorRole", "giftMode", "look", "frames", "sculpt", "avatar"] as const;
+const LOOK_KEYS = new Set(["skinHim", "skinHer", "hairHim", "hairHer", "dress", "suit", "eyeHim", "eyeHer", "browHim", "browHer", "hairStyleHim", "hairStyleHer", "lipHer"]);
 /** Only the contract's keys reach the database, which rejects anything else. */
 export function contractOnly(d: MuseumData): MuseumData {
-  return Object.fromEntries(CONTRACT_KEYS.map(k => [k, d[k]])) as unknown as MuseumData;
+  const out = Object.fromEntries(CONTRACT_KEYS.filter(k => d[k] !== undefined).map(k => [k, d[k]])) as Record<string, unknown>;
+  if (d.look && typeof d.look === "object") {
+    out.look = Object.fromEntries(Object.entries(d.look).filter(([k, v]) => LOOK_KEYS.has(k) && v !== undefined));
+  }
+  if (Array.isArray(d.frames)) {
+    out.frames = d.frames.map(f => ({ title: f.title, date: f.date, desc: f.desc, mediaUrl: f.mediaUrl, mediaType: f.mediaType }));
+  }
+  if (Array.isArray(d.sculpt)) {
+    out.sculpt = d.sculpt.map(s => ({ title: s.title, sub: s.sub, desc: s.desc }));
+  }
+  return out as unknown as MuseumData;
 }
 
 export function dbError(error: { message: string; code?: string } | null): never {
