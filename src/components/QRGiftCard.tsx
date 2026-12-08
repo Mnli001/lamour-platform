@@ -8,11 +8,12 @@ interface QRGiftCardProps {
   her: string;
   start?: string;
   tier?: string;
+  email?: string;
   /** Private link that reopens this museum in the studio. */
   editUrl?: string;
 }
 
-export default function QRGiftCard({ slug, him, her, start, tier, editUrl }: QRGiftCardProps) {
+export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl }: QRGiftCardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [themeId, setThemeId] = useState<CardThemeId>("ivory");
   const [dataUrl, setDataUrl] = useState("");
@@ -84,8 +85,23 @@ export default function QRGiftCard({ slug, him, her, start, tier, editUrl }: QRG
     copy("gift", giftUrl);
   }
 
+  const cleanEmail = email?.trim() || "";
+
   return (
     <div className="space-y-7 max-w-2xl">
+      <div role="status" className="border border-emerald-400/40 bg-emerald-500/12 px-4 py-3.5 text-sm text-emerald-100 space-y-1">
+        <div className="font-medium text-emerald-200">
+          {cleanEmail
+            ? `✓ Төлбөр баталгаажлаа — ${cleanEmail} хаяг руу шууд илгээлээ!`
+            : "✓ Төлбөр амжилттай баталгаажлаа!"}
+        </div>
+        {cleanEmail && (
+          <p className="text-xs text-emerald-200/80">
+            Музейн бэлгийн холбоос болон мэдээлэл таны и-мэйл рүү очсон байна (Ирсэн мэйл эсвэл Spam хавтсаа шалгаарай).
+          </p>
+        )}
+      </div>
+
       <div>
         <h3 className="font-serif text-3xl text-ivory">Музей бэлэн боллоо!</h3>
         <p className="mt-2 text-base text-blush leading-relaxed">
