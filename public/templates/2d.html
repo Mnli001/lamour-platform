@@ -4054,7 +4054,7 @@ function minimapJump(e) {
     fadeThen(() => { teleportCouple(s[1]); showToast(`✦ ${ROOM_NAMES[s[0]]} руу шилжлээ`); });
 }
 /* ---------- photo capture ---------- */
-function requestShot() { shotRequested = true; }
+function requestShot() { if (TRIAL_LOCKED) { trialLockMsg('Камер ба зураг авах'); return; } shotRequested = true; }
 function captureCanvas() {
     let url = '';
     try { url = canvas.toDataURL('image/jpeg', 0.92); } catch (e) { showToast('Зураг авах боломжгүй байна'); return; }
@@ -4382,6 +4382,9 @@ function setupUI() {
     if (TRIAL_LOCKED) {
         $('btn-enter-mp').classList.add('trial-locked');
         $('btn-enter-mp').textContent = '🔒 Хостойгоо холбогдох';
+        if ($('btn-photo')) { $('btn-photo').classList.add('trial-locked'); $('btn-photo').title = '🔒 Зураг авах (Зөвхөн бүтэн хувилбарт)'; }
+        if ($('btn-season')) { $('btn-season').classList.add('trial-locked'); $('btn-season').title = '🔒 Улирал солих (Зөвхөн бүтэн хувилбарт)'; }
+        if ($('btn-pet')) { $('btn-pet').classList.add('trial-locked'); $('btn-pet').title = '🔒 Тэжээвэр амьтан (Зөвхөн бүтэн хувилбарт)'; }
     }
     $('btn-enter-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } enterMuseum(); setTimeout(() => $('mp-modal').classList.remove('hidden'), 600); };
     $('btn-sound').onclick = () => setSound(!Audio.enabled);
@@ -4773,6 +4776,7 @@ const SeasonSys = {
         for (let i = 0; i < 58; i++) this.parts.push(this.mk(true));
         const btn = $('btn-season');
         if (btn) btn.onclick = () => {
+            if (TRIAL_LOCKED) { trialLockMsg('Улирал солих'); return; }
             const next = this.modes[(this.modes.indexOf(this.mode) + 1) % this.modes.length];
             this.set(next, false);
         };
@@ -4890,7 +4894,7 @@ const Jukebox2D = {
         $('jb2-pane-yt').classList.toggle('hidden', which !== 'yt');
         $('jb2-pane-file').classList.toggle('hidden', which !== 'file');
     },
-    open() { $('jb2').classList.remove('hidden'); this.syncUI(); },
+    open() { if (TRIAL_LOCKED) { trialLockMsg('Пянз тоглуулагч ба YouTube хөгжим'); return; } $('jb2').classList.remove('hidden'); this.syncUI(); },
     syncUI() {
         $('jb2-now').classList.toggle('hidden', !this.playing);
         $('jb2-pill').classList.toggle('hidden', !this.playing);
@@ -4989,6 +4993,7 @@ const Cafe2D = {
         $('btn-cafe-stand').onclick = () => this.stand();
     },
     sit() {
+        if (TRIAL_LOCKED) { trialLockMsg('Кофены булан'); return; }
         if (this.on || Dance.on || Photo.on || Skill.on || PhotoBooth2D.busy) return;
         if (Sit.on) standUp(true);
         if (Tour.on) stopTour(true);
@@ -5124,6 +5129,7 @@ const PhotoBooth2D = {
         $('pb-again').onclick = () => { $('pb-modal').classList.add('hidden'); this.start(); };
     },
     start() {
+        if (TRIAL_LOCKED) { trialLockMsg('Фото бүхээг ба зураг авах'); return; }
         if (this.busy || Dance.on || Photo.on || Skill.on) return;
         if (Sit.on) standUp(true); if (Cafe2D.on) Cafe2D.stand(); if (Tour.on) stopTour(true);
         this.busy = true; this.poseIdx = 0; this.timer = 0; this.phase = 'enter'; this.snaps = []; this.wantSnap = false;
@@ -5387,6 +5393,7 @@ const PetSys = {
         this.x = Math.max(WORLD_L + 40, Math.min(HIM.x, HER.x) - 88);
         const btn = $('btn-pet');
         if (btn) btn.onclick = () => {
+            if (TRIAL_LOCKED) { trialLockMsg('Тэжээвэр амьтан'); return; }
             const now = performance.now();
             if (now - this.lastClick < 2800) {
                 this.kind = this.kind === 'cat' ? 'dog' : 'cat';
@@ -5403,6 +5410,7 @@ const PetSys = {
     },
     hit(wx, wy) { return Math.abs(wx - this.x) < 36 && wy > this.y - 54 && wy < this.y + 14; },
     pet() {
+        if (TRIAL_LOCKED) { trialLockMsg('Тэжээвэр амьтан'); return; }
         this.hop = 1;
         Audio.chime();
         for (let i = 0; i < 6; i++) spawnHeart(this.x + rand(-24, 24), this.y - 36 + rand(-18, 8), rand(0.6, 0.95));

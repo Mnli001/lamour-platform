@@ -8922,7 +8922,7 @@ const Jukebox = {
         this.el.addEventListener('ended', () => this.stop(true));
         this.el.addEventListener('error', () => { if (this.cur) { $('jb-st').textContent = 'Энэ дууг тоглуулж чадсангүй'; this.stop(true); } });
     },
-    open() { unlockMouse(); this.render(); $('jb').classList.add('on'); },
+    open() { if (TRIAL_LOCKED) { trialLockMsg('Пянз тоглуулагч ба YouTube хөгжим'); return; } unlockMouse(); this.render(); $('jb').classList.add('on'); },
     close() { $('jb').classList.remove('on'); },
     parseYT(raw) {
         const s = String(raw || '').trim();
@@ -9276,6 +9276,7 @@ const EmoteSys = {
 const WishSys = {
     isOpen: false, items: [], banners: [],
     open() {
+        if (TRIAL_LOCKED) { trialLockMsg('Хүслийн дэнлүү ба нэртэй салют'); return; }
         if (!playing() || editorOpen || Selfie.on) return;
         unlockMouse();
         if (EmoteSys.open) EmoteSys.close();
@@ -9500,6 +9501,7 @@ const MoodSys = {
         return this._tex[mode] = tex;
     },
     cycle() {
+        if (TRIAL_LOCKED) { trialLockMsg('Цаг агаар ба уур амьсгал солих'); return; }
         const nxt = this.order[(this.order.indexOf(this.cur) + 1) % this.order.length];
         this.set(nxt, false);
     },
@@ -9823,6 +9825,7 @@ const Selfie = {
     counting: false, captureNext: false, shots: [], fov0: 55, handT: new V3(), _hangIdx: 0,
     toggle() { if (this.on) this.close(); else if (playing() && !editorOpen) this.open(); },
     open(P, fromRemote) {
+        if (TRIAL_LOCKED) { trialLockMsg('Камер ба селфи зураг авах'); return; }
         if (this.on || !(playing() || ENGINE_MODE)) return;
         unlockMouse();
         if (EmoteSys.open) EmoteSys.close();
@@ -10650,6 +10653,10 @@ function setupUI() {
         if ($('btn-voice-m')) { $('btn-voice-m').classList.add('trial-locked'); $('btn-voice-m').title = '🔒 Дуу хоолой (Зөвхөн бүтэн хувилбарт)'; }
         $('btn-enter-mp').classList.add('trial-locked');
         $('btn-enter-mp').textContent = '🔒 Хостойгоо холбогдох';
+        if ($('btn-wish')) { $('btn-wish').classList.add('trial-locked'); $('btn-wish').title = '🔒 Хүслийн дэнлүү ба салют (Зөвхөн бүтэн хувилбарт)'; }
+        if ($('btn-mood')) { $('btn-mood').classList.add('trial-locked'); $('btn-mood').title = '🔒 Цаг агаар солих (Зөвхөн бүтэн хувилбарт)'; }
+        if ($('btn-photo')) { $('btn-photo').classList.add('trial-locked'); $('btn-photo').title = '🔒 Камер ба селфи (Зөвхөн бүтэн хувилбарт)'; }
+        if ($('btn-selfie-m')) { $('btn-selfie-m').classList.add('trial-locked'); $('btn-selfie-m').title = '🔒 Камер (Зөвхөн бүтэн хувилбарт)'; }
     }
     $('btn-title-voice').onclick = () => VoiceSys.openStudio(selectedRole);
     $('btn-voice').onclick = () => VoiceSys.togglePanel();
