@@ -10923,7 +10923,7 @@ function setupUI() {
    14. BOOT & MAIN LOOP
    ===================================================================== */
 const V0 = new V3();
-const PERF = { acc: 0, n: 0, good: 0, min: 0.8, cap: 2, last: 0, shadowsOff: false };
+const PERF = { acc: 0, n: 0, good: 0, min: 1.25, cap: 2, last: 0, shadowsOff: false };
 let holdW = 0, frameN = 0, perfAcc = 0, perfN = 0, perfStage = 0, playT = 0;
 const STEP_EXT = { onStep: (A) => footSound(A) };
 function footSound(A) {
@@ -10939,8 +10939,8 @@ function initRenderer() {
     scene.fog = new THREE.FogExp2(0x1b121c, 0.0065);
     camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.08, 1100);
     camera.position.set(0, 4, 12);
-    renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high' && !IS_MOBILE, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
-    PERF.cap = Math.min(devicePixelRatio, IS_MOBILE ? 1.15 : (QUALITY === 'high' ? 1.5 : 1.15));
+    renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+    PERF.cap = Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
     renderer.setPixelRatio(PERF.cap);
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -16412,17 +16412,16 @@ function loop() {
         if (PERF.n >= 20) {
             const avg = PERF.acc / PERF.n; PERF.acc = 0; PERF.n = 0;
             const pr = renderer.getPixelRatio();
-            if (avg > 1 / 32) {
+            if (avg > 1 / 24) {
                 PERF.good = 0;
                 document.body.classList.add('low-q');
-                if (avg > 1 / 24 && !PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
-                const nextPr = Math.max(PERF.min, +(pr * 0.78).toFixed(2));
+                if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
+                const nextPr = Math.max(PERF.min, +(pr * 0.85).toFixed(2));
                 if (pr - nextPr > 0.04) { renderer.setPixelRatio(nextPr); onResize(); }
-                else if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
-            } else if (avg < 1 / 55) {
-                if (++PERF.good >= 10 && pr < PERF.cap - 0.04) {
+            } else if (avg < 1 / 48) {
+                if (++PERF.good >= 4 && pr < PERF.cap - 0.04) {
                     PERF.good = 0;
-                    renderer.setPixelRatio(Math.min(PERF.cap, +(pr + 0.1).toFixed(2)));
+                    renderer.setPixelRatio(Math.min(PERF.cap, +(pr + 0.15).toFixed(2)));
                     onResize();
                 }
             } else PERF.good = 0;

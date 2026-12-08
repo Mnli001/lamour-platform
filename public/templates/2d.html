@@ -4537,7 +4537,7 @@ function initRenderer() {
 function onResize(fromPerf = false) {
     if (innerWidth < 2 || innerHeight < 2) return;
     CW = innerWidth; CH = innerHeight;
-    const maxD = QUALITY === 'high' ? 1.5 : 1.0;
+    const maxD = QUALITY === 'high' ? 2.0 : 1.5;
     DPR = Math.min(window.devicePixelRatio || 1, maxD) * (perf.scale || 1);
     const nw = Math.round(CW * DPR), nh = Math.round(CH * DPR);
     if (canvas.width !== nw || canvas.height !== nh) { canvas.width = nw; canvas.height = nh; }
