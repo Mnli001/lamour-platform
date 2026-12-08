@@ -200,13 +200,42 @@ main { position: relative; z-index: 2; }
   position: relative; padding: 96px 20px 92px; overflow: hidden;
 }
 .fairy-garland {
-  position: absolute; top: 0; left: 0; right: 0; height: 2px; pointer-events: none; z-index: 3;
-  background: linear-gradient(90deg, transparent 6%, rgba(217, 181, 124, 0.35) 50%, transparent 94%);
+  position: absolute; top: 0; left: 0; right: 0; height: 68px; pointer-events: none; z-index: 3;
+  overflow: visible;
 }
 .fairy-garland::after {
   content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-  width: min(560px, 85vw); height: 64px; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 0%, rgba(244, 223, 192, 0.14), transparent 72%);
+  width: min(680px, 92vw); height: 74px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(244, 214, 158, 0.18), transparent 74%);
+}
+.fairy-garland svg {
+  width: 100%; height: 64px; display: block; overflow: visible;
+}
+@keyframes nyBulbTwinkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+.ny-bulb {
+  transform-box: fill-box; transform-origin: center;
+  animation: nyBulbTwinkle 2.8s ease-in-out infinite;
+}
+.ny-sprig-host { position: relative; }
+.ny-corner-sprig {
+  position: absolute; top: -10px; width: 92px; height: 92px;
+  pointer-events: none; z-index: 4; opacity: 0.92;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+}
+.ny-corner-sprig.left { left: -10px; }
+.ny-corner-sprig.right { right: -10px; transform: scaleX(-1); }
+@media (max-width: 560px) {
+  .ny-corner-sprig { width: 68px; height: 68px; top: -8px; }
+  .ny-corner-sprig.left { left: -8px; }
+  .ny-corner-sprig.right { right: -8px; }
+}
+.ny-frame-holly {
+  position: absolute; top: 6px; left: 6px; width: 34px; height: 34px;
+  pointer-events: none; z-index: 4; opacity: 0.9;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
 }
 
 .room-inner { max-width: 1040px; margin: 0 auto; position: relative; z-index: 2; }
@@ -354,24 +383,72 @@ main { position: relative; z-index: 2; }
    5. SCULPTURE SHOWCASE PEDESTAL
    ===================================================================== */
 .sculpture-showcase {
-  max-width: 680px; margin: 0 auto; padding: 28px 24px; border-radius: 26px;
-  display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: center;
-  cursor: pointer; transition: transform 0.25s ease, border-color 0.25s;
+  max-width: 720px; margin: 0 auto; padding: 26px 24px; border-radius: 26px;
+  display: grid; grid-template-columns: 206px 1fr; gap: 26px; align-items: center;
+  transition: transform 0.25s ease, border-color 0.25s, box-shadow 0.25s;
+  position: relative;
 }
-.sculpture-showcase:hover { transform: translateY(-4px); border-color: rgba(244, 212, 168, 0.65); }
+.sculpture-showcase:hover {
+  transform: translateY(-3px); border-color: rgba(244, 212, 168, 0.6);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
+}
 @media (max-width: 640px) {
   .sculpture-showcase { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .ritual-actions { justify-content: center; }
+  .ny-cd-grid { justify-content: center; }
 }
 .sculpt-canvas-wrap {
-  width: 200px; height: 220px; border-radius: 18px; overflow: hidden;
-  background: radial-gradient(circle at 50% 42%, rgba(255, 224, 175, 0.16), rgba(14, 20, 28, 0.78));
-  border: 1px solid rgba(232, 195, 142, 0.32);
+  width: 206px; height: 226px; border-radius: 18px; overflow: hidden; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 224, 175, 0.16), rgba(11, 18, 28, 0.86));
+  border: 1px solid rgba(232, 195, 142, 0.34);
+  transition: transform 0.22s ease, border-color 0.22s ease;
 }
+.sculpt-canvas-wrap:hover { border-color: rgba(244, 218, 168, 0.65); }
 .sculpt-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
-.sculpt-info h3 { font-size: 28px; font-weight: 600; margin: 6px 0 4px; line-height: 1.1; }
+@keyframes globeShake {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  15% { transform: rotate(-6deg) translateX(-4px); }
+  30% { transform: rotate(6deg) translateX(4px); }
+  45% { transform: rotate(-4.5deg) translateX(-3px); }
+  60% { transform: rotate(4deg) translateX(3px); }
+  75% { transform: rotate(-2deg) translateX(-1px); }
+}
+.sculpt-canvas-wrap.shaking { animation: globeShake 0.65s ease-in-out; }
+.sculpt-info h3 { font-size: 27px; font-weight: 600; margin: 6px 0 4px; line-height: 1.15; }
 .sculpt-sub { font-size: 12px; color: var(--gold); margin-bottom: 10px; font-weight: 500; }
-.sculpt-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 12px; }
-.sculpt-cta { font-size: 12px; color: var(--gold2); font-weight: 600; letter-spacing: 0.06em; }
+.sculpt-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 14px; line-height: 1.6; }
+.ritual-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ritual-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(244, 214, 164, 0.55);
+  background: linear-gradient(135deg, rgba(217, 174, 108, 0.26), rgba(168, 114, 62, 0.22));
+  color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.ritual-btn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, rgba(235, 192, 126, 0.36), rgba(186, 128, 72, 0.32));
+  border-color: rgba(255, 228, 180, 0.85);
+}
+.ritual-btn:active { transform: scale(0.97); }
+.ritual-pill {
+  font-size: 11.5px; color: var(--gold2); padding: 6px 12px; border-radius: 999px;
+  background: rgba(255, 232, 190, 0.08); border: 1px solid rgba(232, 195, 142, 0.24);
+}
+.ny-cd-grid {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px;
+}
+.ny-cd-box {
+  min-width: 62px; padding: 8px 10px; border-radius: 12px; text-align: center;
+  background: rgba(14, 22, 34, 0.65); border: 1px solid rgba(232, 195, 142, 0.28);
+}
+.ny-cd-num {
+  display: block; font-size: 20px; font-weight: 600; color: var(--gold2);
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.ny-cd-lbl {
+  display: block; font-size: 10px; color: var(--muted); margin-top: 3px; letter-spacing: 0.06em;
+}
 
 /* =====================================================================
    6. ROOM 4: NEW YEAR MOON TERRACE & WAX-SEALED LOVE LETTER
@@ -703,7 +780,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     </div>
     <div id="cover-gift" class="paper hidden"></div>
     <button id="btn-enter" class="cta-enter">Дурсамжаараа аялах ✦</button>
-    <div class="cover-hint">Дуутайгаар үзэхэд хамгийн гоё • 4 Танхим • 15 Үзмэр • Баярын Салют</div>
+    <div class="cover-hint">Дуутайгаар үзэхэд хамгийн гоё • 4 Танхим • 12 Дурсамж • Баярын Салют</div>
   </div>
 </section>
 
@@ -711,7 +788,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 <header id="hud">
   <div class="hud-pill glass">
     <div class="hud-names"><span class="hud-dot"></span><span id="hud-nm">Бат &amp; Сараа</span></div>
-    <div class="hud-sub-row"><div id="hud-room">✦ Төв Танхим</div><span id="hud-progress" title="Үзсэн дурсамж">✦ 0/15</span></div>
+    <div class="hud-sub-row"><div id="hud-room">✦ Төв Танхим</div><span id="hud-progress" title="Үзсэн дурсамж">✦ 0/12</span></div>
   </div>
   <nav class="room-nav glass" aria-label="Танхим сонгох">
     <button class="r-tab active" data-target="room-rotunda">Төв Танхим</button>
@@ -1542,61 +1619,488 @@ function paintLivingTheme(ctx, theme, w, h, t) {
 /* =====================================================================
    4. ANIMATED SCULPTURE CANVASES (3 WORKS)
    ===================================================================== */
-function drawSculptureCanvas(ctx, kind, w, h, t) {
+function initFestiveDecor() {
+  if (!NY_SEASON) return;
+  const bulbColors = ['#ffdf9a', '#fff4cc', '#ffb668', '#ff7b7b', '#ffe6a3'];
+  document.querySelectorAll('.fairy-garland').forEach((el, gIdx) => {
+    let bulbs = '';
+    const count = 17;
+    for (let i = 0; i < count; i++) {
+      const u = (i + 0.5) / count;
+      const x = +(u * 1000).toFixed(1);
+      const swag = Math.sin(u * Math.PI * 2);
+      const y = +(12 + Math.abs(swag) * 26).toFixed(1);
+      const col = bulbColors[(i + gIdx) % bulbColors.length];
+      const delay = ((i * 0.27 + gIdx * 0.4) % 2.6).toFixed(2);
+      bulbs += `<g class="ny-bulb" style="animation-delay:${delay}s">
+        <circle cx="${x}" cy="${y + 5}" r="9" fill="${col}" opacity="0.22"/>
+        <rect x="${x - 1.6}" y="${y - 1}" width="3.2" height="3.2" rx="0.8" fill="#c9a568"/>
+        <ellipse cx="${x}" cy="${y + 5}" rx="3.2" ry="4.4" fill="${col}"/>
+      </g>`;
+    }
+    el.innerHTML = `<svg viewBox="0 0 1000 64" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,12 Q250,48 500,12 T1000,12" fill="none" stroke="rgba(217,181,124,0.42)" stroke-width="1.4"/>
+      ${bulbs}
+    </svg>`;
+  });
+
+  const sprigSvg = `<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+    <path d="M6,10 C22,12 44,18 66,8" stroke="#2d5a40" stroke-width="4" stroke-linecap="round"/>
+    <path d="M10,6 C12,24 18,46 8,68" stroke="#2d5a40" stroke-width="4" stroke-linecap="round"/>
+    <path d="M10,12 C26,22 44,34 54,48" stroke="#3c7353" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M16,12 L24,4 M28,14 L38,6 M42,14 L52,5 M52,12 L62,4" stroke="#4c8c64" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12,20 L4,30 M14,34 L5,44 M14,48 L4,58 M24,24 L36,20 M34,32 L46,28" stroke="#4c8c64" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="24" cy="24" r="7.5" fill="#b8323e" stroke="#f4d49e" stroke-width="1.2"/>
+    <circle cx="22" cy="21.5" r="2.2" fill="rgba(255,235,220,0.65)"/>
+    <circle cx="42" cy="18" r="5.5" fill="#d9a857" stroke="#fff0c9" stroke-width="1"/>
+    <circle cx="18" cy="42" r="5" fill="#d9a857" stroke="#fff0c9" stroke-width="1"/>
+    <path d="M36,36 L38,40 L42,42 L38,44 L36,48 L34,44 L30,42 L34,40 Z" fill="#ffe7ad"/>
+  </svg>`;
+
+  ['.cover-card', '.monument-wrap'].forEach(sel => {
+    const hostEl = document.querySelector(sel);
+    if (!hostEl || hostEl.querySelector('.ny-corner-sprig')) return;
+    hostEl.classList.add('ny-sprig-host');
+    ['left', 'right'].forEach(side => {
+      const d = document.createElement('div');
+      d.className = 'ny-corner-sprig ' + side;
+      d.innerHTML = sprigSvg;
+      hostEl.appendChild(d);
+    });
+  });
+}
+
+const NY_HOLLY_SVG = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <path d="M5,7 C14,8 23,12 31,7 C26,16 17,19 8,16 Z" fill="#2f6746" stroke="#89b999" stroke-width="0.7"/>
+  <path d="M7,5 C8,14 12,23 7,31 C16,26 19,17 16,8 Z" fill="#3b7a54" stroke="#89b999" stroke-width="0.7"/>
+  <circle cx="13" cy="13" r="3.2" fill="#c93642"/>
+  <circle cx="18.2" cy="11.5" r="2.5" fill="#e0a94c"/>
+  <circle cx="11.5" cy="18.2" r="2.5" fill="#c93642"/>
+</svg>`;
+
+const NYRituals = {
+  treeStage: 0,
+  globeShake: 0,
+  globeMsgIdx: 0,
+  globeMessages: [
+    'Цас будрах энэ өвөл бидний хайр улам дулаан байг ❄️',
+    'Хамтдаа угтах шинэ он бүхэн инээд хөөрөөр дүүрэн байг ✨',
+    'Хүйтэн шөнө ч бие биенийхээ гарнаас хөтлөлцөөд дулаацъя 💛',
+    'Ирэх онд хамтдаа олон шинэ дурсамж бүтээцгээе 🎄',
+    'Чи миний хамгийн нандин шинэ жилийн бэлэг 🤍'
+  ],
+  globeFlakes: Array.from({ length: 44 }, (_, i) => ({
+    x: rand(34, 166), y: rand(32, 146),
+    r: rand(1.2, 2.9), vy: rand(0.25, 0.7), ph: rand(0, TAU),
+    gold: i % 5 === 0
+  })),
+  toastClink: 0,
+  toastCount: 0,
+  bubbles: Array.from({ length: 24 }, () => ({
+    side: Math.random() < 0.5 ? -1 : 1,
+    x: rand(-10, 10), y: rand(0, 56), r: rand(1.1, 2.4), sp: rand(0.35, 0.85)
+  }))
+};
+
+function drawFestiveTree(ctx, w, h, t) {
   ctx.clearRect(0, 0, w, h);
-  const sx = w / 200, sy = h / 220;
+  const sx = w / 206, sy = h / 226;
   ctx.save(); ctx.scale(sx, sy);
-  const W = 200, H = 220, cx = 100;
-  const pedG = ctx.createLinearGradient(cx - 38, 0, cx + 38, 0);
-  pedG.addColorStop(0, '#b5a496'); pedG.addColorStop(0.45, '#f7efe6'); pedG.addColorStop(1, '#9f8e81');
-  ctx.fillStyle = pedG; ctx.fillRect(cx - 32, H - 54, 64, 48);
-  ctx.fillStyle = '#e5be82'; ctx.fillRect(cx - 38, H - 58, 76, 6);
-  ctx.fillRect(cx - 36, H - 10, 72, 6);
-  if (kind === 'rose') {
-    const p = 0.85 + 0.15 * Math.sin(t * 2);
-    const glow = ctx.createRadialGradient(cx, H - 115, 6, cx, H - 115, 72);
-    glow.addColorStop(0, `rgba(255,95,145,${0.42 * p})`); glow.addColorStop(1, 'rgba(255,95,145,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = '#3f7a45'; ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.moveTo(cx, H - 58); ctx.quadraticCurveTo(cx - 8, H - 88, cx, H - 114); ctx.stroke();
-    for (let k = 4; k >= 0; k--) {
-      ctx.fillStyle = k % 2 ? '#c41e48' : '#e84c72';
-      ctx.beginPath(); ctx.ellipse(cx + (k % 2 ? 3 : -3), H - 118 - k * 1.6, 20 - k * 3.2, 14 - k * 2.2, 0, 0, TAU); ctx.fill();
+  const W = 206, H = 226, cx = 103, st = NYRituals.treeStage;
+
+  const bgG = ctx.createRadialGradient(cx, 98, 8, cx, 108, 108);
+  bgG.addColorStop(0, st >= 3 ? 'rgba(255, 224, 148, 0.34)' : st >= 1 ? 'rgba(255, 206, 132, 0.18)' : 'rgba(130, 175, 220, 0.10)');
+  bgG.addColorStop(1, 'rgba(10, 16, 26, 0)');
+  ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(220, 236, 250, 0.16)';
+  ctx.beginPath(); ctx.ellipse(cx, 198, 76, 14, 0, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = '#5c3c28';
+  ctx.fillRect(cx - 10, 172, 20, 26);
+
+  const tiers = [
+    { y: 42, hw: 28, th: 36, c1: '#235c40', c2: '#153b29' },
+    { y: 68, hw: 44, th: 42, c1: '#21573c', c2: '#133726' },
+    { y: 98, hw: 58, th: 46, c1: '#1d4f36', c2: '#113021' },
+    { y: 130, hw: 72, th: 48, c1: '#194630', c2: '#0f2b1d' }
+  ];
+  tiers.forEach(tr => {
+    const g = ctx.createLinearGradient(cx, tr.y, cx, tr.y + tr.th);
+    g.addColorStop(0, tr.c1); g.addColorStop(1, tr.c2);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx, tr.y);
+    ctx.lineTo(cx + tr.hw, tr.y + tr.th);
+    ctx.quadraticCurveTo(cx, tr.y + tr.th + 8, cx - tr.hw, tr.y + tr.th);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(235, 245, 255, 0.26)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - tr.hw * 0.85, tr.y + tr.th - 2);
+    ctx.quadraticCurveTo(cx, tr.y + tr.th + 6, cx + tr.hw * 0.85, tr.y + tr.th - 2);
+    ctx.stroke();
+  });
+
+  ctx.strokeStyle = st >= 2 ? 'rgba(255, 219, 138, 0.78)' : 'rgba(217, 181, 124, 0.35)';
+  ctx.lineWidth = 1.6;
+  [[78, 30], [112, 46], [148, 60]].forEach(([y, hw]) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - hw, y);
+    ctx.quadraticCurveTo(cx, y + 14, cx + hw, y + 3);
+    ctx.stroke();
+  });
+
+  const gifts = [
+    { x: cx - 50, y: 180, w: 24, h: 18, c: '#b83242', r: '#f5d28c' },
+    { x: cx + 26, y: 178, w: 26, h: 20, c: '#2d6386', r: '#f5d28c' },
+    { x: cx - 18, y: 185, w: 20, h: 14, c: '#c98e3a', r: '#fff2d2' }
+  ];
+  gifts.forEach(gf => {
+    ctx.fillStyle = gf.c; ctx.fillRect(gf.x, gf.y, gf.w, gf.h);
+    ctx.fillStyle = gf.r;
+    ctx.fillRect(gf.x + gf.w / 2 - 1.5, gf.y, 3, gf.h);
+    ctx.fillRect(gf.x, gf.y + gf.h / 2 - 1.5, gf.w, 3);
+  });
+
+  const baubles = [
+    [cx - 12, 68, '#d9414e'], [cx + 14, 74, '#f2c36b'],
+    [cx - 26, 98, '#f2c36b'], [cx + 4, 102, '#fff0d2'], [cx + 28, 104, '#d9414e'],
+    [cx - 38, 132, '#d9414e'], [cx - 10, 136, '#f2c36b'], [cx + 18, 132, '#d9414e'], [cx + 40, 138, '#fff0d2'],
+    [cx - 48, 162, '#f2c36b'], [cx - 18, 166, '#d9414e'], [cx + 14, 164, '#f2c36b'], [cx + 46, 166, '#d9414e']
+  ];
+  baubles.forEach(([bx, by, col], i) => {
+    const pulse = st >= 2 ? 0.72 + 0.28 * Math.sin(t * 3.4 + i) : 0.65;
+    if (st >= 2) {
+      const og = ctx.createRadialGradient(bx, by, 1, bx, by, 10);
+      og.addColorStop(0, col); og.addColorStop(1, 'rgba(255,220,160,0)');
+      ctx.globalAlpha = 0.45 * pulse; ctx.fillStyle = og;
+      ctx.beginPath(); ctx.arc(bx, by, 10, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = 'rgba(215,238,255,0.12)'; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(cx, H - 58, 42, 102, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (kind === 'ribbon') {
-    const glow = ctx.createRadialGradient(cx, H - 115, 5, cx, H - 115, 68);
-    glow.addColorStop(0, 'rgba(255,235,200,0.28)'); glow.addColorStop(1, 'rgba(255,235,200,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    const sway = Math.sin(t * 1.4) * 5;
-    for (const m of [1, -1]) {
-      ctx.strokeStyle = m > 0 ? '#f6eee4' : '#e5be82';
-      ctx.lineWidth = 8; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx, H - 60);
-      ctx.bezierCurveTo(cx + m * (64 + sway), H - 102, cx + m * 50, H - 160, cx + m * 14, H - 142);
-      ctx.bezierCurveTo(cx + m * 3, H - 135, cx - m * 4, H - 118, cx, H - 110);
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#e04266'; ctx.beginPath(); ctx.arc(cx, H - 112 + Math.sin(t * 2.2) * 3, 7, 0, TAU); ctx.fill();
-  } else {
-    ctx.fillStyle = '#c9974c'; ctx.fillRect(cx - 4, H - 98, 8, 40);
-    ctx.strokeStyle = '#e8c27e'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(cx, H - 122, 48, 0, TAU); ctx.stroke();
-    for (let k = 0; k < 3; k++) {
-      ctx.save(); ctx.translate(cx, H - 122); ctx.rotate(k * 0.95 + 0.2);
-      ctx.strokeStyle = k === 1 ? '#f8e0a8' : '#d1a45c'; ctx.lineWidth = 2.4;
-      const ry = Math.max(3, 42 * Math.abs(Math.cos(t * 0.7 + k * 1.2)));
-      ctx.beginPath(); ctx.ellipse(0, 0, 42, ry, 0, 0, TAU); ctx.stroke();
-      const a = t * (0.9 + k * 0.35);
-      ctx.fillStyle = '#fff5d0'; ctx.beginPath(); ctx.arc(Math.cos(a) * 42, Math.sin(a) * ry, 2.8, 0, TAU); ctx.fill();
-      ctx.restore();
-    }
-    const pg = ctx.createRadialGradient(cx - 4, H - 126, 1, cx, H - 122, 13);
-    pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#d8c8e8');
-    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(cx, H - 122, 13, 0, TAU); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(bx, by, 4.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.arc(bx - 1.3, by - 1.3, 1.3, 0, TAU); ctx.fill();
+  });
+
+  if (st >= 1) {
+    const lights = [
+      [cx, 56], [cx - 18, 82], [cx + 20, 86], [cx - 34, 114], [cx, 118],
+      [cx + 34, 118], [cx - 46, 148], [cx - 16, 150], [cx + 16, 148], [cx + 48, 152],
+      [cx - 28, 174], [cx + 28, 174]
+    ];
+    lights.forEach(([lx, ly], i) => {
+      const tw = 0.52 + 0.48 * Math.sin(t * 4.2 + i * 1.1);
+      const rad = st >= 3 ? 11 : 8;
+      const lg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, rad);
+      lg.addColorStop(0, 'rgba(255, 248, 210, ' + (0.95 * tw) + ')');
+      lg.addColorStop(0.5, 'rgba(255, 206, 112, ' + (0.45 * tw) + ')');
+      lg.addColorStop(1, 'rgba(255, 190, 90, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(lx, ly, rad, 0, TAU); ctx.fill();
+    });
   }
+
+  const starY = 34;
+  if (st >= 3) {
+    const sg = ctx.createRadialGradient(cx, starY, 2, cx, starY, 34);
+    sg.addColorStop(0, 'rgba(255, 246, 200, 0.92)');
+    sg.addColorStop(0.4, 'rgba(255, 210, 112, 0.38)');
+    sg.addColorStop(1, 'rgba(255, 200, 90, 0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(cx, starY, 34, 0, TAU); ctx.fill();
+  }
+  ctx.save(); ctx.translate(cx, starY); ctx.rotate(st >= 3 ? Math.sin(t * 1.8) * 0.12 : 0);
+  ctx.fillStyle = st >= 3 ? '#fff3be' : st >= 1 ? '#e8c074' : '#9c8661';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? 11 : 4.6;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath(); ctx.fill();
   ctx.restore();
+  ctx.restore();
+}
+
+function drawSnowGlobe(ctx, w, h, t) {
+  ctx.clearRect(0, 0, w, h);
+  const sx = w / 206, sy = h / 226;
+  ctx.save(); ctx.scale(sx, sy);
+  const cx = 103, cy = 96, R = 74;
+  if (NYRituals.globeShake > 0) NYRituals.globeShake = Math.max(0, NYRituals.globeShake - 0.015);
+  const swirl = NYRituals.globeShake;
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
+
+  const sky = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
+  sky.addColorStop(0, '#0f1e36'); sky.addColorStop(0.65, '#1d3658'); sky.addColorStop(1, '#315072');
+  ctx.fillStyle = sky; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+  ctx.fillStyle = '#fff1cc';
+  ctx.beginPath(); ctx.arc(cx + 34, cy - 34, 10, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#152946';
+  ctx.beginPath(); ctx.arc(cx + 38, cy - 36, 9, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = '#e7f1fb';
+  ctx.beginPath(); ctx.ellipse(cx, cy + 56, 78, 30, 0, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = '#6c4230'; ctx.fillRect(cx - 44, cy + 16, 28, 22);
+  ctx.fillStyle = '#eef5fc';
+  ctx.beginPath(); ctx.moveTo(cx - 48, cy + 18); ctx.lineTo(cx - 30, cy + 4); ctx.lineTo(cx - 12, cy + 18); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffdf8c'; ctx.fillRect(cx - 35, cy + 23, 8, 8);
+
+  [[cx + 32, cy + 10, 14], [cx + 46, cy + 16, 11]].forEach(([tx, ty, s]) => {
+    ctx.fillStyle = '#1d523a';
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + s, ty + s * 1.9); ctx.lineTo(tx - s, ty + s * 1.9); ctx.closePath(); ctx.fill();
+  });
+
+  ctx.fillStyle = '#202b3c';
+  ctx.beginPath(); ctx.arc(cx - 6, cy + 22, 4.2, 0, TAU); ctx.fill();
+  ctx.fillRect(cx - 10, cy + 27, 8, 16);
+  ctx.beginPath(); ctx.arc(cx + 7, cy + 24, 3.8, 0, TAU); ctx.fill();
+  ctx.fillRect(cx + 3.5, cy + 28, 7, 15);
+  ctx.fillStyle = '#ffcf86';
+  ctx.font = '10px serif'; ctx.fillText('♥', cx - 3, cy + 15 + Math.sin(t * 2.4) * 1.5);
+
+  NYRituals.globeFlakes.forEach(fl => {
+    fl.ph += 0.03 + swirl * 0.18;
+    fl.x += Math.sin(fl.ph) * (0.45 + swirl * 3.8);
+    fl.y += fl.vy + swirl * 2.4;
+    if (fl.y > cy + R) { fl.y = cy - R + 4; fl.x = rand(cx - R + 10, cx + R - 10); }
+    if (fl.x < cx - R) fl.x = cx + R - 4;
+    if (fl.x > cx + R) fl.x = cx - R + 4;
+    ctx.fillStyle = fl.gold ? 'rgba(255, 224, 145, 0.92)' : 'rgba(240, 248, 255, 0.88)';
+    ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, TAU); ctx.fill();
+  });
+  ctx.restore();
+
+  ctx.strokeStyle = 'rgba(232, 244, 255, 0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)'; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R - 7, -Math.PI * 0.78, -Math.PI * 0.46); ctx.stroke();
+
+  const baseG = ctx.createLinearGradient(cx - 56, 0, cx + 56, 0);
+  baseG.addColorStop(0, '#46221b'); baseG.addColorStop(0.5, '#7a3c2c'); baseG.addColorStop(1, '#3d1c16');
+  ctx.fillStyle = baseG;
+  ctx.beginPath();
+  ctx.moveTo(cx - 48, cy + 62); ctx.lineTo(cx + 48, cy + 62);
+  ctx.lineTo(cx + 58, cy + 102); ctx.lineTo(cx - 58, cy + 102);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e5be79';
+  ctx.fillRect(cx - 46, cy + 62, 92, 4);
+  ctx.fillRect(cx - 24, cy + 77, 48, 12);
+  ctx.fillStyle = '#3d1c16'; ctx.font = '600 7.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText("L'AMOUR", cx, cy + 86);
+  ctx.restore();
+}
+
+function drawChampagneToast(ctx, w, h, t) {
+  ctx.clearRect(0, 0, w, h);
+  const sx = w / 206, sy = h / 226;
+  ctx.save(); ctx.scale(sx, sy);
+  const cx = 103, cy = 116;
+  if (NYRituals.toastClink > 0) NYRituals.toastClink = Math.max(0, NYRituals.toastClink - 0.025);
+  const cl = NYRituals.toastClink;
+  const tilt = 0.16 + Math.sin(cl * Math.PI) * 0.22 + Math.sin(t * 1.6) * 0.03;
+
+  const g = ctx.createRadialGradient(cx, 82, 6, cx, 96, 98);
+  g.addColorStop(0, cl > 0.05 ? 'rgba(255, 226, 150, 0.42)' : 'rgba(244, 206, 134, 0.20)');
+  g.addColorStop(1, 'rgba(12, 18, 28, 0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 206, 226);
+
+  if (cl > 0.05) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + t * 2;
+      const d = (1 - cl) * 44 + 10;
+      const sx2 = cx + Math.cos(a) * d, sy2 = 66 + Math.sin(a) * d;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 238, 178, ' + cl + ')' : 'rgba(255, 168, 190, ' + cl + ')';
+      ctx.beginPath(); ctx.arc(sx2, sy2, 2.6, 0, TAU); ctx.fill();
+    }
+  }
+
+  [-1, 1].forEach(side => {
+    ctx.save();
+    ctx.translate(cx + side * (26 - Math.sin(cl * Math.PI) * 11), cy + 44);
+    ctx.rotate(-side * tilt);
+    ctx.strokeStyle = 'rgba(240, 246, 255, 0.72)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, 34); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 35, 16, 4.5, 0, 0, TAU); ctx.stroke();
+    const liq = ctx.createLinearGradient(0, -76, 0, -16);
+    liq.addColorStop(0, '#ffe49e'); liq.addColorStop(1, '#d89b42');
+    ctx.fillStyle = liq;
+    ctx.beginPath();
+    ctx.moveTo(-12, -72); ctx.lineTo(12, -72);
+    ctx.quadraticCurveTo(13, -24, 0, -16);
+    ctx.quadraticCurveTo(-13, -24, -12, -72);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 250, 240, 0.85)'; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-14, -92); ctx.lineTo(14, -92);
+    ctx.quadraticCurveTo(15, -24, 0, -14);
+    ctx.quadraticCurveTo(-15, -24, -14, -92);
+    ctx.closePath(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-8, -86); ctx.lineTo(-7, -34); ctx.stroke();
+    ctx.restore();
+  });
+
+  NYRituals.bubbles.forEach(b => {
+    b.y -= b.sp + cl * 1.4;
+    if (b.y < 0) { b.y = 58; b.x = rand(-8, 8); }
+    const bx = cx + b.side * 18 + b.x;
+    const by = 78 + b.y;
+    ctx.fillStyle = 'rgba(255, 246, 210, 0.72)';
+    ctx.beginPath(); ctx.arc(bx, by, b.r, 0, TAU); ctx.fill();
+  });
+
+  ctx.fillStyle = 'rgba(244, 214, 162, 0.88)';
+  ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('✦ 2027 ✦', cx, 206);
+  ctx.restore();
+}
+
+function getNextNewYearTarget() {
+  const now = new Date();
+  const yr = (now.getMonth() === 0 && now.getDate() === 1) ? now.getFullYear() : now.getFullYear() + 1;
+  return { year: yr, ts: new Date(yr, 0, 1, 0, 0, 0).getTime() };
+}
+
+function tickNewYearCountdown() {
+  const dEl = $('ny-cd-d');
+  if (!dEl) return;
+  const { year, ts } = getNextNewYearTarget();
+  const yrEl = $('ny-cd-year');
+  if (yrEl) yrEl.textContent = String(year);
+  const diff = Math.max(0, ts - Date.now());
+  dEl.textContent = String(Math.floor(diff / 86400000));
+  $('ny-cd-h').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+  $('ny-cd-m').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+  $('ny-cd-s').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+}
+
+function renderNewYearRituals() {
+  ritualCanvases.length = 0;
+  const stageLabels = [
+    { btn: '🎄 Гэрэл асаах', pill: 'Шат 0/3 • Унтраалттай', desc: 'Бидний шинэ жилийн сүлд модыг дарж гэрэлтүүлээрэй. Алхам бүрээр шинэ гэрэл, чимэглэл, оройн од асах болно.' },
+    { btn: '✨ Чимэглэл гэрэлтүүлэх', pill: 'Шат 1/3 • Зөөлөн гэрэл аслаа', desc: 'Дулаахан гэрлүүд аслаа! Дахин дарж алтлаг чимэглэлүүдийг гялалзуулаарай.' },
+    { btn: '⭐ Оройн од асаах', pill: 'Шат 2/3 • Чимэглэл гялалзлаа', desc: 'Бүх чимэглэл гэрэлтлээ! Одоо хамгийн дээд оройн одыг асааж баярын уур амьсгалыг дүүргэе.' },
+    { btn: '🌟 Дахин асаах', pill: 'Шат 3/3 • Бүрэн аслаа ✨', desc: 'Гацуур мод маань бүрэн гэрэлтлээ! Бидний хайрын гэрэл энэ шинэ жилд ч ийнхүү тод гэрэлтэх болтугай 💛' }
+  ];
+
+  const b0 = $('sculpt-card-0');
+  if (b0) {
+    const info = stageLabels[NYRituals.treeStage];
+    b0.onclick = null;
+    b0.innerHTML = `
+      <div class="sculpt-canvas-wrap" id="ritual-wrap-tree" title="Дарж гэрэл асаах"><canvas id="ritual-cv-tree" width="206" height="226"></canvas></div>
+      <div class="sculpt-info">
+        <div class="eyebrow" style="font-size:10px;">Шинэ Жилийн Зан Үйл • 01</div>
+        <h3 class="serif">Гэрэлт Гацуур Мод</h3>
+        <div class="sculpt-sub">Дарж алхам бүрээр гэрэлтүүлээрэй</div>
+        <p class="sculpt-desc" id="ritual-tree-desc">${info.desc}</p>
+        <div class="ritual-actions">
+          <button type="button" class="ritual-btn" id="btn-ritual-tree">${info.btn}</button>
+          <span class="ritual-pill" id="ritual-tree-pill">${info.pill}</span>
+        </div>
+      </div>
+    `;
+    const advanceTree = () => {
+      NYRituals.treeStage = (NYRituals.treeStage + 1) % 4;
+      const cur = stageLabels[NYRituals.treeStage];
+      $('btn-ritual-tree').textContent = cur.btn;
+      $('ritual-tree-pill').textContent = cur.pill;
+      $('ritual-tree-desc').textContent = cur.desc;
+      Piano.chime(NYRituals.treeStage === 3);
+      spawnHeartBurst(NYRituals.treeStage === 3 ? 22 : 10);
+      if (NYRituals.treeStage === 3) {
+        launchFireworks(3);
+        showToast('🎄 Сүлд мод бүрэн гэрэлтлээ! Шинэ оны мэнд ✨');
+      }
+    };
+    $('btn-ritual-tree').addEventListener('click', advanceTree);
+    $('ritual-wrap-tree').addEventListener('click', advanceTree);
+    const cv = $('ritual-cv-tree');
+    visCanvasObs.observe(cv);
+    ritualCanvases.push({ canvas: cv, kind: 'tree' });
+  }
+
+  const b1 = $('sculpt-card-1');
+  if (b1) {
+    b1.onclick = null;
+    b1.innerHTML = `
+      <div class="sculpt-canvas-wrap" id="ritual-wrap-globe" title="Дарж сэгсрэх"><canvas id="ritual-cv-globe" width="206" height="226"></canvas></div>
+      <div class="sculpt-info">
+        <div class="eyebrow" style="font-size:10px;">Шинэ Жилийн Зан Үйл • 02</div>
+        <h3 class="serif">Шидэт Цасан Бөмбөлөг</h3>
+        <div class="sculpt-sub">Сэгсэрч өвлийн дулаан ерөөл уншаарай</div>
+        <p class="sculpt-desc" id="ritual-globe-msg">“${NYRituals.globeMessages[NYRituals.globeMsgIdx]}”</p>
+        <div class="ritual-actions">
+          <button type="button" class="ritual-btn" id="btn-ritual-globe">❄️ Сэгсрэх</button>
+          <span class="ritual-pill" id="ritual-globe-pill">Ерөөл ${NYRituals.globeMsgIdx + 1}/${NYRituals.globeMessages.length}</span>
+        </div>
+      </div>
+    `;
+    const shakeGlobe = () => {
+      NYRituals.globeShake = 1;
+      NYRituals.globeMsgIdx = (NYRituals.globeMsgIdx + 1) % NYRituals.globeMessages.length;
+      $('ritual-globe-msg').textContent = '“' + NYRituals.globeMessages[NYRituals.globeMsgIdx] + '”';
+      $('ritual-globe-pill').textContent = `Ерөөл ${NYRituals.globeMsgIdx + 1}/${NYRituals.globeMessages.length}`;
+      const wrap = $('ritual-wrap-globe');
+      wrap.classList.remove('shaking');
+      void wrap.offsetWidth;
+      wrap.classList.add('shaking');
+      Piano.chime(false);
+      spawnHeartBurst(10);
+    };
+    $('btn-ritual-globe').addEventListener('click', shakeGlobe);
+    $('ritual-wrap-globe').addEventListener('click', shakeGlobe);
+    const cv = $('ritual-cv-globe');
+    visCanvasObs.observe(cv);
+    ritualCanvases.push({ canvas: cv, kind: 'globe' });
+  }
+
+  const b2 = $('sculpt-card-2');
+  if (b2) {
+    const { year } = getNextNewYearTarget();
+    b2.onclick = null;
+    b2.innerHTML = `
+      <div class="sculpt-canvas-wrap" id="ritual-wrap-toast" title="Хундага тулгах"><canvas id="ritual-cv-toast" width="206" height="226"></canvas></div>
+      <div class="sculpt-info">
+        <div class="eyebrow" style="font-size:10px;">Шинэ Жилийн Зан Үйл • 03</div>
+        <h3 class="serif"><span id="ny-cd-year">${year}</span> Оны Баярын Хундага</h3>
+        <div class="sculpt-sub">Шинэ он гарахад үлдсэн хугацаа</div>
+        <div class="ny-cd-grid">
+          <div class="ny-cd-box"><span class="ny-cd-num" id="ny-cd-d">0</span><span class="ny-cd-lbl">ӨДӨР</span></div>
+          <div class="ny-cd-box"><span class="ny-cd-num" id="ny-cd-h">00</span><span class="ny-cd-lbl">ЦАГ</span></div>
+          <div class="ny-cd-box"><span class="ny-cd-num" id="ny-cd-m">00</span><span class="ny-cd-lbl">МИН</span></div>
+          <div class="ny-cd-box"><span class="ny-cd-num" id="ny-cd-s">00</span><span class="ny-cd-lbl">СЕК</span></div>
+        </div>
+        <div class="ritual-actions">
+          <button type="button" class="ritual-btn" id="btn-ritual-toast">🥂 Хундага тулгая!</button>
+          <span class="ritual-pill" id="ritual-toast-pill">${NYRituals.toastCount > 0 ? '🥂 ' + NYRituals.toastCount + ' удаа тулгалаа' : 'Шинэ оны төлөө!'}</span>
+        </div>
+      </div>
+    `;
+    const clinkToast = () => {
+      NYRituals.toastClink = 1;
+      NYRituals.toastCount += 1;
+      $('ritual-toast-pill').textContent = `🥂 ${NYRituals.toastCount} удаа тулгалаа`;
+      Piano.chime(true);
+      launchFireworks(4);
+      spawnHeartBurst(20);
+      showToast(`🥂 ${getNextNewYearTarget().year} оны төлөө! Хамтдаа аз жаргалтай байя ✨`);
+    };
+    $('btn-ritual-toast').addEventListener('click', clinkToast);
+    $('ritual-wrap-toast').addEventListener('click', clinkToast);
+    const cv = $('ritual-cv-toast');
+    visCanvasObs.observe(cv);
+    ritualCanvases.push({ canvas: cv, kind: 'toast' });
+    tickNewYearCountdown();
+  }
 }
 
 /* =====================================================================
@@ -1936,16 +2440,15 @@ function releaseLanterns(count = 5) {
    6. RENDERING THE 4 ROOMS, 12 ARTWORKS & 3 SCULPTURES
    ===================================================================== */
 const liveArtCanvases = [];    // { canvas, theme, frameIdx }
-const sculptCanvases = [];     // { canvas, kind }
-const EXHIBITS = [];           // 15 items in walking order
+const ritualCanvases = [];     // { canvas, kind }
+const EXHIBITS = [];           // 12 memory frames in walking order
 let letterTimer = null;
 
 function buildExhibitOrder() {
   EXHIBITS.length = 0;
-  [[0, 1, 2, 3, 0], [4, 5, 6, 7, 1], [8, 9, 10, 11, 2]].forEach(grp => {
-    for (let k = 0; k < 4; k++) EXHIBITS.push({ kind: 'frame', idx: grp[k] });
-    EXHIBITS.push({ kind: 'sculpt', idx: grp[4] });
-  });
+  for (let i = 0; i < DEFAULT_FRAMES.length; i++) {
+    EXHIBITS.push({ kind: 'frame', idx: i });
+  }
 }
 
 const revealObs = new IntersectionObserver(entries => {
@@ -1998,12 +2501,13 @@ function tickCounter() {
   $('c-h').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
   $('c-m').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
   $('c-s').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+  tickNewYearCountdown();
 }
 
 function renderMuseum() {
   updateNamesAndCounter();
   liveArtCanvases.length = 0;
-  sculptCanvases.length = 0;
+  ritualCanvases.length = 0;
   const grids = { rotunda: $('grid-rotunda'), east: $('grid-east'), west: $('grid-west') };
   Object.values(grids).forEach(g => g.innerHTML = '');
   DEFAULT_FRAMES.forEach((def, idx) => {
@@ -2048,6 +2552,12 @@ function renderMuseum() {
     hb.textContent = likedExhibits.has(exIndex) ? '♥' : '♡';
     hb.addEventListener('click', ev => { ev.stopPropagation(); toggleHeart(exIndex); });
     vp.appendChild(hb);
+    if (NY_SEASON) {
+      const hl = document.createElement('span');
+      hl.className = 'ny-frame-holly';
+      hl.innerHTML = NY_HOLLY_SVG;
+      vp.appendChild(hl);
+    }
     if (def.room === 'east' && grids.east.children.length === 1) {
       const fv = document.createElement('canvas');
       fv.className = 'frost-veil';
@@ -2123,25 +2633,7 @@ function renderMuseum() {
       }
     }
   });
-  DEFAULT_SCULPT.forEach((def, idx) => {
-    const s = data.sculpt[idx];
-    const exIndex = EXHIBITS.findIndex(e => e.kind === 'sculpt' && e.idx === idx);
-    const box = $('sculpt-card-' + idx);
-    box.innerHTML = `
-      <div class="sculpt-canvas-wrap"><canvas id="sc-cv-${idx}" width="200" height="220"></canvas></div>
-      <div class="sculpt-info">
-        <div class="eyebrow" style="font-size:10px;">Уран Баримал</div>
-        <h3 class="serif" id="sc-title-${idx}">${escapeHTML(s.title)}</h3>
-        <div class="sculpt-sub" id="sc-sub-${idx}">${escapeHTML(s.sub)}</div>
-        <p class="sculpt-desc" id="sc-desc-${idx}">${escapeHTML(s.desc)}</p>
-        <div class="sculpt-cta">Дарж дэлгэрэнгүй үзэх →</div>
-      </div>
-    `;
-    box.onclick = () => openInspect(exIndex);
-    const scCv = box.querySelector(`#sc-cv-${idx}`);
-    visCanvasObs.observe(scCv);
-    sculptCanvases.push({ canvas: scCv, kind: def.kind });
-  });
+  renderNewYearRituals();
 }
 
 /* =====================================================================
@@ -2189,7 +2681,7 @@ function openInspect(exIdx) {
     allVisitedCelebrated = true;
     launchFireworks(6);
     spawnHeartBurst(36);
-    showToast('✨ Бүх 15 дурсамжийг үзэж дууслаа! Хайр мөнх оршиг! 💛');
+    showToast('✨ Бүх 12 дурсамжийг үзэж дууслаа! Хайр мөнх оршиг! 💛');
   }
   if (activeInspectVideo) { activeInspectVideo.pause(); activeInspectVideo = null; }
   activeInspectAnim = null;
@@ -2240,16 +2732,6 @@ function openInspect(exIdx) {
       }
       mediaBox.appendChild(c);
     }
-  } else {
-    const def = DEFAULT_SCULPT[ex.idx], s = data.sculpt[ex.idx];
-    $('i-cat').textContent = 'Уран Баримал';
-    $('i-title').textContent = s.title;
-    $('i-date').textContent = s.sub;
-    $('i-desc').textContent = s.desc;
-    const c = document.createElement('canvas'); c.width = 320; c.height = 350;
-    drawSculptureCanvas(c.getContext('2d'), def.kind, 320, 350, performance.now() / 1000);
-    activeInspectAnim = { type: 'sculpt', canvas: c, themeOrKind: def.kind, w: 320, h: 350 };
-    mediaBox.appendChild(c);
   }
   $('inspect-modal').classList.add('on');
   Piano.chime();
@@ -2409,16 +2891,6 @@ function buildEditor() {
       </div>
     `;
   });
-  h += `</div><div class="sec-box"><h3>🗿 3 Уран Баримал</h3>`;
-  data.sculpt.forEach((s, i) => {
-    h += `
-      <div class="fcard">
-        <input class="in" data-s="${i}" data-sk="title" value="${escapeHTML(s.title)}">
-        <input class="in" data-s="${i}" data-sk="sub" value="${escapeHTML(s.sub)}" style="margin-top:6px;">
-        <textarea class="in" rows="2" data-s="${i}" data-sk="desc" style="margin-top:6px;">${escapeHTML(s.desc)}</textarea>
-      </div>
-    `;
-  });
   h += `</div><div class="sec-box" style="text-align:center;">
     <button id="ed-reset" class="chip ghost" style="width:100%; justify-content:center;">🗑 Бүгдийг анхны байдалд оруулах</button>
   </div>`;
@@ -2441,13 +2913,6 @@ function buildEditor() {
     data.frames[idx][fk] = el.value;
     if (fk === 'title') { const tEl = $('pl-title-' + idx); if (tEl) tEl.textContent = el.value; }
     if (fk === 'date') { const dEl = $('pl-date-' + idx); if (dEl) dEl.textContent = el.value; }
-    scheduleSave();
-  }));
-  b.querySelectorAll('[data-s]').forEach(el => el.addEventListener('input', () => {
-    const idx = +el.dataset.s, sk = el.dataset.sk;
-    data.sculpt[idx][sk] = el.value;
-    const domEl = $(`sc-${sk}-${idx}`);
-    if (domEl) domEl.textContent = el.value;
     scheduleSave();
   }));
 
@@ -2673,8 +3138,17 @@ function drawCrystalSnowflake(ctx, r) {
   ctx.beginPath();
   for (let k = 0; k < 3; k++) {
     const a = (k * Math.PI) / 3;
-    ctx.moveTo(-Math.cos(a) * r, -Math.sin(a) * r);
-    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    ctx.moveTo(-ca * r, -sa * r);
+    ctx.lineTo(ca * r, sa * r);
+    const br = r * 0.56, bl = r * 0.32;
+    [-1, 1].forEach(dir => {
+      const bx = ca * br * dir, by = sa * br * dir;
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(a + 0.65) * bl * dir, by + Math.sin(a + 0.65) * bl * dir);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(a - 0.65) * bl * dir, by + Math.sin(a - 0.65) * bl * dir);
+    });
   }
   ctx.stroke();
 }
@@ -2683,11 +3157,16 @@ function initAmbient() {
   resizeAmb();
   resizeWinter();
   window.addEventListener('resize', () => { resizeAmb(); resizeWinter(); });
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 46; i++) {
+    const isBokeh = NY_SEASON && i % 6 === 0;
+    const isCrystal = NY_SEASON && !isBokeh && i % 2 === 0;
     particles.push({
       x: Math.random() * AW, y: Math.random() * AH,
-      r: rand(1.6, 3.6), vy: rand(0.25, 0.72), ph: rand(0, TAU),
-      crystal: NY_SEASON && i % 2 === 0
+      r: isBokeh ? rand(8, 18) : isCrystal ? rand(3.2, 6.2) : rand(1.6, 3.4),
+      vy: isBokeh ? rand(0.12, 0.32) : rand(0.28, 0.78),
+      ph: rand(0, TAU),
+      rot: rand(0, TAU), vrot: rand(-0.014, 0.014),
+      crystal: isCrystal, bokeh: isBokeh
     });
   }
 }
@@ -2710,15 +3189,28 @@ function animLoop(now) {
       ambCtx.strokeStyle = 'rgba(205, 224, 245, 0.24)';
       ambCtx.lineWidth = 1;
       ambCtx.beginPath(); ambCtx.moveTo(p.x, p.y); ambCtx.lineTo(p.x - 2, p.y + 16); ambCtx.stroke();
+    } else if (p.crystal && Mood.cur !== 'fire') {
+      p.rot += p.vrot;
+      ambCtx.save();
+      ambCtx.translate(p.x, p.y);
+      ambCtx.rotate(p.rot);
+      ambCtx.strokeStyle = 'rgba(236, 246, 255, 0.52)';
+      ambCtx.lineWidth = 0.9;
+      drawCrystalSnowflake(ambCtx, p.r);
+      ambCtx.restore();
+    } else if (p.bokeh && Mood.cur !== 'fire') {
+      const g = ambCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      g.addColorStop(0, 'rgba(255, 224, 156, 0.22)');
+      g.addColorStop(0.55, 'rgba(244, 198, 122, 0.08)');
+      g.addColorStop(1, 'rgba(244, 198, 122, 0)');
+      ambCtx.fillStyle = g;
+      ambCtx.beginPath(); ambCtx.arc(p.x, p.y, p.r, 0, TAU); ambCtx.fill();
     } else {
       const rad = p.r * 1.45;
       const g = ambCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
       if (Mood.cur === 'fire') {
         g.addColorStop(0, 'rgba(255, 190, 118, 0.48)');
         g.addColorStop(1, 'rgba(255, 130, 72, 0)');
-      } else if (p.crystal) {
-        g.addColorStop(0, 'rgba(235, 245, 255, 0.38)');
-        g.addColorStop(1, 'rgba(235, 245, 255, 0)');
       } else {
         g.addColorStop(0, 'rgba(244, 218, 168, 0.38)');
         g.addColorStop(1, 'rgba(244, 218, 168, 0)');
@@ -2773,16 +3265,16 @@ function animLoop(now) {
     liveArtCanvases.forEach(item => {
       if (!media[item.frameIdx] && visibleCanvases.has(item.canvas)) paintLivingTheme(item.canvas.getContext('2d'), item.theme, 512, 384, t);
     });
-    sculptCanvases.forEach(sc => {
-      if (visibleCanvases.has(sc.canvas)) drawSculptureCanvas(sc.canvas.getContext('2d'), sc.kind, 200, 220, t);
+    ritualCanvases.forEach(rc => {
+      if (!visibleCanvases.has(rc.canvas)) return;
+      const rctx = rc.canvas.getContext('2d');
+      if (rc.kind === 'tree') drawFestiveTree(rctx, 206, 226, t);
+      else if (rc.kind === 'globe') drawSnowGlobe(rctx, 206, 226, t);
+      else if (rc.kind === 'toast') drawChampagneToast(rctx, 206, 226, t);
     });
-    if (activeInspectAnim) {
+    if (activeInspectAnim && activeInspectAnim.type === 'live') {
       const ctx = activeInspectAnim.canvas.getContext('2d');
-      if (activeInspectAnim.type === 'live') {
-        paintLivingTheme(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
-      } else {
-        drawSculptureCanvas(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
-      }
+      paintLivingTheme(ctx, activeInspectAnim.themeOrKind, activeInspectAnim.w, activeInspectAnim.h, t);
     }
   }
 }
@@ -2967,12 +3459,6 @@ function refreshPreview(next) {
       const img = card.querySelector('img');
       if (img) img.alt = data.frames[i].title;
     });
-    data.sculpt.forEach((item, i) => {
-      const box = $('sculpt-card-' + i);
-      box.querySelector('h3').textContent = item.title;
-      box.querySelector('.sculpt-sub').textContent = item.sub;
-      box.querySelector('p').textContent = item.desc;
-    });
   }
   tickCounter();
   if ($('letter-paper').classList.contains('open')) {
@@ -2994,6 +3480,7 @@ window.onload = async function () {
   buildExhibitOrder();
   $('load-bar').style.width = '65%';
   $('load-status').textContent = '4 танхимын шинэ жилийн гэрэлтүүлгийг бэлтгэж байна...';
+  initFestiveDecor();
   renderMuseum();
   tickCounter();
   setInterval(tickCounter, 1000);
