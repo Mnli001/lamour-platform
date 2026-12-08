@@ -18,6 +18,28 @@ function statusOf(c: CouponRow): { key: "active" | "used" | "expired" | "disable
 
 const day = (iso: string) => iso.slice(0, 10);
 
+/** Formats typed digits/separators into YYYY-MM-DD without Safari's native date-input year reset bug. */
+function formatDateInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
+function parseOptionalDate(v: string): { ok: true; value: string | null } | { ok: false; error: string } {
+  const s = v.trim();
+  if (!s) return { ok: true, value: null };
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return { ok: false, error: "Дуусах огноог ЖЖЖЖ-СС-ӨӨ хэлбэрээр оруулна уу (жишээ нь 2027-12-31)." };
+  const [, ys, ms, ds] = m;
+  const y = Number(ys), mo = Number(ms), d = Number(ds);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (y < 2024 || y > 2100 || dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== mo || dt.getUTCDate() !== d) {
+    return { ok: false, error: "Дуусах огноо буруу байна." };
+  }
+  return { ok: true, value: s };
+}
+
 export default function AdminCoupons({ initialCoupons }: { initialCoupons: CouponRow[] }) {
   const [coupons, setCoupons] = useState<CouponRow[]>(initialCoupons);
   const [tab, setTab] = useState<Tab>("batch");
@@ -68,6 +90,8 @@ export default function AdminCoupons({ initialCoupons }: { initialCoupons: Coupo
   async function handleBatchSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    const parsedDate = parseOptionalDate(batchExpires);
+    if (!parsedDate.ok) { setError(parsedDate.error); return; }
     setBusy(true);
     try {
       const res = await fetch("/api/admin/coupons", {
@@ -78,7 +102,7 @@ export default function AdminCoupons({ initialCoupons }: { initialCoupons: Coupo
           discountPercent: Number(batchDiscount),
           count: Number(batchCount),
           maxUses: 1,
-          expiresAt: batchExpires || null,
+          expiresAt: parsedDate.value,
         }),
       });
       const data = await res.json();
@@ -96,6 +120,8 @@ export default function AdminCoupons({ initialCoupons }: { initialCoupons: Coupo
   async function handleCustomSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    const parsedDate = parseOptionalDate(customExpires);
+    if (!parsedDate.ok) { setError(parsedDate.error); return; }
     setBusy(true);
     try {
       const maxUsesVal = customMaxUses.trim() === "" ? null : Number(customMaxUses);
@@ -107,7 +133,7 @@ export default function AdminCoupons({ initialCoupons }: { initialCoupons: Coupo
           code: customCode,
           discountPercent: Number(customDiscount),
           maxUses: maxUsesVal,
-          expiresAt: customExpires || null,
+          expiresAt: parsedDate.value,
         }),
       });
       const data = await res.json();
@@ -210,10 +236,13 @@ export default function AdminCoupons({ initialCoupons }: { initialCoupons: Coupo
             <label className="block">
               <span className="text-xs text-mute">Дуусах огноо (заавал биш)</span>
               <input
-                type="date"
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="2027-12-31"
                 value={batchExpires}
-                onChange={(e) => setBatchExpires(e.target.value)}
-                className="field mt-1 w-full"
+                onChange={(e) => setBatchExpires(formatDateInput(e.target.value))}
+                className="field mt-1 w-full font-mono tabular-nums"
               />
             </label>
             <button type="submit" disabled={busy} className="btn btn-gilt px-5 py-3 text-sm w-full">
@@ -263,12 +292,15 @@ export default function AdminCoupons({ initialCoupons }: { initialCoupons: Coupo
               />
             </label>
             <label className="block">
-              <span className="text-xs text-mute">Дуусах огноо</span>
+              <span className="text-xs text-mute">Дуусах огноо (ЖЖЖЖ-СС-ӨӨ)</span>
               <input
-                type="date"
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="2027-12-31"
                 value={customExpires}
-                onChange={(e) => setCustomExpires(e.target.value)}
-                className="field mt-1 w-full"
+                onChange={(e) => setCustomExpires(formatDateInput(e.target.value))}
+                className="field mt-1 w-full font-mono tabular-nums"
               />
             </label>
             <div className="sm:col-span-5 flex items-center justify-between gap-4">
