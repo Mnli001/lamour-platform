@@ -533,6 +533,8 @@ body.playing .lamour-demo-link{display:none}
 .lamour-demo-back:hover {border-color:#e8c38ec8;background:#1c141bf2}
 .lamour-demo-back:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
 body.touch .lamour-demo-back {bottom:auto;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+.trial-locked{opacity:.58!important;position:relative}
+.ib.trial-locked::after,.rb.trial-locked::after{content:'🔒';position:absolute;right:-3px;bottom:-3px;font-size:10px;line-height:1;background:rgba(18,12,17,.92);border:1px solid rgba(232,195,142,.55);border-radius:999px;padding:2px}
 </style>
 </head>
 <body>
@@ -1872,6 +1874,11 @@ function drawLiving(item, t) {
 
 /* Sample paintings only on the public demo; a couple's own museum shows a quiet panel in empty frames. */
 const SAMPLE_ART = new URLSearchParams(location.search).get('demo') === '1';
+const TRIAL_LOCKED = (() => { const p = new URLSearchParams(location.search); return p.get('slug') === null && (p.get('demo') === '1' || p.get('preview') === '1'); })();
+const TRIAL_LOCKED_PINS = new Set(['dine', 'ice', 'snowman', 'tree', 'market', 'lantern', 'sled', 'lookout']);
+const trialPinLabel = id => id === 'dine' ? 'Ле Кёр ресторан' : 'Мөсөн нуур болон өвлийн ертөнц';
+let _trialGateToast = 0;
+function trialLockMsg(feat) { showToast('🔒 ' + feat + ' зөвхөн бүтэн хувилбарт нээлттэй', 3200); }
 function paintEmptyFrame(ctx, w, h) {
   const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
   g.addColorStop(0, '#4a1622'); g.addColorStop(1, '#1e070d');
@@ -3519,6 +3526,7 @@ function walkable(x, z) {
     if (ax >= 11.8 && ax <= 28.6 && az <= 5.6) return true;
     if (z <= -9.5 && z >= -12.4 && ax <= 2.75) return true;
     if (z <= -11.9 && z >= -26.9 && ax <= 8.75) return true;
+    if (TRIAL_LOCKED) return false;                                 // restaurant, frozen lake & winter grounds are full-version only
     if (z >= 10.0 && z <= 12.7 && ax <= 1.95) return true;          // south arch into the restaurant
     if (z >= 12.2 && z <= 26.1 && ax <= 9.0) return true;           // restaurant
     if (x >= 8.7 && x <= 10.4 && z <= -18.6 && z >= -21.4) return true; // gate in the terrace's east balustrade
@@ -3552,6 +3560,14 @@ function pushOut(p, rad = BODY_R) {
 }
 function moveCollide(p, dx, dz) {
     const ox = p.x, oz = p.z;
+    if (TRIAL_LOCKED) {
+        const now = performance.now();
+        if (ox >= 8.2 && ox + dx > 8.7 && oz <= -18.2 && oz >= -21.8 && now - _trialGateToast > 3600) {
+            _trialGateToast = now; trialLockMsg('Мөсөн нуур болон өвлийн ертөнц');
+        } else if (oz >= 9.7 && oz + dz > 10.35 && Math.abs(ox) <= 2.15 && now - _trialGateToast > 3600) {
+            _trialGateToast = now; trialLockMsg('Ле Кёр ресторан');
+        }
+    }
     if (walkable(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; }
     else if (walkable(p.x + dx, p.z)) p.x += dx;
     else if (walkable(p.x, p.z + dz)) p.z += dz;
@@ -7755,18 +7771,28 @@ const WorldMap = {
         cv.addEventListener('click', e => {
             const p = pickPin(e);
             if (!p) return;
-            if (this.sel && this.sel.id === p.id) { this.teleport(p); return; }
+            const isLocked = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
+            if (this.sel && this.sel.id === p.id) {
+                if (isLocked) { trialLockMsg(trialPinLabel(p.id)); return; }
+                this.teleport(p); return;
+            }
             this.sel = p;
-            $('wmap-sel').textContent = `${p.nm} — ${p.sub}`;
-            $('wmap-go').disabled = false;
-            $('wmap-guide').disabled = !W_PLACES[p.id];
+            $('wmap-sel').textContent = isLocked ? `🔒 ${p.nm} — Зөвхөн бүтэн хувилбарт нээлттэй` : `${p.nm} — ${p.sub}`;
+            $('wmap-go').disabled = isLocked;
+            $('wmap-guide').disabled = isLocked || !W_PLACES[p.id];
+            if (isLocked) trialLockMsg(trialPinLabel(p.id));
             this.draw();
         });
         $('wmap-go').onclick = () => { if (this.sel) this.teleport(this.sel); };
-        $('wmap-guide').onclick = () => { if (this.sel && W_PLACES[this.sel.id]) { const id = this.sel.id; this.close(); Guide.go(id); } };
+        $('wmap-guide').onclick = () => {
+            if (!this.sel || !W_PLACES[this.sel.id]) return;
+            if (TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(this.sel.id)) { trialLockMsg(trialPinLabel(this.sel.id)); return; }
+            const id = this.sel.id; this.close(); Guide.go(id);
+        };
     },
     teleport(p) {
         if (!p || Dance.on) return;
+        if (TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id)) { trialLockMsg(trialPinLabel(p.id)); return; }
         this.close();
         if (Insp.on) closeInspect(); if (Letter.on) closeLetter(); if (Guide.tgt) Guide.stop();
         fadeThen(() => {
@@ -7790,18 +7816,21 @@ const WorldMap = {
         for (const p of this.PINS) {
             const px = this.toX(p.x), py = this.toY(p.z);
             const isSel = this.sel && this.sel.id === p.id, isHov = this.hover && this.hover.id === p.id;
+            const isLocked = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
+            const lbl = isLocked ? '🔒 ' + p.nm : p.nm;
             g.save();
+            if (isLocked) g.globalAlpha = 0.62;
             if (isSel || isHov) { g.fillStyle = 'rgba(244,212,168,0.24)'; g.beginPath(); g.arc(px, py, 16, 0, TAU); g.fill(); }
             g.fillStyle = isSel ? '#f3d6a4' : 'rgba(15,20,36,0.92)';
             g.strokeStyle = isSel ? '#fff5df' : 'rgba(235,200,138,0.72)'; g.lineWidth = isSel ? 2 : 1.35;
             g.beginPath(); g.arc(px, py, 10.5, 0, TAU); g.fill(); g.stroke();
             this.drawPinGlyph(g, p.ic, px, py, isSel ? '#1c1216' : '#f3d6a4');
             g.font = `${isSel || isHov ? 700 : 600} 11px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-            const tw = g.measureText(p.nm).width + 12;
+            const tw = g.measureText(lbl).width + 12;
             g.fillStyle = isSel ? 'rgba(243,214,164,0.95)' : 'rgba(10,14,26,0.84)';
             g.beginPath(); if (g.roundRect) g.roundRect(px - tw / 2, py + 13, tw, 17, 6); else g.rect(px - tw / 2, py + 13, tw, 17); g.fill();
             g.fillStyle = isSel ? '#1c1216' : '#f4e6d2';
-            g.fillText(p.nm, px, py + 22);
+            g.fillText(lbl, px, py + 22);
             g.restore();
         }
         const ptx = this.toX(partner.root.position.x), pty = this.toY(partner.root.position.z);
@@ -8198,9 +8227,14 @@ function ensurePeerJS() {
     return _peerLoad;
 }
 function setupMP() {
-    $('btn-mp').onclick = () => { ensurePeerJS(); $('mp-modal').classList.remove('hidden'); };
+    if (TRIAL_LOCKED) {
+        $('btn-mp').classList.add('trial-locked');
+        $('btn-mp').title = '🔒 Хамт орох (Зөвхөн бүтэн хувилбарт)';
+    }
+    $('btn-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } ensurePeerJS(); $('mp-modal').classList.remove('hidden'); };
     $('mp-close').onclick = () => $('mp-modal').classList.add('hidden');
     $('mp-create').onclick = async () => {
+        if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
         if (!(await ensurePeerJS())) { showToast('Multiplayer сан ачаалагдаагүй (интернэтээ шалгана уу)'); return; }
         const code = mpCode();
         if (MP.peer) { MP.peer.destroy(); mpReset(); }
@@ -8213,6 +8247,7 @@ function setupMP() {
         MP.peer.on('error', err => { $('mp-wait').textContent = 'Холболтын алдаа (' + (err?.type || 'error') + ')'; showToast('Холболтын алдаа гарлаа. Дахин оролдоно уу.'); });
     };
     $('mp-join').onclick = async () => {
+        if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
         const code = $('mp-join-code').value.replace(/\D/g, '');
         if (!/^\d{8}$/.test(code)) { showToast('8 оронтой кодоо оруулна уу'); return; }
         if (!(await ensurePeerJS())) { showToast('Multiplayer сан ачаалагдаагүй'); return; }
@@ -10456,6 +10491,10 @@ const VoiceSys = {
         this.play(r, { id: d.id, label: String(d.label || '🎙️').slice(0, 60), dataUrl: /^data:audio\//.test(String(d.audio || '')) ? d.audio : null, url: preset ? preset.url : null }, true);
     },
     togglePanel(force) {
+        if (TRIAL_LOCKED) {
+            if (force !== false) trialLockMsg('Дуу хоолой');
+            return;
+        }
         const p = $('voice-panel');
         const show = force !== undefined ? force : p.classList.contains('hidden');
         p.classList.toggle('hidden', !show);
@@ -10484,6 +10523,7 @@ const VoiceSys = {
         });
     },
     openStudio(role) {
+        if (TRIAL_LOCKED) { trialLockMsg('Дуу хоолой'); return; }
         this.studioRole = role || (selectedRole === 'her' ? 'her' : 'him');
         $('voice-panel').classList.add('hidden');
         $('voice-modal').classList.remove('hidden');
@@ -10602,6 +10642,15 @@ const VoiceSys = {
 /* ---------- wiring ---------- */
 function setupUI() {
     VoiceSys.loadCustom();
+    if (TRIAL_LOCKED) {
+        $('btn-title-voice').classList.add('trial-locked');
+        $('btn-title-voice').textContent = '🔒 Өөрийн дуу хоолой нэмэх';
+        $('btn-voice').classList.add('trial-locked');
+        $('btn-voice').title = '🔒 Дуу хоолой (Зөвхөн бүтэн хувилбарт)';
+        if ($('btn-voice-m')) { $('btn-voice-m').classList.add('trial-locked'); $('btn-voice-m').title = '🔒 Дуу хоолой (Зөвхөн бүтэн хувилбарт)'; }
+        $('btn-enter-mp').classList.add('trial-locked');
+        $('btn-enter-mp').textContent = '🔒 Хостойгоо холбогдох';
+    }
     $('btn-title-voice').onclick = () => VoiceSys.openStudio(selectedRole);
     $('btn-voice').onclick = () => VoiceSys.togglePanel();
     if ($('btn-voice-m')) $('btn-voice-m').onclick = () => VoiceSys.togglePanel();
@@ -10618,7 +10667,7 @@ function setupUI() {
     $('role-her').onclick = () => pickRole('her');
     $('btn-enter').onclick = enterMuseum;
     // enter, then open the 4-digit code window so the two can join each other
-    $('btn-enter-mp').onclick = () => { ensurePeerJS(); enterMuseum(); setTimeout(() => $('mp-modal').classList.remove('hidden'), 600); };
+    $('btn-enter-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } ensurePeerJS(); enterMuseum(); setTimeout(() => $('mp-modal').classList.remove('hidden'), 600); };
     $('btn-sound').onclick = () => setSound(!Audio.enabled);
     $('btn-skill').onclick = triggerSkill;
     if ($('btn-emote')) $('btn-emote').onclick = () => EmoteSys.toggle();
@@ -11007,7 +11056,8 @@ async function startEngineMode() {
         $('title').style.background = 'radial-gradient(120% 90% at 50% 20%, #3a1626 0%, #1a0d14 55%, #0c0609 100%)';
         $('role-him').onclick = () => pickRole('him'); $('role-her').onclick = () => pickRole('her');
         const go = mp => { wantMp = mp; $('title').classList.add('out'); $('loading').classList.remove('out'); res(selectedRole === 'her' ? 'her' : 'him'); };
-        $('btn-enter').onclick = () => go(false); $('btn-enter-mp').onclick = () => go(true);
+        $('btn-enter').onclick = () => go(false);
+        $('btn-enter-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } go(true); };
         $('btn-title-voice').onclick = () => VoiceSys.openStudio(selectedRole);
     });
     try { Music.init(); Music.setOn(true); } catch (e) { console.warn('music', e); }
@@ -11136,7 +11186,7 @@ async function startEngineMode() {
     P('join').onclick = () => { const c = P('in').value.replace(/\D/g, ''); if (c.length !== 8) { P('st').textContent = '8 оронтой кодоо бичнэ үү'; return; } link(c, false); };
     P('x').onclick = () => { panel.style.display = 'none'; };
     for (const ev of ['keydown', 'keyup', 'keypress']) panel.addEventListener(ev, e => e.stopPropagation());
-    const openMp = () => { if (document.pointerLockElement) document.exitPointerLock(); panel.style.display = 'block'; };
+    const openMp = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } if (document.pointerLockElement) document.exitPointerLock(); panel.style.display = 'block'; };
     mk('💞', 'Хостойгоо холбогдох', openMp);
     ui.append(bar, panel);
     let wasOn = false;   // once the two of you are together, say so and close the panel by itself
