@@ -442,7 +442,7 @@ body.touch .lamour-demo-back {top:max(12px,env(safe-area-inset-top));bottom:auto
     <button class="cb mclose" id="ph-close" aria-label="Хаах">✕</button>
     <h2 class="serif" id="photo-modal-title">Дурсамжийн зураг 📸</h2>
     <div id="photo-view" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:12px"><button class="pbtn dark" id="ph-save">⬇ Зургийг хадгалах</button></div>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="pbtn dark" id="ph-save">⬇ Хадгалах</button><button class="pbtn gold" id="ph-story">📲 IG Story-д хуваалцах</button></div>
   </div>
 </div>
 
@@ -491,8 +491,9 @@ body.touch .lamour-demo-back {top:max(12px,env(safe-area-inset-top));bottom:auto
     <div class="eyebrow">✦ Баруун Галерей • Фото Бүхээг</div>
     <h2 class="serif" style="margin:4px 0 4px">Дурсгалын 6 зурагт хуудас</h2>
     <div id="pb-preview"></div>
-    <div class="row" style="display:flex;gap:8px;justify-content:center">
-      <button class="pill-btn gold" id="pb-save" style="padding:9px 16px;font-size:13px">⬇ 6 зургийн хуудас хадгалах</button>
+    <div class="row" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="pill-btn gold" id="pb-save" style="padding:9px 16px;font-size:13px">⬇ Хадгалах</button>
+      <button class="pill-btn gold" id="pb-story" style="padding:9px 16px;font-size:13px">📲 IG Story-д хуваалцах</button>
       <button class="pill-btn glass" id="pb-again" style="padding:9px 14px;font-size:13px">↻ Дахин</button>
     </div>
   </div>
@@ -4055,13 +4056,90 @@ function minimapJump(e) {
 }
 /* ---------- photo capture ---------- */
 function requestShot() { if (TRIAL_LOCKED) { trialLockMsg('Камер ба зураг авах'); return; } shotRequested = true; }
+function brandPolaroid2D(srcCanvas) {
+    const iw = srcCanvas.width || 1280, ih = srcCanvas.height || 720;
+    const border = Math.round(iw * 0.035), bot = Math.round(Math.max(88, iw * 0.11));
+    const W = iw + border * 2, H = ih + border + bot;
+    const out = mkCanvas(W, H), g = out.getContext('2d');
+    g.fillStyle = '#fbf7f0'; g.fillRect(0, 0, W, H);
+    g.drawImage(srcCanvas, border, border, iw, ih);
+    g.strokeStyle = 'rgba(28,18,22,0.08)'; g.lineWidth = 2; g.strokeRect(border, border, iw, ih);
+    const fs = Math.max(22, Math.round(iw * 0.032));
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = '#251a1e'; g.font = `italic 600 ${fs}px "Cormorant Garamond", Georgia, serif`;
+    g.fillText(coupleNames(), border + 8, border + ih + bot * 0.40);
+    g.fillStyle = '#7c655c'; g.font = `500 ${Math.round(fs * 0.50)}px Inter, sans-serif`;
+    g.fillText(`${dateDots()}  ·  Хамтдаа ${daysTogether()} өдөр`, border + 8, border + ih + bot * 0.75);
+    g.textAlign = 'right';
+    g.fillStyle = '#9e3b55'; g.font = `italic 700 ${Math.round(fs * 0.88)}px "Cormorant Garamond", Georgia, serif`;
+    g.fillText("L'AMOUR", W - border - 8, border + ih + bot * 0.40);
+    g.fillStyle = '#8b6f5c'; g.font = `600 ${Math.round(fs * 0.48)}px Inter, sans-serif`;
+    g.fillText('lamour.mn  ·  @lamour.mn', W - border - 8, border + ih + bot * 0.75);
+    return out.toDataURL('image/jpeg', 0.92);
+}
+function buildStoryCard2D(photoUrl, subText) {
+    return new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => {
+            const W = 1080, H = 1920, cv = mkCanvas(W, H), g = cv.getContext('2d');
+            const bg = g.createLinearGradient(0, 0, 0, H);
+            bg.addColorStop(0, '#1e0a12'); bg.addColorStop(0.5, '#31111e'); bg.addColorStop(1, '#12060a');
+            g.fillStyle = bg; g.fillRect(0, 0, W, H);
+            const rad = g.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.42, 680);
+            rad.addColorStop(0, 'rgba(232,195,142,0.16)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = rad; g.fillRect(0, 0, W, H);
+            g.strokeStyle = 'rgba(232,195,142,0.38)'; g.lineWidth = 2; g.strokeRect(44, 44, W - 88, H - 88);
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillStyle = '#e8c38e'; g.font = '600 22px Inter, sans-serif';
+            g.fillText("✦  L'AMOUR  •  ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ  ✦", W / 2, 148);
+            const maxW = 920, maxH = 1140;
+            const sc = Math.min(maxW / im.width, maxH / im.height);
+            const dw = Math.round(im.width * sc), dh = Math.round(im.height * sc);
+            const dx = Math.round((W - dw) / 2), dy = Math.round((H - dh) / 2 - 42);
+            g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 46; g.shadowOffsetY = 20;
+            g.fillStyle = '#fbf7f0'; g.fillRect(dx - 14, dy - 14, dw + 28, dh + 28); g.restore();
+            g.drawImage(im, dx, dy, dw, dh);
+            const footY = dy + dh + 96;
+            g.fillStyle = '#fff5e6'; g.font = 'italic 700 62px "Cormorant Garamond", Georgia, serif';
+            g.fillText(coupleNames(), W / 2, footY);
+            g.fillStyle = '#e2c4a8'; g.font = '500 26px Inter, sans-serif';
+            g.fillText(subText || `${dateDots()}  ·  Хамтдаа ${daysTogether()} өдөр`, W / 2, footY + 60);
+            g.fillStyle = 'rgba(232,195,142,0.14)'; g.strokeStyle = 'rgba(232,195,142,0.55)'; g.lineWidth = 2;
+            g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 255, H - 220, 510, 68, 34); else g.rect(W / 2 - 255, H - 220, 510, 68); g.fill(); g.stroke();
+            g.fillStyle = '#f6dcae'; g.font = '700 28px Inter, sans-serif';
+            g.fillText('lamour.mn   •   @lamour.mn', W / 2, H - 186);
+            g.fillStyle = 'rgba(244,230,210,0.65)'; g.font = '500 21px Inter, sans-serif';
+            g.fillText('Өөрсдийн хайрын музейгээ бүтээгээрэй', W / 2, H - 116);
+            resolve(cv.toDataURL('image/jpeg', 0.93));
+        };
+        im.onerror = reject; im.src = photoUrl;
+    });
+}
+async function shareToIGStory2D(photoUrl, subText) {
+    try {
+        const storyUrl = await buildStoryCard2D(photoUrl, subText);
+        const name = `lamour-story-${Date.now()}.jpg`;
+        const blob = await (await fetch(storyUrl)).blob();
+        const file = new File([blob], name, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `${coupleNames()} — L'AMOUR`, text: 'lamour.mn @lamour.mn' });
+            return;
+        }
+        downloadURL(storyUrl, name);
+        showToast('📲 IG Story зураг (9:16) татагдлаа — Story дээрээ оруулаад @lamour.mn-г tag хийгээрэй!', 4200);
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        showToast('Story зураг бэлдэхэд алдаа гарлаа');
+    }
+}
 function captureCanvas() {
     let url = '';
-    try { url = canvas.toDataURL('image/jpeg', 0.92); } catch (e) { showToast('Зураг авах боломжгүй байна'); return; }
+    try { url = brandPolaroid2D(canvas); } catch (e) { showToast('Зураг авах боломжгүй байна'); return; }
     const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = '0.9'; requestAnimationFrame(() => { fl.style.transition = 'opacity .6s ease'; fl.style.opacity = '0'; });
     $('photo-view').innerHTML = `<img alt="Дурсамжийн зураг" src="${url}">`;
     $('photo-modal').classList.remove('hidden');
     $('ph-save').onclick = () => downloadURL(url, `lamour-${Date.now()}.jpg`);
+    if ($('ph-story')) $('ph-story').onclick = () => shareToIGStory2D(url);
     Audio.chime();
 }
 function downloadURL(url, name) {
@@ -5126,6 +5204,7 @@ const PhotoBooth2D = {
     init() {
         $('pb-close').onclick = () => $('pb-modal').classList.add('hidden');
         $('pb-save').onclick = () => { if (this.dataUrl) downloadURL(this.dataUrl, `lamour-6photos-${Date.now()}.png`); };
+        if ($('pb-story')) $('pb-story').onclick = () => { if (this.dataUrl) shareToIGStory2D(this.dataUrl); };
         $('pb-again').onclick = () => { $('pb-modal').classList.add('hidden'); this.start(); };
     },
     start() {
@@ -5275,8 +5354,8 @@ const PhotoBooth2D = {
         g.fillText(coupleNames(), W / 2, 1448);
         g.fillStyle = '#8b5e3c'; g.font = '500 20px Inter, sans-serif';
         g.fillText(`${dateDots()}  •  Хамтдаа ${daysTogether()} өдөр`, W / 2, 1488);
-        g.fillStyle = '#a87d52'; g.font = '500 15px Inter, sans-serif';
-        g.fillText('Бидний Дурсамжийн Музей', W / 2, 1518);
+        g.fillStyle = '#9e3b55'; g.font = '700 17px Inter, sans-serif';
+        g.fillText("L'AMOUR  •  lamour.mn  •  @lamour.mn", W / 2, 1522);
         return cv.toDataURL('image/png');
     },
     drawBack() {

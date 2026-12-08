@@ -877,7 +877,7 @@ body.touch .lamour-demo-back {bottom:auto;top:max(10px,env(safe-area-inset-top))
     <button class="cb mclose" id="ph-close">✕</button>
     <h2 class="serif">Дурсамжийн зураг</h2>
     <div id="photo-view" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="pbtn dark" id="ph-save">Зургийг хадгалах</button><button class="pbtn gold" id="ph-hang">Ордны хананд өлгөх</button></div>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="pbtn dark" id="ph-save">⬇ Хадгалах</button><button class="pbtn gold" id="ph-story">📲 IG Story-д хуваалцах</button><button class="pbtn soft" id="ph-hang">Ордны хананд өлгөх</button></div>
   </div>
 </div>
 
@@ -1951,6 +1951,23 @@ function drawNeon(ctx, w, h) {
     ctx.fillText(`✦ ${dateDots()} ✦`, w / 2, h - 40);
 }
 
+function drawBrandNeon(ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'italic 700 168px "Cormorant Garamond", Georgia, serif';
+    for (let i = 4; i >= 0; i--) {
+        ctx.shadowColor = '#ff4f8b'; ctx.shadowBlur = 16 + i * 16;
+        ctx.fillStyle = i === 0 ? '#fff2f7' : 'rgba(255,95,155,0.58)';
+        ctx.fillText("L'amour", w / 2, h * 0.44);
+    }
+    ctx.shadowColor = '#ff6fa5'; ctx.shadowBlur = 14;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,235,244,0.95)';
+    ctx.strokeText("L'amour", w / 2, h * 0.44);
+    ctx.shadowBlur = 0;
+    ctx.font = '600 28px Inter, sans-serif'; ctx.fillStyle = 'rgba(248,220,174,0.92)';
+    ctx.fillText('✦  LAMOUR.MN  •  @lamour.mn  ✦', w / 2, h - 48);
+}
+
 function drawDanceFloor(ctx, w) {
     const c = w / 2, R = w / 2;
     ctx.clearRect(0, 0, w, w);
@@ -2692,6 +2709,12 @@ function buildRotunda() {
     neon.position.set(0, 7.75, 11.08); neon.rotation.y = Math.PI; scene.add(neon);
     MAT.neon = neon.material; MAT.neon.userData.canvas = nc;
     glowS.add(0, 5.6, 10.9, 6.5, 0xff4f8b, 0.05, 0.22);
+    // L'amour site brand neon sign above the north arch (facing visitors in the rotunda)
+    const bc = mkCanvas(1024, 384); drawBrandNeon(bc.getContext('2d'), 1024, 384);
+    const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+    const bNeon = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.95), new THREE.MeshBasicMaterial({ map: bt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    bNeon.position.set(0, 7.75, -11.08); bNeon.rotation.y = 0; scene.add(bNeon);
+    glowS.add(0, 5.8, -10.8, 5.8, 0xff4f8b, 0.05, 0.22);
     // floor petals around dance floor & fountain
     for (let i = 0; i < 160; i++) { const a = Math.random() * TAU, r = 3.1 + Math.random() * 1.5; PETALS.push([Math.cos(a) * r, 6.0 + Math.sin(a) * r]); }
     for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, r = 2.85 + Math.random() * 0.7; PETALS.push([Math.cos(a) * r, Math.sin(a) * r]); }
@@ -7868,13 +7891,93 @@ function bubble(k, text) {
 
 /* ---------- photo capture ---------- */
 function requestShot() { shotRequested = true; }
+function brandPolaroid(srcCanvas, locText) {
+    const iw = srcCanvas.width || 1280, ih = srcCanvas.height || 720;
+    const border = Math.round(iw * 0.035), bot = Math.round(Math.max(88, iw * 0.11));
+    const W = iw + border * 2, H = ih + border + bot;
+    const out = mkCanvas(W, H), g = out.getContext('2d');
+    g.fillStyle = '#fbf7f0'; g.fillRect(0, 0, W, H);
+    g.drawImage(srcCanvas, border, border, iw, ih);
+    g.strokeStyle = 'rgba(28,18,22,0.08)'; g.lineWidth = 2; g.strokeRect(border, border, iw, ih);
+    const fs = Math.max(22, Math.round(iw * 0.032));
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = '#251a1e'; g.font = `italic 600 ${fs}px "Cormorant Garamond", Georgia, serif`;
+    g.fillText(coupleNames(), border + 8, border + ih + bot * 0.40);
+    g.fillStyle = '#7c655c'; g.font = `500 ${Math.round(fs * 0.50)}px Inter, sans-serif`;
+    g.fillText(`${locText}  ·  ${dateDots()}`, border + 8, border + ih + bot * 0.75);
+    g.textAlign = 'right';
+    g.fillStyle = '#9e3b55'; g.font = `italic 700 ${Math.round(fs * 0.88)}px "Cormorant Garamond", Georgia, serif`;
+    g.fillText("L'AMOUR", W - border - 8, border + ih + bot * 0.40);
+    g.fillStyle = '#8b6f5c'; g.font = `600 ${Math.round(fs * 0.48)}px Inter, sans-serif`;
+    g.fillText('lamour.mn  ·  @lamour.mn', W - border - 8, border + ih + bot * 0.75);
+    return out.toDataURL('image/jpeg', 0.92);
+}
+function buildStoryCard(photoUrl, subText) {
+    return new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => {
+            const W = 1080, H = 1920, cv = mkCanvas(W, H), g = cv.getContext('2d');
+            const bg = g.createLinearGradient(0, 0, 0, H);
+            bg.addColorStop(0, '#1e0a12'); bg.addColorStop(0.5, '#31111e'); bg.addColorStop(1, '#12060a');
+            g.fillStyle = bg; g.fillRect(0, 0, W, H);
+            const rad = g.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.42, 680);
+            rad.addColorStop(0, 'rgba(232,195,142,0.16)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = rad; g.fillRect(0, 0, W, H);
+            g.strokeStyle = 'rgba(232,195,142,0.38)'; g.lineWidth = 2; g.strokeRect(44, 44, W - 88, H - 88);
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillStyle = '#e8c38e'; g.font = '600 22px Inter, sans-serif';
+            g.fillText("✦  L'AMOUR  •  ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ  ✦", W / 2, 148);
+            const maxW = 920, maxH = 1120;
+            const sc = Math.min(maxW / im.width, maxH / im.height);
+            const dw = Math.round(im.width * sc), dh = Math.round(im.height * sc);
+            const dx = Math.round((W - dw) / 2), dy = Math.round((H - dh) / 2 - 42);
+            g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 46; g.shadowOffsetY = 20;
+            g.fillStyle = '#fbf7f0'; g.fillRect(dx - 14, dy - 14, dw + 28, dh + 28); g.restore();
+            g.drawImage(im, dx, dy, dw, dh);
+            const footY = dy + dh + 96;
+            g.fillStyle = '#fff5e6'; g.font = 'italic 700 62px "Cormorant Garamond", Georgia, serif';
+            g.fillText(coupleNames(), W / 2, footY);
+            g.fillStyle = '#e2c4a8'; g.font = '500 26px Inter, sans-serif';
+            g.fillText(subText || `Хамтдаа ${daysTogether()} өдөр`, W / 2, footY + 60);
+            g.fillStyle = 'rgba(232,195,142,0.14)'; g.strokeStyle = 'rgba(232,195,142,0.55)'; g.lineWidth = 2;
+            g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 255, H - 220, 510, 68, 34); else g.rect(W / 2 - 255, H - 220, 510, 68); g.fill(); g.stroke();
+            g.fillStyle = '#f6dcae'; g.font = '700 28px Inter, sans-serif';
+            g.fillText('lamour.mn   •   @lamour.mn', W / 2, H - 186);
+            g.fillStyle = 'rgba(244,230,210,0.65)'; g.font = '500 21px Inter, sans-serif';
+            g.fillText('Өөрсдийн хайрын музейгээ бүтээгээрэй', W / 2, H - 116);
+            resolve(cv.toDataURL('image/jpeg', 0.93));
+        };
+        im.onerror = reject; im.src = photoUrl;
+    });
+}
+async function shareToIGStory(photoUrl, subText) {
+    try {
+        const storyUrl = await buildStoryCard(photoUrl, subText);
+        const name = `lamour-story-${Date.now()}.jpg`;
+        const blob = await (await fetch(storyUrl)).blob();
+        const file = new File([blob], name, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `${coupleNames()} — L'AMOUR`, text: 'lamour.mn @lamour.mn' });
+            return;
+        }
+        downloadURL(storyUrl, name);
+        showToast('📲 IG Story зураг (9:16) татагдлаа — Story дээрээ оруулаад @lamour.mn-г tag хийгээрэй!', 4200);
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        showToast('Story зураг бэлдэхэд алдаа гарлаа');
+    }
+}
 function captureCanvas() {
     let url = '';
-    try { url = renderer.domElement.toDataURL('image/jpeg', 0.92); } catch (e) { showToast('Зураг авах боломжгүй байна'); return; }
+    try {
+        const loc = typeof roomAt === 'function' && me ? (ROOM_NAMES[roomAt(me.root.position.x, me.root.position.z)] || 'Хамтын Ордон') : 'Хамтын Ордон';
+        url = brandPolaroid(renderer.domElement, loc);
+    } catch (e) { showToast('Зураг авах боломжгүй байна'); return; }
     const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = '0.9'; requestAnimationFrame(() => { fl.style.transition = 'opacity .6s ease'; fl.style.opacity = '0'; });
     $('photo-view').innerHTML = `<img alt="Дурсамжийн зураг" src="${url}">`;
     $('photo-modal').classList.remove('hidden');
     $('ph-save').onclick = () => downloadURL(url, `lamour-${Date.now()}.jpg`);
+    if ($('ph-story')) $('ph-story').onclick = () => shareToIGStory(url);
     Audio.chime();
 }
 function downloadURL(url, name) {
@@ -10191,11 +10294,17 @@ const Selfie = {
         const d = new Date(), dd = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
         const loc = ROOM_NAMES[roomAt(me.root.position.x, me.root.position.z)] || 'Хамтын Ордон';
         const fs = Math.max(22, Math.round(iw * 0.036));
-        g.fillStyle = '#251a1e'; g.textBaseline = 'middle';
+        g.fillStyle = '#251a1e'; g.textBaseline = 'middle'; g.textAlign = 'left';
         g.font = `italic 600 ${fs}px "Cormorant Garamond", Georgia, serif`;
         g.fillText(coupleNames(), border + 8, border + ih + bot * 0.42);
         g.fillStyle = '#7c655c'; g.font = `500 ${Math.round(fs * 0.52)}px Inter, sans-serif`;
         g.fillText(`${loc}  ·  ${dd}`, border + 8, border + ih + bot * 0.76);
+        g.textAlign = 'right';
+        g.fillStyle = '#9e3b55'; g.font = `italic 700 ${Math.round(fs * 0.88)}px "Cormorant Garamond", Georgia, serif`;
+        g.fillText("L'AMOUR", W - border - 8, border + ih + bot * 0.42);
+        g.fillStyle = '#8b6f5c'; g.font = `600 ${Math.round(fs * 0.48)}px Inter, sans-serif`;
+        g.fillText('lamour.mn  ·  @lamour.mn', W - border - 8, border + ih + bot * 0.76);
+        g.textAlign = 'left';
         const url = out.toDataURL('image/jpeg', 0.92);
         this.shots.unshift({ url, loc, dd, aspect: W / H }); this.shots.length = Math.min(this.shots.length, 8);
         const th = $('sf-thumb'); th.style.backgroundImage = `url(${url})`; th.disabled = false;
@@ -10228,17 +10337,8 @@ const Selfie = {
         $('photo-modal').classList.remove('hidden');
         const name = `lamour-photo-${Date.now()}.jpg`;
         $('ph-save').onclick = () => downloadURL(url, name);
+        if ($('ph-story')) $('ph-story').onclick = () => shareToIGStory(url, `${shot.loc}  ·  ${shot.dd}`);
         if ($('ph-hang')) $('ph-hang').onclick = () => this.hangOnWall(shot);
-        let share = $('ph-share');
-        if (!share) { share = document.createElement('button'); share.id = 'ph-share'; share.className = 'pbtn soft'; share.textContent = 'Хуваалцах'; $('ph-save').after(share); }
-        share.hidden = !(navigator.canShare);
-        share.onclick = async () => {
-            try {
-                const blob = await (await fetch(url)).blob(), file = new File([blob], name, { type: 'image/jpeg' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: coupleNames() });
-                else downloadURL(url, name);
-            } catch (e) { }
-        };
     }
 };
 const _cl2 = new V3(), _v4 = new V3(), _v5 = new V3(), _v6 = new V3();
