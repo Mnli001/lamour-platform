@@ -10951,11 +10951,17 @@ function initRenderer() {
     ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     clock = new THREE.Clock();
 }
+let _lastRW = 0, _lastRH = 0;
 function onResize() {
-    camera.aspect = innerWidth / innerHeight;
-    camera.fov = camera.aspect < 0.8 ? 66 : (innerHeight < 500 ? 64 : camera.aspect < 1.2 ? 58 : 52);
+    const w = Math.max(1, Math.round(innerWidth || document.documentElement.clientWidth));
+    const h = Math.max(1, Math.round(innerHeight || document.documentElement.clientHeight));
+    _lastRW = w; _lastRH = h;
+    camera.aspect = w / h;
+    camera.fov = camera.aspect < 0.8 ? 66 : (h < 500 ? 64 : camera.aspect < 1.2 ? 58 : 52);
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
     const v = new THREE.Vector2(); renderer.getDrawingBufferSize(v);
     const sc = (v.y / 2) / Math.tan(camera.fov * Math.PI / 360);
     [glowS, glowD, heartFX].forEach(g => g && (g.mat.uniforms.uScale.value = sc));
@@ -11348,7 +11354,11 @@ async function boot() {
     for (const [i, rec] of mediaLoadQueue) { try { await applyMedia(i, rec, false); } catch (e) { console.warn(e); } }
     if (filmLoad) { try { if (filmLoad.playlist) await Film.restorePlaylist(filmLoad.playlist, filmLoad.idx); else await Film.apply(filmLoad.blob, filmLoad.save, filmLoad.name || ''); } catch (e) { console.warn(e); } filmLoad = null; }
     setupInput(); setupUI(); Winter.ui();
-    window.addEventListener('resize', onResize); onResize();
+    const scheduleResize = () => { onResize(); setTimeout(onResize, 120); setTimeout(onResize, 420); };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', scheduleResize, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize, { passive: true });
+    onResize();
     setLoad(94, 'Лаагаа асааж байна...'); await nextFrame();
     try { renderer.compile(scene, camera); } catch (e) { }
     setLoad(100, 'Бүх зүйл бэлэн ✦');
@@ -16409,6 +16419,7 @@ function loop() {
             } else PERF.good = 0;
         }
     }
+    if (!Selfie.on && (Math.round(innerWidth) !== _lastRW || Math.round(innerHeight) !== _lastRH)) onResize();
     renderer.render(scene, camera);
     if (shotRequested || (Photo.on && Photo.capture)) { shotRequested = false; Photo.capture = false; captureCanvas(); }
     if (Selfie.captureNext) { Selfie.captureNext = false; Selfie.capture(); Tasks.hit('selfie'); }
