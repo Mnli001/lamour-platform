@@ -41,8 +41,10 @@ export function StepButtons({ back, next }: { back?: { label: string; onClick: (
 
 /** Step 1: museum configuration (the tier). A published museum's tier is locked. */
 export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void }) {
+  const activeTier = TIER_CARDS.find((t) => t.id === draft.tier) ?? TIER_CARDS[1];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <StepTitle title="Музейн загвараа сонгоорой" sub="Оруулсан мэдээлэл чинь устахгүй тул аль ч загварыг сольж үзэж болно." />
 
       {isPublished && (
@@ -50,7 +52,8 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
           Музей нийтлэгдсэн тул загвар, дүр хоёр түгжигдсэн. Зураг, бичлэг, захидлаа бол хэдийд ч засаж болно.
         </p>
       )}
-      <div role="radiogroup" aria-label="Музейн загвар" className="space-y-3.5">
+
+      <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {TIER_CARDS.map((tc) => {
           const selected = draft.tier === tc.id;
           return (
@@ -61,40 +64,59 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
               aria-checked={selected}
               disabled={isPublished && !selected}
               onClick={() => setDraft((p) => ({ ...p, tier: tc.id }))}
-              className={`w-full p-5 rounded-xl text-left cursor-pointer transition-colors border block disabled:opacity-40 disabled:cursor-not-allowed ${
-                selected ? "bg-gilt/12 border-gilt shadow-[0_0_0_1px_rgba(217,184,114,0.2)]" : "bg-black/25 border-white/12 hover:border-gilt/60"
+              className={`p-4 rounded-xl text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
+                selected
+                  ? "bg-gilt/12 border-gilt shadow-[0_0_0_1px_rgba(217,184,114,0.22)]"
+                  : "bg-black/25 border-white/12 hover:border-gilt/50"
               }`}
             >
-              <span className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-white/10">
-                <span className="flex items-baseline gap-2.5">
-                  <span className={`text-xs font-semibold tracking-wide px-2 py-0.5 rounded-full border ${
-                    selected ? "bg-gilt/20 border-gilt/60 text-gilt-hi" : "bg-white/5 border-white/15 text-blush"
-                  }`}>
-                    {tc.kind}
-                  </span>
-                  <span className="font-serif text-lg sm:text-xl text-ivory">{tc.name}</span>
+              <span className="block space-y-1.5">
+                <span className="flex items-center justify-between gap-2">
+                  <span className={`text-xs font-semibold tracking-wider ${selected ? "text-gilt-hi" : "text-blush"}`}>{tc.kind}</span>
+                  <span className="text-[11px] text-mute">{tc.features.length} боломж</span>
                 </span>
-                <span className="flex items-baseline gap-2.5">
-                  <span className={`font-serif text-lg ${selected ? "text-gilt-hi" : "text-ivory"}`}>
-                    {PRICES_MNT[tc.id].toLocaleString("en-US")}₮
-                  </span>
-                  <span className={`text-xs font-medium ${selected ? "text-gilt-hi" : "text-mute"}`}>
-                    {selected ? "✓ Сонгосон" : "Сонгох"}
-                  </span>
-                </span>
+                <span className="block font-serif text-xl text-ivory">{tc.name}</span>
+                <span className="block text-xs text-mute leading-relaxed">{tc.blurb}</span>
               </span>
-
-              <span className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 text-xs sm:text-[13px] text-[#e8d7d0] leading-snug">
-                {tc.features.map((feat, idx) => (
-                  <span key={idx} className="flex items-start gap-2">
-                    <span aria-hidden="true" className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${selected ? "bg-gilt-hi" : "bg-gilt/60"}`} />
-                    <span>{feat}</span>
-                  </span>
-                ))}
+              <span className="mt-4 pt-3 border-t border-white/10 flex items-baseline justify-between gap-2 w-full">
+                <span className={`font-serif text-lg ${selected ? "text-gilt-hi" : "text-ivory"}`}>
+                  {PRICES_MNT[tc.id].toLocaleString("en-US")}₮
+                </span>
+                <span className={`text-xs ${selected ? "text-gilt-hi font-medium" : "text-mute"}`}>
+                  {selected ? "✓ Сонгосон" : "Сонгох"}
+                </span>
               </span>
             </button>
           );
         })}
+      </div>
+
+      <div className="rounded-xl border border-gilt/25 bg-black/30 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-white/10">
+          <div className="flex items-baseline gap-2.5">
+            <span className="text-xs font-semibold tracking-wider uppercase text-gilt-hi">
+              {activeTier.kind} {activeTier.name}
+            </span>
+            <span className="text-xs text-mute">— юу хийж болох вэ?</span>
+          </div>
+          <span className="text-xs text-blush">{activeTier.features.length} боломж</span>
+        </div>
+
+        <ul className="mt-3.5 space-y-2.5">
+          {activeTier.features.map((feat, idx) => (
+            <li key={idx} className="flex items-start gap-2.5 text-sm text-[#efe4dc] leading-relaxed">
+              <svg
+                aria-hidden="true"
+                className="w-4 h-4 text-gilt-hi shrink-0 mt-0.5"
+                viewBox="0 0 16 16"
+                fill="none"
+              >
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>{feat}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <StepButtons next={{ label: "Дараах: Мэдээлэл оруулах", onClick: onNext }} />
