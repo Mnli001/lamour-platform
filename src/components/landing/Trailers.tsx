@@ -18,12 +18,14 @@ function useOnScreen<T extends Element>(threshold = 0.1, initial = false) {
   return [ref, visible] as const;
 }
 
+const TRAILER_VERSION: Record<Tier, number> = { "1d": 13, "2d": 11, "3d": 12 };
+
 function videoSrc(t: Tier) {
-  return `/videos/trailer-${t}.mp4?v=${t === "3d" ? 12 : 11}`;
+  return `/videos/trailer-${t}.mp4?v=${TRAILER_VERSION[t]}`;
 }
 
 function posterSrc(t: Tier) {
-  return `/videos/poster-${t}.jpg?v=${t === "3d" ? 12 : 11}`;
+  return `/videos/poster-${t}.jpg?v=${TRAILER_VERSION[t]}`;
 }
 
 /**
