@@ -3,6 +3,7 @@ import {
   beginPaymentAttempt,
   cancelPaymentAttempt,
   confirmQPayPaymentAndPublish,
+  getSettledPaymentAttempt,
   PaymentRefusal,
 } from "./supabase";
 import type { Tier } from "./schema";
@@ -117,6 +118,13 @@ export type PaymentState =
  */
 export async function verifyWirePaymentAndPublish(paymentIntentId: string): Promise<PaymentState> {
   if (!wireKey() || !/^pi_[A-Za-z0-9_]+$/.test(paymentIntentId)) return { paid: false, state: "pending" };
+  // Fast DB path: once webhook or an earlier poll settles the invoice, answer immediately with 0 Wire API calls.
+  const settled = await getSettledPaymentAttempt(paymentIntentId);
+  if (settled) {
+    return settled.state === "paid"
+      ? { paid: true, state: "paid", slug: settled.slug, museumId: settled.museumId, tier: settled.tier }
+      : { paid: false, state: "cancelled" };
+  }
   const pi = await wireRequest<PaymentIntent>(`/payment_intents/${encodeURIComponent(paymentIntentId)}`);
   if (pi.id !== paymentIntentId) throw new Error("Wire.mn returned a different payment intent");
   const invoiceId = typeof pi.metadata?.invoice_id === "string" ? pi.metadata.invoice_id : undefined;

@@ -214,6 +214,7 @@ describe("SQL migration 009_coupons.sql on embedded Postgres (PGlite)", () => {
       "migrations/007_atomic_save.sql",
       "migrations/008_character_avatar.sql",
       "migrations/009_coupons.sql",
+      "migrations/010_payment_hardening.sql",
     ]) {
       await db.exec(readFileSync(path.join(ROOT, "supabase", f), "utf8"));
     }
@@ -236,6 +237,16 @@ describe("SQL migration 009_coupons.sql on embedded Postgres (PGlite)", () => {
     const reused = (await db.query("select * from public.begin_payment_attempt('mus_sql_1', '3d', 'publish', 11920, 50, 'SAVE20')")).rows[0];
     assert.equal(reused.id, att.id);
     assert.equal(reused.reused, true);
+
+    // Another museum cannot claim the same max_uses=1 partial coupon while mus_sql_1 has an active pending invoice
+    await db.query(
+      "select * from public.save_museum($1, $2::jsonb, $3, null, null, 3, false)",
+      ["mus_sql_1b", JSON.stringify(sampleDraft("mus_sql_1b", { tier: "3d", slug: "sql-part-b" })), sha("tok-sql-1b")],
+    );
+    await assert.rejects(
+      db.query("select * from public.begin_payment_attempt('mus_sql_1b', '3d', 'publish', 11920, 50, 'SAVE20')"),
+      /coupon_used/,
+    );
 
     await db.query("update public.qpay_invoices set provider_invoice_id = 'pi_sql_1' where id = $1", [att.id]);
     const conf = (await db.query("select * from public.confirm_payment('pi_sql_1', 'ch_sql_1', 11920, 30, $1)", [att.id])).rows[0];

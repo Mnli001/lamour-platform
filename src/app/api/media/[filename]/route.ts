@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import path from "node:path";
 import { localPath, localSize, MIME_BY_EXT, presignedGetUrl, storageMode } from "@/lib/r2";
 import { isMediaName, ownerCookieName, ownerCookieValid, signatureValid } from "@/lib/media-guard";
-import { getMediaRow, isMediaOpen, isMuseumClosed } from "@/lib/supabase";
+import { getMediaAccess, isMediaOpen } from "@/lib/supabase";
 import { logError } from "@/lib/ops";
 
 /*
@@ -45,11 +45,11 @@ export async function GET(req: Request, context: { params: Promise<{ filename: s
   try {
     const url = new URL(req.url);
     const signed = signatureValid(filename, url.searchParams.get("e"), url.searchParams.get("s"));
-    const row = await getMediaRow(filename);
+    const access = await getMediaAccess(filename);
     let allowed: boolean;
-    if (row) {
-      allowed = !(await isMuseumClosed(row.museum_id))
-        && (signed || ownerCookieValid(row.museum_id, cookieValue(req, ownerCookieName(row.museum_id))));
+    if (access) {
+      allowed = !access.closed
+        && (signed || ownerCookieValid(access.museumId, cookieValue(req, ownerCookieName(access.museumId))));
     } else {
       // a file from before Phase 3 that no save has recorded yet: only through a gift's signed link
       allowed = signed && (await isMediaOpen(`/api/media/${filename}`));
@@ -67,7 +67,7 @@ export async function GET(req: Request, context: { params: Promise<{ filename: s
       "Cross-Origin-Resource-Policy": "same-site",
     };
     if (size === null) {
-      if (storageMode() !== "r2" || (!row && !fromBucket)) return NOT_FOUND();
+      if (storageMode() !== "r2" || (!access && !fromBucket)) return NOT_FOUND();
       return new NextResponse(null, {
         status: 302,
         headers: {

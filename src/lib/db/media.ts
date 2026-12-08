@@ -85,6 +85,33 @@ export async function isMuseumClosed(museumId: string): Promise<boolean> {
   return Boolean(row) && isClosed(row!);
 }
 
+let mediaAccessRpcMissing = false;
+/**
+ * Single-query lookup of a media file's museum_id and whether that museum is closed.
+ * Uses get_media_access() RPC (migration 010) to halve DB round-trips per media request,
+ * falling back cleanly to getMediaRow + isMuseumClosed if migration 010 is not yet applied.
+ */
+export async function getMediaAccess(name: string): Promise<{ museumId: string; closed: boolean } | null> {
+  const sb = getSupabase();
+  if (sb && !mediaAccessRpcMissing) {
+    const { data, error } = await sb.rpc("get_media_access", { p_name: name });
+    if (!error) {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row?.museum_id) return null;
+      const closed = Boolean(row.published_at) && isClosed({ published_at: row.published_at, paid_until: row.paid_until ?? undefined });
+      return { museumId: row.museum_id, closed };
+    }
+    if (/get_media_access|function|schema cache/i.test(error.message)) {
+      mediaAccessRpcMissing = true;
+    } else {
+      dbError(error);
+    }
+  }
+  const row = await getMediaRow(name);
+  if (!row) return null;
+  return { museumId: row.museum_id, closed: await isMuseumClosed(row.museum_id) };
+}
+
 /**
  * Before a draft is saved: every file it points at must belong to this museum and this edit token.
  * Returns the names that belong to someone else (the save is refused). Files uploaded before Phase 3

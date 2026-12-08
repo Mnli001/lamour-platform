@@ -1,5 +1,5 @@
 /* Database client, shared errors and helpers used by every store module. */
-﻿import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import type { MuseumData } from "../schema";
 

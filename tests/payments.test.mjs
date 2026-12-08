@@ -182,7 +182,7 @@ for (const { make } of stores) {
     }
   });
 
-  test(`[${name}] a payment opened for another invoice, or after the tier changed, is refused`, { skip }, async () => {
+  test(`[${name}] a payment opened for another invoice is refused; a mid-checkout tier change still publishes at the paid tier`, { skip }, async () => {
     const a = await c.museum(), b = await c.museum();
     const pa = (await c.create(a)).body.providerInvoiceId;
     await c.create(b);
@@ -191,12 +191,19 @@ for (const { make } of stores) {
     assert.match((await c.check(pa)).body.error, /өөр нэхэмжлэх/);
     assert.equal(await store.published(a.id), null);
 
+    // Changing the draft from 2D to 3D while paying a 2D invoice must never grant 3D, and must never strand the paid customer.
     const t = await c.museum("2d");
     const pt = (await c.create(t)).body.providerInvoiceId;
     assert.equal((await t.save(draft(t.id, t.slug, "3d"))).status, 200);
     wire.pay(pt);
-    assert.match((await c.check(pt)).body.error, /багц өөрчлөгдсөн/);
-    assert.equal(await store.published(t.id), null);
+    const res = await c.check(pt);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.paid, true);
+    assert.equal(res.body.tier, "2d");
+    const pub = await store.published(t.id);
+    assert.ok(pub);
+    assert.equal(pub.tier, "2d");
+    assert.equal(pub.config.tier, "2d");
   });
 
   test(`[${name}] provider timeouts and outages: bounded retries, then a clear error, never a second payment`, { skip }, async () => {
