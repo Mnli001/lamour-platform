@@ -283,8 +283,76 @@ body.pb-open #hud,body.pb-open #joy,body.pb-open #act,body.pb-open #prompt,body.
 .pb-btn:disabled{opacity:.35;cursor:default}
 .pb-btn.snap{padding:9px 22px;font-size:13.5px;font-weight:700;background:linear-gradient(135deg,#d9a760,#f7deb0);color:#1e0e14;border:none;box-shadow:0 6px 20px rgba(232,195,142,.36)}
 .pb-btn.snap:active:not(:disabled){transform:scale(.95)}
-@media (max-width:640px){#star-pill{font-size:10.5px;padding:4px 9px}#jb2-pill{top:auto;bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px));font-size:11px}#pb-dock{padding:9px 10px 10px;gap:7px;border-radius:16px}.pb-slot{width:28px;height:28px;font-size:10px}.pb-title{font-size:10.5px}.pb-pose{padding:6px 10px;font-size:11.5px}.pb-btn{padding:7px 11px;font-size:11.5px}.pb-btn.snap{padding:8px 18px;font-size:12.5px}}
-@media (max-height:520px){#pb-dock{bottom:max(6px,env(safe-area-inset-bottom));padding:7px 10px;gap:5px;border-radius:14px}.pb-slot{width:24px;height:24px;border-radius:6px;font-size:9.5px}.pb-pose{padding:4px 9px;font-size:11px}.pb-btn{padding:5px 10px;font-size:11px}.pb-btn.snap{padding:6px 16px;font-size:12px}}
+#joy-hint{display:none!important}
+body:not(.touch) #btn-hud-toggle{display:none}
+body.touch.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-sound){display:none!important}
+#btn-hud-toggle.on{background:rgba(232,195,142,.22);border-color:rgba(232,195,142,.6);color:var(--gold2)}
+body.touch:not(.hud-clean) #hud-tr{display:grid;grid-template-columns:repeat(3,38px);gap:6px;padding:7px;border-radius:16px;background:rgba(16,10,16,.9);border:1px solid rgba(232,195,142,.28);box-shadow:0 14px 36px rgba(0,0,0,.6)}
+body.touch:not(.hud-clean) #hud-tr .ib.edit{width:38px;padding:0}
+body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
+@media (max-width:640px){
+  #hud-tl{flex-direction:column;gap:5px;max-width:calc(100vw - 106px)}
+  #mini{width:132px;height:28px;border-radius:10px;padding:3px}
+  #pill{max-width:100%;padding:5px 9px;border-radius:12px}
+  #pill-names{font-size:15px;gap:5px}
+  #pill-room{font-size:10px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pill-days{display:none}
+  #star-pill{font-size:10px;padding:3px 9px;align-self:flex-start}
+  #hud-tr{display:flex;gap:6px}
+  #hud-tr .ib{width:38px;height:38px;border-radius:12px;font-size:15px}
+  body.touch #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);max-width:calc(100vw - 116px)}
+  body.touch #prompt-btn{padding:8px 14px;font-size:13px;max-width:100%}
+  #toast{top:calc(max(10px,env(safe-area-inset-top)) + 52px);font-size:11.5px;padding:7px 13px;max-width:calc(100vw - 24px)}
+  #jb2-pill{top:calc(max(10px,env(safe-area-inset-top)) + 52px);bottom:auto;font-size:11px;padding:5px 10px}
+  #cafe-bar{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 44px);padding:6px 12px;font-size:12px}
+  #pb-dock{padding:9px 10px 10px;gap:7px;border-radius:16px}
+  .pb-slot{width:28px;height:28px;font-size:10px}
+  .pb-title{font-size:10.5px}
+  .pb-pose{padding:6px 10px;font-size:11.5px}
+  .pb-btn{padding:7px 11px;font-size:11.5px}
+  .pb-btn.snap{padding:8px 18px;font-size:12.5px}
+}
+@media (max-height:520px){
+  body.cine .lb{height:0!important}
+  #hud-tl{flex-direction:row;align-items:flex-start;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));gap:6px;max-width:calc(100vw - 110px)}
+  #mini{width:112px;height:28px;border-radius:10px;padding:3px}
+  #pill{padding:4px 8px;border-radius:11px;max-width:155px}
+  #pill-names{font-size:13.5px;gap:4px}
+  #pill-room{font-size:9.5px;margin-top:1px}
+  #pill-days{display:none}
+  #star-pill{font-size:10px;padding:4px 8px}
+  #hud-tr{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}
+  #hud-tr .ib{width:34px;height:34px;border-radius:10px;font-size:15px}
+  #hud-tr .ib svg{width:16px;height:16px}
+  body.touch:not(.hud-clean) #hud-tr{grid-template-columns:repeat(5,34px);gap:5px;padding:6px}
+  body.touch:not(.hud-clean) #act{opacity:0!important;pointer-events:none!important}
+  body.touch #act{right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,auto);gap:6px;align-items:center;justify-items:center}
+  .rb{width:38px;height:38px;font-size:16px}
+  .rb svg{width:16px;height:16px}
+  #btn-action{width:52px;height:52px;font-size:22px}
+  body.touch #prompt,#prompt{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 230px)}
+  #prompt-btn{padding:6px 13px;font-size:12px}
+  #toast{top:max(8px,env(safe-area-inset-top));padding:5px 12px;font-size:11px;max-width:min(58vw,340px)}
+  #dance-hud{bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
+  #dance-step{font-size:18px;min-height:20px}
+  #dance-hud .pill-btn{padding:6px 14px;font-size:11.5px}
+  #chat-bar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px)}
+  .title-card{padding:12px 16px;border-radius:18px}
+  #letter{padding:10px}
+  .letter-card{padding:16px 18px 14px;max-height:92dvh;border-radius:16px}
+  #l-to{font-size:21px;margin-bottom:6px}
+  #l-body{font-size:15.5px;line-height:1.45;min-height:60px}
+  #l-from{font-size:18px;margin-top:10px}
+  .seal{width:32px;height:32px;font-size:14px;right:14px;top:12px}
+  #pb-card{padding:12px 14px;max-height:94dvh;border-radius:18px}
+  #pb-card h2{font-size:20px}
+  #pb-preview{max-height:46dvh;margin:6px auto 8px;padding:6px}
+  #pb-dock{bottom:max(6px,env(safe-area-inset-bottom));padding:7px 10px;gap:5px;border-radius:14px}
+  .pb-slot{width:24px;height:24px;border-radius:6px;font-size:9.5px}
+  .pb-pose{padding:4px 9px;font-size:11px}
+  .pb-btn{padding:5px 10px;font-size:11px}
+  .pb-btn.snap{padding:6px 16px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -343,6 +411,7 @@ body.pb-open #hud,body.pb-open #joy,body.pb-open #act,body.pb-open #prompt,body.
     <button class="ib glass" id="btn-mp" title="Хамт орох"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg></button>
     <button class="ib glass" id="btn-settings" title="Тохиргоо"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button class="ib edit" id="btn-edit" title="Музейгээ засах"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Засах</span></button>
+    <button class="ib glass" id="btn-hud-toggle" title="Цэс" aria-label="Цэс">☰</button>
   </div>
   <div id="mp-pill" class="glass hidden"><span class="live"></span><span id="mp-pill-t">Хоёулаа хамт байна</span></div>
 
@@ -4531,6 +4600,17 @@ function setupUI() {
     const setTh = (th) => { data.theme = th; syncThBtns(); refreshNames(); scheduleSave(); showToast(th === 'valentine' ? '💘 Валентины орчин аслаа!' : th === 'newyear' ? (NY_SEASON ? '🎄 Шинэ жилийн орчин аслаа!' : '🎄 Шинэ жилийн чимэглэл 12, 1-р сард харагдана. Одоо сонгодог ордноор харагдана.') : '🌹 Сонгодог ордон аслаа!'); };
     ['classic', 'newyear', 'valentine'].forEach(t => $('th-' + t).onclick = () => setTh(t));
     $('btn-settings').onclick = () => { $('set-modal').classList.remove('hidden'); $('q-high').classList.toggle('gold', QUALITY === 'high'); $('q-low').classList.toggle('gold', QUALITY === 'low'); syncThBtns(); };
+    document.body.classList.add('hud-clean');
+    if ($('btn-hud-toggle')) {
+        $('btn-hud-toggle').onclick = () => {
+            const open = !document.body.classList.toggle('hud-clean');
+            $('btn-hud-toggle').classList.toggle('on', open);
+            $('btn-hud-toggle').textContent = open ? '✕' : '☰';
+        };
+        ['btn-season', 'btn-pet', 'btn-skill', 'btn-tour', 'btn-photo', 'btn-mp', 'btn-settings', 'btn-edit'].forEach(id => {
+            if ($(id)) $(id).addEventListener('click', () => { if (document.body.classList.contains('touch') && !document.body.classList.contains('hud-clean')) { document.body.classList.add('hud-clean'); $('btn-hud-toggle').classList.remove('on'); $('btn-hud-toggle').textContent = '☰'; } });
+        });
+    }
     $('set-close').onclick = () => $('set-modal').classList.add('hidden');
     const setQ = (q) => { try { localStorage.setItem('lamour2d-q', q); } catch (e) { } QUALITY = q; onResize(); buildAssets(); $('q-high').classList.toggle('gold', q === 'high'); $('q-low').classList.toggle('gold', q === 'low'); };
     $('q-high').onclick = () => setQ('high'); $('q-low').onclick = () => setQ('low');
