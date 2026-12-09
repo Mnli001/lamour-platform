@@ -6,7 +6,7 @@ export default function GiftCornerBadge({ slug, daysLeft }: { slug: string; days
   const [hidden, setHidden] = useState(false);
 
   return (
-    <div className="fixed top-2.5 left-1/2 -translate-x-1/2 sm:top-auto sm:bottom-4 sm:left-4 sm:translate-x-0 z-50 pointer-events-auto flex flex-col items-center sm:items-start gap-1.5 max-w-[92vw]">
+    <div className="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex flex-col items-center gap-1.5 max-w-[90vw]">
       {daysLeft <= 5 && (
         <a
           href={`/renew/${slug}`}

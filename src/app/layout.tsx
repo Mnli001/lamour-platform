@@ -30,6 +30,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
 };
 
+import Analytics from "@/components/Analytics";
 import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/40 selection:text-ivory">
         <InAppBrowserBanner />
         {children}
+        <Analytics />
       </body>
     </html>
   );

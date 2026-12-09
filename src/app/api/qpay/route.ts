@@ -73,6 +73,9 @@ export async function POST(req: Request) {
       if (!record || !tokenMatches(record.tokenHash, editToken)) {
         return NextResponse.json({ error: "Музей олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
+      if (typeof editToken === "string" && editToken.trim()) {
+        void import("@/lib/email").then((m) => m.rememberEditToken(museumId, editToken.trim())).catch(() => {});
+      }
       const draft = record.draft;
       if (!draft || !draft.slug) {
         return NextResponse.json({ error: "Музейг эхлээд хадгалж, холбоосоо сонгоно уу." }, { status: 400 });
@@ -118,6 +121,7 @@ export async function POST(req: Request) {
               amountMnt: 0,
               kind: "publish",
               couponCode: appliedCouponCode,
+              editToken: typeof editToken === "string" ? editToken.trim() : null,
             }),
           )
           .catch(() => {});

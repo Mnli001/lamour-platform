@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { Tier } from "@/lib/schema";
 import { trackEvent } from "@/lib/analytics";
 import { loadStoredStudio } from "@/lib/studio-storage";
-import Analytics from "./Analytics";
 import DemoModal from "./DemoModal";
 import { createHref } from "./landing/content";
 import {
@@ -70,7 +69,6 @@ export default function Landing() {
       </main>
 
       <SiteFooter />
-      <Analytics />
 
       {demoTier && <DemoModal tier={demoTier} onClose={() => setDemoTier(null)} />}
     </div>

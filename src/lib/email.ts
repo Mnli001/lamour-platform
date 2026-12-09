@@ -273,6 +273,31 @@ function wrapBrandedHtml(title: string, bodyHtml: string): string {
 }
 
 const emailedSales = new Set<string>();
+const EDIT_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
+const pendingEditTokens = new Map<string, { token: string; at: number }>();
+
+/**
+ * Temporarily holds a verified editToken in memory during checkout so the post-payment
+ * confirmation email can include the owner's private edit link without ever storing raw tokens in DB.
+ */
+export function rememberEditToken(museumId: string, editToken: string): void {
+  if (!museumId || !editToken) return;
+  const now = Date.now();
+  pendingEditTokens.set(museumId, { token: editToken, at: now });
+  if (pendingEditTokens.size > 500) {
+    for (const [k, v] of pendingEditTokens) {
+      if (now - v.at > EDIT_TOKEN_TTL_MS || pendingEditTokens.size > 400) pendingEditTokens.delete(k);
+    }
+  }
+}
+
+function consumeEditToken(museumId: string): string | null {
+  const entry = pendingEditTokens.get(museumId);
+  if (!entry) return null;
+  pendingEditTokens.delete(museumId);
+  if (Date.now() - entry.at > EDIT_TOKEN_TTL_MS) return null;
+  return entry.token;
+}
 
 /** Sends a branded confirmation email to the museum's saved recovery_email after payment or free coupon. */
 export async function notifyCustomerEmail(p: {
@@ -283,6 +308,7 @@ export async function notifyCustomerEmail(p: {
   amountMnt: number;
   kind: "publish" | "renew";
   couponCode?: string | null;
+  editToken?: string | null;
 }): Promise<void> {
   if (!getEmailConfig().configured) return;
   if (emailedSales.has(p.dedupeKey)) return;
@@ -298,6 +324,10 @@ export async function notifyCustomerEmail(p: {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-platform-production.up.railway.app").replace(/\/$/, "");
   const giftUrl = `${baseUrl}/s/${encodeURIComponent(p.slug)}`;
   const renewUrl = `${baseUrl}/renew/${encodeURIComponent(p.slug)}`;
+  const token = p.kind === "publish" ? (p.editToken || consumeEditToken(p.museumId)) : null;
+  const editUrl = token
+    ? `${baseUrl}/create?m=${encodeURIComponent(p.museumId)}#t=${encodeURIComponent(token)}`
+    : null;
   const pair = [contact.him, contact.her].filter(Boolean).join(" & ") || "Таны дурсамжийн музей";
   const amountText = p.amountMnt === 0 ? "Үнэгүй (100% хөнгөлөлт)" : `${p.amountMnt.toLocaleString("en-US")}₮`;
 
@@ -307,6 +337,15 @@ export async function notifyCustomerEmail(p: {
     : `L'AMOUR — «${pair}» музей бэлэн боллоо!`;
 
   const title = isRenew ? "Музейн хугацаа амжилттай сунгагдлаа" : "Таны дурсамжийн музей нээгдлээ ✨";
+
+  const editBlockHtml = editUrl
+    ? `
+    <div style="background:rgba(214,176,120,0.08);border:1px solid rgba(214,176,120,0.28);border-radius:10px;padding:12px 14px;margin:16px 0;font-size:13px;color:#e6d8ce;">
+      <div style="font-weight:600;color:#f5e2c0;margin-bottom:4px;">Засварлах хувийн холбоос (зөвхөн өөртөө хадгалаарай):</div>
+      <a href="${editUrl}" style="color:#e6c795;word-break:break-all;">${escapeHtml(editUrl)}</a>
+      <div style="margin-top:6px;font-size:12px;color:#b8a89f;">Энэ холбоосоор аль ч төхөөрөмжөөс орж зураг, захидлаа хүссэн үедээ засаж болно. Хэнд ч бүү дамжуулаарай.</div>
+    </div>`
+    : "";
 
   const bodyHtml = `
     <p style="margin:0 0 14px;">Сайн байна уу! <b>${escapeHtml(pair)}</b> музейн ${isRenew ? "сунгалт" : "төлбөр"} амжилттай баталгаажлаа.</p>
@@ -324,8 +363,9 @@ export async function notifyCustomerEmail(p: {
       <b>Бэлгийн холбоос:</b><br>
       <a href="${giftUrl}" style="color:#e6c795;word-break:break-all;">${escapeHtml(giftUrl)}</a>
     </p>
+    ${editBlockHtml}
     <p style="margin:14px 0 0;font-size:13px;color:#a89890;">
-      Дээрх холбоосыг хайртдаа илгээж хамтдаа үзээрэй. Хугацаа дуусахад <a href="${renewUrl}" style="color:#e6c795;">энд дарж</a> дахин сунгах боломжтой.
+      Дээрх бэлгийн холбоосыг хайртдаа илгээж хамтдаа үзээрэй. Хугацаа дуусахад <a href="${renewUrl}" style="color:#e6c795;">энд дарж</a> дахин сунгах боломжтой.
     </p>
   `;
 
@@ -338,6 +378,7 @@ export async function notifyCustomerEmail(p: {
     `Нээлттэй хугацаа: ${STORAGE_DAYS} хоног`,
     ``,
     `Бэлгийн холбоос: ${giftUrl}`,
+    ...(editUrl ? [`Засварлах хувийн холбоос (зөвхөн өөртөө хадгалаарай): ${editUrl}`] : []),
     `Сунгах холбоос: ${renewUrl}`,
   ].join("\n");
 

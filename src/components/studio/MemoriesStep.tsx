@@ -144,7 +144,7 @@ export default function MemoriesStep({
     <div className="space-y-6">
       <StepTitle
         title="12 зураг & 3 баримал"
-        sub="Зургаа эсвэл 20 секунд хүртэлх бичлэгээ оруулаарай. Зураг өөрөө хэмжээгээ багасгаад хурдан орно."
+        sub="Заавал 12-ууланг нь бөглөх албагүй — 3–6 зураг оруулахад л гоё харагдана. Зураг өөрөө хэмжээгээ багасгаад хурдан орно."
       />
 
       {/* Quick Batch Actions: Multi-upload & Fine-Art Auto-Fill */}
