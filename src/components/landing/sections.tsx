@@ -1,38 +1,68 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { PRICES_MNT, type Tier } from "@/lib/schema";
 import { CARD_THEMES, renderGiftCardDataUrl, type CardTheme, type CardThemeId } from "@/lib/gift-card-render";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
 import LamourLogo, { LamourCrest } from "../LamourLogo";
-import { createHref, EXHIBITS, FAQS, GIFT_POINTS, NAV, STEPS } from "./content";
-import { FramedTrailer, TrailerStage } from "./Trailers";
-
-/* The landing page, section by section. Sections that do not depend on the hero's names are memoised. */
+import { createHref, DWELL_MS, EXHIBITS, FAQS, GIFT_POINTS, NAV, STEPS, TIERS } from "./content";
+import { FramedTrailer, HeroBackdropVideo, useOnScreen } from "./Trailers";
 
 export type Resume = { names: string; published: boolean } | null;
 
+function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const [ref, visible] = useOnScreen<HTMLDivElement>(0.08, false);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (visible) setShown(true);
+  }, [visible]);
+  return (
+    <div ref={ref} data-visible={shown} className={`reveal ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+/** Floating translucent velvet-glass navigation bar. */
 export function SiteHeader({ resume }: { resume: Resume }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-40 bg-wall-deep/90 backdrop-blur-md border-b border-gilt/20">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+    <header
+      className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+        scrolled
+          ? "bg-wall-deep/82 backdrop-blur-xl border-b border-gilt/15 shadow-[0_12px_40px_-18px_rgba(0,0,0,0.85)]"
+          : "bg-gradient-to-b from-wall-deep/75 to-transparent border-b border-transparent"
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
         <a href="#top" aria-label="L'AMOUR нүүр хуудас" className="shrink-0">
           <LamourLogo size="md" withSubtitle hideSubtitleOnMobile />
         </a>
 
-        <nav aria-label="Үндсэн цэс" className="hidden md:flex items-center gap-8 text-sm text-blush">
+        <nav aria-label="Үндсэн цэс" className="hidden md:flex items-center gap-9 text-xs tracking-[0.18em] uppercase text-blush/85">
           {NAV.map(([href, label]) => (
-            <a key={href} href={href} className="hover:text-gilt-hi transition-colors">
+            <a key={href} href={href} className="hover:text-ivory transition-colors">
               {label}
             </a>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
-          <Link href={resume ? "/create" : "/create?tier=3d"} className="btn btn-gilt px-4 sm:px-5 py-2.5 text-sm whitespace-nowrap">
-            <span className="sm:hidden">{resume ? "Үргэлжлүүлэх" : "Хийх"}</span>
-            <span className="hidden sm:inline">{resume ? "Музейгээ үргэлжлүүлэх" : "Музей хийх"}</span>
+        <div className="flex items-center gap-3">
+          <Link
+            href={resume ? "/create" : "/create?tier=3d"}
+            className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-medium px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm tracking-wide hover:bg-gilt-hi transition-colors whitespace-nowrap shadow-[0_8px_24px_-10px_rgba(0,0,0,0.8)]"
+          >
+            <span className="sm:hidden">{resume ? "Үргэлжлүүлэх" : "Бүтээх"}</span>
+            <span className="hidden sm:inline">{resume ? "Музейгээ үргэлжлүүлэх" : "Музей бүтээх"}</span>
           </Link>
           <button
             type="button"
@@ -40,7 +70,7 @@ export function SiteHeader({ resume }: { resume: Resume }) {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label="Цэс"
-            className="md:hidden p-2 -mr-2 text-blush hover:text-ivory cursor-pointer"
+            className="md:hidden p-2 -mr-2 text-ivory/85 hover:text-ivory cursor-pointer"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
               <path d={menuOpen ? "M5 5L17 17M17 5L5 17" : "M3 7H19M3 15H19"} stroke="currentColor" strokeWidth="1.5" />
@@ -49,9 +79,13 @@ export function SiteHeader({ resume }: { resume: Resume }) {
         </div>
       </div>
       {menuOpen && (
-        <nav id="mobile-menu" aria-label="Гар утасны цэс" className="md:hidden border-t border-gilt/20 px-5 py-3 flex flex-col text-base">
+        <nav
+          id="mobile-menu"
+          aria-label="Гар утасны цэс"
+          className="md:hidden bg-wall-deep/95 backdrop-blur-xl border-t border-gilt/15 px-6 py-4 flex flex-col gap-1 text-sm tracking-wide"
+        >
           {NAV.map(([href, label]) => (
-            <a key={href} href={href} onClick={() => setMenuOpen(false)} className="py-2.5 text-blush hover:text-ivory">
+            <a key={href} href={href} onClick={() => setMenuOpen(false)} className="py-3 text-blush hover:text-ivory border-b border-white/5 last:border-0">
               {label}
             </a>
           ))}
@@ -61,182 +95,315 @@ export function SiteHeader({ resume }: { resume: Resume }) {
   );
 }
 
-/** The three museums play in turn; the visitor's names go on the brass plate. */
+/** Full-bleed cinematic Hero: no clunky forms — pure atmosphere, typography, and instant demo/create CTAs. */
 export function HeroSection({
-  heroTier, setHeroTier, him, setHim, her, setHer, demoOpen, openDemo, resume,
+  heroTier,
+  setHeroTier,
+  demoOpen,
+  openDemo,
+  resume,
 }: {
-  heroTier: Tier; setHeroTier: (t: Tier) => void;
-  him: string; setHim: (v: string) => void;
-  her: string; setHer: (v: string) => void;
-  demoOpen: boolean; openDemo: (t: Tier) => void; resume: Resume;
+  heroTier: Tier;
+  setHeroTier: (t: Tier) => void;
+  demoOpen: boolean;
+  openDemo: (t: Tier) => void;
+  resume: Resume;
 }) {
+  const running = !demoOpen;
+
   return (
-    <section id="top" className="wall px-5 sm:px-8 pt-10 pb-16 sm:pt-14 sm:pb-24">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-8 items-center">
-        <div className="lg:col-span-5 lg:self-end">
-          <p className="text-sm text-gilt-hi">Зөвхөн та хоёрын дурсамжийн музей</p>
-          <h1 className="mt-3 font-display text-[2.6rem] leading-[1.06] sm:text-6xl xl:text-[4.25rem] xl:leading-[1.03] text-ivory">
-            Та хоёрын дурсамж <span className="text-gilt-grad">музей болно</span>
-          </h1>
-          <p className="mt-5 text-base sm:text-lg leading-relaxed text-blush max-w-[32rem]">
-            Зураг, бичлэг, сэтгэлийн үгээ оруулаад л та хоёрын нэртэй музей бэлэн болно. Хайрт тань QR картаа уншуулаад
-            шууд дотор нь орж, дурсамжаараа аялна.
-          </p>
+    <section id="top" className="relative min-h-[92svh] flex flex-col justify-between bg-wall-deep overflow-hidden">
+      <HeroBackdropVideo tier={heroTier} onTier={setHeroTier} hold={demoOpen} />
+
+      {/* Top spacer for fixed header */}
+      <div className="h-20 sm:h-24 shrink-0" aria-hidden="true" />
+
+      {/* Centered editorial headline + primary CTAs */}
+      <div className="relative z-30 max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 text-center">
+        <div className="rise-in inline-flex items-center gap-2.5 rounded-full border border-gilt/30 bg-wall-deep/55 backdrop-blur-md px-4 py-1.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase text-gilt-hi">
+          <span className="w-1.5 h-1.5 rounded-full bg-gilt-hi" aria-hidden="true" />
+          Хайрын дурсамжийн музей
         </div>
 
-        <div className="lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-2">
-          <TrailerStage tier={heroTier} onTier={setHeroTier} hold={demoOpen} onOpen={openDemo} />
-        </div>
+        <h1
+          style={{ "--d": "0.08s" } as React.CSSProperties}
+          className="rise-in mt-6 font-display text-[2.85rem] leading-[1.03] sm:text-6xl lg:text-[5rem] lg:leading-[1.01] text-ivory tracking-tight drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)]"
+        >
+          Та хоёрын дурсамж
+          <span className="block text-gilt-grad">амьд музей болно</span>
+        </h1>
 
-        <div className="lg:col-span-5 lg:self-start">
-          <form
-            action="/create"
-            className="panel p-5 sm:p-6 max-w-[30rem]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              trackEvent("studio_start", { tier: heroTier, hasNames: Boolean(him.trim() || her.trim()) });
-              window.location.assign(createHref(heroTier, him, her));
-            }}
+        <p
+          style={{ "--d": "0.16s" } as React.CSSProperties}
+          className="rise-in mt-6 mx-auto max-w-xl text-base sm:text-lg leading-relaxed text-ivory/80"
+        >
+          Зураг, бичлэг, нууц захидлаа оруулаад 5 минутад өөрсдийн 3D ордноо бүтээ. Хайрт тань QR картаа уншуулаад шууд дотор нь орж аялна.
+        </p>
+
+        <div
+          style={{ "--d": "0.24s" } as React.CSSProperties}
+          className="rise-in mt-9 flex flex-col sm:flex-row items-center justify-center gap-3.5"
+        >
+          <Link
+            href={resume ? "/create" : `/create?tier=${heroTier}`}
+            onClick={() => trackEvent("studio_start", { tier: heroTier, from: "hero_cta" })}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-ivory text-ink font-semibold px-8 py-4 text-sm sm:text-base tracking-wide hover:bg-gilt-hi transition-all shadow-[0_18px_44px_-12px_rgba(0,0,0,0.9)]"
           >
-            <p className="font-display text-xl text-ivory">Хоёулангийнхаа нэрийг бичээд эхэлье</p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <label className="block text-sm text-blush">
-                Залуугийн нэр
-                <input value={him} onChange={(e) => setHim(e.target.value)} maxLength={24} autoComplete="off" placeholder="Бат" className="field mt-1.5" />
-              </label>
-              <label className="block text-sm text-blush">
-                Бүсгүйн нэр
-                <input value={her} onChange={(e) => setHer(e.target.value)} maxLength={24} autoComplete="off" placeholder="Сараа" className="field mt-1.5" />
-              </label>
-            </div>
-            <button type="submit" className="btn btn-gilt mt-4 w-full px-5 py-4 text-base">
-              {him.trim() && her.trim() ? `${him.trim()} & ${her.trim()} — музейгээ хийж эхлэх` : "Музейгээ үнэгүй хийж эхлэх"}
-            </button>
-            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs sm:text-sm text-blush">
-              <li>✦ Хийж үзэх нь үнэгүй</li>
-              <li>✦ 5 минутад бэлэн</li>
-              <li>✦ QPay-ээр шууд нээгдэнэ</li>
-              <li>✦ Хэвлэх QR карттай</li>
-            </ul>
-          </form>
+            <span>{resume ? "Музейгээ үргэлжлүүлэх" : "Музейгээ үнэгүй бүтээх"}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
 
-          {resume && (
-            <p className="mt-4 text-sm text-blush">
-              {resume.names ? `«${resume.names}» ` : ""}
-              {resume.published ? "музей чинь нээлттэй байна. " : "хийж байсан ноорог чинь хадгалагдсан байна. "}
-              <Link href="/create" className="link-quiet text-gilt-hi">
-                {resume.published ? "Засах" : "Үргэлжлүүлэх"}
-              </Link>
-            </p>
-          )}
+          <button
+            type="button"
+            onClick={() => openDemo(heroTier)}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full border border-gilt/40 bg-wall-deep/50 backdrop-blur-md text-ivory px-7 py-4 text-sm sm:text-base hover:border-gilt-hi hover:bg-wall-deep/75 transition-all cursor-pointer"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-gilt-hi" aria-hidden="true">
+              <path d="M3.5 2.2L11.5 7L3.5 11.8V2.2Z" />
+            </svg>
+            <span>{EXHIBITS[heroTier].tab} туршиж үзэх</span>
+          </button>
+        </div>
+
+        {resume && (
+          <p className="rise-in mt-5 text-xs sm:text-sm text-blush/90" style={{ "--d": "0.3s" } as React.CSSProperties}>
+            {resume.names ? `«${resume.names}» ` : ""}
+            {resume.published ? "музей чинь нээлттэй байна — " : "хадгалсан ноорог чинь бэлэн байна — "}
+            <Link href="/create" className="text-gilt-hi underline underline-offset-4 hover:text-ivory">
+              {resume.published ? "Засах" : "Үргэлжлүүлэх"}
+            </Link>
+          </p>
+        )}
+      </div>
+
+      {/* Bottom cinema switcher bar */}
+      <div className="relative z-30 w-full max-w-3xl mx-auto px-5 sm:px-8 pb-8 sm:pb-10">
+        <div
+          role="tablist"
+          aria-label="Музейн загвар сонгох"
+          className="grid grid-cols-3 gap-2 rounded-2xl border border-gilt/20 bg-wall-deep/65 backdrop-blur-xl p-1.5"
+        >
+          {TIERS.map((t) => {
+            const active = t === heroTier;
+            return (
+              <button
+                key={t}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setHeroTier(t)}
+                className={`relative overflow-hidden rounded-xl px-3 py-2.5 sm:py-3 text-left transition-colors cursor-pointer ${
+                  active ? "bg-white/[0.08] text-ivory" : "text-blush/70 hover:text-ivory hover:bg-white/[0.03]"
+                }`}
+              >
+                <span className="block text-xs sm:text-sm font-medium leading-tight">{EXHIBITS[t].tab}</span>
+                <span className="hidden sm:block mt-0.5 text-[11px] text-mute truncate">{PRICES_MNT[t].toLocaleString("en-US")}₮</span>
+                {active && (
+                  <span
+                    key={`${t}-${running}`}
+                    className={`absolute inset-x-0 bottom-0 h-[2px] bg-gilt-hi ${running ? "tab-fill" : ""}`}
+                    style={{ "--dwell": `${DWELL_MS}ms` } as React.CSSProperties}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-/** Hung salon-style, the largest room largest. */
-export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string; her: string; demoOpen: boolean; openDemo: (t: Tier) => void }) {
+/** Quiet luxury highlight strip immediately below Hero. */
+export const HighlightsStrip = memo(function HighlightsStrip() {
+  const items = [
+    ["360°", "Чөлөөтэй алхах 3D ордон"],
+    ["2 хүн", "Хоёр утаснаас зэрэг уулзана"],
+    ["5 мин", "Зургаа оруулаад л бэлэн"],
+    ["QR карт", "Апп татахгүй шууд нээнэ"],
+  ];
   return (
-    <section id="exhibits" className="px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
-      <div className="max-w-7xl mx-auto">
-        <div className="max-w-2xl">
-          <h2 className="font-display text-4xl sm:text-5xl leading-tight">3 өөр загвараас сонгоорой</h2>
-          <p className="mt-4 text-base sm:text-lg text-blush leading-relaxed">
-            Нэг удаа зураг, захиагаа оруулчихвал гурвууланд нь шууд таарна. Хийж байхдаа аль нь гоё харагдахыг сольж үзээд сонгоорой.
-          </p>
-        </div>
+    <div className="bg-wall border-y border-gilt/12">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-10 grid grid-cols-2 lg:grid-cols-4 gap-y-6 gap-x-8">
+        {items.map(([k, v]) => (
+          <div key={k} className="text-center lg:text-left lg:border-l lg:first:border-l-0 border-gilt/15 lg:pl-8 lg:first:pl-0">
+            <div className="font-display text-2xl sm:text-3xl text-gilt-hi">{k}</div>
+            <div className="mt-1 text-xs sm:text-sm text-mute">{v}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
 
-        <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-14 items-start">
-          {(["3d", "2d", "1d"] as Tier[]).map((t) => {
+/** Editorial tier showcase: flagship 3D full-width card + sleek 2D & 1D twin cards. */
+export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string; her: string; demoOpen: boolean; openDemo: (t: Tier) => void }) {
+  const flagship = EXHIBITS["3d"];
+  const others: Tier[] = ["2d", "1d"];
+
+  return (
+    <section id="exhibits" className="wall px-5 sm:px-8 py-24 sm:py-32">
+      <div className="max-w-7xl mx-auto">
+        <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="text-xs tracking-[0.22em] uppercase text-gilt-hi/90">Цуглуулга</p>
+            <h2 className="mt-3 font-display text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] text-ivory">
+              Гурван ертөнц, нэг түүх
+            </h2>
+          </div>
+          <p className="text-sm sm:text-base text-blush/85 max-w-md leading-relaxed">
+            Зураг, захиагаа нэг удаа оруулахад гурвууланд нь шууд таарна. Хийж байхдаа аль нь таалагдсанаа сольж үзээд сонгоорой.
+          </p>
+        </Reveal>
+
+        {/* Flagship 3D Card */}
+        <Reveal className="mt-14">
+          <article className="lux-card rounded-3xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-7">
+              <FramedTrailer tier="3d" hold={demoOpen} onOpen={openDemo} aspect="aspect-[16/10]" />
+            </div>
+            <div className="lg:col-span-5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/35 bg-gilt/10 px-3.5 py-1 text-[11px] tracking-[0.16em] uppercase text-gilt-hi">
+                ✦ Хамгийн их сонгогддог
+              </span>
+              <div className="mt-4 flex items-baseline justify-between gap-4">
+                <h3 className="font-display text-3xl sm:text-4xl text-ivory">{flagship.name}</h3>
+                <span className="font-display text-3xl sm:text-4xl text-gilt-hi shrink-0 tabular-nums">
+                  {PRICES_MNT["3d"].toLocaleString("en-US")}₮
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs tracking-widest uppercase text-mute">{flagship.tab} · {flagship.kind}</p>
+              <p className="mt-4 text-sm sm:text-base leading-relaxed text-blush/90">{flagship.summary}</p>
+              <ul className="mt-6 space-y-2.5 text-sm text-ivory/85 border-t border-gilt/15 pt-5">
+                {flagship.features.map((f) => (
+                  <li key={f} className="flex items-start gap-3">
+                    <span className="text-gilt-hi mt-0.5 text-xs" aria-hidden="true">✦</span>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link
+                  href={createHref("3d", him, her)}
+                  className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-6 py-3 text-sm hover:bg-gilt-hi transition-colors"
+                >
+                  3D ордон бүтээх
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => openDemo("3d")}
+                  className="inline-flex items-center justify-center rounded-full border border-gilt/35 px-6 py-3 text-sm text-ivory hover:border-gilt-hi hover:bg-gilt/10 transition-colors cursor-pointer"
+                >
+                  Дотор нь орох
+                </button>
+              </div>
+            </div>
+          </article>
+        </Reveal>
+
+        {/* 2D & 1D Twin Cards */}
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {others.map((t) => {
             const ex = EXHIBITS[t];
-            const big = t === "3d";
             const price = `${PRICES_MNT[t].toLocaleString("en-US")}₮`;
             return (
-              <article key={t} className={big ? "lg:col-span-12" : "lg:col-span-6"}>
-                <div className={big ? "grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" : ""}>
-                  <div className={big ? "lg:col-span-7" : ""}>
-                    <FramedTrailer tier={t} hold={demoOpen} onOpen={openDemo} />
-                  </div>
-                  <div className={big ? "lg:col-span-5" : "mt-6"}>
-                    {big && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gilt/15 text-gilt-hi border border-gilt/40 mb-3">
-                        ✦ Хамгийн их сонгогддог
-                      </span>
-                    )}
+              <Reveal key={t}>
+                <article className="lux-card rounded-3xl p-5 sm:p-7 h-full flex flex-col">
+                  <FramedTrailer tier={t} hold={demoOpen} onOpen={openDemo} aspect="aspect-[16/10]" />
+                  <div className="mt-6 flex-1 flex flex-col">
                     <div className="flex items-baseline justify-between gap-4">
-                      <h3 className={`font-display ${big ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl"}`}>{ex.name}</h3>
-                      <span className={`font-display shrink-0 ${big ? "text-3xl sm:text-4xl text-gilt-hi" : "text-2xl sm:text-3xl text-gilt-hi"}`}>{price}</span>
+                      <h3 className="font-display text-2xl sm:text-3xl text-ivory">{ex.name}</h3>
+                      <span className="font-display text-2xl sm:text-3xl text-gilt-hi shrink-0 tabular-nums">{price}</span>
                     </div>
-                    <p className="mt-1 text-sm text-gilt-hi/90">{ex.tab} · {ex.kind.toLowerCase()}</p>
-                    <p className="mt-3 text-base leading-relaxed text-ivory/90 max-w-[34rem]">{ex.summary}</p>
-                    <ul className="mt-4 text-sm text-blush space-y-1.5">
+                    <p className="mt-1 text-xs tracking-widest uppercase text-mute">{ex.tab} · {ex.kind}</p>
+                    <p className="mt-3 text-sm sm:text-base leading-relaxed text-blush/85">{ex.summary}</p>
+                    <ul className="mt-5 space-y-2 text-sm text-ivory/80 border-t border-gilt/12 pt-4">
                       {ex.features.map((f) => (
-                        <li key={f} className="pl-4 relative before:absolute before:left-0 before:top-[0.6em] before:w-1.5 before:h-px before:bg-gilt">
-                          {f}
+                        <li key={f} className="flex items-start gap-2.5">
+                          <span className="text-gilt-hi/80 mt-0.5 text-xs" aria-hidden="true">✦</span>
+                          <span>{f}</span>
                         </li>
                       ))}
                     </ul>
-                    <div className="mt-5 flex flex-wrap gap-3">
-                      <Link href={createHref(t, him, her)} className="btn btn-gilt px-5 py-2.5 text-sm">
+                    <div className="mt-6 pt-2 flex flex-wrap gap-3">
+                      <Link
+                        href={createHref(t, him, her)}
+                        className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-5 py-2.5 text-sm hover:bg-gilt-hi transition-colors"
+                      >
                         Энэ загвараар хийх
                       </Link>
-                      <button type="button" onClick={() => openDemo(t)} className="btn btn-line px-5 py-2.5 text-sm">
+                      <button
+                        type="button"
+                        onClick={() => openDemo(t)}
+                        className="inline-flex items-center justify-center rounded-full border border-gilt/30 px-5 py-2.5 text-sm text-ivory hover:border-gilt-hi hover:bg-gilt/10 transition-colors cursor-pointer"
+                      >
                         Туршиж үзэх
                       </button>
                     </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              </Reveal>
             );
           })}
         </div>
 
-        {/* Compact future teaser below the 3 buyable tiers so it doesn't compete with current purchases */}
-        <article className="mt-16 rounded-2xl border border-gilt/20 bg-gilt/[0.03] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
-          <figure className="relative lg:col-span-5 aspect-video lg:aspect-auto lg:h-full overflow-hidden">
-            <img
-              src="/assets/3d-plus-rotunda.webp"
-              alt="3D-PLUS ордны бөмбөгөр танхим, усан оргилуур"
-              width={960}
-              height={540}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent" aria-hidden />
-            <figcaption className="absolute left-5 bottom-4 font-display text-2xl text-ivory drop-shadow-lg">
-              Тун удахгүй
-            </figcaption>
-          </figure>
-          <div className="lg:col-span-7 p-6 sm:p-8">
-            <span className="text-xs tracking-wider uppercase text-gilt-hi/80">Дараагийн шинэчлэл</span>
-            <h3 className="mt-2 font-display text-2xl sm:text-3xl text-ivory">3D-PLUS Version</h3>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed text-blush max-w-[38rem]">
-              Илүү том, илүү бодит орчин — кино танхим, ресторан, дурантай тагт, нууц цэцэрлэгтэй шинэ 3D ордон удахгүй гарна.
-            </p>
-          </div>
-        </article>
+        {/* Sleek Future Edition Banner */}
+        <Reveal className="mt-8">
+          <article className="lux-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+            <figure className="relative lg:col-span-5 aspect-video lg:aspect-auto lg:h-full overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/3d-plus-rotunda.webp"
+                alt="3D-PLUS ордны бөмбөгөр танхим, усан оргилуур"
+                width={960}
+                height={540}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-wall-deep/85 via-wall-deep/15 to-transparent" aria-hidden="true" />
+              <figcaption className="absolute left-5 bottom-4 inline-flex items-center gap-2 rounded-full bg-wall-deep/75 backdrop-blur-md border border-gilt/30 px-3.5 py-1 text-xs tracking-[0.16em] uppercase text-gilt-hi">
+                Тун удахгүй
+              </figcaption>
+            </figure>
+            <div className="lg:col-span-7 p-6 sm:p-9">
+              <span className="text-[11px] tracking-[0.22em] uppercase text-gilt-hi/80">Дараагийн шинэчлэл</span>
+              <h3 className="mt-2 font-display text-2xl sm:text-3xl text-ivory">3D-PLUS Edition</h3>
+              <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-blush/85 max-w-xl">
+                Илүү том, илүү бодит орчин — кино танхим, лааны гэрэлтэй ресторан, дурантай тагт, нууц цэцэрлэгтэй шинэ 3D ордон удахгүй нээгдэнэ.
+              </p>
+            </div>
+          </article>
+        </Reveal>
       </div>
     </section>
   );
 }
 
-/** A real sequence, so it is numbered. */
+/** 3-step luxury process cards. */
 export const HowSection = memo(function HowSection() {
   return (
-    <section id="how" className="wall-deep px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
+    <section id="how" className="wall-deep px-5 sm:px-8 py-24 sm:py-32 border-t border-gilt/12">
       <div className="max-w-7xl mx-auto">
-        <h2 className="font-display text-4xl sm:text-5xl leading-tight max-w-2xl">Ердөө 3 алхмаар бэлэн болно</h2>
-        <ol className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-0">
+        <Reveal className="max-w-2xl">
+          <p className="text-xs tracking-[0.22em] uppercase text-gilt-hi/90">Хэрхэн ажилладаг вэ</p>
+          <h2 className="mt-3 font-display text-4xl sm:text-5xl leading-[1.08] text-ivory">Ердөө 3 алхмаар бэлэн болно</h2>
+        </Reveal>
+
+        <ol className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="md:px-8 md:first:pl-0 md:last:pr-0 md:border-l md:first:border-l-0 border-gilt/25">
-              <p className="font-display text-7xl text-gilt-grad leading-none" aria-hidden="true">
-                {i + 1}
-              </p>
-              <h3 className="mt-4 font-display text-2xl text-ivory">{s.title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-blush max-w-[26rem]">{s.body}</p>
-            </li>
+            <Reveal key={s.title}>
+              <li className="lux-card rounded-3xl p-7 sm:p-8 h-full flex flex-col justify-between">
+                <div>
+                  <span className="font-display text-5xl sm:text-6xl text-gilt-grad leading-none" aria-hidden="true">
+                    0{i + 1}
+                  </span>
+                  <h3 className="mt-6 font-display text-2xl text-ivory">{s.title}</h3>
+                  <p className="mt-3 text-sm sm:text-base leading-relaxed text-blush/85">{s.body}</p>
+                </div>
+              </li>
+            </Reveal>
           ))}
         </ol>
       </div>
@@ -244,8 +411,22 @@ export const HowSection = memo(function HowSection() {
   );
 });
 
-/** The sample printable card — rendered with the exact same 1800×1200 couture renderer used after checkout. */
-export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
+/** Interactive Couture QR Gift Card + Live Name Personalizer (moved out of Hero so Hero stays cinematic). */
+export function GiftSection({
+  him,
+  setHim,
+  her,
+  setHer,
+  heroTier,
+  coupleLabel,
+}: {
+  him: string;
+  setHim: (v: string) => void;
+  her: string;
+  setHer: (v: string) => void;
+  heroTier: Tier;
+  coupleLabel: string;
+}) {
   const [themeId, setThemeId] = useState<CardThemeId>("ivory");
   const [cardUrl, setCardUrl] = useState("");
 
@@ -269,30 +450,32 @@ export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
   }, [coupleLabel, themeId]);
 
   return (
-    <section id="gift" className="wall px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-6 flex flex-col items-center gap-6">
-          <div className="w-full max-w-[33rem] -rotate-1 hover:rotate-0 transition-transform duration-500">
-            {cardUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cardUrl}
-                alt="Жишээ 3D музейг нээх L'AMOUR хэвлэлийн QR бэлгийн карт"
-                width={1800}
-                height={1200}
-                className="w-full h-auto rounded-2xl shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)] block"
-              />
-            ) : (
-              <div
-                className="w-full aspect-[3/2] rounded-2xl border border-gilt/25 bg-white/[0.04] flex items-center justify-center text-sm text-blush shadow-[0_40px_80px_-24px_rgba(0,0,0,0.95)]"
-                aria-hidden="true"
-              >
-                Картыг ачаалж байна…
-              </div>
-            )}
+    <section id="gift" className="wall px-5 sm:px-8 py-24 sm:py-32 border-t border-gilt/12">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        <Reveal className="lg:col-span-6 flex flex-col items-center gap-6">
+          <div className="relative w-full max-w-[33rem]">
+            <div className="absolute -inset-6 rounded-[2rem] bg-[radial-gradient(60%_60%_at_50%_50%,rgba(217,184,114,0.18),transparent_72%)] pointer-events-none" aria-hidden="true" />
+            <div className="relative -rotate-1 hover:rotate-0 transition-transform duration-700 ease-[var(--ease-curtain)]">
+              {cardUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={cardUrl}
+                  alt="Жишээ 3D музейг нээх L'AMOUR хэвлэлийн QR бэлгийн карт"
+                  width={1800}
+                  height={1200}
+                  className="w-full h-auto rounded-2xl shadow-[0_44px_90px_-24px_rgba(0,0,0,0.95)] block"
+                />
+              ) : (
+                <div
+                  className="w-full aspect-[3/2] rounded-2xl border border-gilt/20 bg-white/[0.03] flex items-center justify-center text-sm text-blush"
+                  aria-hidden="true"
+                >
+                  Картыг урлаж байна…
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* 3 Couture theme swatches */}
           <div className="flex flex-wrap justify-center gap-2" role="radiogroup" aria-label="Картны 3 загвар">
             {(Object.values(CARD_THEMES) as CardTheme[]).map((item) => {
               const active = item.id === themeId;
@@ -303,10 +486,10 @@ export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
                   role="radio"
                   aria-checked={active}
                   onClick={() => setThemeId(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs border transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs border transition-all cursor-pointer ${
                     active
                       ? "border-gilt-hi bg-gilt/15 text-ivory"
-                      : "border-white/15 bg-white/5 text-blush hover:border-gilt/50 hover:text-ivory"
+                      : "border-white/15 bg-white/[0.03] text-blush hover:border-gilt/50 hover:text-ivory"
                   }`}
                 >
                   <span className="w-3 h-3 rounded-full border border-white/30" style={{ background: item.swatch }} aria-hidden="true" />
@@ -315,45 +498,86 @@ export function GiftSection({ coupleLabel }: { coupleLabel: string }) {
               );
             })}
           </div>
-        </div>
+        </Reveal>
 
-        <div className="lg:col-span-6">
-          <h2 className="font-display text-4xl sm:text-5xl leading-tight">Хайртдаа ингэж бэлэглэнэ</h2>
-          <p className="mt-4 text-base sm:text-lg text-blush leading-relaxed max-w-[34rem]">
-            Төлбөрөө хийнгүүт 3 өнгөний загвараас сонгоод хэвлэхэд бэлэн чанартай QR картаа татаж авна, эсвэл линкээр нь
-            шууд явуулчихна. Хажуугийн жишээ QR жинхэнэ шүү — утсаараа уншуулаад үзээрэй.
+        <Reveal className="lg:col-span-6">
+          <p className="text-xs tracking-[0.22em] uppercase text-gilt-hi/90">Хэвлэх QR бэлгийн карт</p>
+          <h2 className="mt-3 font-display text-4xl sm:text-5xl leading-[1.08] text-ivory">Хайртдаа ингэж бэлэглэнэ</h2>
+          <p className="mt-4 text-sm sm:text-base text-blush/85 leading-relaxed max-w-xl">
+            Доор өөрсдийн нэрээ бичээд карт дээр хэрхэн харагдахыг шууд шалгаарай. Хажуугийн QR код жинхэнэ шүү — утсаараа уншуулаад үзэж болно.
           </p>
-          <ul className="mt-8 space-y-5 max-w-[34rem]">
+
+          {/* Live Name Personalizer right where it makes visual magic */}
+          <form
+            action="/create"
+            onSubmit={(e) => {
+              e.preventDefault();
+              trackEvent("studio_start", { tier: heroTier, hasNames: Boolean(him.trim() || her.trim()), from: "gift_card" });
+              window.location.assign(createHref(heroTier, him, her));
+            }}
+            className="mt-7 lux-card rounded-2xl p-5 max-w-xl"
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs tracking-wide text-mute">
+                Залуугийн нэр
+                <input
+                  value={him}
+                  onChange={(e) => setHim(e.target.value)}
+                  maxLength={24}
+                  autoComplete="off"
+                  placeholder="Бат"
+                  className="field mt-1.5"
+                />
+              </label>
+              <label className="block text-xs tracking-wide text-mute">
+                Бүсгүйн нэр
+                <input
+                  value={her}
+                  onChange={(e) => setHer(e.target.value)}
+                  maxLength={24}
+                  autoComplete="off"
+                  placeholder="Сараа"
+                  className="field mt-1.5"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="mt-4 w-full inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-6 py-3.5 text-sm hover:bg-gilt-hi transition-colors cursor-pointer"
+            >
+              {him.trim() && her.trim() ? `${him.trim()} & ${her.trim()} — музейгээ бүтээх →` : "Энэ нэрээрээ музейгээ бүтээх →"}
+            </button>
+          </form>
+
+          <ul className="mt-8 space-y-4 max-w-xl">
             {GIFT_POINTS.map(([title, body]) => (
-              <li key={title} className="border-l border-gilt/50 pl-5">
-                <p className="font-display text-2xl">{title}</p>
-                <p className="mt-1 text-base text-blush leading-relaxed">{body}</p>
+              <li key={title} className="border-l border-gilt/35 pl-4">
+                <p className="font-display text-xl text-ivory">{title}</p>
+                <p className="mt-0.5 text-sm text-blush/80 leading-relaxed">{body}</p>
               </li>
             ))}
-            <li className="border-l border-gilt/50 pl-5">
-              <p className="font-display text-2xl">Ойн өдрүүдээрээ зураг нэмээд яваарай</p>
-              <p className="mt-1 text-base text-blush leading-relaxed">
-                Нэг үзээд орхих бэлэг биш — засах линкээрээ хэзээ ч ороод шинэ зураг, захиа нэмж баяжуулж болно.
-              </p>
-            </li>
           </ul>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
 }
 
+/** Minimal editorial FAQ accordion. */
 export const FaqSection = memo(function FaqSection() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   return (
-    <section id="faq" className="wall-deep px-5 sm:px-8 py-16 sm:py-24 border-t border-gilt/15">
+    <section id="faq" className="wall-deep px-5 sm:px-8 py-24 sm:py-32 border-t border-gilt/12">
       <div className="max-w-3xl mx-auto">
-        <h2 className="font-display text-4xl sm:text-5xl leading-tight">Түгээмэл асуултууд</h2>
-        <div className="mt-10 border-t border-gilt/30">
+        <Reveal>
+          <p className="text-xs tracking-[0.22em] uppercase text-gilt-hi/90">Тусламж</p>
+          <h2 className="mt-3 font-display text-4xl sm:text-5xl leading-tight text-ivory">Түгээмэл асуултууд</h2>
+        </Reveal>
+        <div className="mt-12 border-t border-gilt/20">
           {FAQS.map((item, idx) => {
             const open = openFaq === idx;
             return (
-              <div key={item.q} className="faq-accordion border-b border-gilt/30" data-open={open}>
+              <div key={item.q} className="faq-accordion border-b border-gilt/20" data-open={open}>
                 <h3>
                   <button
                     type="button"
@@ -361,9 +585,9 @@ export const FaqSection = memo(function FaqSection() {
                     aria-expanded={open}
                     aria-controls={`faq-a-${idx}`}
                     onClick={() => setOpenFaq(open ? null : idx)}
-                    className="w-full py-5 flex items-center justify-between gap-6 text-left cursor-pointer"
+                    className="w-full py-6 flex items-center justify-between gap-6 text-left cursor-pointer group"
                   >
-                    <span className="text-lg text-ivory">{item.q}</span>
+                    <span className="text-base sm:text-lg text-ivory group-hover:text-gilt-hi transition-colors">{item.q}</span>
                     <svg className="faq-mark shrink-0 text-gilt-hi" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                       <path d="M9 2V16M2 9H16" stroke="currentColor" strokeWidth="1.5" />
                     </svg>
@@ -371,7 +595,7 @@ export const FaqSection = memo(function FaqSection() {
                 </h3>
                 <div id={`faq-a-${idx}`} role="region" aria-labelledby={`faq-q-${idx}`} className="faq-accordion-content">
                   <div>
-                    <p className="pb-6 text-base leading-relaxed text-blush max-w-[38rem]">{item.a}</p>
+                    <p className="pb-6 text-sm sm:text-base leading-relaxed text-blush/85 max-w-2xl">{item.a}</p>
                   </div>
                 </div>
               </div>
@@ -383,36 +607,45 @@ export const FaqSection = memo(function FaqSection() {
   );
 });
 
+/** Monumental luxury closing invitation. */
 export function ClosingSection({ ctaHref, resume, openDemo }: { ctaHref: string; resume: Resume; openDemo: (t: Tier) => void }) {
   return (
-    <section className="wall px-5 sm:px-8 py-20 sm:py-28 text-center border-t border-gilt/15">
-      <div className="max-w-3xl mx-auto">
+    <section className="wall px-5 sm:px-8 py-28 sm:py-36 text-center border-t border-gilt/12 relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_50%,rgba(217,184,114,0.12),transparent_70%)] pointer-events-none" aria-hidden="true" />
+      <Reveal className="relative z-10 max-w-3xl mx-auto">
         <LamourCrest className="w-14 h-14 mx-auto" />
-        <h2 className="mt-6 font-display text-4xl sm:text-6xl leading-[1.08]">
-          Өөрсдийн музейгээ <span className="text-gilt-grad">өнөөдөр хийж үзээрэй</span>
+        <h2 className="mt-7 font-display text-4xl sm:text-6xl leading-[1.06] text-ivory">
+          Өөрсдийн музейгээ <span className="text-gilt-grad">өнөөдөр бүтээгээрэй</span>
         </h2>
-        <p className="mt-5 text-base sm:text-lg text-blush leading-relaxed max-w-xl mx-auto">
-          Эхлээд үнэгүй хийгээд, дотор нь орж шалгаарай. Яг таалагдсан үедээ л нээгээд хайртдаа бэлэглээрэй.
+        <p className="mt-5 text-sm sm:text-lg text-blush/85 leading-relaxed max-w-xl mx-auto">
+          Эхлээд үнэгүй хийгээд дотор нь орж шалгаарай. Яг таалагдсан үедээ л QPay-ээр нээгээд хайртдаа бэлэглээрэй.
         </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Link href={ctaHref} className="btn btn-gilt px-7 py-4 text-base">
-            {resume ? "Музейгээ үргэлжлүүлэх" : "Үнэгүй хийж эхлэх"}
+        <div className="mt-10 flex flex-col sm:flex-row justify-center gap-3.5">
+          <Link
+            href={ctaHref}
+            className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-8 py-4 text-sm sm:text-base hover:bg-gilt-hi transition-colors shadow-[0_18px_44px_-12px_rgba(0,0,0,0.9)]"
+          >
+            {resume ? "Музейгээ үргэлжлүүлэх" : "Үнэгүй хийж эхлэх →"}
           </Link>
-          <button type="button" onClick={() => openDemo("3d")} className="btn btn-line px-7 py-4 text-base">
-            Жишээ музейг үзэх
+          <button
+            type="button"
+            onClick={() => openDemo("3d")}
+            className="inline-flex items-center justify-center rounded-full border border-gilt/35 px-8 py-4 text-sm sm:text-base text-ivory hover:border-gilt-hi hover:bg-gilt/10 transition-colors cursor-pointer"
+          >
+            3D жишээ үзэх
           </button>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
 
 export const SiteFooter = memo(function SiteFooter() {
   return (
-    <footer className="bg-wall-deep border-t border-gilt/20 px-5 sm:px-8 py-8">
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-5 text-sm text-mute">
+    <footer className="bg-wall-deep border-t border-gilt/15 px-5 sm:px-8 py-10">
+      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-xs sm:text-sm text-mute">
         <LamourLogo size="sm" withSubtitle />
-        <nav aria-label="Хөлийн цэс" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+        <nav aria-label="Хөлийн цэс" className="flex flex-wrap justify-center gap-x-7 gap-y-2">
           {NAV.map(([href, label]) => (
             <a key={href} href={href} className="hover:text-ivory transition-colors">
               {label}

@@ -55,13 +55,51 @@ html {
 .wall {
   background-color: var(--color-wall);
   background-image:
-    radial-gradient(60% 55% at 72% 30%, rgba(143, 34, 66, 0.42), transparent 70%),
-    radial-gradient(45% 45% at 12% 10%, rgba(217, 184, 114, 0.14), transparent 70%),
-    radial-gradient(60% 50% at 40% 100%, rgba(107, 21, 36, 0.35), transparent 72%);
+    radial-gradient(65% 50% at 75% 18%, rgba(143, 34, 66, 0.28), transparent 68%),
+    radial-gradient(45% 40% at 15% 8%, rgba(217, 184, 114, 0.10), transparent 65%),
+    radial-gradient(55% 45% at 50% 100%, rgba(107, 21, 36, 0.24), transparent 70%);
 }
 .wall-deep {
   background-color: var(--color-wall-deep);
-  background-image: radial-gradient(55% 70% at 25% 45%, rgba(143, 34, 66, 0.3), transparent 72%);
+  background-image:
+    radial-gradient(55% 65% at 22% 40%, rgba(143, 34, 66, 0.20), transparent 70%),
+    radial-gradient(40% 45% at 85% 80%, rgba(217, 184, 114, 0.06), transparent 65%);
+}
+
+/* Luxury glass card surface for modern editorial landing */
+.lux-card {
+  background: linear-gradient(180deg, rgba(255, 248, 240, 0.045) 0%, rgba(255, 248, 240, 0.015) 100%);
+  border: 1px solid rgba(234, 212, 155, 0.16);
+  box-shadow:
+    0 1px 0 rgba(255, 248, 235, 0.08) inset,
+    0 32px 70px -28px rgba(0, 0, 0, 0.85);
+  transition: border-color 0.35s var(--ease-curtain), transform 0.35s var(--ease-curtain), box-shadow 0.35s var(--ease-curtain);
+}
+.lux-card:hover {
+  border-color: rgba(234, 212, 155, 0.34);
+}
+
+/* Sleek cinema viewport replacing thick vintage gold frames on landing */
+.cinema-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #0d0408;
+  border: 1px solid rgba(234, 212, 155, 0.22);
+  box-shadow:
+    0 1px 0 rgba(255, 248, 235, 0.14) inset,
+    0 36px 80px -26px rgba(0, 0, 0, 0.92);
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.8s var(--ease-curtain), transform 0.8s var(--ease-curtain);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
 }
 
 /* Warm halo a picture light throws on the wall behind a frame. */
@@ -69,8 +107,8 @@ html {
 .picture-light::before {
   content: "";
   position: absolute;
-  inset: -12% -8% -6%;
-  background: radial-gradient(50% 50% at 50% 42%, rgba(234, 212, 155, 0.22), rgba(143, 34, 66, 0.18) 45%, transparent 72%);
+  inset: -10% -6% -4%;
+  background: radial-gradient(50% 50% at 50% 42%, rgba(234, 212, 155, 0.14), rgba(143, 34, 66, 0.14) 48%, transparent 72%);
   pointer-events: none;
 }
 

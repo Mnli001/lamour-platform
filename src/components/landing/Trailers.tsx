@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } fr
 import type { Tier } from "@/lib/schema";
 import { DWELL_MS, EXHIBITS, TIERS } from "./content";
 
-function useOnScreen<T extends Element>(threshold = 0.1, initial = false) {
+export function useOnScreen<T extends Element>(threshold = 0.1, initial = false) {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(initial);
   useEffect(() => {
@@ -20,11 +20,11 @@ function useOnScreen<T extends Element>(threshold = 0.1, initial = false) {
 
 const TRAILER_VERSION: Record<Tier, number> = { "1d": 13, "2d": 13, "3d": 12 };
 
-function videoSrc(t: Tier) {
+export function videoSrc(t: Tier) {
   return `/videos/trailer-${t}.mp4?v=${TRAILER_VERSION[t]}`;
 }
 
-function posterSrc(t: Tier) {
+export function posterSrc(t: Tier) {
   return `/videos/poster-${t}.jpg?v=${TRAILER_VERSION[t]}`;
 }
 
@@ -58,21 +58,17 @@ function activateOnKey(e: KeyboardEvent, fn: () => void) {
 }
 
 /**
- * The hero: all three museums take turns on one screen, 1D then 2D then 3D,
- * so a visitor sees what they are buying before reading a word.
- * Uses a single active `<video key={tier}>` (never stacked opacity-0 videos or `<button>`
- * wrappers, both of which stall Safari's CoreAnimation video compositor until scroll).
+ * Full-bleed cinematic background film for the Luxury Hero.
+ * Cycles automatically between 3D -> 2D -> 1D while visible and not paused by an open modal.
  */
-export const TrailerStage = memo(function TrailerStage({
+export const HeroBackdropVideo = memo(function HeroBackdropVideo({
   tier,
   onTier,
   hold,
-  onOpen,
 }: {
   tier: Tier;
   onTier: (t: Tier) => void;
   hold: boolean;
-  onOpen: (t: Tier) => void;
 }) {
   const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.05, true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -118,92 +114,51 @@ export const TrailerStage = memo(function TrailerStage({
   }, [tier, running, onTier]);
 
   return (
-    <div ref={stageRef} className="picture-light">
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => onOpen(tier)}
-        onKeyDown={(e) => activateOnKey(e, () => onOpen(tier))}
-        aria-label={`${EXHIBITS[tier].name}: жишээ музейд орох`}
-        className="frame group relative block w-full text-left cursor-pointer"
-      >
-        <div className="canvas block aspect-[16/10]">
-          {/* Underlying poster prevents any dark flash while switching tiers */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={posterSrc(tier)}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <video
-            key={tier}
-            ref={attachVideo}
-            src={videoSrc(tier)}
-            poster={posterSrc(tier)}
-            autoPlay={running}
-            loop
-            muted
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-            onLoadedMetadata={(e) => {
-              if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
-            }}
-            onLoadedData={(e) => {
-              if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
-            }}
-            onCanPlay={(e) => {
-              if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
-            }}
-            onCanPlayThrough={(e) => {
-              if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
-            }}
-            style={{ transform: "translateZ(0)" }}
-            className="relative z-10 block w-full h-full object-cover"
-          />
-          <span className="absolute z-20 inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent pointer-events-none">
-            <span>
-              <span className="block font-display text-xl sm:text-2xl text-ivory leading-tight">{EXHIBITS[tier].name}</span>
-              <span className="block text-xs sm:text-sm text-blush">{EXHIBITS[tier].kind}</span>
-            </span>
-            <span className="btn btn-gilt px-3.5 py-2 text-xs sm:text-sm shrink-0">Орж үзэх</span>
-          </span>
-        </div>
-      </div>
-
-      <div role="tablist" aria-label="Музейн загвар" className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-        {TIERS.map((t) => {
-          const active = t === tier;
-          return (
-            <button
-              key={t}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => onTier(t)}
-              className={`relative pt-3 pb-1 text-left cursor-pointer transition-colors ${active ? "text-ivory" : "text-mute hover:text-ivory"}`}
-            >
-              <span className="absolute inset-x-0 top-0 h-px bg-gilt/30" aria-hidden="true" />
-              {active && (
-                <span
-                  key={`${t}-${running}`}
-                  className={`absolute inset-x-0 top-0 h-0.5 bg-gilt-hi ${running ? "tab-fill" : ""}`}
-                  style={{ "--dwell": `${DWELL_MS}ms` } as React.CSSProperties}
-                  aria-hidden="true"
-                />
-              )}
-              <span className="block text-sm sm:text-base font-medium">{EXHIBITS[t].tab}</span>
-            </button>
-          );
-        })}
-      </div>
+    <div ref={stageRef} className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+      {/* Underlying poster prevents any dark flash while switching tiers */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={posterSrc(tier)}
+        alt=""
+        className="absolute inset-0 w-full h-full object-cover scale-[1.03] opacity-55"
+      />
+      <video
+        key={tier}
+        ref={attachVideo}
+        src={videoSrc(tier)}
+        poster={posterSrc(tier)}
+        autoPlay={running}
+        loop
+        muted
+        playsInline
+        preload="auto"
+        disablePictureInPicture
+        onLoadedMetadata={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+        onLoadedData={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+        onCanPlay={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+        onCanPlayThrough={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+        style={{ transform: "translateZ(0) scale(1.03)" }}
+        className="relative z-10 block w-full h-full object-cover opacity-55"
+      />
+      {/* Velvet burgundy-noir cinematic vignettes preserving L'AMOUR's exact color DNA */}
+      <div className="absolute inset-0 z-20 bg-gradient-to-b from-wall-deep/80 via-wall/45 to-wall" />
+      <div className="absolute inset-0 z-20 bg-[radial-gradient(68%_60%_at_50%_42%,transparent_0%,rgba(14,5,9,0.72)_100%)]" />
     </div>
   );
 });
 
-/** A trailer hung in a gilt frame. Mounts its `<video>` only when visible so Safari never hits decoder limits. */
-export const FramedTrailer = memo(function FramedTrailer({ tier, hold = false, onOpen }: { tier: Tier; hold?: boolean; onOpen: (t: Tier) => void }) {
+/** Sleek modern cinema viewport with 1px champagne hairline and subtle play affordance. */
+export const FramedTrailer = memo(function FramedTrailer({
+  tier,
+  hold = false,
+  onOpen,
+  aspect = "aspect-[16/10]",
+}: {
+  tier: Tier;
+  hold?: boolean;
+  onOpen: (t: Tier) => void;
+  aspect?: string;
+}) {
   const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.1);
   const video = useRef<HTMLVideoElement | null>(null);
   const running = visible && !hold;
@@ -244,42 +199,43 @@ export const FramedTrailer = memo(function FramedTrailer({ tier, hold = false, o
         onClick={() => onOpen(tier)}
         onKeyDown={(e) => activateOnKey(e, () => onOpen(tier))}
         aria-label={`${EXHIBITS[tier].name}: дотогш орж үзэх`}
-        className="frame group relative block w-full text-left cursor-pointer"
+        className={`cinema-frame group relative block w-full text-left cursor-pointer ${aspect}`}
       >
-        <div className="canvas block aspect-[16/10]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={posterSrc(tier)}
-            alt={EXHIBITS[tier].name}
-            loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={posterSrc(tier)}
+          alt={EXHIBITS[tier].name}
+          loading="lazy"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        {visible && (
+          <video
+            ref={attachVideo}
+            src={videoSrc(tier)}
+            poster={posterSrc(tier)}
+            autoPlay={running}
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            onLoadedMetadata={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+            onLoadedData={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+            onCanPlay={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+            style={{ transform: "translateZ(0)" }}
+            className="relative z-10 block w-full h-full object-cover transition-transform duration-700 ease-[var(--ease-curtain)] group-hover:scale-[1.03]"
           />
-          {visible && (
-            <video
-              ref={attachVideo}
-              src={videoSrc(tier)}
-              poster={posterSrc(tier)}
-              autoPlay={running}
-              loop
-              muted
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              onLoadedMetadata={(e) => {
-                if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
-              }}
-              onLoadedData={(e) => {
-                if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
-              }}
-              onCanPlay={(e) => {
-                if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget);
-              }}
-              style={{ transform: "translateZ(0)" }}
-              className="relative z-10 block w-full h-full object-cover transition-transform duration-500 ease-[var(--ease-curtain)] group-hover:scale-[1.025]"
-            />
-          )}
-          <span className="absolute z-20 left-3 bottom-3 btn btn-gilt px-3.5 py-2 text-xs opacity-0 translate-y-1 transition duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 pointer-events-none">
-            Орж үзэх
+        )}
+        <div className="absolute inset-0 z-20 bg-gradient-to-t from-wall-deep/80 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute z-30 inset-x-4 bottom-4 flex items-center justify-between gap-3 pointer-events-none">
+          <span className="inline-flex items-center gap-2 rounded-full bg-wall-deep/75 backdrop-blur-md border border-gilt/25 px-3.5 py-1.5 text-xs tracking-wide text-ivory">
+            <span className="w-1.5 h-1.5 rounded-full bg-gilt-hi animate-pulse" aria-hidden="true" />
+            Шууд турших
+          </span>
+          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-ivory/95 text-ink shadow-lg transition-transform duration-300 group-hover:scale-105">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+              <path d="M3.5 2.3L11.5 7L3.5 11.7V2.3Z" />
+            </svg>
           </span>
         </div>
       </div>

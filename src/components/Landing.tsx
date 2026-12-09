@@ -7,7 +7,18 @@ import { loadStoredStudio } from "@/lib/studio-storage";
 import Analytics from "./Analytics";
 import DemoModal from "./DemoModal";
 import { createHref } from "./landing/content";
-import { ClosingSection, ExhibitsSection, FaqSection, GiftSection, HeroSection, HowSection, SiteFooter, SiteHeader, type Resume } from "./landing/sections";
+import {
+  ClosingSection,
+  ExhibitsSection,
+  FaqSection,
+  GiftSection,
+  HeroSection,
+  HighlightsStrip,
+  HowSection,
+  SiteFooter,
+  SiteHeader,
+  type Resume,
+} from "./landing/sections";
 
 /** The public home page. Holds the hero's choices (tier, names) and the open demo; sections live in ./landing. */
 export default function Landing() {
@@ -46,17 +57,14 @@ export default function Landing() {
         <HeroSection
           heroTier={heroTier}
           setHeroTier={setHeroTier}
-          him={him}
-          setHim={setHim}
-          her={her}
-          setHer={setHer}
           demoOpen={demoTier !== null}
           openDemo={openDemo}
           resume={resume}
         />
+        <HighlightsStrip />
         <ExhibitsSection him={him} her={her} demoOpen={demoTier !== null} openDemo={openDemo} />
         <HowSection />
-        <GiftSection coupleLabel={coupleLabel} />
+        <GiftSection him={him} setHim={setHim} her={her} setHer={setHer} heroTier={heroTier} coupleLabel={coupleLabel} />
         <FaqSection />
         <ClosingSection ctaHref={resume ? "/create" : createHref(heroTier, him, her)} resume={resume} openDemo={openDemo} />
       </main>
