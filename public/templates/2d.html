@@ -19,6 +19,7 @@ input,textarea{-webkit-user-select:text;user-select:text;font-family:inherit}
 .serif{font-family:'Cormorant Garamond',Georgia,serif}
 .hidden{display:none!important}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;padding:0}
+body.touch input,body.touch textarea,body.touch select{font-size:16px!important}
 #stage{position:fixed;inset:0;z-index:1}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
 html.swipe-fs-on,body.swipe-fs-on{height:auto!important;min-height:calc(100lvh + 180px)!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch}
@@ -6155,11 +6156,13 @@ async function boot() {
     const shortSide = () => Math.min(screen.width || 0, screen.height || 0);
     const barVisible = () => {
         const s = shortSide();
-        return innerWidth > innerHeight && innerHeight < 520 && !document.fullscreenElement && s > 0 && (s - innerHeight) >= 34;
+        const diff = s - innerHeight;
+        const zoomed = Boolean(window.visualViewport && window.visualViewport.scale > 1.05);
+        return !zoomed && innerWidth > innerHeight && innerHeight < 520 && !document.fullscreenElement && s > 0 && diff >= 34 && diff <= 125;
     };
     const hide = (unlockScroll) => {
         if (!active) return;
-        active = false;
+        active = false; dismissed = true;
         el.classList.add('out');
         setTimeout(() => { el.classList.remove('on', 'out'); }, 280);
         if (unlockScroll) {
@@ -6169,32 +6172,29 @@ async function boot() {
         }
         try { onResize(); } catch {}
     };
-    const check = () => {
-        if (dismissed || document.fullscreenElement) { hide(true); return; }
-        if (innerHeight > innerWidth) { hide(true); return; }
-        if (!active && barVisible()) {
+    const check = (allowOpen) => {
+        if (document.fullscreenElement || innerHeight > innerWidth) { hide(true); return; }
+        if (active) {
+            const s = shortSide();
+            if (innerHeight >= openH + 24 || (s > 0 && (s - innerHeight) < 26)) hide(false);
+            return;
+        }
+        if (!allowOpen || dismissed) return;
+        if (barVisible()) {
             active = true;
             openH = innerHeight;
             document.documentElement.classList.add('swipe-fs-on');
             document.body.classList.add('swipe-fs-on');
             el.classList.remove('out');
             el.classList.add('on');
-        } else if (active) {
-            const s = shortSide();
-            if (innerHeight >= openH + 24 || (s > 0 && (s - innerHeight) < 26)) {
-                hide(false);
-            }
         }
     };
     el.querySelector('#swipe-fs-skip').addEventListener('click', () => { dismissed = true; hide(true); });
-    window.addEventListener('scroll', () => {
-        if (!active) return;
-        if (window.scrollY > 36) setTimeout(check, 120);
-    }, { passive: true });
-    window.addEventListener('resize', () => setTimeout(check, 80), { passive: true });
-    window.addEventListener('orientationchange', () => { dismissed = false; setTimeout(check, 260); setTimeout(check, 600); }, { passive: true });
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(check, 80), { passive: true });
-    setTimeout(check, 500);
+    window.addEventListener('scroll', () => { if (active && window.scrollY > 36) setTimeout(() => check(false), 120); }, { passive: true });
+    window.addEventListener('resize', () => { if (active) setTimeout(() => check(false), 80); }, { passive: true });
+    window.addEventListener('orientationchange', () => { dismissed = false; setTimeout(() => check(true), 260); setTimeout(() => check(true), 600); }, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (active) setTimeout(() => check(false), 80); }, { passive: true });
+    setTimeout(() => check(true), 500);
 })();
 boot().catch(e => { console.error(e); const el = $('err'); el.style.display = 'flex'; el.textContent = 'Алдаа гарлаа: ' + (e.message || e); });
 

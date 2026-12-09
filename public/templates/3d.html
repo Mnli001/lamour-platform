@@ -412,6 +412,9 @@ body.selfie #photo-modal{z-index:80}
 #jb-yt-wrap{display:none;margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid rgba(243,212,155,.32);background:#000;aspect-ratio:16/9}
 #jb-yt-wrap.active{display:block}
 #jb-yt-wrap iframe{width:100%;height:100%;border:0;display:block}
+#jb-sync-btn{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:85;display:none;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(243,212,155,.65);background:linear-gradient(180deg,#e6c27a,#c79849);color:#230d12;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.55);cursor:pointer;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#jb-sync-btn.on{display:inline-flex}
+body.touch input,body.touch textarea,body.touch select{font-size:16px!important}
 #jb .jb-own{margin-top:10px;display:flex;gap:8px}
 #jb .jb-own label,#jb .jb-own button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:0;cursor:pointer;font:600 13px Inter,system-ui,sans-serif}
 #jb .jb-own label{background:linear-gradient(180deg,#f6dfae,#d8ad62);color:#2a1218}
@@ -9391,28 +9394,66 @@ const Jukebox = {
         const fb = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
         return fb ? fb[1] : null;
     },
+    hideSyncBtn() {
+        const b = $('jb-sync-btn');
+        if (b) b.classList.remove('on');
+    },
+    unmuteAndSyncYT() {
+        const ifr = $('jb-yt-wrap')?.querySelector('iframe');
+        const elapsed = this.cur && this.cur.startedAt ? Math.max(0, Math.floor((Date.now() - this.cur.startedAt) / 1000)) : 0;
+        if (ifr && ifr.contentWindow) {
+            try {
+                ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: '' }), '*');
+                if (elapsed > 1) ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [elapsed, true] }), '*');
+                ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: '' }), '*');
+            } catch (e) { }
+        }
+        this.hideSyncBtn();
+        $('jb-st').textContent = 'YouTube тоглож байна — цонхыг хаасан ч үргэлжилнэ';
+    },
     clearYT() {
         const w = $('jb-yt-wrap');
         if (w) { w.innerHTML = ''; w.classList.remove('active'); }
+        this.hideSyncBtn();
     },
-    playYT(raw, fromRemote) {
+    playYT(raw, fromRemote, startedAt) {
         const vid = this.parseYT(raw);
         if (!vid) { $('jb-st').textContent = 'YouTube линк буруу байна (жишээ: youtu.be/...)'; return; }
         if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); }
         if (!Audio.enabled) setSound(true);
         Music.duck(true);
         if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.35);
-        this.cur = { key: 'yt-' + vid, name: 'YouTube дуу', own: true, yt: vid };
+        const startTs = startedAt || Date.now();
+        const startSec = fromRemote && startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0;
+        const remoteMobile = Boolean(fromRemote && IS_TOUCH);
+        this.cur = { key: 'yt-' + vid, name: 'YouTube дуу', own: true, yt: vid, startedAt: startTs };
         const w = $('jb-yt-wrap');
         if (w) {
-            w.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&playsinline=1&rel=0" title="YouTube дуу" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+            const qs = `autoplay=1&playsinline=1&rel=0&enablejsapi=1${remoteMobile ? '&mute=1' : ''}${startSec > 0 ? '&start=' + startSec : ''}`;
+            w.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?${qs}" title="YouTube дуу" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
             w.classList.add('active');
         }
         if (!fromRemote) {
             const inp = $('jb-yt-in'); if (inp) inp.value = '';
-            if (MP.open) MP.send({ t: 'jb-yt', vid });
+            if (MP.open) MP.send({ t: 'jb-yt', vid, startedAt: startTs });
+            this.hideSyncBtn();
+            $('jb-st').textContent = 'YouTube тоглож байна — цонхыг хаасан ч үргэлжилнэ';
+        } else if (remoteMobile) {
+            let btn = $('jb-sync-btn');
+            if (!btn) {
+                btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = 'jb-sync-btn';
+                btn.onclick = () => Jukebox.unmuteAndSyncYT();
+                document.body.appendChild(btn);
+            }
+            btn.textContent = `🔊 ${partnerName()} YouTube дуу тавилаа — Сонсох`;
+            btn.classList.add('on');
+            $('jb-st').textContent = 'Утсан дээр дууг нээхийн тулд дээрх «🔊 Сонсох» товчийг дарна уу';
+        } else {
+            this.hideSyncBtn();
+            $('jb-st').textContent = 'YouTube тоглож байна — цонхыг хаасан ч үргэлжилнэ';
         }
-        $('jb-st').textContent = 'YouTube тоглож байна — цонхыг хаасан ч үргэлжилнэ';
         showToast(fromRemote ? `🎵 ${partnerName()} YouTube дуу тавилаа` : '🎵 YouTube дуу тавигдлаа', 3600);
         this.render();
     },
@@ -9490,7 +9531,7 @@ const Jukebox = {
     },
     onRemote(d) {
         if (d.t === 'jb-play') this.playTrack(d.i, true);
-        else if (d.t === 'jb-yt' && d.vid) this.playYT(d.vid, true);
+        else if (d.t === 'jb-yt' && d.vid) this.playYT(d.vid, true, d.startedAt);
         else if (d.t === 'jb-stop') this.stop('remote');
         else if (d.t === 'jb-head') { this.incoming = { key: d.key, name: String(d.name || 'Дуу').slice(0, 48), n: Math.min(d.n | 0, 1100), parts: [] }; showToast(`🎵 ${partnerName()} дуу илгээж байна…`); }
         else if (d.t === 'jb-part') { const I = this.incoming; if (I && I.key === d.key && Number.isInteger(d.i) && d.i >= 0 && d.i < I.n) I.parts[d.i] = String(d.d).slice(0, JB_CHUNK); }
@@ -16774,11 +16815,13 @@ if (new URLSearchParams(location.search).has('debug')) window.__L = { get scene(
     const shortSide = () => Math.min(screen.width || 0, screen.height || 0);
     const barVisible = () => {
         const s = shortSide();
-        return innerWidth > innerHeight && innerHeight < 520 && !document.fullscreenElement && s > 0 && (s - innerHeight) >= 34;
+        const diff = s - innerHeight;
+        const zoomed = Boolean(window.visualViewport && window.visualViewport.scale > 1.05);
+        return !zoomed && innerWidth > innerHeight && innerHeight < 520 && !document.fullscreenElement && s > 0 && diff >= 34 && diff <= 125;
     };
     const hide = (unlockScroll) => {
         if (!active) return;
-        active = false;
+        active = false; dismissed = true;
         el.classList.add('out');
         setTimeout(() => { el.classList.remove('on', 'out'); }, 280);
         if (unlockScroll) {
@@ -16788,32 +16831,29 @@ if (new URLSearchParams(location.search).has('debug')) window.__L = { get scene(
         }
         try { onResize(); } catch {}
     };
-    const check = () => {
-        if (dismissed || document.fullscreenElement) { hide(true); return; }
-        if (innerHeight > innerWidth) { hide(true); return; }
-        if (!active && barVisible()) {
+    const check = (allowOpen) => {
+        if (document.fullscreenElement || innerHeight > innerWidth) { hide(true); return; }
+        if (active) {
+            const s = shortSide();
+            if (innerHeight >= openH + 24 || (s > 0 && (s - innerHeight) < 26)) hide(false);
+            return;
+        }
+        if (!allowOpen || dismissed) return;
+        if (barVisible()) {
             active = true;
             openH = innerHeight;
             document.documentElement.classList.add('swipe-fs-on');
             document.body.classList.add('swipe-fs-on');
             el.classList.remove('out');
             el.classList.add('on');
-        } else if (active) {
-            const s = shortSide();
-            if (innerHeight >= openH + 24 || (s > 0 && (s - innerHeight) < 26)) {
-                hide(false);
-            }
         }
     };
     el.querySelector('#swipe-fs-skip').addEventListener('click', () => { dismissed = true; hide(true); });
-    window.addEventListener('scroll', () => {
-        if (!active) return;
-        if (window.scrollY > 36) setTimeout(check, 120);
-    }, { passive: true });
-    window.addEventListener('resize', () => setTimeout(check, 80), { passive: true });
-    window.addEventListener('orientationchange', () => { dismissed = false; setTimeout(check, 260); setTimeout(check, 600); }, { passive: true });
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(check, 80), { passive: true });
-    setTimeout(check, 500);
+    window.addEventListener('scroll', () => { if (active && window.scrollY > 36) setTimeout(() => check(false), 120); }, { passive: true });
+    window.addEventListener('resize', () => { if (active) setTimeout(() => check(false), 80); }, { passive: true });
+    window.addEventListener('orientationchange', () => { dismissed = false; setTimeout(() => check(true), 260); setTimeout(() => check(true), 600); }, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (active) setTimeout(() => check(false), 80); }, { passive: true });
+    setTimeout(() => check(true), 500);
 })();
 boot().catch(e => {
     console.error(e);

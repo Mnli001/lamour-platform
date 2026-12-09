@@ -45,12 +45,17 @@ export default function GiftMuseumFrame({
     const shortSide = () => Math.min(window.screen.width || 0, window.screen.height || 0);
     const barVisible = () => {
       const s = shortSide();
+      const diff = s - window.innerHeight;
+      const zoomed = Boolean(window.visualViewport && window.visualViewport.scale > 1.05);
+      // Browser URL bar is ~34–120px; a virtual keyboard shrinks the viewport by >130px — never trigger for keyboard or zoom.
       return (
+        !zoomed &&
         window.innerWidth > window.innerHeight &&
         window.innerHeight < 520 &&
         !document.fullscreenElement &&
         s > 0 &&
-        s - window.innerHeight >= 34
+        diff >= 34 &&
+        diff <= 125
       );
     };
 
@@ -73,40 +78,43 @@ export default function GiftMuseumFrame({
     const hide = (unlockScroll: boolean) => {
       if (!active) return;
       active = false;
+      dismissedRef.current = true;
       setSwipeFs(false);
       if (unlockScroll) setScrollable(false);
     };
 
-    const check = () => {
-      if (dismissedRef.current || document.fullscreenElement) {
+    const check = (allowOpen: boolean) => {
+      if (document.fullscreenElement || window.innerHeight > window.innerWidth) {
         hide(true);
         return;
       }
-      if (window.innerHeight > window.innerWidth) {
-        hide(true);
-        return;
-      }
-      if (!active && barVisible()) {
-        active = true;
-        openHeightRef.current = window.innerHeight;
-        setScrollable(true);
-        setSwipeFs(true);
-      } else if (active) {
+      if (active) {
         const s = shortSide();
         if (window.innerHeight >= openHeightRef.current + 24 || (s > 0 && s - window.innerHeight < 26)) {
           hide(false);
         }
+        return;
+      }
+      if (!allowOpen || dismissedRef.current) return;
+      if (barVisible()) {
+        active = true;
+        openHeightRef.current = window.innerHeight;
+        setScrollable(true);
+        setSwipeFs(true);
       }
     };
 
     const onScroll = () => {
-      if (active && window.scrollY > 36) setTimeout(check, 120);
+      if (active && window.scrollY > 36) setTimeout(() => check(false), 120);
     };
-    const onResize = () => setTimeout(check, 80);
+    // Never re-open on resize / visualViewport resize (which fires when the virtual keyboard opens!)
+    const onResize = () => {
+      if (active) setTimeout(() => check(false), 80);
+    };
     const onOrient = () => {
       dismissedRef.current = false;
-      setTimeout(check, 260);
-      setTimeout(check, 600);
+      setTimeout(() => check(true), 260);
+      setTimeout(() => check(true), 600);
     };
     const onFsChange = () => {
       if (document.fullscreenElement) hide(true);
@@ -118,8 +126,8 @@ export default function GiftMuseumFrame({
     document.addEventListener("fullscreenchange", onFsChange);
     window.visualViewport?.addEventListener("resize", onResize, { passive: true });
 
-    const t1 = setTimeout(check, 350);
-    const t2 = setTimeout(check, 900);
+    const t1 = setTimeout(() => check(true), 350);
+    const t2 = setTimeout(() => check(true), 900);
 
     return () => {
       clearTimeout(t1);
