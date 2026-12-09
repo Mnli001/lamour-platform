@@ -40,14 +40,14 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
               resolve(new File([chosen], file.name.replace(/\.[^.]+$/, "") + ext, { type: chosen.type || "image/jpeg" }));
             },
             "image/jpeg",
-            0.86
+            0.82
           );
           return;
         }
         const ext = blob.type === "image/webp" ? ".webp" : blob.type === "image/jpeg" ? ".jpg" : ".png";
         resolve(new File([blob], file.name.replace(/\.[^.]+$/, "") + ext, { type: blob.type || "image/png" }));
       };
-      canvas.toBlob(finish, "image/webp", 0.84);
+      canvas.toBlob(finish, "image/webp", 0.80);
     };
     img.onerror = () => {
       URL.revokeObjectURL(srcUrl);
@@ -155,7 +155,16 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     if (!files || files.length === 0) return;
     const list = Array.from(files);
     const targets = batchTargets(latest.current.draft.frames, list.length);
-    for (let k = 0; k < targets.length; k++) await uploadSingleFile(targets[k], list[k]);
+    // Upload up to 3 files concurrently instead of 1-by-1 so multi-photo batches finish ~3x faster.
+    const CONCURRENCY = 3;
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < targets.length) {
+        const k = cursor++;
+        await uploadSingleFile(targets[k], list[k]);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, targets.length) }, worker));
   }, [uploadSingleFile]);
 
   const removeMedia = useCallback((index: number) => {
