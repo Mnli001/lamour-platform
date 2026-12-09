@@ -81,24 +81,38 @@ body:not(.playing) #hud>*{pointer-events:none}
 #mini:hover{transform:scale(1.04);border-color:rgba(244,212,168,.85);box-shadow:0 8px 26px rgba(0,0,0,.45)}
 #mini canvas{width:100%;height:100%;border-radius:13px;display:block}
 .mini-exp{position:absolute;right:8px;bottom:8px;width:20px;height:20px;border-radius:7px;background:rgba(16,18,30,.78);border:1px solid rgba(235,200,138,.55);color:#f3d6a4;font-size:11px;display:flex;align-items:center;justify-content:center;pointer-events:none}
-#wmap-modal{position:fixed;inset:0;z-index:62;display:flex;align-items:center;justify-content:center;background:rgba(7,9,18,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:16px}
+#wmap-modal{position:fixed;inset:0;z-index:62;display:flex;align-items:center;justify-content:center;background:rgba(10,4,8,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:16px}
 #wmap-modal.hidden{display:none}
-#wmap-card{width:min(860px,95vw);max-height:92vh;border-radius:24px;padding:16px 18px 14px;display:flex;flex-direction:column;gap:10px;border:1px solid rgba(235,200,138,.45);box-shadow:0 24px 64px rgba(0,0,0,.6)}
-#wmap-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#wmap-title{font:italic 700 24px "Cormorant Garamond",Georgia,serif;color:var(--gold2);display:flex;align-items:center;gap:8px}
-#wmap-sub{font-size:12px;color:var(--muted)}
-#wmap-x{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:15px;cursor:pointer;flex:none}
-#wmap-x:hover{background:rgba(232,195,142,.28)}
-#wmap-wrap{position:relative;width:100%;aspect-ratio:780/540;max-height:66vh;border-radius:16px;overflow:hidden;border:1px solid rgba(235,200,138,.28);background:#0b0f1b;cursor:crosshair}
+#wmap-card{width:min(1080px,96vw);max-height:92vh;border-radius:26px;padding:18px 20px 15px;display:flex;flex-direction:column;gap:13px;background:linear-gradient(180deg,rgba(25,11,19,.96),rgba(13,6,11,.98));border:1px solid rgba(217,184,114,.34);box-shadow:0 36px 90px rgba(0,0,0,.78),inset 0 1px 0 rgba(244,218,168,.16)}
+#wmap-hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#wmap-kicker{font:600 9.5px Inter,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:rgba(217,184,114,.78);margin-bottom:2px}
+#wmap-title{font:italic 600 26px "Cormorant Garamond",Georgia,serif;letter-spacing:.01em;color:#f2d8a6;display:flex;align-items:center;gap:8px;line-height:1.08}
+#wmap-sub{font-size:12px;color:rgba(235,208,200,.68);margin-top:3px}
+#wmap-x{width:34px;height:34px;border-radius:50%;background:rgba(244,237,225,.06);border:1px solid rgba(217,184,114,.24);color:#f4ede1;font-size:14px;cursor:pointer;flex:none;transition:all .18s}
+#wmap-x:hover{background:rgba(217,184,114,.2);border-color:rgba(217,184,114,.6)}
+#wmap-body{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:14px;align-items:stretch;min-height:0}
+#wmap-wrap{position:relative;width:100%;aspect-ratio:3/2;max-height:66vh;border-radius:18px;overflow:hidden;border:1px solid rgba(217,184,114,.30);background:#120810;box-shadow:0 12px 36px rgba(0,0,0,.55),inset 0 0 28px rgba(0,0,0,.5);cursor:default}
 #wmap-c{width:100%;height:100%;display:block}
-#wmap-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:#e6d7cc}
-#wmap-leg{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-#wmap-leg span{display:inline-flex;align-items:center;gap:5px}
-#wmap-leg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#wmap-side{display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:66vh;padding:10px 10px 10px 11px;border-radius:18px;background:rgba(255,255,255,.025);border:1px solid rgba(217,184,114,.16);scrollbar-width:thin;scrollbar-color:rgba(217,184,114,.3) transparent}
+.wmap-grp{font:600 9.5px Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(217,184,114,.74);padding:6px 8px 2px}
+.wmap-item{width:100%;text-align:left;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:11px;background:transparent;border:1px solid transparent;cursor:pointer;transition:all .16s}
+.wmap-item:hover{background:rgba(217,184,114,.09);border-color:rgba(217,184,114,.22)}
+.wmap-item.sel{background:linear-gradient(135deg,rgba(217,184,114,.22),rgba(242,216,166,.1));border-color:rgba(242,216,166,.6)}
+.wmap-item.locked{opacity:.52}
+.wmap-item b{font:600 12px Inter,sans-serif;color:#f4ede1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wmap-item.sel b{color:#f5dda9}
+.wmap-item span{font:400 10.5px Inter,sans-serif;color:rgba(235,208,200,.64);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:860px){#wmap-body{grid-template-columns:1fr}#wmap-side{max-height:140px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.wmap-grp{grid-column:1/-1}}
+#wmap-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:rgba(244,237,225,.82);padding-top:2px}
+#wmap-leg{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+#wmap-leg span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(235,208,200,.78)}
+#wmap-leg i{width:8px;height:8px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
 #wmap-act{display:flex;gap:8px;align-items:center}
-#wmap-act button{padding:7px 14px;border-radius:999px;font:600 12px Inter,sans-serif;cursor:pointer;border:1px solid rgba(235,200,138,.45);background:rgba(255,255,255,.08);color:#fff2dc;transition:all .18s}
-#wmap-act button.pri{background:linear-gradient(135deg,#c99568,#f3d6a4);color:#1c1216;border:none}
-#wmap-act button:disabled{opacity:.4;cursor:default}
+#wmap-act button{padding:8px 16px;border-radius:999px;font:600 12px Inter,sans-serif;cursor:pointer;border:1px solid rgba(217,184,114,.38);background:rgba(244,237,225,.06);color:#f4ede1;transition:all .18s}
+#wmap-act button:hover:not(:disabled){background:rgba(217,184,114,.18);border-color:rgba(234,212,155,.7)}
+#wmap-act button.pri{background:linear-gradient(135deg,#d9b872,#f2d8a6);color:#180912;border:none;box-shadow:0 6px 18px rgba(217,184,114,.28)}
+#wmap-act button.pri:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+#wmap-act button:disabled{opacity:.36;cursor:default}
 #scope-ov{position:fixed;inset:0;z-index:60;background:#03050d;opacity:0;pointer-events:none;transition:opacity .55s ease}
 #scope-ov.on{opacity:1;pointer-events:auto}
 #scope-c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
@@ -7614,118 +7628,187 @@ const MM = { s: 200 / 74, cx: 0, cz: -8 };
 const mmX = (x) => (x - MM.cx) * MM.s + 100, mmY = (z) => (z - MM.cz) * MM.s + 100;
 const MAP_PINES = [[12,-46],[17,-44],[39,-45],[44,-41],[46,-32],[45,-18],[12,-10],[39,-8],[49,-15],[57,-14],[64,-12],[66,-34],[78,-31],[76,-17],[52,1],[62,0],[24,-60],[34,-60],[19,-57],[37,-56]];
 function drawMapScene(g, W, H, toX, toY, sc, detailed) {
-    const bg = g.createRadialGradient(W * 0.48, H * 0.44, 12, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
-    bg.addColorStop(0, '#141c2f'); bg.addColorStop(0.55, '#0c1221'); bg.addColorStop(1, '#070a14');
+    // 1. Luxury velvety plum-obsidian cartography backdrop
+    const bg = g.createRadialGradient(W * 0.42, H * 0.52, 16, W * 0.5, H * 0.5, Math.max(W, H) * 0.82);
+    bg.addColorStop(0, '#22101d'); bg.addColorStop(0.54, '#140912'); bg.addColorStop(1, '#0a0409');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // Subtle gold architectural grid & celestial meridian rings
+    if (detailed) {
+        g.save();
+        g.strokeStyle = 'rgba(217,184,114,0.038)'; g.lineWidth = 0.75;
+        for (let gx = 60; gx < W; gx += 60) { g.beginPath(); g.moveTo(gx, 14); g.lineTo(gx, H - 14); g.stroke(); }
+        for (let gy = 60; gy < H; gy += 60) { g.beginPath(); g.moveTo(14, gy); g.lineTo(W - 14, gy); g.stroke(); }
+        g.strokeStyle = 'rgba(217,184,114,0.055)';
+        [[28,-28,36,24],[56,-14,22,15],[0,0,28,24]].forEach(([cx, cz, rx, rz]) => {
+            for (let k = 1; k <= 2; k++) { g.beginPath(); g.ellipse(toX(cx), toY(cz), rx * k * 0.52 * sc, rz * k * 0.52 * sc, 0.14, 0, TAU); g.stroke(); }
+        });
+        // Delicate cartographic starlight flecks
+        g.fillStyle = 'rgba(244,218,168,0.22)';
+        [[52,44,1.1],[118,86,0.9],[176,58,1.3],[225,112,0.8],[66,186,1.0],[132,226,0.9],[724,62,1.2],[688,122,0.8],[736,420,1.0],[668,472,1.1],[92,482,0.9],[158,452,0.8]].forEach(([sx, sy, sr]) => {
+            g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+        });
+        g.restore();
+    }
+    // 2. Winter Courtyard / Snow Estate contour (graceful frosted moonlight glow)
     g.save();
-    g.strokeStyle = 'rgba(175,205,238,0.055)'; g.lineWidth = 1;
-    [[28,-28,36,24],[56,-14,22,15],[71,-25,13,13],[0,0,28,24]].forEach(([cx, cz, rx, rz]) => {
-        for (let k = 1; k <= 3; k++) {
-            g.beginPath(); g.ellipse(toX(cx), toY(cz), rx * k * 0.42 * sc, rz * k * 0.42 * sc, 0.18, 0, TAU); g.stroke();
-        }
-    });
-    g.restore();
-    g.save();
-    const snowGrad = g.createRadialGradient(toX(36), toY(-24), 4 * sc, toX(38), toY(-24), 48 * sc);
-    snowGrad.addColorStop(0, 'rgba(182,216,246,0.16)');
-    snowGrad.addColorStop(0.7, 'rgba(148,186,224,0.09)');
-    snowGrad.addColorStop(1, 'rgba(115,155,200,0.03)');
+    const snowGrad = g.createRadialGradient(toX(38), toY(-26), 6 * sc, toX(38), toY(-26), 52 * sc);
+    snowGrad.addColorStop(0, 'rgba(182,210,242,0.14)');
+    snowGrad.addColorStop(0.68, 'rgba(146,178,218,0.075)');
+    snowGrad.addColorStop(1, 'rgba(110,140,185,0.015)');
     g.fillStyle = snowGrad;
-    g.strokeStyle = 'rgba(182,218,248,0.22)'; g.lineWidth = detailed ? 1.4 : 1;
+    g.strokeStyle = 'rgba(202,224,248,0.18)'; g.lineWidth = detailed ? 1.15 : 0.85;
     g.beginPath();
-    g.moveTo(toX(9.5), toY(-10));
-    g.bezierCurveTo(toX(9), toY(-30), toX(12), toY(-58), toX(28), toY(-62));
-    g.bezierCurveTo(toX(42), toY(-62), toX(47), toY(-45), toX(47), toY(-28));
-    g.bezierCurveTo(toX(56), toY(-35), toX(79), toY(-38), toX(80), toY(-24));
-    g.bezierCurveTo(toX(80), toY(-10), toX(64), toY(1), toX(48), toY(-1));
-    g.bezierCurveTo(toX(38), toY(-2), toX(30), toY(-8), toX(9.5), toY(-10));
+    g.moveTo(toX(9.8), toY(-11.5));
+    g.bezierCurveTo(toX(9.2), toY(-30), toX(12), toY(-59), toX(28), toY(-62.5));
+    g.bezierCurveTo(toX(43), toY(-62.5), toX(48), toY(-45), toX(48), toY(-29));
+    g.bezierCurveTo(toX(58), toY(-36), toX(80), toY(-38), toX(81), toY(-24));
+    g.bezierCurveTo(toX(81), toY(-9), toX(64), toY(1.5), toX(48), toY(-0.5));
+    g.bezierCurveTo(toX(38), toY(-1.8), toX(29), toY(-8.5), toX(9.8), toY(-11.5));
     g.closePath(); g.fill(); g.stroke();
     g.restore();
+    // 3. Alpine Sled Run (subtle frosted champagne slope, never a floating teal block)
     g.save();
     const sg = g.createLinearGradient(toX(44), toY(-8), toX(66), toY(-20));
-    sg.addColorStop(0, 'rgba(120,205,180,0.12)'); sg.addColorStop(1, 'rgba(155,228,204,0.22)');
-    g.fillStyle = sg; g.strokeStyle = 'rgba(162,226,204,0.42)'; g.lineWidth = detailed ? 1.4 : 1;
+    sg.addColorStop(0, 'rgba(217,184,114,0.04)'); sg.addColorStop(0.5, 'rgba(196,222,248,0.14)'); sg.addColorStop(1, 'rgba(186,166,255,0.05)');
+    g.fillStyle = sg; g.strokeStyle = 'rgba(210,230,252,0.22)'; g.lineWidth = detailed ? 1 : 0.75;
     g.beginPath();
-    for (let x = 43.5; x <= 66.5; x += 1) { const px = toX(x), py = toY(fpZ(x) - 2.6); x === 43.5 ? g.moveTo(px, py) : g.lineTo(px, py); }
-    for (let x = 66.5; x >= 43.5; x -= 1) g.lineTo(toX(x), toY(fpZ(x) + 2.6));
+    for (let x = 44; x <= 66; x += 1) { const px = toX(x), py = toY(fpZ(x) - 2.2); x === 44 ? g.moveTo(px, py) : g.lineTo(px, py); }
+    for (let x = 66; x >= 44; x -= 1) g.lineTo(toX(x), toY(fpZ(x) + 2.2));
     g.closePath(); g.fill(); g.stroke();
     g.restore();
+    // 4. Warm golden dotted walking trails connecting every area
     g.save();
-    g.strokeStyle = 'rgba(220,232,248,0.24)'; g.lineWidth = detailed ? 3.2 : 2; g.lineCap = 'round';
-    const drawPath = (pts) => {
+    const drawCurve = (pts) => {
         g.beginPath(); g.moveTo(toX(pts[0][0]), toY(pts[0][1]));
-        for (let i = 1; i < pts.length; i++) g.lineTo(toX(pts[i][0]), toY(pts[i][1]));
+        for (let i = 1; i < pts.length - 1; i++) {
+            const xc = (toX(pts[i][0]) + toX(pts[i + 1][0])) * 0.5, yc = (toY(pts[i][1]) + toY(pts[i + 1][1])) * 0.5;
+            g.quadraticCurveTo(toX(pts[i][0]), toY(pts[i][1]), xc, yc);
+        }
+        g.lineTo(toX(pts[pts.length - 1][0]), toY(pts[pts.length - 1][1]));
         g.stroke();
     };
-    drawPath([[0,-27],[10,-26],[14.5,-25]]);
-    drawPath([[25,-34],[28,-42],[28,-47]]);
-    drawPath([[34,-21],[43,-12],[52,-7.5]]);
-    drawPath([[55,-11],[62,-18],[67,-23]]);
-    g.strokeStyle = 'rgba(244,218,170,0.34)'; g.lineWidth = detailed ? 1 : 0.7; g.setLineDash([3, 3.5]);
-    drawPath([[0,-27],[10,-26],[14.5,-25]]);
-    drawPath([[25,-34],[28,-42],[28,-47]]);
-    drawPath([[34,-21],[43,-12],[52,-7.5]]);
-    drawPath([[55,-11],[62,-18],[67,-23]]);
+    const trails = [
+        [[0,-26.5],[8,-26],[14.5,-25]],
+        [[21,-29],[27,-38],[28,-46.8]],
+        [[28,-46.8],[34,-41],[36.2,-35.4]],
+        [[36.2,-35.4],[35.5,-24],[35.0,-15.2]],
+        [[15.8,-14.2],[25,-14.8],[35.0,-15.2]],
+        [[35.0,-15.2],[44,-11],[52.3,-7.0]],
+        [[52.3,-7.0],[62,-16],[71.4,-25.0]]
+    ];
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(217,184,114,0.12)'; g.lineWidth = detailed ? 4.2 : 2.2;
+    trails.forEach(drawCurve);
+    g.strokeStyle = 'rgba(242,216,166,0.42)'; g.lineWidth = detailed ? 1.15 : 0.75; g.setLineDash([2.5, 4]);
+    trails.forEach(drawCurve);
     g.restore();
+    // 5. Crisp cartographic evergreen tree symbols (refined minimal pines, no blurry blobs)
     g.save();
     MAP_PINES.forEach(([tx, tz], i) => {
-        const r = (i % 3 === 0 ? 1.85 : 1.35) * sc;
-        g.fillStyle = 'rgba(24,58,56,0.68)'; g.beginPath(); g.arc(toX(tx), toY(tz), r, 0, TAU); g.fill();
-        g.fillStyle = 'rgba(195,228,242,0.22)'; g.beginPath(); g.arc(toX(tx) - r * 0.22, toY(tz) - r * 0.22, r * 0.45, 0, TAU); g.fill();
+        const px = toX(tx), py = toY(tz), s = (i % 3 === 0 ? 1.15 : 0.88) * (detailed ? 4.6 : 2.4);
+        g.fillStyle = 'rgba(138,176,168,0.28)';
+        g.beginPath();
+        g.moveTo(px, py - s * 1.15); g.lineTo(px + s * 0.85, py + s * 0.55); g.lineTo(px - s * 0.85, py + s * 0.55);
+        g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(202,226,222,0.34)'; g.lineWidth = detailed ? 0.75 : 0.5; g.stroke();
+        if (detailed) { g.fillStyle = 'rgba(244,237,225,0.42)'; g.beginPath(); g.arc(px, py - s * 0.85, 0.9, 0, TAU); g.fill(); }
     });
     g.restore();
+    // 6. Christmas Market Plaza (warm champagne-amber glow)
     g.save();
-    const mx = toX(28), my = toY(-51.8), mr = 9.4 * sc;
-    const mg = g.createRadialGradient(mx, my, 1, mx, my, mr);
-    mg.addColorStop(0, 'rgba(255,208,132,0.34)'); mg.addColorStop(1, 'rgba(232,162,98,0.08)');
-    g.fillStyle = mg; g.strokeStyle = 'rgba(246,198,134,0.62)'; g.lineWidth = detailed ? 1.6 : 1.1;
+    const mx = toX(28), my = toY(-51.8), mr = 8.8 * sc;
+    const mg = g.createRadialGradient(mx, my, 2, mx, my, mr);
+    mg.addColorStop(0, 'rgba(244,200,126,0.32)'); mg.addColorStop(0.65, 'rgba(217,162,92,0.12)'); mg.addColorStop(1, 'rgba(217,162,92,0.02)');
+    g.fillStyle = mg; g.strokeStyle = 'rgba(242,202,138,0.52)'; g.lineWidth = detailed ? 1.35 : 0.95;
     g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(255,216,148,0.28)'; g.lineWidth = 0.8;
+    g.strokeStyle = 'rgba(244,214,158,0.22)'; g.lineWidth = 0.75;
     for (let k = 0; k < 6; k++) {
         const a = (k / 6) * TAU + 0.35;
-        g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(a) * mr * 0.88, my + Math.sin(a) * mr * 0.88); g.stroke();
-        g.fillStyle = 'rgba(246,196,130,0.45)';
-        g.beginPath(); g.arc(mx + Math.cos(a) * mr * 0.72, my + Math.sin(a) * mr * 0.72, detailed ? 2.6 : 1.4, 0, TAU); g.fill();
+        g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(a) * mr * 0.86, my + Math.sin(a) * mr * 0.86); g.stroke();
+        g.fillStyle = 'rgba(246,208,144,0.55)';
+        g.beginPath(); g.arc(mx + Math.cos(a) * mr * 0.74, my + Math.sin(a) * mr * 0.74, detailed ? 2.1 : 1.1, 0, TAU); g.fill();
     }
-    g.fillStyle = '#ffe099'; g.beginPath(); g.arc(mx, my, detailed ? 3.8 : 2, 0, TAU); g.fill();
+    g.fillStyle = '#f6d89c'; g.beginPath(); g.arc(mx, my, detailed ? 3.2 : 1.7, 0, TAU); g.fill();
     g.restore();
+    // 7. Stargazing Observatory (celestial astrolabe)
     g.save();
     const ox = toX(LOOK.x), oy = toY(LOOK.z), or = LOOK.r * sc;
-    const og = g.createRadialGradient(ox, oy, 1, ox, oy, or);
-    og.addColorStop(0, 'rgba(186,166,255,0.34)'); og.addColorStop(1, 'rgba(136,118,224,0.10)');
-    g.fillStyle = og; g.strokeStyle = 'rgba(218,198,255,0.66)'; g.lineWidth = detailed ? 1.6 : 1.1;
+    const og = g.createRadialGradient(ox, oy, 2, ox, oy, or);
+    og.addColorStop(0, 'rgba(196,176,255,0.30)'); og.addColorStop(0.7, 'rgba(154,132,232,0.10)'); og.addColorStop(1, 'rgba(136,118,224,0.02)');
+    g.fillStyle = og; g.strokeStyle = 'rgba(214,196,255,0.56)'; g.lineWidth = detailed ? 1.35 : 0.95;
     g.beginPath(); g.arc(ox, oy, or, 0, TAU); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(235,218,255,0.32)'; g.lineWidth = 0.8;
-    g.beginPath(); g.arc(ox, oy, or * 0.56, 0, TAU); g.stroke();
-    g.beginPath(); g.moveTo(ox - or * 0.78, oy); g.lineTo(ox + or * 0.78, oy); g.moveTo(ox, oy - or * 0.78); g.lineTo(ox, oy + or * 0.78); g.stroke();
+    g.strokeStyle = 'rgba(226,210,255,0.26)'; g.lineWidth = 0.75;
+    g.beginPath(); g.arc(ox, oy, or * 0.58, 0, TAU); g.stroke();
+    g.beginPath(); g.moveTo(ox - or * 0.8, oy); g.lineTo(ox + or * 0.8, oy); g.moveTo(ox, oy - or * 0.8); g.lineTo(ox, oy + or * 0.8); g.stroke();
     g.restore();
+    // 8. Frozen Lake (frosted moonlight sapphire oval)
     g.save();
     const ix = toX(ICE.x), iy = toY(ICE.z), irx = ICE.rx * sc, irz = ICE.rz * sc;
-    const ig = g.createRadialGradient(ix - irx * 0.2, iy - irz * 0.2, 2, ix, iy, irx);
-    ig.addColorStop(0, 'rgba(188,236,255,0.68)'); ig.addColorStop(0.65, 'rgba(116,184,238,0.42)'); ig.addColorStop(1, 'rgba(72,130,192,0.28)');
-    g.fillStyle = ig; g.strokeStyle = 'rgba(216,244,255,0.82)'; g.lineWidth = detailed ? 1.8 : 1.25;
+    const ig = g.createRadialGradient(ix - irx * 0.22, iy - irz * 0.22, 2, ix, iy, irx);
+    ig.addColorStop(0, 'rgba(192,232,255,0.52)'); ig.addColorStop(0.62, 'rgba(124,182,234,0.30)'); ig.addColorStop(1, 'rgba(74,122,184,0.18)');
+    g.fillStyle = ig; g.strokeStyle = 'rgba(212,240,255,0.72)'; g.lineWidth = detailed ? 1.5 : 1.05;
     g.beginPath(); g.ellipse(ix, iy, irx, irz, 0, 0, TAU); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,0.24)'; g.lineWidth = 0.9; g.setLineDash([4, 4]);
+    g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 0.8; g.setLineDash([3.5, 4]);
     g.beginPath(); g.ellipse(ix, iy, irx * 0.72, irz * 0.72, 0, 0, TAU); g.stroke();
     g.restore();
+    // 9. Unified Palace Floorplan (seamless burgundy-gold architecture, zero messy overlap seams)
     g.save();
-    const pGrad = g.createRadialGradient(toX(0), toY(0), 2, toX(0), toY(0), 28 * sc);
-    pGrad.addColorStop(0, 'rgba(244,210,156,0.28)'); pGrad.addColorStop(1, 'rgba(218,176,120,0.14)');
-    const wing = (x0, z0, x1, z1, r = 4) => {
+    const rx = toX(0), ry = toY(0), rr = 11.4 * sc;
+    const pGrad = g.createRadialGradient(rx, ry, 2, rx, ry, 30 * sc);
+    pGrad.addColorStop(0, 'rgba(74,30,48,0.94)'); pGrad.addColorStop(1, 'rgba(42,16,29,0.92)');
+    const wingRect = (x0, z0, x1, z1, r = 5) => {
         const px = toX(x0), py = toY(z0), pw = toX(x1) - px, ph = toY(z1) - py;
-        g.beginPath(); if (g.roundRect) g.roundRect(px, py, pw, ph, r); else g.rect(px, py, pw, ph); g.fill(); g.stroke();
+        g.beginPath(); if (g.roundRect) g.roundRect(px, py, pw, ph, r); else g.rect(px, py, pw, ph);
     };
-    g.fillStyle = pGrad; g.strokeStyle = 'rgba(242,210,158,0.58)'; g.lineWidth = detailed ? 1.5 : 1.05;
-    wing(-9.4, -27.4, 9.4, -11.4, 4); wing(11.3, -6.2, 29.1, 6.2, 4);
-    wing(-29.1, -6.2, -11.3, 6.2, 4); wing(-9.4, 11.7, 9.4, 26.6, 4);
-    g.fillStyle = 'rgba(246,214,162,0.26)'; g.strokeStyle = 'rgba(250,224,176,0.85)'; g.lineWidth = detailed ? 1.8 : 1.25;
-    g.beginPath(); g.arc(toX(0), toY(0), 11.4 * sc, 0, TAU); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(250,224,176,0.32)'; g.lineWidth = 0.85;
-    g.beginPath(); g.arc(toX(0), toY(0), 6.2 * sc, 0, TAU); g.stroke();
-    g.fillStyle = 'rgba(250,224,168,0.78)';
-    FRAMES.forEach(f => { g.beginPath(); g.arc(toX(f.slot.pos.x), toY(f.slot.pos.z), detailed ? 2.1 : 1.2, 0, TAU); g.fill(); });
-    g.fillStyle = '#ff7b9c'; g.beginPath(); g.arc(toX(0), toY(-25.4), detailed ? 3.5 : 2, 0, TAU); g.fill();
+    // Drop shadow beneath palace
+    g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = detailed ? 18 : 6;
+    g.fillStyle = pGrad; g.strokeStyle = 'rgba(217,184,114,0.68)'; g.lineWidth = detailed ? 1.45 : 1.0;
+    [[-9.4, -27.4, 9.4, -9.2], [9.2, -6.2, 29.1, 6.2], [-29.1, -6.2, -9.2, 6.2], [-9.4, 9.2, 9.4, 26.6]].forEach(w => {
+        wingRect(w[0], w[1], w[2], w[3], detailed ? 5 : 2.5); g.fill(); g.stroke();
+    });
+    // Seamless central rotunda dome over wing joints
+    g.shadowBlur = 0;
+    const rGrad = g.createRadialGradient(rx, ry, 2, rx, ry, rr);
+    rGrad.addColorStop(0, 'rgba(116,56,74,0.95)'); rGrad.addColorStop(1, 'rgba(56,22,36,0.96)');
+    g.fillStyle = rGrad; g.strokeStyle = 'rgba(242,216,166,0.85)'; g.lineWidth = detailed ? 1.65 : 1.1;
+    g.beginPath(); g.arc(rx, ry, rr, 0, TAU); g.fill(); g.stroke();
+    // Inner architectural dome ring & colonnade dots
+    g.strokeStyle = 'rgba(217,184,114,0.34)'; g.lineWidth = 0.8;
+    g.beginPath(); g.arc(rx, ry, 6.4 * sc, 0, TAU); g.stroke();
+    if (detailed) {
+        g.fillStyle = 'rgba(242,216,166,0.45)';
+        for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + Math.PI / 8; g.beginPath(); g.arc(rx + Math.cos(a) * 8.6 * sc, ry + Math.sin(a) * 8.6 * sc, 1.45, 0, TAU); g.fill(); }
+    }
+    // Exhibit frame markers & Moon Terrace rose-heart beacon
+    g.fillStyle = 'rgba(242,216,166,0.68)';
+    FRAMES.forEach(f => { g.beginPath(); g.arc(toX(f.slot.pos.x), toY(f.slot.pos.z), detailed ? 1.7 : 1.0, 0, TAU); g.fill(); });
+    g.fillStyle = '#f28ba8'; g.beginPath(); g.arc(toX(0), toY(-25.4), detailed ? 3.0 : 1.8, 0, TAU); g.fill();
     g.restore();
+    // 10. Detailed cartography ornaments: inner hairline frame, compass rose, subtle zone captions
+    if (detailed) {
+        g.save();
+        g.strokeStyle = 'rgba(217,184,114,0.18)'; g.lineWidth = 1;
+        if (g.roundRect) { g.beginPath(); g.roundRect(10, 10, W - 20, H - 20, 10); g.stroke(); }
+        // Minimalist gold compass rose in top-left
+        const cx = 62, cy = 62, cr = 24;
+        g.strokeStyle = 'rgba(217,184,114,0.32)'; g.lineWidth = 0.9;
+        g.beginPath(); g.arc(cx, cy, cr, 0, TAU); g.stroke();
+        g.beginPath(); g.arc(cx, cy, cr * 0.68, 0, TAU); g.stroke();
+        g.fillStyle = 'rgba(242,216,166,0.75)';
+        g.beginPath(); g.moveTo(cx, cy - cr + 3); g.lineTo(cx + 3.5, cy); g.lineTo(cx, cy - 3.5); g.lineTo(cx - 3.5, cy); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(217,184,114,0.28)';
+        g.beginPath(); g.moveTo(cx, cy + cr - 3); g.lineTo(cx + 3.5, cy); g.lineTo(cx, cy + 3.5); g.lineTo(cx - 3.5, cy); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(cx - cr + 5, cy); g.lineTo(cx + cr - 5, cy); g.stroke();
+        g.fillStyle = '#f2d8a6'; g.font = '600 9px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('N', cx, cy - cr - 8);
+        // Subtle italicized zone labels
+        g.font = 'italic 600 11.5px "Cormorant Garamond", Georgia, serif';
+        g.fillStyle = 'rgba(242,216,166,0.34)'; g.textAlign = 'left';
+        g.fillText('ДУРСАМЖИЙН ОРДОН', 32, H - 26);
+        g.fillStyle = 'rgba(202,226,248,0.34)'; g.textAlign = 'right';
+        g.fillText('ӨВЛИЙН ЦЭЦЭРЛЭГ', W - 28, 32);
+        g.restore();
+    }
 }
 function drawMinimap() {
     const c = $('mini-c'), g = c.getContext('2d');
@@ -7752,21 +7835,32 @@ function drawMinimap() {
     g.fillStyle = '#f3d6a4'; g.font = '700 9px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 100, 12.2);
 }
 const WorldMap = {
-    open: false, built: false, sel: null, hover: null,
+    open: false, built: false, sel: null, hover: null, art: null, artReady: false,
+    W: 780, H: 520,
     PINS: [
-        { id: 'rotunda', x: 0, z: 7.5, ic: 'dome', nm: 'Төв Танхим', sub: 'Ордны гол танхим' },
-        { id: 'west', x: -16.6, z: 0.6, ic: 'frame', nm: 'Баруун жигүүр', sub: 'Дурсамжийн галерей' },
-        { id: 'east', x: 16.6, z: 0.6, ic: 'frame', nm: 'Зүүн жигүүр', sub: 'Дурсамжийн галерей' },
-        { id: 'north', x: 0, z: -15.6, ic: 'moon', nm: 'Сарны Дэнж', sub: 'Том дэлгэц, захидал ба зургийн арк' },
-        { id: 'dine', x: 0, z: 18.5, ic: 'dine', nm: 'Оройн зоог', sub: 'Романтик ресторан' },
-        { id: 'ice', x: 14.5, z: -25.0, ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
-        { id: 'snowman', x: 15.8, z: -14.2, ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
-        { id: 'tree', x: 35.0, z: -15.2, ic: 'tree', nm: 'Сүлд мод', sub: 'Гацуур чимэглэх' },
-        { id: 'market', x: 28.0, z: -46.8, ic: 'star', nm: 'Зул сарын зах', sub: 'Бэлэг · Какао · Чихэр' },
-        { id: 'lantern', x: 36.2, z: -35.4, ic: 'lantern', nm: 'Хүслийн дэнлүү', sub: 'Тэнгэрт дэнлүү хөөргөх' },
-        { id: 'sled', x: 52.3, z: -7.0, ic: 'sled', nm: 'Чаргын толгод', sub: 'Уулнаас чаргаар гулгах' },
-        { id: 'lookout', x: 71.4, z: -25.0, ic: 'scope', nm: 'Одны тавцан', sub: 'Дурангаар одод ажиглах' }
+        { id: 'rotunda', zGroup: 'palace', x: 0, z: 7.5, u: 0.267, v: 0.615, ic: 'dome', nm: 'Төв Танхим', sub: 'Ордны гол танхим' },
+        { id: 'west', zGroup: 'palace', x: -16.6, z: 0.6, u: 0.140, v: 0.695, ic: 'frame', nm: 'Баруун жигүүр', sub: 'Дурсамжийн галерей' },
+        { id: 'east', zGroup: 'palace', x: 16.6, z: 0.6, u: 0.392, v: 0.695, ic: 'frame', nm: 'Зүүн жигүүр', sub: 'Дурсамжийн галерей' },
+        { id: 'north', zGroup: 'palace', x: 0, z: -15.6, u: 0.267, v: 0.488, ic: 'moon', nm: 'Сарны Дэнж', sub: 'Том дэлгэц, захидал ба зургийн арк' },
+        { id: 'dine', zGroup: 'palace', x: 0, z: 18.5, u: 0.267, v: 0.855, ic: 'dine', nm: 'Оройн зоог', sub: 'Романтик ресторан' },
+        { id: 'ice', zGroup: 'garden', x: 14.5, z: -25.0, u: 0.492, v: 0.495, ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
+        { id: 'snowman', zGroup: 'garden', x: 15.8, z: -14.2, u: 0.440, v: 0.600, ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
+        { id: 'market', zGroup: 'garden', x: 28.0, z: -46.8, u: 0.546, v: 0.205, ic: 'star', nm: 'Зул сарын зах', sub: 'Бэлэг · Какао · Чихэр' },
+        { id: 'lantern', zGroup: 'garden', x: 36.2, z: -35.4, u: 0.785, v: 0.215, ic: 'lantern', nm: 'Хүслийн дэнлүү', sub: 'Тэнгэрт дэнлүү хөөргөх' },
+        { id: 'tree', zGroup: 'garden', x: 35.0, z: -15.2, u: 0.766, v: 0.440, ic: 'tree', nm: 'Сүлд мод', sub: 'Гацуур чимэглэх' },
+        { id: 'sled', zGroup: 'garden', x: 52.3, z: -7.0, u: 0.675, v: 0.815, ic: 'sled', nm: 'Чаргын толгод', sub: 'Уулнаас чаргаар гулгах' },
+        { id: 'lookout', zGroup: 'garden', x: 71.4, z: -25.0, u: 0.892, v: 0.618, ic: 'scope', nm: 'Одны тавцан', sub: 'Дурангаар одод ажиглах' }
     ],
+    loadArt() {
+        if (this.art) return;
+        const srcs = ['../assets/world-map.jpg', '../assets/world-map.webp', '../assets/world-map.png'];
+        let idx = 0;
+        const img = new Image();
+        this.art = img;
+        img.onload = () => { this.artReady = true; if (this.open) this.draw(); };
+        img.onerror = () => { idx++; if (idx < srcs.length) img.src = srcs[idx]; };
+        img.src = srcs[0];
+    },
     drawPinGlyph(g, type, x, y, col) {
         g.save(); g.translate(x, y); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.45; g.lineCap = 'round'; g.lineJoin = 'round';
         g.beginPath();
@@ -7783,43 +7877,75 @@ const WorldMap = {
         else { g.moveTo(0, -5); g.lineTo(1.5, -1.5); g.lineTo(5, 0); g.lineTo(1.5, 1.5); g.lineTo(0, 5); g.lineTo(-1.5, 1.5); g.lineTo(-5, 0); g.lineTo(-1.5, -1.5); g.closePath(); g.stroke(); }
         g.restore();
     },
-    toX(wx) { return ((wx + 33) / 114) * 780; },
-    toY(wz) { return ((wz + 64) / 96) * 540; },
-    sc() { return 780 / 114; },
+    sc() { return 5.05; },
+    toX(wx) { return 390 + (wx - 23.5) * 5.05; },
+    toY(wz) { return 268 + (wz + 17.5) * 5.05; },
+    pinXY(p) { return this.artReady ? [p.u * this.W, p.v * this.H] : [this.toX(p.x), this.toY(p.z)]; },
+    worldToMap(wx, wz) {
+        if (!this.artReady) return [this.toX(wx), this.toY(wz)];
+        let sx = 0, sy = 0, sw = 0;
+        for (const p of this.PINS) {
+            const d2 = (wx - p.x) * (wx - p.x) + (wz - p.z) * (wz - p.z);
+            if (d2 < 0.25) return [p.u * this.W, p.v * this.H];
+            const w = 1 / (d2 * d2 + 12);
+            sx += p.u * this.W * w; sy += p.v * this.H * w; sw += w;
+        }
+        return [sx / sw, sy / sw];
+    },
+    selectPin(p, dblTeleport = false) {
+        if (!p) return;
+        const isLocked = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
+        if (dblTeleport && this.sel && this.sel.id === p.id) {
+            if (isLocked) { trialLockMsg(trialPinLabel(p.id)); return; }
+            this.teleport(p); return;
+        }
+        this.sel = p;
+        $('wmap-sel').textContent = isLocked ? `🔒 ${p.nm} — Зөвхөн бүтэн хувилбарт нээлттэй` : `${p.nm} — ${p.sub}`;
+        $('wmap-go').disabled = isLocked;
+        $('wmap-guide').disabled = isLocked || !W_PLACES[p.id];
+        if (isLocked) trialLockMsg(trialPinLabel(p.id));
+        this.syncSide(); this.draw();
+    },
+    syncSide() {
+        const side = $('wmap-side'); if (!side) return;
+        side.querySelectorAll('.wmap-item').forEach(b => {
+            b.classList.toggle('sel', !!(this.sel && this.sel.id === b.dataset.id));
+        });
+    },
     ensure() {
         if (this.built) return; this.built = true;
+        this.loadArt();
         const el = document.createElement('div'); el.id = 'wmap-modal'; el.className = 'hidden';
+        const grpHtml = (title, grp) => `<div class="wmap-grp">${title}</div>` + this.PINS.filter(p => p.zGroup === grp).map(p => {
+            const lk = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
+            return `<button class="wmap-item${lk ? ' locked' : ''}" data-id="${p.id}"><b>${lk ? '🔒 ' : ''}${p.nm}</b><span>${p.sub}</span></button>`;
+        }).join('');
         el.innerHTML = `<div id="wmap-card" class="glass">
-            <div id="wmap-hd"><div><div id="wmap-title">Хамтын Ертөнцийн Газрын Зураг</div><div id="wmap-sub">Аль ч цэг дээр дарж шууд шилжих эсвэл гэрэлт хөтөч асаагаарай</div></div><button id="wmap-x" aria-label="Хаах">✕</button></div>
-            <div id="wmap-wrap"><canvas id="wmap-c" width="780" height="540"></canvas></div>
-            <div id="wmap-bar"><div id="wmap-leg"><span><i style="background:#ffe3a8"></i>Та</span><span><i style="background:#f28ba8"></i>Хайрт</span><span><i style="background:#9cd6ff"></i>Мөсөн нуур</span><span><i style="background:#f3c485"></i>Зул сарын зах</span><span><i style="background:#cbb5ff"></i>Одны тавцан</span></div>
-            <div id="wmap-act"><span id="wmap-sel" style="color:var(--gold2);font-weight:600">Цэг сонгоорой</span><button id="wmap-guide" disabled>Хөтөч</button><button id="wmap-go" class="pri" disabled>Шууд очих</button></div></div></div>`;
+            <div id="wmap-hd"><div><div id="wmap-kicker">L'AMOUR · 3D ЕРТӨНЦ</div><div id="wmap-title">Хамтын Ертөнцийн Газрын Зураг</div><div id="wmap-sub">Зураг дээрх цэг эсвэл жагсаалтаас сонгоод шууд шилжих, гэрэлт хөтөч асаах боломжтой</div></div><button id="wmap-x" aria-label="Хаах">✕</button></div>
+            <div id="wmap-body">
+                <div id="wmap-wrap"><canvas id="wmap-c" width="780" height="520"></canvas></div>
+                <div id="wmap-side">${grpHtml('Дурсамжийн Ордон', 'palace')}${grpHtml('Өвлийн Цэцэрлэг', 'garden')}</div>
+            </div>
+            <div id="wmap-bar"><div id="wmap-leg"><span><i style="background:#ffe3a8;color:#ffe3a8"></i>Таны байршил</span><span><i style="background:#f28ba8;color:#f28ba8"></i>Хайртын байршил</span></div>
+            <div id="wmap-act"><span id="wmap-sel" style="color:#f2d8a6;font-weight:600">Байршил сонгоорой</span><button id="wmap-guide" disabled>Гэрэлт хөтөч</button><button id="wmap-go" class="pri" disabled>Шууд очих</button></div></div></div>`;
         document.body.append(el);
         el.addEventListener('click', e => { if (e.target === el) this.close(); });
         $('wmap-x').onclick = () => this.close();
         const cv = $('wmap-c');
         const pickPin = (e) => {
             const r = cv.getBoundingClientRect();
-            const mx = (e.clientX - r.left) / r.width * 780, my = (e.clientY - r.top) / r.height * 540;
+            const mx = (e.clientX - r.left) / r.width * this.W, my = (e.clientY - r.top) / r.height * this.H;
             let best = null, bd = 34;
-            for (const p of this.PINS) { const d = Math.hypot(this.toX(p.x) - mx, this.toY(p.z) - my); if (d < bd) { bd = d; best = p; } }
+            for (const p of this.PINS) { const [px, py] = this.pinXY(p); const d = Math.hypot(px - mx, py - my); if (d < bd) { bd = d; best = p; } }
             return best;
         };
-        cv.addEventListener('mousemove', e => { const p = pickPin(e); if (p !== this.hover) { this.hover = p; cv.style.cursor = p ? 'pointer' : 'crosshair'; this.draw(); } });
-        cv.addEventListener('click', e => {
-            const p = pickPin(e);
-            if (!p) return;
-            const isLocked = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
-            if (this.sel && this.sel.id === p.id) {
-                if (isLocked) { trialLockMsg(trialPinLabel(p.id)); return; }
-                this.teleport(p); return;
-            }
-            this.sel = p;
-            $('wmap-sel').textContent = isLocked ? `🔒 ${p.nm} — Зөвхөн бүтэн хувилбарт нээлттэй` : `${p.nm} — ${p.sub}`;
-            $('wmap-go').disabled = isLocked;
-            $('wmap-guide').disabled = isLocked || !W_PLACES[p.id];
-            if (isLocked) trialLockMsg(trialPinLabel(p.id));
-            this.draw();
+        cv.addEventListener('mousemove', e => { const p = pickPin(e); if (p !== this.hover) { this.hover = p; cv.style.cursor = p ? 'pointer' : 'default'; this.draw(); } });
+        cv.addEventListener('click', e => { const p = pickPin(e); if (p) this.selectPin(p, true); });
+        $('wmap-side').querySelectorAll('.wmap-item').forEach(btn => {
+            const p = this.PINS.find(x => x.id === btn.dataset.id);
+            btn.addEventListener('mouseenter', () => { this.hover = p; this.draw(); });
+            btn.addEventListener('mouseleave', () => { if (this.hover === p) { this.hover = null; this.draw(); } });
+            btn.addEventListener('click', () => this.selectPin(p, true));
         });
         $('wmap-go').onclick = () => { if (this.sel) this.teleport(this.sel); };
         $('wmap-guide').onclick = () => {
@@ -7849,35 +7975,58 @@ const WorldMap = {
     close() { this.open = false; const m = $('wmap-modal'); if (m) m.classList.add('hidden'); },
     draw() {
         if (!this.open) return;
-        const g = $('wmap-c').getContext('2d');
-        drawMapScene(g, 780, 540, x => this.toX(x), z => this.toY(z), this.sc(), true);
+        const cv = $('wmap-c'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (cv.width !== this.W * dpr || cv.height !== this.H * dpr) { cv.width = this.W * dpr; cv.height = this.H * dpr; }
+        const g = cv.getContext('2d');
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (this.artReady && this.art) {
+            g.drawImage(this.art, 0, 0, this.W, this.H);
+            // Subtle warm luxury vignette + gilded hairline frame
+            const vig = g.createRadialGradient(this.W * 0.5, this.H * 0.5, this.W * 0.34, this.W * 0.5, this.H * 0.5, this.W * 0.66);
+            vig.addColorStop(0, 'rgba(18,8,15,0)'); vig.addColorStop(1, 'rgba(14,6,11,0.42)');
+            g.fillStyle = vig; g.fillRect(0, 0, this.W, this.H);
+            g.strokeStyle = 'rgba(217,184,114,0.28)'; g.lineWidth = 1;
+            if (g.roundRect) { g.beginPath(); g.roundRect(8, 8, this.W - 16, this.H - 16, 12); g.stroke(); }
+        } else {
+            drawMapScene(g, this.W, this.H, x => this.toX(x), z => this.toY(z), this.sc(), true);
+        }
         for (const p of this.PINS) {
-            const px = this.toX(p.x), py = this.toY(p.z);
+            const [px, py] = this.pinXY(p);
             const isSel = this.sel && this.sel.id === p.id, isHov = this.hover && this.hover.id === p.id;
             const isLocked = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
             const lbl = isLocked ? '🔒 ' + p.nm : p.nm;
             g.save();
-            if (isLocked) g.globalAlpha = 0.62;
-            if (isSel || isHov) { g.fillStyle = 'rgba(244,212,168,0.24)'; g.beginPath(); g.arc(px, py, 16, 0, TAU); g.fill(); }
-            g.fillStyle = isSel ? '#f3d6a4' : 'rgba(15,20,36,0.92)';
-            g.strokeStyle = isSel ? '#fff5df' : 'rgba(235,200,138,0.72)'; g.lineWidth = isSel ? 2 : 1.35;
-            g.beginPath(); g.arc(px, py, 10.5, 0, TAU); g.fill(); g.stroke();
-            this.drawPinGlyph(g, p.ic, px, py, isSel ? '#1c1216' : '#f3d6a4');
-            g.font = `${isSel || isHov ? 700 : 600} 11px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-            const tw = g.measureText(lbl).width + 12;
-            g.fillStyle = isSel ? 'rgba(243,214,164,0.95)' : 'rgba(10,14,26,0.84)';
-            g.beginPath(); if (g.roundRect) g.roundRect(px - tw / 2, py + 13, tw, 17, 6); else g.rect(px - tw / 2, py + 13, tw, 17); g.fill();
-            g.fillStyle = isSel ? '#1c1216' : '#f4e6d2';
-            g.fillText(lbl, px, py + 22);
+            if (isLocked) g.globalAlpha = 0.64;
+            if (isSel || isHov) {
+                const halo = g.createRadialGradient(px, py, 6, px, py, 26);
+                halo.addColorStop(0, 'rgba(242,216,166,0.55)'); halo.addColorStop(1, 'rgba(242,216,166,0)');
+                g.fillStyle = halo; g.beginPath(); g.arc(px, py, 26, 0, TAU); g.fill();
+            }
+            g.shadowColor = 'rgba(0,0,0,0.72)'; g.shadowBlur = 10; g.shadowOffsetY = 2;
+            g.fillStyle = isSel ? '#f2d8a6' : 'rgba(20,9,16,0.92)';
+            g.strokeStyle = isSel ? '#fff9eb' : (isHov ? '#f5dda9' : 'rgba(234,212,155,0.88)'); g.lineWidth = isSel ? 2.1 : 1.45;
+            g.beginPath(); g.arc(px, py, isSel || isHov ? 11.5 : 10, 0, TAU); g.fill(); g.stroke();
+            g.shadowBlur = 0; g.shadowOffsetY = 0;
+            this.drawPinGlyph(g, p.ic, px, py, isSel ? '#180912' : '#f2d8a6');
+            g.font = `${isSel || isHov ? 600 : 500} 10.5px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+            const tw = g.measureText(lbl).width + 14;
+            g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 6; g.shadowOffsetY = 1;
+            g.fillStyle = isSel ? '#f2d8a6' : 'rgba(18,8,15,0.88)';
+            g.strokeStyle = isSel ? 'rgba(255,247,230,0.9)' : 'rgba(217,184,114,0.38)'; g.lineWidth = 0.85;
+            g.beginPath(); if (g.roundRect) g.roundRect(px - tw / 2, py + 13, tw, 17, 8.5); else g.rect(px - tw / 2, py + 13, tw, 17); g.fill(); g.stroke();
+            g.shadowBlur = 0; g.shadowOffsetY = 0;
+            g.fillStyle = isSel ? '#180912' : '#f6efe4';
+            g.fillText(lbl, px, py + 21.8);
             g.restore();
         }
-        const ptx = this.toX(partner.root.position.x), pty = this.toY(partner.root.position.z);
-        g.fillStyle = 'rgba(242,139,168,0.35)'; g.beginPath(); g.arc(ptx, pty, 10, 0, TAU); g.fill();
-        g.fillStyle = '#f28ba8'; g.beginPath(); g.arc(ptx, pty, 5.5, 0, TAU); g.fill();
-        const mx = this.toX(me.root.position.x), my = this.toY(me.root.position.z);
+        const [ptx, pty] = this.worldToMap(partner.root.position.x, partner.root.position.z);
+        g.fillStyle = 'rgba(242,139,168,0.40)'; g.beginPath(); g.arc(ptx, pty, 11, 0, TAU); g.fill();
+        g.fillStyle = '#f28ba8'; g.strokeStyle = '#180912'; g.lineWidth = 1.6; g.beginPath(); g.arc(ptx, pty, 5.5, 0, TAU); g.fill(); g.stroke();
+        const [mx, my] = this.worldToMap(me.root.position.x, me.root.position.z);
         g.save(); g.translate(mx, my); g.rotate(-me.heading + Math.PI);
-        g.fillStyle = '#ffe3a8'; g.strokeStyle = '#1b141a'; g.lineWidth = 1.6;
-        g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 7); g.lineTo(0, 3.2); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke();
+        g.shadowColor = 'rgba(242,216,166,0.65)'; g.shadowBlur = 10;
+        g.fillStyle = '#ffe5ae'; g.strokeStyle = '#180912'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(0, -10); g.lineTo(6.8, 6.8); g.lineTo(0, 3.2); g.lineTo(-6.8, 6.8); g.closePath(); g.fill(); g.stroke();
         g.restore();
     }
 };
@@ -8706,20 +8855,27 @@ const Dine = {
             ikTo('R', _v1.copy(M.position).addScaledVector(Lf, -0.075).addScaledVector(F, -0.03).setY(M.position.y + 0.02)); curl('R', 0.72);
         });
         if (carrying) { ikTo('L', _v1.copy(carry).addScaledVector(Lf, 0.07).addScaledVector(_up, -0.055)); curl('L', 0.65); }
-        // order pad: held clearly in front of torso; left palm underneath pad, right fingers gripping pen shaft above paper
+        // order pad: held clearly in front of torso; left palm flat underneath pad, right hand gripping pen cleanly above paper
         const N = R.note;
         N.pad.visible = N.pen.visible = s.write >= 0;
         if (s.write >= 0) {
-            const pc = W.chest.localToWorld(_w1.set(0.09, -0.09, 0.32));
-            N.pad.position.copy(pc); N.pad.rotation.set(-0.68, W.heading, 0, 'YXZ'); N.pad.updateMatrixWorld(true);
+            const pc = W.chest.localToWorld(_w1.set(0.07, -0.11, 0.34));
+            N.pad.position.copy(pc); N.pad.rotation.set(-0.55, W.heading, 0.10, 'YXZ'); N.pad.updateMatrixWorld(true);
+            const pX = new V3(1, 0, 0).applyQuaternion(N.pad.quaternion);
+            const pN = new V3(0, 1, 0).applyQuaternion(N.pad.quaternion);
+            const pZ = new V3(0, 0, 1).applyQuaternion(N.pad.quaternion);
             const line = Math.floor(s.write * 8), within = (s.write * 8) % 1;
-            const tip = N.pad.localToWorld(_w2.set(-0.028 + within * 0.056 + Math.sin(t * 34) * 0.0025, 0.006, -0.04 + line * 0.0105 + Math.sin(t * 27) * 0.002));
-            const dPen = _w3.copy(_up).multiplyScalar(0.58).addScaledVector(Lf, -0.48).addScaledVector(F, -0.66).normalize();
+            const tip = N.pad.localToWorld(_w2.set(-0.028 + within * 0.056 + Math.sin(t * 34) * 0.0025, 0.0055, -0.04 + line * 0.0105 + Math.sin(t * 27) * 0.002));
+            const dPen = _w3.copy(pX).multiplyScalar(-0.52).addScaledVector(pN, 0.74).addScaledVector(pZ, -0.42).normalize();
             N.pen.position.copy(tip); N.pen.quaternion.setFromUnitVectors(_up, dPen);
-            const aimL = new V3().copy(F).multiplyScalar(0.85).addScaledVector(Lf, -0.35).addScaledVector(_up, 0.15).normalize();
-            this.hd = { R: dPen.clone().negate(), L: aimL };
-            ikTo('R', _v1.copy(tip).addScaledVector(dPen, 0.115).addScaledVector(Lf, -0.022).addScaledVector(_up, 0.015)); curl('R', 0.92);
-            ikTo('L', _v1.copy(pc).addScaledVector(F, -0.045).addScaledVector(Lf, 0.045).addScaledVector(_up, -0.048)); curl('L', 0.18);
+            const fR = new V3().copy(pX).multiplyScalar(0.75).addScaledVector(pN, -0.35).addScaledVector(pZ, 0.56).normalize();
+            const plR = new V3().copy(pX).multiplyScalar(-0.25).addScaledVector(pN, -0.92).addScaledVector(pZ, -0.28).normalize();
+            const wrR = _v1.copy(tip).addScaledVector(dPen, 0.036).addScaledVector(fR, -0.105).addScaledVector(plR, -0.036);
+            const fL = new V3().copy(pX).multiplyScalar(-0.42).addScaledVector(pZ, 0.91).normalize();
+            const wrL = N.pad.localToWorld(_v2.set(0.032, -0.024, -0.072));
+            this.hd = { R: { dir: fR, palm: plR }, L: { dir: fL, palm: pN } };
+            ikTo('R', wrR); curl('R', 0.88);
+            ikTo('L', wrL); curl('L', 0.22);
             W.neck.rotation.x += 0.24; W.head.rotation.x += 0.18;
             // the lines he has written so far
             const done = Math.floor(s.write * 40);
@@ -8755,7 +8911,7 @@ const Dine = {
         // cart and plates: comfortable arm extension onto push-bar & cradling plates cleanly from outer rim
         const C = R.cart; C.g.visible = !!s.cart;
         if (s.cart) {
-            if (s.cart === 'push') { C.g.position.set(p.x + F.x * 0.86, 0, p.z + F.z * 0.86); C.g.rotation.y = W.heading + Math.PI; ['L', 'R'].forEach((sd, k) => { C.g.updateMatrixWorld(true); ikTo(sd, C.g.localToWorld(_v1.set(k ? -0.20 : 0.20, 0.96, 0.45))); curl(sd, 0.88); }); }
+            if (s.cart === 'push') { C.g.position.set(p.x + F.x * 0.78, 0, p.z + F.z * 0.78); C.g.rotation.y = W.heading + Math.PI; C.g.updateMatrixWorld(true); ['L', 'R'].forEach((sd, k) => { ikTo(sd, C.g.localToWorld(_v1.set(k ? 0.20 : -0.20, 0.96, 0.45))); curl(sd, 0.88); }); }
             else { C.g.position.set(WPT.park[0], 0, WPT.park[1]); C.g.rotation.y = 0; }
             C.g.updateMatrixWorld(true);
         }
@@ -8778,7 +8934,7 @@ const Dine = {
             curl('L', 0.45); curl('R', 0.45);
         });
         armIK(W);
-        if (this.hd) { for (const sd of ['L', 'R']) { if (!this.hd[sd]) continue; const arm = W.arms[sd]; arm.el.updateWorldMatrix(true, false); arm.el.getWorldQuaternion(_qa).invert(); arm.wr.quaternion.copy(_qa).multiply(_qb.setFromUnitVectors(_dn, this.hd[sd])); } this.hd = null; }
+        if (this.hd) { for (const sd of ['L', 'R']) { const h = this.hd[sd]; if (!h) continue; const arm = W.arms[sd]; arm.el.updateWorldMatrix(true, false); if (h.dir && h.palm) { aimHand(W, sd, h.dir, h.palm); } else { arm.el.getWorldQuaternion(_qa).invert(); arm.wr.quaternion.copy(_qa).multiply(_qb.setFromUnitVectors(_dn, h)); } } this.hd = null; }
         secondary(W, dt, t);
         // glasses: the timeline decides, so a skipped frame can never leave one empty
         if (this.active && (this.phase === 'take' || this.phase === 'eating')) { const late = this.phase === 'eating'; if (late || el > 27.6) R.gl.him.fill = 1; if (late || el > 32.3) R.gl.her.fill = 1; }
