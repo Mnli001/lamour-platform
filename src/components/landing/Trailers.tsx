@@ -19,6 +19,7 @@ export function useOnScreen<T extends Element>(threshold = 0.1, initial = false)
 }
 
 const TRAILER_VERSION: Record<Tier, number> = { "1d": 13, "2d": 13, "3d": 12 };
+const TRAILER_RATE: Record<Tier, number> = { "1d": 1, "2d": 0.5, "3d": 1 };
 
 export function videoSrc(t: Tier) {
   return `/videos/trailer-${t}.mp4?v=${TRAILER_VERSION[t]}`;
@@ -34,11 +35,13 @@ export function posterSrc(t: Tier) {
  * was ever missing. Enforcing muted/playsInline + calling load() when empty/no-source
  * ensures instant inline playback without requiring a scroll repaint.
  */
-function ensureMutedPlay(v: HTMLVideoElement | null) {
+function ensureMutedPlay(v: HTMLVideoElement | null, rate = 1) {
   if (!v) return;
   v.defaultMuted = true;
   v.muted = true;
   v.playsInline = true;
+  v.defaultPlaybackRate = rate;
+  v.playbackRate = rate;
   if (!v.hasAttribute("muted")) v.setAttribute("muted", "");
   if (!v.hasAttribute("playsinline")) v.setAttribute("playsinline", "");
   if ((v.networkState === 0 || v.networkState === 3) && v.getAttribute("src")) {
@@ -74,12 +77,14 @@ export const HeroBackdropVideo = memo(function HeroBackdropVideo({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const running = visible && !hold;
 
+  const rate = TRAILER_RATE[tier];
+
   const attachVideo = useCallback(
     (el: HTMLVideoElement | null) => {
       videoRef.current = el;
-      if (el && running) ensureMutedPlay(el);
+      if (el && running) ensureMutedPlay(el, rate);
     },
-    [running],
+    [running, rate],
   );
 
   useEffect(() => {
@@ -89,10 +94,10 @@ export const HeroBackdropVideo = memo(function HeroBackdropVideo({
       if (!v.paused) v.pause();
       return;
     }
-    ensureMutedPlay(v);
+    ensureMutedPlay(v, rate);
     const retry = () => {
       const cur = videoRef.current;
-      if (cur && cur.paused && !document.hidden) ensureMutedPlay(cur);
+      if (cur && cur.paused && !document.hidden) ensureMutedPlay(cur, rate);
     };
     const timers = [120, 400, 1000, 2000].map((ms) => setTimeout(retry, ms));
     const onVis = () => { if (!document.hidden) retry(); };
@@ -133,10 +138,11 @@ export const HeroBackdropVideo = memo(function HeroBackdropVideo({
         playsInline
         preload="auto"
         disablePictureInPicture
-        onLoadedMetadata={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
-        onLoadedData={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
-        onCanPlay={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
-        onCanPlayThrough={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+        onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+        onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+        onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+        onCanPlayThrough={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+        onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
         style={{ transform: "translateZ(0) scale(1.03)" }}
         className="relative z-10 block w-full h-full object-cover opacity-55"
       />
@@ -163,12 +169,14 @@ export const FramedTrailer = memo(function FramedTrailer({
   const video = useRef<HTMLVideoElement | null>(null);
   const running = visible && !hold;
 
+  const rate = TRAILER_RATE[tier];
+
   const attachVideo = useCallback(
     (el: HTMLVideoElement | null) => {
       video.current = el;
-      if (el && running) ensureMutedPlay(el);
+      if (el && running) ensureMutedPlay(el, rate);
     },
-    [running],
+    [running, rate],
   );
 
   useEffect(() => {
@@ -178,9 +186,9 @@ export const FramedTrailer = memo(function FramedTrailer({
       if (!v.paused) v.pause();
       return;
     }
-    ensureMutedPlay(v);
+    ensureMutedPlay(v, rate);
     const retry = () => {
-      if (video.current && video.current.paused && !document.hidden) ensureMutedPlay(video.current);
+      if (video.current && video.current.paused && !document.hidden) ensureMutedPlay(video.current, rate);
     };
     const timers = [150, 600, 1400].map((ms) => setTimeout(retry, ms));
     const onVis = () => { if (!document.hidden) retry(); };
@@ -219,9 +227,10 @@ export const FramedTrailer = memo(function FramedTrailer({
             playsInline
             preload="auto"
             disablePictureInPicture
-            onLoadedMetadata={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
-            onLoadedData={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
-            onCanPlay={(e) => { if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget); }}
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+            onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+            onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+            onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
             style={{ transform: "translateZ(0)" }}
             className="relative z-10 block w-full h-full object-cover transition-transform duration-700 ease-[var(--ease-curtain)] group-hover:scale-[1.03]"
           />
