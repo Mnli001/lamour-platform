@@ -52,7 +52,6 @@ export function InAppBrowserBanner() {
     if (!detected) return;
     setEnv(detected);
 
-    // On Android, attempt one-time smooth handoff to Chrome on initial open
     if (detected.os === "android" && !new URLSearchParams(window.location.search).has("inapp")) {
       try {
         if (sessionStorage.getItem("lamour_inapp_auto_tried") !== "1") {
@@ -96,7 +95,7 @@ export function InAppBrowserBanner() {
         document.body.removeChild(ta);
       }
       setCopied(true);
-      setTimeout(() => setCopied(false), 3200);
+      setTimeout(() => setCopied(false), 3500);
     } catch {
       setCopied(false);
     }
@@ -104,56 +103,135 @@ export function InAppBrowserBanner() {
 
   return (
     <div
-      role="region"
-      aria-label="Гадны хөтчөөр нээх сануулга"
-      className="fixed inset-x-0 top-0 z-[9999] px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Гадны хөтчөөр нээх"
+      className="fixed inset-0 z-[9999] flex flex-col justify-between overflow-y-auto bg-[#150810] px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-ivory"
     >
-      <div className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-gilt/35 bg-[#1a0a13]/95 p-3.5 text-ivory shadow-[0_20px_50px_rgba(0,0,0,0.7)] backdrop-blur-xl">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-gilt/90">
-              <span>{env.app} хөтөч</span>
-              {env.os === "ios" && (
-                <span className="inline-flex items-center gap-1 text-gilt animate-pulse">
-                  · Дээд баруун ↗
-                </span>
-              )}
-            </div>
-            <p className="mt-1 font-display text-[17px] leading-snug text-ivory">
-              {env.os === "android"
-                ? "Chrome-оор нээж 3D музейгээ гацалтгүй үзээрэй"
-                : "Safari-аар нээж 3D музейгээ бүрэн мэдрээрэй"}
-            </p>
-            <p className="mt-1 text-[12px] leading-relaxed text-blush/80">
-              {env.os === "android" ? (
-                <>Доорх товчийг дараад шууд Chrome хөтөч рүү шилжээрэй.</>
-              ) : (
-                <>
-                  Баруун дээд <span className="rounded bg-white/10 px-1.5 py-0.5 font-semibold text-ivory">•••</span> цэс →{" "}
-                  <span className="font-medium text-gilt-hi">Open in external browser</span>{" "}
-                  дарна уу.
-                </>
-              )}
-            </p>
+      {/* Ambient luxury glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_22%,rgba(217,184,114,0.16),transparent_55%),radial-gradient(circle_at_50%_85%,rgba(122,42,74,0.22),transparent_60%)]"
+      />
+
+      {/* Top row: animated pointer to ••• on iOS */}
+      <div className="relative z-10 flex items-center justify-between">
+        <span className="font-display text-lg tracking-[0.22em] text-gilt-hi">
+          L&apos;AMOUR
+        </span>
+        {env.os === "ios" ? (
+          <div className="flex items-center gap-2 rounded-full border border-gilt/40 bg-gilt/15 px-3 py-1.5 text-xs font-medium text-gilt-hi shadow-[0_0_24px_rgba(217,184,114,0.25)]">
+            <span>Энэ цэсийг дарна уу</span>
+            <span className="inline-block text-base leading-none animate-bounce">↗</span>
           </div>
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Хаах"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gilt/25 bg-white/5 text-xs text-blush/80 transition hover:bg-gilt/20 hover:text-ivory"
+        ) : (
+          <span className="rounded-full border border-gilt/25 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-blush/80">
+            {env.app} хөтөч
+          </span>
+        )}
+      </div>
+
+      {/* Center hero instruction */}
+      <div className="relative z-10 mx-auto my-auto flex w-full max-w-sm flex-col items-center py-8 text-center">
+        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-gilt/40 bg-gradient-to-b from-gilt/20 to-gilt/5 shadow-[0_12px_36px_rgba(0,0,0,0.5)]">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="h-8 w-8 text-gilt-hi"
           >
-            ✕
-          </button>
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"
+            />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="m14.8 9.2-1.9 4.7-4.7 1.9 1.9-4.7 4.7-1.9Z"
+            />
+          </svg>
         </div>
 
-        <div className="mt-3 flex items-center gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-gilt/85">
+          {env.os === "android" ? "Chrome хөтөч рүү шилжих" : "Safari хөтчөөр нээх"}
+        </p>
+
+        <h1 className="mt-2 font-display text-[30px] leading-[1.15] text-ivory">
+          {env.os === "android"
+            ? "3D музейгээ Chrome-оор нээгээрэй"
+            : "3D музейгээ Safari-аар нээгээрэй"}
+        </h1>
+
+        <p className="mt-3 text-sm leading-relaxed text-blush/80">
+          {env.app}-ийн дотоод цонх 3D график, дуу хөгжим болон QPay шилжилтийг хязгаарладаг тул үндсэн хөтөч дээрээ нээхэд хамгийн цэвэрхэн ажиллана.
+        </p>
+
+        {/* Visual step cards */}
+        {env.os === "ios" ? (
+          <div className="mt-6 w-full space-y-2.5 text-left">
+            <div className="flex items-center gap-3 rounded-2xl border border-gilt/25 bg-white/[0.04] px-4 py-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gilt/20 text-xs font-semibold text-gilt-hi">
+                1
+              </span>
+              <p className="text-[13px] text-ivory/95">
+                Дэлгэцийн баруун дээд (эсвэл доод) буланд байрлах{" "}
+                <span className="rounded bg-white/15 px-1.5 py-0.5 font-semibold text-ivory">
+                  •••
+                </span>{" "}
+                цэсийг дарна уу
+              </p>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl border border-gilt/25 bg-white/[0.04] px-4 py-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gilt/20 text-xs font-semibold text-gilt-hi">
+                2
+              </span>
+              <p className="text-[13px] text-ivory/95">
+                <span className="font-semibold text-gilt-hi">
+                  Open in external browser
+                </span>{" "}
+                (эсвэл <span className="font-semibold text-gilt-hi">Open in Safari</span>)
+                сонгоно уу
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-6 w-full space-y-2.5 text-left">
+            <div className="flex items-center gap-3 rounded-2xl border border-gilt/25 bg-white/[0.04] px-4 py-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gilt/20 text-xs font-semibold text-gilt-hi">
+                1
+              </span>
+              <p className="text-[13px] text-ivory/95">
+                Доорх <span className="font-semibold text-gilt-hi">Chrome-оор нээх</span>{" "}
+                товчийг дарна уу
+              </p>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl border border-gilt/25 bg-white/[0.04] px-4 py-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gilt/20 text-xs font-semibold text-gilt-hi">
+                2
+              </span>
+              <p className="text-[13px] text-ivory/95">
+                Хэрэв шилжихгүй бол баруун дээд{" "}
+                <span className="rounded bg-white/15 px-1.5 py-0.5 font-semibold text-ivory">
+                  ⋮
+                </span>{" "}
+                цэс → <span className="font-semibold text-gilt-hi">Open in Chrome</span>{" "}
+                дарна уу
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Primary Actions */}
+        <div className="mt-6 flex w-full flex-col gap-2.5">
           {env.os === "android" && (
             <button
               type="button"
               onClick={handleOpenChrome}
-              className="flex-1 rounded-full bg-gradient-to-r from-[#d9b872] to-[#ead49b] px-4 py-2 text-xs font-semibold text-[#150810] shadow-[0_6px_18px_rgba(217,184,114,0.28)] transition active:scale-[0.98]"
+              className="w-full rounded-full bg-gradient-to-r from-[#d9b872] to-[#ead49b] px-5 py-3.5 text-sm font-semibold text-[#150810] shadow-[0_10px_28px_rgba(217,184,114,0.34)] transition active:scale-[0.98]"
             >
-              Chrome-оор нээх
+              Chrome хөтчөөр нээх
             </button>
           )}
           <button
@@ -161,17 +239,28 @@ export function InAppBrowserBanner() {
             onClick={handleCopyLink}
             className={
               env.os === "android"
-                ? "rounded-full border border-gilt/35 bg-white/5 px-3.5 py-2 text-xs font-medium text-ivory transition hover:bg-gilt/15"
-                : "flex-1 rounded-full bg-gradient-to-r from-[#d9b872] to-[#ead49b] px-4 py-2 text-xs font-semibold text-[#150810] shadow-[0_6px_18px_rgba(217,184,114,0.28)] transition active:scale-[0.98]"
+                ? "w-full rounded-full border border-gilt/35 bg-white/5 px-5 py-3 text-sm font-medium text-ivory transition hover:bg-gilt/15"
+                : "w-full rounded-full bg-gradient-to-r from-[#d9b872] to-[#ead49b] px-5 py-3.5 text-sm font-semibold text-[#150810] shadow-[0_10px_28px_rgba(217,184,114,0.34)] transition active:scale-[0.98]"
             }
           >
             {copied
               ? env.os === "ios"
-                ? "✓ Хуулагдлаа — Safari дээрээ paste хийнэ үү"
+                ? "✓ Линк хуулагдлаа — Safari дээрээ paste хийнэ үү"
                 : "✓ Линк хуулагдлаа"
-              : "Линк хуулах"}
+              : "Линк хуулж авах"}
           </button>
         </div>
+      </div>
+
+      {/* Bottom subtle fallback */}
+      <div className="relative z-10 text-center">
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="text-xs text-blush/55 underline underline-offset-4 transition hover:text-blush"
+        >
+          Түр энэ хөтчөөр үргэлжлүүлэх
+        </button>
       </div>
     </div>
   );
