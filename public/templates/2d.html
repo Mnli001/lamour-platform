@@ -107,10 +107,13 @@ body.touch kbd{display:none}
 #help b{color:var(--gold2);font-weight:600}
 body.touch #help{display:none}
 @media (max-width:900px){#help{display:none}}
-#joy{position:fixed;z-index:21;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;display:none;pointer-events:none}
-#joy.on{display:block}
-#joy-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(232,195,142,.45);background:radial-gradient(circle,rgba(24,16,21,.25),rgba(24,16,21,.55));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#joy-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3dc,#e2ba86 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#joy{position:fixed;z-index:21;left:max(20px,calc(env(safe-area-inset-left) + 12px));bottom:max(44px,calc(env(safe-area-inset-bottom) + 40px));width:108px;height:108px;margin:0;border-radius:50%;display:none;pointer-events:none;opacity:.62;transition:opacity .2s}
+body.touch.playing #joy{display:block}
+body.touch.playing.joying #joy{opacity:1}
+body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.pb-open #joy{opacity:0!important;pointer-events:none!important}
+#joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.48);background:radial-gradient(circle,rgba(24,16,21,.24),rgba(24,16,21,.56));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#joy-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3dc,#e2ba86 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .12s ease-out}
+body.joying #joy-knob{transition:none}
 #joy-hint{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 22px);width:104px;height:104px;border-radius:50%;border:1.5px dashed rgba(232,195,142,.4);display:none;align-items:center;justify-content:center;font-size:10px;line-height:1.3;color:rgba(246,220,174,.8);text-align:center;pointer-events:none!important;transition:opacity .3s}
 body.touch #joy-hint{display:flex}
 body.joying #joy-hint{opacity:0}
@@ -330,6 +333,8 @@ body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
   .rb{width:38px;height:38px;font-size:16px}
   .rb svg{width:16px;height:16px}
   #btn-action{width:52px;height:52px;font-size:22px}
+  #joy{width:92px;height:92px;left:max(14px,calc(env(safe-area-inset-left) + 8px));bottom:max(38px,calc(env(safe-area-inset-bottom) + 34px))}
+  #joy-knob{width:38px;height:38px;margin:-19px 0 0 -19px}
   body.touch #prompt,#prompt{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 230px)}
   #prompt-btn{padding:6px 13px;font-size:12px}
   #toast{top:max(8px,env(safe-area-inset-top));padding:5px 12px;font-size:11px;max-width:min(58vw,340px)}
@@ -4748,10 +4753,17 @@ function setupInput() {
     const joy = $('joy'), knob = $('joy-knob');
     canvas.addEventListener('pointerdown', e => {
         if (!playing()) return;
-        if (e.pointerType !== 'mouse' && e.clientX < CW * 0.5 && Input.joyId === null && !Insp.on && !Dance.on) {
-            Input.joyId = e.pointerId; Input.jx0 = e.clientX; Input.jy0 = e.clientY; Input.joyX = 0; Input.auto = null;
-            joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.classList.add('on'); knob.style.transform = '';
+        if (e.pointerType !== 'mouse' && e.clientX < Math.max(CW * 0.42, 180) && e.clientY > CH * 0.42 && Input.joyId === null && !Insp.on && !Dance.on && !PhotoBooth2D.busy) {
+            const r = joy.getBoundingClientRect();
+            Input.joyId = e.pointerId;
+            Input.jx0 = r.width > 0 ? r.left + r.width / 2 : e.clientX;
+            Input.jy0 = r.height > 0 ? r.top + r.height / 2 : e.clientY;
+            Input.joyR = r.width > 0 ? Math.max(30, r.width * 0.42) : 44;
+            Input.auto = null;
             document.body.classList.add('joying');
+            const R = Input.joyR, dx = clamp(e.clientX - Input.jx0, -R, R), dy = clamp(e.clientY - Input.jy0, -R * 0.4, R * 0.4);
+            knob.style.transform = `translate(${dx}px,${dy}px)`;
+            Input.joyX = Math.abs(dx) < 6 ? 0 : dx / R;
             try { canvas.setPointerCapture(e.pointerId); } catch (er) { }
             return;
         }
@@ -4759,12 +4771,12 @@ function setupInput() {
     });
     canvas.addEventListener('pointermove', e => {
         if (e.pointerId !== Input.joyId) return;
-        const dx = clamp(e.clientX - Input.jx0, -52, 52), dy = clamp(e.clientY - Input.jy0, -20, 20);
+        const R = Input.joyR || 44, dx = clamp(e.clientX - Input.jx0, -R, R), dy = clamp(e.clientY - Input.jy0, -R * 0.4, R * 0.4);
         knob.style.transform = `translate(${dx}px,${dy}px)`;
-        Input.joyX = Math.abs(dx) < 6 ? 0 : dx / 52;
+        Input.joyX = Math.abs(dx) < 6 ? 0 : dx / R;
     });
     const up = e => {
-        if (e.pointerId === Input.joyId) { Input.joyId = null; Input.joyX = 0; joy.classList.remove('on'); document.body.classList.remove('joying'); return; }
+        if (e.pointerId === Input.joyId) { Input.joyId = null; Input.joyX = 0; knob.style.transform = ''; document.body.classList.remove('joying'); return; }
         const t = Input.tap; Input.tap = null;
         if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 14 && performance.now() - t.t < 600) tapWorld(e.clientX, e.clientY);
     };

@@ -152,10 +152,13 @@ body.touch kbd{display:none}
 #help b{color:var(--gold2);font-weight:600}
 body.touch #help{display:none}
 @media (max-width:900px){#help{display:none}}
-#joy{position:fixed;z-index:21;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;display:none;pointer-events:none}
-#joy.on{display:block}
-#joy-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(232,195,142,.45);background:radial-gradient(circle,rgba(24,16,21,.25),rgba(24,16,21,.55));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#joy-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3dc,#e2ba86 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#joy{position:fixed;z-index:21;left:max(22px,calc(env(safe-area-inset-left) + 14px));bottom:max(44px,calc(env(safe-area-inset-bottom) + 40px));width:112px;height:112px;margin:0;border-radius:50%;display:none;pointer-events:none;opacity:.62;transition:opacity .2s}
+body.touch.playing #joy{display:block}
+body.touch.playing.joying #joy{opacity:1}
+body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy{opacity:0!important;pointer-events:none!important}
+#joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.48);background:radial-gradient(circle,rgba(24,16,21,.24),rgba(24,16,21,.56));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3dc,#e2ba86 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .12s ease-out}
+body.joying #joy-knob{transition:none}
 #joy-hint{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 22px);width:104px;height:104px;border-radius:50%;border:1.5px dashed rgba(232,195,142,.4);display:none;align-items:center;justify-content:center;font-size:10px;line-height:1.3;color:rgba(246,220,174,.8);text-align:center;pointer-events:none!important;transition:opacity .3s}
 body.touch #joy-hint{display:flex}
 body.joying #joy-hint{opacity:0}
@@ -591,6 +594,8 @@ body.touch .ic-hint {display:none!important}
   .rb{width:38px;height:38px;font-size:16px}
   .rb svg{width:16px;height:16px}
   #btn-action{width:52px;height:52px;font-size:22px}
+  #joy{width:96px;height:96px;left:max(14px,calc(env(safe-area-inset-left) + 8px));bottom:max(40px,calc(env(safe-area-inset-bottom) + 36px))}
+  #joy-knob{width:40px;height:40px;margin:-20px 0 0 -20px}
   #joy-hint{width:76px;height:76px;font-size:9px;left:max(14px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
   #toast{top:max(8px,env(safe-area-inset-top));width:min(56vw,340px);gap:4px}
   #toast.below-hunt{top:calc(max(8px,env(safe-area-inset-top)) + 34px)}
@@ -7308,11 +7313,17 @@ function onPDown(e) {
         Input.wantLock = 0; e.preventDefault(); toggleMouseLock(); return;
     }
     if (isMouseLocked()) return;
-    if (touch && e.clientX < innerWidth * 0.45 && Input.joyId === null && canMove()) {
-        Input.joyId = e.pointerId; Input.joyOX = e.clientX; Input.joyOY = e.clientY; Input.jx = Input.jy = 0;
-        const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.classList.add('on');
-        $('joy-knob').style.transform = 'translate(0,0)';
+    if (touch && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.35 && Input.joyId === null && canMove()) {
+        const j = $('joy'), r = j.getBoundingClientRect();
+        Input.joyId = e.pointerId;
+        Input.joyOX = r.width > 0 ? r.left + r.width / 2 : e.clientX;
+        Input.joyOY = r.height > 0 ? r.top + r.height / 2 : e.clientY;
+        Input.joyR = r.width > 0 ? Math.max(32, r.width * 0.42) : 44;
         document.body.classList.add('joying');
+        const dx = e.clientX - Input.joyOX, dy = e.clientY - Input.joyOY;
+        const R = Input.joyR, dd = Math.hypot(dx, dy), kk = dd > R ? R / dd : 1;
+        $('joy-knob').style.transform = `translate(${dx * kk}px,${dy * kk}px)`;
+        Input.jx = dd < 6 ? 0 : clamp(dx / R, -1.5, 1.5); Input.jy = dd < 6 ? 0 : clamp(dy / R, -1.5, 1.5);
     } else if (Input.lookId === null) {
         Input.lookId = e.pointerId; Input.lx = Input.lsx = e.clientX; Input.ly = Input.lsy = e.clientY; Input.lt0 = performance.now(); Input.moved = false;
     } else if (touch && Input.pinchId === null) {
@@ -7323,12 +7334,10 @@ function onPDown(e) {
 }
 function onPMove(e) {
     if (e.pointerId === Input.joyId) {
-        let dx = e.clientX - Input.joyOX, dy = e.clientY - Input.joyOY;
-        const R = 50, d = Math.hypot(dx, dy);
-        if (d > R * 1.5) { const k = (d - R * 1.5) / d; Input.joyOX += dx * k; Input.joyOY += dy * k; const j = $('joy'); j.style.left = Input.joyOX + 'px'; j.style.top = Input.joyOY + 'px'; dx = e.clientX - Input.joyOX; dy = e.clientY - Input.joyOY; }
-        const dd = Math.hypot(dx, dy), kk = dd > R ? R / dd : 1;
+        const dx = e.clientX - Input.joyOX, dy = e.clientY - Input.joyOY;
+        const R = Input.joyR || 44, dd = Math.hypot(dx, dy), kk = dd > R ? R / dd : 1;
         $('joy-knob').style.transform = `translate(${dx * kk}px,${dy * kk}px)`;
-        Input.jx = clamp(dx / R, -1.5, 1.5); Input.jy = clamp(dy / R, -1.5, 1.5);
+        Input.jx = dd < 6 ? 0 : clamp(dx / R, -1.5, 1.5); Input.jy = dd < 6 ? 0 : clamp(dy / R, -1.5, 1.5);
         e.preventDefault();
     } else if (e.pointerId === Input.lookId) {
         const dx = e.clientX - Input.lx, dy = e.clientY - Input.ly;
@@ -7352,7 +7361,7 @@ function pinchUpdate() {
 }
 function onPUp(e) {
     if (e.pointerId === Input.joyId) {
-        Input.joyId = null; Input.jx = Input.jy = 0; $('joy').classList.remove('on'); document.body.classList.remove('joying');
+        Input.joyId = null; Input.jx = Input.jy = 0; $('joy-knob').style.transform = 'translate(0,0)'; document.body.classList.remove('joying');
     } else if (e.pointerId === Input.lookId) {
         const tap = !Input.moved && performance.now() - Input.lt0 < 380;
         Input.lookId = null;
