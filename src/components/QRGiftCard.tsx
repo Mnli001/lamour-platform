@@ -43,11 +43,25 @@ export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl
     };
   }, [giftUrl, him, her, start, tier, themeId]);
 
-  function downloadPNG() {
+  async function downloadPNG() {
     if (!dataUrl) return;
+    const fileName = `lamour-${slug || "museum"}-${themeId}.png`;
+    const isTouch = typeof navigator !== "undefined" && ((navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window);
+    if (isTouch && typeof navigator.share === "function" && typeof File === "function") {
+      try {
+        const blob = await fetch(dataUrl).then((r) => r.blob());
+        const file = new File([blob], fileName, { type: blob.type || "image/png" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `${him || "L'AMOUR"} & ${her || "Музей"}` });
+          return;
+        }
+      } catch (err) {
+        if (err && typeof err === "object" && "name" in err && err.name === "AbortError") return;
+      }
+    }
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `lamour-${slug || "museum"}-${themeId}.png`;
+    a.download = fileName;
     a.click();
   }
 
@@ -95,11 +109,11 @@ export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl
             ? `✓ Төлбөр баталгаажлаа — ${cleanEmail} хаяг руу шууд илгээлээ!`
             : "✓ Төлбөр амжилттай баталгаажлаа!"}
         </div>
-        {cleanEmail && (
-          <p className="text-xs text-emerald-200/80">
-            Музейн бэлгийн холбоос болон мэдээлэл таны и-мэйл рүү очсон байна (Ирсэн мэйл эсвэл Spam хавтсаа шалгаарай).
-          </p>
-        )}
+        <p className="text-xs text-emerald-200/80">
+          {cleanEmail
+            ? "Бэлгийн холбоос болон засах линк и-мэйл рүү очсон (Spam хавтсаа давхар шалгаарай). Найдвартай байхын тулд доорх хоёр холбоосыг одоо шууд хуулж эсвэл скриншот авч хадгалаарай."
+            : "Найдвартай байхын тулд доорх бэлгийн холбоос болон засах линкийг одоо шууд хуулж эсвэл скриншот авч хадгалаарай."}
+        </p>
       </div>
 
       <div>

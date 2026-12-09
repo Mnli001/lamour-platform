@@ -29,19 +29,25 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       ctx?.drawImage(img, 0, 0, w, h);
-      canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            // Safari may ignore "image/webp" and return PNG; keep the real type so server checks pass.
-            const ext = blob.type === "image/webp" ? ".webp" : blob.type === "image/jpeg" ? ".jpg" : ".png";
-            resolve(new File([blob], file.name.replace(/\.[^.]+$/, "") + ext, { type: blob.type || "image/png" }));
-          } else {
-            resolve(file);
-          }
-        },
-        "image/webp",
-        0.84
-      );
+      const finish = (blob: Blob | null) => {
+        if (!blob) return resolve(file);
+        // Safari often ignores "image/webp" and returns a huge uncompressed PNG; re-encode as JPEG so iPhone uploads stay small.
+        if (blob.type === "image/png" && file.type !== "image/png") {
+          canvas.toBlob(
+            (jpg) => {
+              const chosen = jpg && jpg.size < blob.size ? jpg : blob;
+              const ext = chosen.type === "image/jpeg" ? ".jpg" : ".png";
+              resolve(new File([chosen], file.name.replace(/\.[^.]+$/, "") + ext, { type: chosen.type || "image/jpeg" }));
+            },
+            "image/jpeg",
+            0.86
+          );
+          return;
+        }
+        const ext = blob.type === "image/webp" ? ".webp" : blob.type === "image/jpeg" ? ".jpg" : ".png";
+        resolve(new File([blob], file.name.replace(/\.[^.]+$/, "") + ext, { type: blob.type || "image/png" }));
+      };
+      canvas.toBlob(finish, "image/webp", 0.84);
     };
     img.onerror = () => {
       URL.revokeObjectURL(srcUrl);
@@ -123,7 +129,9 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     });
     setUploadingFrames((prev) => ({ ...prev, [index]: 8 }));
     try {
-      const uploadFile = !isVideo && (file.type.startsWith("image/") || isHeic) ? await compressImageToWebP(file, 1280) : file;
+      const isGif = file.type === "image/gif" || /\.gif$/i.test(file.name);
+      const isMov = file.type === "video/quicktime" || /\.mov$/i.test(file.name);
+      const uploadFile = !isVideo && !(isGif && file.size <= MAX_IMAGE) && (file.type.startsWith("image/") || isHeic) ? await compressImageToWebP(file, 1280) : file;
       if (isHeic && (/image\/hei[cf]/i.test(uploadFile.type) || /\.hei[cf]$/i.test(uploadFile.name))) {
         throw new Error("iPhone-ийн HEIC зураг энэ хөтөч дээр хөрвүүлэгдсэнгүй. Зургаа JPG болгох эсвэл скриншот авч оруулна уу.");
       }
@@ -131,6 +139,9 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
       if (tooBig) throw new Error(tooBig);
       const data = await sendFile(uploadFile, draft.id, editToken, (pct) => setUploadingFrames((prev) => ({ ...prev, [index]: pct })));
       setDraft((prev) => patchFrame(prev, index, { mediaUrl: data.url, mediaType: data.mediaType }));
+      if (isMov) {
+        notify("ok", `${index + 1}-р жааз: .mov бичлэг орлоо — зарим Android/Windows дээр тоглогдохгүй байж магадгүй тул болж өгвөл MP4 оруулбал найдвартай.`);
+      }
     } catch (err) {
       dropPreview(index);
       console.error("Upload error for frame " + index, err);

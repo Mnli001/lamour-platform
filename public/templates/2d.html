@@ -4592,6 +4592,19 @@ function mpReset() {
     $('mp-pill').classList.add('hidden'); $('chat-bar').classList.add('hidden'); $('mp-dis-wrap').classList.add('hidden'); $('btn-mp').classList.remove('on');
     if (was) showToast('Хайрт чинь гарлаа');
 }
+const PEER_OPTS = {
+    config: {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' },
+            { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+            { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+        ],
+        iceCandidatePoolSize: 4
+    }
+};
 function setupMP() {
     if (TRIAL_LOCKED) {
         $('btn-mp').classList.add('trial-locked');
@@ -4605,7 +4618,7 @@ function setupMP() {
         const code = mpCode();
         if (MP.peer) MP.peer.destroy();
         MP.host = true;
-        MP.peer = new Peer(mpRoom(code));
+        MP.peer = new Peer(mpRoom(code), PEER_OPTS);
         $('mp-created').classList.remove('hidden'); $('mp-code').textContent = code; $('mp-wait').textContent = 'Хүлээж байна...';
         MP.peer.on('open', () => showToast('Өрөө үүслээ! Код: ' + code));
         // one partner per room: a second connection is refused, never swapped in
@@ -4619,7 +4632,7 @@ function setupMP() {
         if (typeof Peer === 'undefined') { showToast('Multiplayer сан ачаалагдаагүй'); return; }
         if (MP.peer) MP.peer.destroy();
         MP.host = false;
-        MP.peer = new Peer();
+        MP.peer = new Peer(PEER_OPTS);
         MP.peer.on('open', () => mpAttach(MP.peer.connect(mpRoom(code), { reliable: true })));
         MP.peer.on('error', () => showToast('Өрөө олдсонгүй'));
     };
