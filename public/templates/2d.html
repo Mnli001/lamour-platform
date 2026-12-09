@@ -2777,10 +2777,38 @@ async function prepImage(file) {
     } finally { URL.revokeObjectURL(url); }
 }
 const mediaVersion = Array(12).fill(0);
+function ensureVideoHost() {
+    let host = document.getElementById('media-videos');
+    if (!host) {
+        host = document.createElement('div');
+        host.id = 'media-videos';
+        host.setAttribute('aria-hidden', 'true');
+        host.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden;z-index:-1';
+        document.body.appendChild(host);
+    }
+    return host;
+}
+function unlockFrameVideos() {
+    for (let i = 0; i < media.length; i++) {
+        const m = media[i];
+        if (!m || m.type !== 'video' || !m.el) continue;
+        if (m.el.paused) {
+            if (m.el.readyState === 0 && !m._reloaded) { m._reloaded = true; try { m.el.load(); } catch (e) { } }
+            m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); });
+        }
+    }
+}
+window.addEventListener('pointerdown', unlockFrameVideos, { passive: true });
+window.addEventListener('touchstart', unlockFrameVideos, { passive: true });
+window.addEventListener('click', unlockFrameVideos, { passive: true });
+
 function disposeMedia(i) {
     mediaVersion[i]++;
     const m = media[i]; if (!m) return;
-    if (m.el) { try { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); } catch (e) { } }
+    if (m.el) {
+        try { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); } catch (e) { }
+        try { if (m.el.parentNode) m.el.parentNode.removeChild(m.el); } catch (e) { }
+    }
     if (m.blob) URL.revokeObjectURL(m.url);
     media[i] = null;
 }
@@ -2793,23 +2821,34 @@ async function applyMedia(i, rec, save = true) {
     if (save) Object.assign(data.frames[i], { mediaUrl: '', mediaType: null });
     if (rec.type === 'video') {
         const v = document.createElement('video');
-        v.loop = true; v.muted = true; v.playsInline = true; v.preload = 'metadata';
-        v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+        v.loop = true; v.muted = true; v.defaultMuted = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+        v.setAttribute('muted', ''); v.setAttribute('autoplay', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
         if (rec.url) v.crossOrigin = 'anonymous';
+        ensureVideoHost().appendChild(v);
         await new Promise(resolve => {
             const finish = () => { clearTimeout(timer); v.onloadeddata = v.onloadedmetadata = v.oncanplay = v.onerror = null; resolve(); };
-            const timer = setTimeout(finish, rec.url ? 20000 : 5000);
+            const timer = setTimeout(finish, rec.url ? 6000 : 4000);
             v.onloadeddata = v.oncanplay = v.onerror = finish;
             v.onloadedmetadata = () => { if (v.videoWidth > 0) finish(); };
             v.src = url;
+            try { v.load(); } catch (e) { }
         });
-        if (version !== mediaVersion[i] || v.error || (rec.url && !v.videoWidth && !v.duration)) {
-            v.removeAttribute('src'); v.load();
+        if (version !== mediaVersion[i] || v.error) {
+            try { v.removeAttribute('src'); v.load(); if (v.parentNode) v.parentNode.removeChild(v); } catch (e) { }
             if (rec.blob) URL.revokeObjectURL(url);
             if (version === mediaVersion[i]) showToast('Бичлэгийг ачаалж чадсангүй.');
             return;
         }
         const m = media[i] = { type: 'video', blob: rec.blob, url, el: v, w: v.videoWidth || 16, h: v.videoHeight || 9, dur: v.duration || 0 };
+        const syncVideoDims = () => {
+            if (media[i] !== m) return;
+            if (v.videoWidth > 0 && v.videoHeight > 0) {
+                m.w = v.videoWidth; m.h = v.videoHeight; m.dur = v.duration || m.dur;
+                setFrameAspect(i, m.w / m.h);
+            }
+        };
+        v.addEventListener('loadedmetadata', syncVideoDims);
+        v.addEventListener('loadeddata', () => { syncVideoDims(); v.play().catch(() => { }); });
         v.addEventListener('timeupdate', () => { if (v.currentTime > 20.0) v.currentTime = 0; });
         v.play().catch(() => { });
         setFrameAspect(i, m.w / m.h);
