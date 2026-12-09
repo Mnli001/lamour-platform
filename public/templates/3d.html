@@ -811,7 +811,7 @@ body.touch .ic-hint {display:none!important}
 <!-- Voice Line Quick Menu (shows ONLY current character's own voice lines) -->
 <div id="voice-panel" class="glass hidden" role="dialog" aria-label="Дуу хоолойн цэс">
   <div class="vp-head">
-    <div id="vp-role-badge" style="font-size:13px;font-weight:700;color:var(--gold2);display:flex;align-items:center;gap:6px">🤵 Бат • Дуу хоолой</div>
+    <div id="vp-role-badge" style="font-size:13px;font-weight:700;color:var(--gold2);display:flex;align-items:center;gap:6px">🤵 Бат • Шуурхай үг & Дуу хоолой</div>
     <div style="display:flex;gap:6px;align-items:center">
       <button type="button" class="pill-btn glass" id="vp-add" style="padding:5px 10px;font-size:11.5px">+ Миний дуу</button>
       <button type="button" class="cb" id="vp-close" style="width:28px;height:28px;background:rgba(255,255,255,.12);color:#fff">✕</button>
@@ -833,7 +833,7 @@ body.touch .ic-hint {display:none!important}
     </div>
     <div class="box">
       <label class="fld" style="margin-top:0">Үг / гарчиг (дэлгэц дээр харагдана)</label>
-      <input class="in" id="vs-label" maxlength="50" placeholder="Жнь: Бөө бөөж чадахгүй бол зайл 😄">
+      <input class="in" id="vs-label" maxlength="50" placeholder="Жнь: Боо боож чадахгүй бол зайл 😄">
       <div class="fc-btns" style="margin-top:10px">
         <button type="button" class="chip alt" id="vs-rec">🎙️ Шууд бичих</button>
         <label class="chip">📁 MP3 / дуу сонгох<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" id="vs-file"></label>
@@ -10900,20 +10900,20 @@ function partnerName() { return partner === HIM ? (data.him || 'Хайрт') : (
 /* ---------- voice lines, custom mic/mp3 & 3D lip-sync ---------- */
 const VOICE_PRESETS = {
     him: [
-        { id: 'him-1', label: 'Хайрт минь, чи хамгийн хөөрхөн нь 💖', url: '../assets/voices/him-1.mp3' },
-        { id: 'him-2', label: 'Надтай вальс бүжиглэх үү? 💃', url: '../assets/voices/him-2.mp3' },
-        { id: 'him-3', label: 'Өнөөдөр чамайг үнсмээр байна 😘', url: '../assets/voices/him-3.mp3' },
-        { id: 'him-4', label: 'Миний хамгийн гоё бэлэг бол чи 🎁', url: '../assets/voices/him-4.mp3' },
-        { id: 'him-5', label: 'Ямар үзэсгэлэнтэй харагдаж байна аа ✨', url: '../assets/voices/him-5.mp3' },
-        { id: 'him-6', label: 'Би чамайг хэзээ ч тавихгүй 🤝', url: '../assets/voices/him-6.mp3' }
+        { id: 'him-1', label: 'Хайрт минь, чи хамгийн хөөрхөн нь 💖' },
+        { id: 'him-2', label: 'Надтай вальс бүжиглэх үү? 💃' },
+        { id: 'him-3', label: 'Өнөөдөр чамайг үнсмээр байна 😘' },
+        { id: 'him-4', label: 'Миний хамгийн гоё бэлэг бол чи 🎁' },
+        { id: 'him-5', label: 'Ямар үзэсгэлэнтэй харагдаж байна аа ✨' },
+        { id: 'him-6', label: 'Би чамайг хэзээ ч тавихгүй 🤝' }
     ],
     her: [
-        { id: 'her-1', label: 'Бөө боож чадахгүй бол зайл 😄', url: '../assets/voices/her-1.mp3' },
-        { id: 'her-2', label: 'Хайрт минь, би чамд хайртай 💕', url: '../assets/voices/her-2.mp3' },
-        { id: 'her-3', label: 'Намайг чанга тэврээч 🥰', url: '../assets/voices/her-3.mp3' },
-        { id: 'her-4', label: 'Өвдөг сөхрөөд гарыг минь үнсээч 💍', url: '../assets/voices/her-4.mp3' },
-        { id: 'her-5', label: 'Хамтдаа зураг авхуулах уу? 📸', url: '../assets/voices/her-5.mp3' },
-        { id: 'her-6', label: 'Хөөх, чи минь үнэхээр хөөрхөн шүү 😘', url: '../assets/voices/her-6.mp3' }
+        { id: 'her-1', label: 'Боо боож чадахгүй бол зайл 😄' },
+        { id: 'her-2', label: 'Хайрт минь, би чамд хайртай 💕' },
+        { id: 'her-3', label: 'Намайг чанга тэврээч 🥰' },
+        { id: 'her-4', label: 'Өвдөг сөхрөөд гарыг минь үнсээч 💍' },
+        { id: 'her-5', label: 'Хамтдаа зураг авхуулах уу? 📸' },
+        { id: 'her-6', label: 'Хөөх, чи минь үнэхээр хөөрхөн шүү 😘' }
     ]
 };
 
@@ -11070,7 +11070,7 @@ const VoiceSys = {
         this.tab = me === HER ? 'her' : 'him';
         const nm = this.tab === 'her' ? (data.her || 'Бүсгүй') : (data.him || 'Залуу');
         const ic = this.tab === 'her' ? '👰' : '🤵';
-        $('vp-role-badge').textContent = `${ic} ${nm} • Дуу хоолой`;
+        $('vp-role-badge').textContent = `${ic} ${nm} • Шуурхай үг & Дуу хоолой`;
         const g = $('vp-grid');
         g.innerHTML = '';
         const list = [...this.custom[this.tab].map(c => ({ ...c, isCustom: true })), ...VOICE_PRESETS[this.tab]];
@@ -11078,8 +11078,8 @@ const VoiceSys = {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'vp-item' + (item.isCustom ? ' custom' : '');
-            btn.innerHTML = `<span>${item.isCustom ? '🎙️' : '🔊'}</span><span>${escapeHTML(item.label)}</span>`;
-            btn.onclick = () => this.play(this.tab, item, false);
+            btn.innerHTML = `<span>${item.isCustom ? '🎙️' : '💬'}</span><span>${escapeHTML(item.label)}</span>`;
+            btn.onclick = () => { this.play(this.tab, item, false); this.togglePanel(false); };
             g.appendChild(btn);
         });
     },
