@@ -139,30 +139,32 @@ export const HeroBackdropVideo = memo(function HeroBackdropVideo({
 
   return (
     <div ref={stageRef} className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-      {/* Underlying poster prevents any dark flash before hydration or while switching tiers */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={posterSrc(tier)}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover scale-[1.03] opacity-55"
-      />
-      {mounted && (
-        <video
-          key={tier}
-          ref={setVideoNode}
-          poster={posterSrc(tier)}
-          loop
-          muted
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-          onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
-          onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
-          onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
-          onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
-          className="relative z-10 block w-full h-full object-cover scale-[1.03] opacity-55"
+      {/* Single opacity wrapper so the poster NEVER bleeds through the playing video */}
+      <div className="absolute inset-0 opacity-55">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={posterSrc(tier)}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover scale-[1.03]"
         />
-      )}
+        {mounted && (
+          <video
+            key={tier}
+            ref={setVideoNode}
+            poster={posterSrc(tier)}
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
+            className="relative z-10 block w-full h-full object-cover scale-[1.03] bg-wall-deep"
+          />
+        )}
+      </div>
       {/* Velvet burgundy-noir cinematic vignettes preserving L'AMOUR's exact color DNA */}
       <div className="absolute inset-0 z-20 bg-gradient-to-b from-wall-deep/80 via-wall/45 to-wall" />
       <div className="absolute inset-0 z-20 bg-[radial-gradient(68%_60%_at_50%_42%,transparent_0%,rgba(14,5,9,0.72)_100%)]" />
