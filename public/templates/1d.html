@@ -2918,9 +2918,12 @@ function renderMuseum() {
       vp.appendChild(img);
     } else if (m && m.type === 'video') {
       const v = document.createElement('video');
-      v.src = m.url; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+      v.setAttribute('muted', ''); v.setAttribute('autoplay', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      v.src = m.url;
       v.addEventListener('timeupdate', () => { if (v.currentTime > 20) v.currentTime = 0; });
       vp.appendChild(v);
+      try { v.load(); v.play().catch(() => {}); } catch {}
       vp.insertAdjacentHTML('beforeend', '<span class="live-pill">🎬 Бичлэг</span>');
     } else {
       const c = document.createElement('canvas');
@@ -3722,7 +3725,16 @@ function bindEvents() {
   $('snap-modal').addEventListener('click', e => { if (e.target.id === 'snap-modal') $('snap-modal').classList.remove('on'); });
   $('snap-save').addEventListener('click', () => {
     if (!lastSnapUrl) return;
-    const a = document.createElement('a'); a.href = lastSnapUrl; a.download = `LAMOUR-${NY_SEASON ? 'NewYear-' : ''}card-${Date.now()}.png`; a.click();
+    const fname = `LAMOUR-${NY_SEASON ? 'NewYear-' : ''}card-${Date.now()}.png`;
+    if (navigator.share && navigator.canShare) {
+      fetch(lastSnapUrl).then(r => r.blob()).then(b => {
+        const f = new File([b], fname, { type: b.type || 'image/png' });
+        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: "L'AMOUR" });
+        const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click();
+      }).catch(e => { if (!e || e.name !== 'AbortError') { const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click(); } });
+    } else {
+      const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click();
+    }
   });
   $('btn-wax-seal').addEventListener('click', () => {
     $('seal-closed').classList.add('hidden');

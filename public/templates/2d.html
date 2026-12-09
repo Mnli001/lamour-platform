@@ -254,6 +254,11 @@ body.touch.playing .lamour-demo-back {top:auto;bottom:max(8px,env(safe-area-inse
 #jb2-card .jb-tab{flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(232,195,142,.25);background:rgba(255,255,255,.04);color:var(--cream);font-size:12.5px;cursor:pointer;transition:.2s}
 #jb2-card .jb-tab.on{background:rgba(232,195,142,.18);border-color:rgba(232,195,142,.6);color:var(--gold2);font-weight:600}
 #jb2-card .jb-row{display:flex;gap:8px;margin-top:8px}
+#jb2-yt-wrap{display:none;margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid rgba(243,212,155,.32);background:#000;aspect-ratio:16/9}
+#jb2-yt-wrap.active{display:block}
+#jb2-yt-wrap iframe{width:100%;height:100%;border:0;display:block}
+#jb2-sync-btn{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:85;display:none;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(243,212,155,.65);background:linear-gradient(180deg,#e6c27a,#c79849);color:#230d12;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.55);cursor:pointer;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#jb2-sync-btn.on{display:inline-flex}
 #jb2-card input[type=text]{flex:1;padding:9px 12px;border-radius:10px;border:1px solid rgba(232,195,142,.28);background:rgba(12,8,12,.72);color:#fff5e6;font-size:13px;outline:none}
 #jb2-card input[type=text]:focus{border-color:var(--gold)}
 #jb2-now{margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(232,195,142,.08);border:1px solid rgba(232,195,142,.22);font-size:12.5px;color:var(--gold2);display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -586,6 +591,7 @@ body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
         <input type="text" id="jb2-yt-in" placeholder="YouTube линк эсвэл ID хуулж тавих...">
         <button class="pill-btn gold" id="jb2-yt-go" style="padding:8px 14px;font-size:12.5px">Тоглуулах</button>
       </div>
+      <div id="jb2-yt-wrap"></div>
     </div>
     <div id="jb2-pane-file" class="hidden">
       <input type="file" id="jb2-file-in" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" class="hidden">
@@ -4310,7 +4316,19 @@ function captureCanvas() {
     if ($('ph-story')) $('ph-story').onclick = () => shareToIGStory2D(url);
     Audio.chime();
 }
-function downloadURL(url, name) {
+async function downloadURL(url, name) {
+    if (IS_TOUCH && navigator.share && navigator.canShare && /\.(png|jpe?g|webp)$/i.test(name)) {
+        try {
+            const blob = await fetch(url).then(r => r.blob());
+            const file = new File([blob], name, { type: blob.type || 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: "L'AMOUR" });
+                return;
+            }
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+        }
+    }
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -4563,7 +4581,7 @@ function mpAttach(conn) {
         else if (d.t === 'skill') startSkill(true, d.kind);
         else if (d.t === 'heart') sendHeartEmote(true);
         else if (d.t === 'season' && typeof d.mode === 'string') SeasonSys.set(d.mode, true);
-        else if (d.t === 'jb-yt' && typeof d.id === 'string') Jukebox2D.playYouTube(d.id, true);
+        else if (d.t === 'jb-yt' && typeof d.id === 'string') Jukebox2D.playYouTube(d.id, true, d.startedAt);
         else if (d.t === 'jb-stop') Jukebox2D.stop(true);
     });
     conn.on('close', mpReset); conn.on('error', mpReset);
@@ -5167,24 +5185,61 @@ const Jukebox2D = {
             $('jb2-pill-t').textContent = this.title;
         }
     },
+    hideSyncBtn() {
+        const b = $('jb2-sync-btn');
+        if (b) b.classList.remove('on');
+    },
+    unmuteAndSyncYT() {
+        const ifr = $('jb2-yt-wrap')?.querySelector('iframe');
+        const elapsed = this.startedAt ? Math.max(0, Math.floor((Date.now() - this.startedAt) / 1000)) : 0;
+        if (ifr && ifr.contentWindow) {
+            try {
+                ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: '' }), '*');
+                if (elapsed > 1) ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [elapsed, true] }), '*');
+                ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: '' }), '*');
+            } catch (e) { }
+        }
+        this.hideSyncBtn();
+    },
     clearMedia() {
         $('jb2-dock').innerHTML = '';
+        const w = $('jb2-yt-wrap'); if (w) { w.innerHTML = ''; w.classList.remove('active'); }
+        this.hideSyncBtn();
         if (this.audioEl) { try { this.audioEl.pause(); this.audioEl.src = ''; } catch (e) { } this.audioEl = null; }
         if (this.objUrl) { try { URL.revokeObjectURL(this.objUrl); } catch (e) { } this.objUrl = null; }
     },
-    playYouTube(id, fromRemote) {
+    playYouTube(id, fromRemote, startedAt) {
         const clean = this.parseYT(id); if (!clean) return;
         this.clearMedia();
+        const startTs = startedAt || Date.now();
+        const startSec = fromRemote && startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0;
+        const remoteMobile = Boolean(fromRemote && IS_TOUCH);
+        this.startedAt = startTs;
+        const qs = `autoplay=1&loop=1&playlist=${clean}&rel=0&playsinline=1&enablejsapi=1${remoteMobile ? '&mute=1' : ''}${startSec > 0 ? '&start=' + startSec : ''}`;
         const ifr = document.createElement('iframe');
-        ifr.src = `https://www.youtube.com/embed/${clean}?autoplay=1&loop=1&playlist=${clean}&rel=0&playsinline=1`;
-        ifr.allow = 'autoplay; encrypted-media';
-        ifr.width = '1'; ifr.height = '1';
-        $('jb2-dock').appendChild(ifr);
+        ifr.src = `https://www.youtube.com/embed/${clean}?${qs}`;
+        ifr.allow = 'autoplay; encrypted-media; picture-in-picture';
+        ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+        const w = $('jb2-yt-wrap');
+        if (w) { w.appendChild(ifr); w.classList.add('active'); }
+        else { ifr.width = '1'; ifr.height = '1'; $('jb2-dock').appendChild(ifr); }
         this.playing = true; this.mode = 'yt'; this.ytId = clean; this.title = 'YouTube пянз эгшиглэж байна';
         Music.duck(true);
         this.syncUI();
-        showToast('♫ Пянз тоглож эхэллээ! Цонхыг хаасан ч дуу үргэлжилнэ');
-        if (!fromRemote) MP.send({ t: 'jb-yt', id: clean });
+        if (remoteMobile) {
+            let btn = $('jb2-sync-btn');
+            if (!btn) {
+                btn = document.createElement('button'); btn.type = 'button'; btn.id = 'jb2-sync-btn';
+                btn.onclick = () => Jukebox2D.unmuteAndSyncYT();
+                document.body.appendChild(btn);
+            }
+            btn.textContent = '🔊 Хост YouTube дуу тавилаа — Сонсох';
+            btn.classList.add('on');
+            showToast('♫ Хост YouTube дуу тавилаа — Дээрх «🔊 Сонсох» товчийг дарна уу');
+        } else {
+            showToast('♫ Пянз тоглож эхэллээ! Цонхыг хаасан ч дуу үргэлжилнэ');
+        }
+        if (!fromRemote) MP.send({ t: 'jb-yt', id: clean, startedAt: startTs });
     },
     playFile(file) {
         this.clearMedia();
