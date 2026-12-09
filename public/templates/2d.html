@@ -259,7 +259,31 @@ body.touch.playing .lamour-demo-back {top:auto;bottom:max(8px,env(safe-area-inse
 #pb-card{width:min(94vw,490px);text-align:center}
 #pb-preview{max-height:58vh;overflow:auto;margin:10px auto 12px;border-radius:12px;background:rgba(10,6,9,.55);padding:10px;border:1px solid rgba(232,195,142,.22)}
 #pb-preview img{max-width:100%;height:auto;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:block;margin:0 auto}
-@media (max-width:640px){#star-pill{font-size:10.5px;padding:4px 9px}#jb2-pill{top:auto;bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px));font-size:11px}}
+body.pb-open #hud,body.pb-open #joy,body.pb-open #act,body.pb-open #prompt,body.pb-open #tour-bar,body.pb-open #jb2-pill,body.pb-open .lamour-demo-link,body.pb-open .lamour-demo-back{opacity:0!important;pointer-events:none!important}
+#pb-dock{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:55;width:min(660px,calc(100vw - 20px));padding:11px 14px 12px;border-radius:20px;background:linear-gradient(165deg,rgba(24,12,18,.9),rgba(13,7,11,.94));border:1px solid rgba(232,195,142,.38);box-shadow:0 20px 56px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,238,210,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#f9efe1;display:flex;flex-direction:column;gap:9px}
+#pb-dock.hidden{display:none!important}
+.pb-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pb-title{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e8c38e;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.pb-slots{display:flex;align-items:center;gap:5px;flex:1;justify-content:center}
+.pb-slot{width:34px;height:34px;border-radius:8px;border:1px dashed rgba(232,195,142,.35);background:rgba(255,255,255,.04);display:grid;place-items:center;font-size:11px;font-weight:700;color:rgba(232,195,142,.6);overflow:hidden;position:relative;flex:none;transition:border-color .18s,transform .18s}
+.pb-slot.cur{border-style:solid;border-color:#f3d6a4;color:#fff6e6;box-shadow:0 0 12px rgba(232,195,142,.35);transform:scale(1.06)}
+.pb-slot.done{border-style:solid;border-color:rgba(232,195,142,.75)}
+.pb-slot img{width:100%;height:100%;object-fit:cover;display:block}
+.pb-x{width:30px;height:30px;border-radius:50%;border:1px solid rgba(232,195,142,.28);background:rgba(255,255,255,.07);color:#f6ebdc;font-size:13px;cursor:pointer;display:grid;place-items:center;flex:none}
+.pb-x:hover{background:rgba(232,195,142,.2)}
+.pb-poses{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 1px;-webkit-overflow-scrolling:touch}
+.pb-poses::-webkit-scrollbar{display:none}
+.pb-pose{flex:none;padding:7px 11px;border-radius:999px;border:1px solid rgba(232,195,142,.24);background:rgba(255,255,255,.06);color:#f4e6d2;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:all .15s}
+.pb-pose:hover{background:rgba(232,195,142,.16);border-color:rgba(232,195,142,.5)}
+.pb-pose.on{background:linear-gradient(135deg,#d8a866,#f6dcae);color:#1d0e14;border-color:transparent;box-shadow:0 4px 14px rgba(232,195,142,.32)}
+.pb-acts{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.pb-btn{padding:8px 14px;border-radius:999px;border:1px solid rgba(232,195,142,.3);background:rgba(255,255,255,.07);color:#f6ebdc;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.pb-btn:hover:not(:disabled){background:rgba(232,195,142,.18);border-color:rgba(232,195,142,.6)}
+.pb-btn:disabled{opacity:.35;cursor:default}
+.pb-btn.snap{padding:9px 22px;font-size:13.5px;font-weight:700;background:linear-gradient(135deg,#d9a760,#f7deb0);color:#1e0e14;border:none;box-shadow:0 6px 20px rgba(232,195,142,.36)}
+.pb-btn.snap:active:not(:disabled){transform:scale(.95)}
+@media (max-width:640px){#star-pill{font-size:10.5px;padding:4px 9px}#jb2-pill{top:auto;bottom:max(62px,calc(env(safe-area-inset-bottom) + 58px));font-size:11px}#pb-dock{padding:9px 10px 10px;gap:7px;border-radius:16px}.pb-slot{width:28px;height:28px;font-size:10px}.pb-title{font-size:10.5px}.pb-pose{padding:6px 10px;font-size:11.5px}.pb-btn{padding:7px 11px;font-size:11.5px}.pb-btn.snap{padding:8px 18px;font-size:12.5px}}
+@media (max-height:520px){#pb-dock{bottom:max(6px,env(safe-area-inset-bottom));padding:7px 10px;gap:5px;border-radius:14px}.pb-slot{width:24px;height:24px;border-radius:6px;font-size:9.5px}.pb-pose{padding:4px 9px;font-size:11px}.pb-btn{padding:5px 10px;font-size:11px}.pb-btn.snap{padding:6px 16px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -495,6 +519,20 @@ body.touch.playing .lamour-demo-back {top:auto;bottom:max(8px,env(safe-area-inse
       <span id="jb2-now-t" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">♪ Тоглож байна...</span>
       <button class="pill-btn glass" id="jb2-stop" style="padding:5px 11px;font-size:12px;flex-shrink:0">Зогсоох ✕</button>
     </div>
+  </div>
+</div>
+<div id="pb-dock" class="hidden" role="region" aria-label="Фото бүхээгийн поз сонгогч">
+  <div class="pb-top">
+    <div class="pb-title">📷 <span id="pb-step">Зураг 1 / 6</span></div>
+    <div class="pb-slots" id="pb-slots"></div>
+    <button type="button" class="pb-x" id="pb-exit" aria-label="Фото бүхээгээс гарах">✕</button>
+  </div>
+  <div class="pb-poses" id="pb-poses"></div>
+  <div class="pb-acts">
+    <button type="button" class="pb-btn" id="pb-undo" disabled>↩ Буцаах</button>
+    <button type="button" class="pb-btn snap" id="pb-snap">📸 Зураг дарах</button>
+    <button type="button" class="pb-btn" id="pb-rand">🎲 Санамсаргүй</button>
+    <button type="button" class="pb-btn" id="pb-auto">⚡ Автомат</button>
   </div>
 </div>
 <div id="pb-modal" class="modal hidden">
@@ -4559,7 +4597,7 @@ function detectTier() {
 /* ---------- input ---------- */
 function screenToWorld(cx, cy) { const z = S * Cam.z; return [Cam.x + (cx - CW / 2) / z, Cam.y + (cy - CH / 2) / z]; }
 function tapWorld(cx, cy) {
-    if (!playing() || Dance.on || Photo.on || Skill.on || Letter.on || editorOpen) return;
+    if (!playing() || Dance.on || Photo.on || Skill.on || Letter.on || editorOpen || PhotoBooth2D.busy) return;
     if (Tour.on) stopTour();
     if (Insp.on) { closeInspect(); return; }
     const [wx, wy] = screenToWorld(cx, cy);
@@ -4698,7 +4736,7 @@ function updateCamera(dt) {
     else if (Dance.on) { tx = layoutAt(Dance.tau).C; ty = 455; tz = 1.32; }
     else if (Sit.on && Sit.phase !== 'walk') { tx = Sit.b.x; ty = 470; tz = 1.28; }
     else if (Cafe2D.on) { tx = CAFE_X; ty = 478; tz = 1.28; }
-    else if (PhotoBooth2D.busy) { tx = BOOTH_X; ty = 486; tz = 2.35; }
+    else if (PhotoBooth2D.busy) { tx = BOOTH_X; ty = CH < 520 ? 524 : 512; tz = CH < 520 ? 2.12 : 2.26; }
     else if (Photo.on) { tx = ROSE_ARCH_X; ty = 445; tz = 1.3; }
     else if (Skill.on && Skill.phase === 'act') { tx = (HIM.x + HER.x) / 2; ty = 480; tz = 1.38; }
     const half = CW / (2 * S * tz);
@@ -5214,46 +5252,153 @@ const Cafe2D = {
 
 /* --- 11.5 REAL 6-Pose Live Photo Booth (Captures Actual Couple In-Booth) --- */
 const PhotoBooth2D = {
-    busy: false, poseIdx: 0, timer: 0, phase: '', snaps: [], wantSnap: false, dataUrl: '',
-    captions: ['Анхны мишээл', 'Зөөлөн үнсэлт ♡', 'Мөрөө түшээд', 'Инээд хөөр ✦', 'Харц тулгарах', 'Дотно тэврэлт ♡'],
+    busy: false, poseIdx: 0, timer: 0, phase: '', snaps: [], snapCaptions: [], snapThumbs: [], wantSnap: false, autoMode: false, dataUrl: '',
+    poses: [
+        { icon: '😊', label: 'Мишээл', caption: 'Анхны мишээл', close: false, hearts: false },
+        { icon: '😘', label: 'Үнсэлт', caption: 'Зөөлөн үнсэлт ♡', close: true, hearts: true },
+        { icon: '🫶', label: 'Зүрх', caption: 'Хос зүрх 🫶', close: false, hearts: true },
+        { icon: '✌️', label: 'Ялалт', caption: 'Хөгжилтэй мөч ✌️', close: false, hearts: false },
+        { icon: '🥰', label: 'Мөр түших', caption: 'Мөрөө түшээд', close: true, hearts: false },
+        { icon: '😂', label: 'Инээд', caption: 'Инээд хөөр ✦', close: false, hearts: true },
+        { icon: '👀', label: 'Харц', caption: 'Харц тулгарах', close: false, hearts: false },
+        { icon: '🤗', label: 'Тэврэлт', caption: 'Дотно тэврэлт ♡', close: true, hearts: true }
+    ],
     init() {
         $('pb-close').onclick = () => $('pb-modal').classList.add('hidden');
         $('pb-save').onclick = () => { if (this.dataUrl) downloadURL(this.dataUrl, `lamour-6photos-${Date.now()}.png`); };
         if ($('pb-story')) $('pb-story').onclick = () => { if (this.dataUrl) shareToIGStory2D(this.dataUrl); };
         $('pb-again').onclick = () => { $('pb-modal').classList.add('hidden'); this.start(); };
+        if ($('pb-exit')) $('pb-exit').onclick = () => this.cancel();
+        if ($('pb-snap')) $('pb-snap').onclick = () => this.snapNow();
+        if ($('pb-undo')) $('pb-undo').onclick = () => this.undoSnap();
+        if ($('pb-rand')) $('pb-rand').onclick = () => this.randomPose();
+        if ($('pb-auto')) $('pb-auto').onclick = () => this.startAuto();
+        const posesEl = $('pb-poses');
+        if (posesEl) {
+            posesEl.innerHTML = '';
+            this.poses.forEach((po, i) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'pb-pose'; b.dataset.idx = i;
+                b.textContent = `${po.icon} ${po.label}`;
+                b.onclick = () => this.selectPose(i);
+                posesEl.appendChild(b);
+            });
+        }
+        window.addEventListener('keydown', e => {
+            if (!this.busy) return;
+            if (e.key === 'Escape') { e.preventDefault(); this.cancel(); return; }
+            if (this.phase !== 'choose') return;
+            if (e.key >= '1' && e.key <= '8') { this.selectPose(Number(e.key) - 1); }
+            else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.snapNow(); }
+            else if (e.key === 'Backspace') { e.preventDefault(); this.undoSnap(); }
+        });
+    },
+    renderDock() {
+        const n = this.snaps.length;
+        if ($('pb-step')) $('pb-step').textContent = this.autoMode ? `Автомат ${Math.min(n + 1, 6)} / 6` : `Зураг ${Math.min(n + 1, 6)} / 6`;
+        const slots = $('pb-slots');
+        if (slots) {
+            slots.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const d = document.createElement('div');
+                d.className = 'pb-slot' + (i < n ? ' done' : i === n ? ' cur' : '');
+                if (this.snapThumbs[i]) {
+                    const img = document.createElement('img');
+                    img.src = this.snapThumbs[i]; img.alt = `${i + 1}`; d.appendChild(img);
+                } else {
+                    d.textContent = String(i + 1);
+                }
+                slots.appendChild(d);
+            }
+        }
+        const posesEl = $('pb-poses');
+        if (posesEl) Array.from(posesEl.children).forEach((b, i) => b.classList.toggle('on', i === this.poseIdx));
+        const locked = this.phase !== 'choose' || this.autoMode;
+        if ($('pb-undo')) $('pb-undo').disabled = locked || n === 0;
+        if ($('pb-snap')) {
+            $('pb-snap').disabled = locked;
+            $('pb-snap').textContent = n === 5 ? '📸 Сүүлийн зураг (6/6)' : `📸 Зураг дарах (${n + 1}/6)`;
+        }
+        if ($('pb-rand')) $('pb-rand').disabled = locked;
+        if ($('pb-auto')) $('pb-auto').disabled = locked;
+    },
+    selectPose(i) {
+        if (!this.busy || this.autoMode) return;
+        this.poseIdx = clamp(i, 0, this.poses.length - 1);
+        if (this.poses[this.poseIdx].hearts) {
+            for (let k = 0; k < 3; k++) spawnHeart(BOOTH_X + rand(-30, 30), 445 + rand(-16, 8), rand(0.6, 0.9));
+        }
+        this.renderDock();
+    },
+    randomPose() {
+        if (!this.busy || this.phase !== 'choose' || this.autoMode) return;
+        let nxt = Math.floor(Math.random() * this.poses.length);
+        if (nxt === this.poseIdx) nxt = (nxt + 1) % this.poses.length;
+        this.selectPose(nxt);
+    },
+    snapNow() {
+        if (!this.busy || this.phase !== 'choose' || this.snaps.length >= 6) return;
+        this.phase = 'snap'; this.timer = 0; this.wantSnap = false;
+        this.renderDock();
+    },
+    undoSnap() {
+        if (!this.busy || this.phase !== 'choose' || this.autoMode || this.snaps.length === 0) return;
+        this.snaps.pop(); this.snapCaptions.pop(); this.snapThumbs.pop();
+        this.renderDock();
+    },
+    startAuto() {
+        if (!this.busy || this.phase !== 'choose' || this.snaps.length >= 6) return;
+        this.autoMode = true; this.phase = 'snap'; this.timer = 0; this.wantSnap = false;
+        this.renderDock();
     },
     start() {
         if (TRIAL_LOCKED) { trialLockMsg('Фото бүхээг ба зураг авах'); return; }
         if (this.busy || Dance.on || Photo.on || Skill.on) return;
         if (Sit.on) standUp(true); if (Cafe2D.on) Cafe2D.stand(); if (Tour.on) stopTour(true);
-        this.busy = true; this.poseIdx = 0; this.timer = 0; this.phase = 'enter'; this.snaps = []; this.wantSnap = false;
-        document.body.classList.add('cine');
+        this.busy = true; this.poseIdx = 0; this.timer = 0; this.phase = 'choose';
+        this.snaps = []; this.snapCaptions = []; this.snapThumbs = []; this.wantSnap = false; this.autoMode = false;
+        document.body.classList.add('pb-open');
         [HIM, HER].forEach(P => { setMode(P, 'booth'); P.sitAmt = 1; P.vx = 0; });
         HIM.x = BOOTH_X - 24; HIM.y = WALK_Y; HIM.face = 1; HIM.sx = 1;
         HER.x = BOOTH_X + 24; HER.y = WALK_Y; HER.face = -1; HER.sx = -1;
         Cam.snap = true;
         Audio.chime();
-        showToast('📷 Фото бүхээгт орлоо — 6 зураг автоматаар авна!');
+        if ($('pb-dock')) $('pb-dock').classList.remove('hidden');
+        this.renderDock();
+        showToast('📷 Хүссэн позоо сонгоод 6 зургаа даруулаарай!');
+    },
+    cancel() {
+        if (!this.busy) return;
+        this.busy = false; this.phase = ''; this.autoMode = false; this.wantSnap = false;
+        $('countdown').classList.remove('on');
+        document.body.classList.remove('pb-open');
+        if ($('pb-dock')) $('pb-dock').classList.add('hidden');
+        [HIM, HER].forEach(P => { setMode(P, 'loco'); P.sitAmt = 0; P.eyesClosed = 0; });
+        me.y = WALK_Y; partner.y = BACK_Y;
+        Cam.snap = true;
     },
     poseBooth(P, dt) {
-        const her = P.sex === 'f', k = 1;
+        const her = P.sex === 'f';
         P.y = WALK_Y; P.k = 1; P.vx = 0;
         const p = this.poseIdx;
-        // Base seated posture inside booth
         const sa = 1; poseLoco(P, dt, false); P.sitAmt = sa;
         const f = her ? -1 : 1; P.face = f;
         const hipS = P2(P.x + f * 2, SEAT_Y - 12), fN = P2(P.x + f * 24, P.y), fF = P2(P.x + f * 14, P.y - 3);
         P.hip.x = hipS.x; P.hip.y = hipS.y; P.fN.x = fN.x; P.fN.y = fN.y; P.fF.x = fF.x; P.fF.y = fF.y; P.thLen = 0.58;
-        // 6 distinct natural poses
+        // 8 expressive live poses
         if (p === 0) { // Warm smile
             P.torsoA = her ? 0.06 : 0.04; P.headA = her ? 0.08 : 0.05; P.eyesClosed = 0;
         } else if (p === 1) { // Sweet cheek kiss
             P.torsoA = her ? 0.08 : 0.22; P.headA = her ? -0.14 : 0.24; P.eyesClosed = her ? 1 : 0;
-        } else if (p === 2) { // Cozy shoulder lean
+        } else if (p === 2) { // Big couple heart above
+            P.torsoA = her ? 0.1 : 0.1; P.headA = her ? -0.06 : -0.06; P.eyesClosed = 0;
+        } else if (p === 3) { // Playful peace / V-sign
+            P.torsoA = her ? -0.08 : -0.06; P.headA = her ? 0.14 : -0.12; P.eyesClosed = 0;
+        } else if (p === 4) { // Cozy shoulder lean
             P.torsoA = her ? 0.24 : 0.05; P.headA = her ? 0.3 : 0.08; P.eyesClosed = her ? 1 : 0;
-        } else if (p === 3) { // Joyful laugh
+        } else if (p === 5) { // Joyful laugh
             P.torsoA = her ? -0.06 : -0.04; P.headA = her ? -0.14 : -0.1; P.eyesClosed = 1;
-        } else if (p === 4) { // Tender gaze
+        } else if (p === 6) { // Tender gaze
             P.torsoA = her ? 0.14 : 0.14; P.headA = her ? 0.16 : 0.12; P.eyesClosed = 0;
         } else { // Close warm embrace
             P.torsoA = her ? 0.2 : 0.18; P.headA = her ? 0.22 : 0.16; P.eyesClosed = 1;
@@ -5261,22 +5406,31 @@ const PhotoBooth2D = {
     },
     armsBooth() {
         const p = this.poseIdx;
-        if (p === 0) {
+        if (p === 0) { // Warm smile
             HIM.hN.x = BOOTH_X - 4; HIM.hN.y = 548; HER.hN.x = BOOTH_X + 4; HER.hN.y = 548;
             HIM.hF.x = HER.shF.x + 2; HIM.hF.y = HER.shF.y + 8; HIM.zArmF = HER.z - 0.15;
-        } else if (p === 1) {
+        } else if (p === 1) { // Sweet cheek kiss
             HIM.hN.x = HER.headC.x - 16; HIM.hN.y = HER.headC.y + 12; HIM.zArmN = HER.z + 0.1;
             HER.hN.x = HIM.sh.x + 12; HER.hN.y = HIM.sh.y + 24; HER.zArmN = HER.z + 0.14;
-        } else if (p === 2) {
+        } else if (p === 2) { // Big couple heart
+            HIM.hN.x = BOOTH_X - 3; HIM.hN.y = 436; HER.hN.x = BOOTH_X + 3; HER.hN.y = 436;
+            HIM.hF.x = BOOTH_X - 8; HIM.hF.y = 516; HER.hF.x = BOOTH_X + 8; HER.hF.y = 516;
+            HIM.zArmN = HER.z + 0.1; HER.zArmN = HER.z + 0.12;
+        } else if (p === 3) { // Playful peace / cheerful wave
+            HIM.hN.x = HIM.headC.x - 24; HIM.hN.y = HIM.headC.y - 6;
+            HER.hN.x = HER.headC.x + 24; HER.hN.y = HER.headC.y - 6;
+            HIM.hF.x = BOOTH_X - 2; HIM.hF.y = 532; HER.hF.x = BOOTH_X + 2; HER.hF.y = 532;
+            HIM.zArmN = HER.z + 0.1; HER.zArmN = HER.z + 0.12;
+        } else if (p === 4) { // Cozy shoulder lean
             HIM.hF.x = HER.shF.x + 2; HIM.hF.y = HER.shF.y + 6; HIM.zArmF = HER.z - 0.15;
             HER.hN.x = HIM.sh.x + 10; HER.hN.y = HIM.sh.y + 22; HER.zArmN = HER.z + 0.14;
-        } else if (p === 3) {
+        } else if (p === 5) { // Joyful laugh
             HIM.hN.x = BOOTH_X - 2; HIM.hN.y = 486; HER.hN.x = BOOTH_X + 2; HER.hN.y = 486;
             HIM.zArmN = HER.z + 0.08; HER.zArmN = HER.z + 0.12;
-        } else if (p === 4) {
+        } else if (p === 6) { // Tender gaze
             HIM.hN.x = BOOTH_X; HIM.hN.y = 524; HER.hN.x = BOOTH_X; HER.hN.y = 524;
             HIM.zArmN = HER.z + 0.08; HER.zArmN = HER.z + 0.12;
-        } else {
+        } else { // Close warm embrace
             HIM.hN.x = HER.hip.x - 2; HIM.hN.y = HER.hip.y - 34; HIM.zArmN = HER.z + 0.08;
             HIM.hF.x = HER.sh.x + 2; HIM.hF.y = HER.sh.y + 18; HIM.zArmF = HER.z - 0.15;
             HER.hN.x = HIM.sh.x + 10; HER.hN.y = HIM.sh.y + 18; HER.zArmN = HER.z + 0.14;
@@ -5285,20 +5439,18 @@ const PhotoBooth2D = {
     update(dt) {
         if (!this.busy) return;
         this.timer += dt;
-        const spread = (this.poseIdx === 1 || this.poseIdx === 5) ? 18 : 24;
+        const curPose = this.poses[this.poseIdx] || this.poses[0];
+        const spread = curPose.close ? 18 : 24;
         HIM.x = damp(HIM.x, BOOTH_X - spread, 10, dt);
         HER.x = damp(HER.x, BOOTH_X + spread, 10, dt);
-        if (this.phase === 'enter') {
-            if (this.timer > 0.95) { this.phase = 'shoot'; this.timer = 0; }
-            return;
-        }
-        if (this.phase === 'shoot') {
+        if (this.phase === 'snap') {
             const cd = $('countdown');
-            if (this.timer < 0.72) {
-                cd.textContent = `${this.poseIdx + 1} / 6`; cd.classList.add('on');
-            } else if (!this.wantSnap && this.snaps.length === this.poseIdx) {
+            const wait = this.autoMode ? 0.68 : 0.36;
+            if (this.timer < wait) {
+                cd.textContent = `${this.snaps.length + 1} / 6`; cd.classList.add('on');
+            } else if (!this.wantSnap) {
                 cd.classList.remove('on');
-                if (this.poseIdx === 1 || this.poseIdx === 3 || this.poseIdx === 5) {
+                if (curPose.hearts) {
                     for (let k = 0; k < 5; k++) spawnHeart(BOOTH_X + rand(-36, 36), 445 + rand(-24, 10), rand(0.65, 1.0));
                 }
                 this.wantSnap = true;
@@ -5308,27 +5460,41 @@ const PhotoBooth2D = {
     captureSnap() {
         if (!this.wantSnap) return;
         this.wantSnap = false;
-        // Crop clean center portrait of the full-screen booth interior
+        // Project couple center (BOOTH_X, 486) to canvas pixels so they stay centered regardless of dock offset
         const cw = canvas.width, ch = canvas.height;
-        const cropW = Math.min(cw * 0.56, ch * 0.72), cropH = cropW * 1.0;
-        const sx = (cw - cropW) / 2, sy = Math.max(0, (ch - cropH) / 2 - ch * 0.01);
+        const z = S * Cam.z;
+        const cxPx = (CW / 2 + (BOOTH_X - Cam.x) * z) * DPR;
+        const cyPx = (CH / 2 + (486 - Cam.y) * z) * DPR;
+        const cropW = Math.min(cw * 0.56, ch * 0.68), cropH = cropW * 1.0;
+        const sx = clamp(cxPx - cropW / 2, 0, Math.max(0, cw - cropW));
+        const sy = clamp(cyPx - cropH / 2, 0, Math.max(0, ch - cropH));
         const snap = mkCanvas(420, 420);
         snap.getContext('2d').drawImage(canvas, sx, sy, cropW, cropH, 0, 0, 420, 420);
+        const curPose = this.poses[this.poseIdx] || this.poses[0];
         this.snaps.push(snap);
+        this.snapCaptions.push(curPose.caption);
+        try { this.snapThumbs.push(snap.toDataURL('image/jpeg', 0.65)); } catch (e) { this.snapThumbs.push(''); }
         // Flash + chime
         const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = '0.9';
         requestAnimationFrame(() => { fl.style.transition = 'opacity .38s ease'; fl.style.opacity = '0'; });
         Audio.chime();
         if (this.snaps.length >= 6) {
             this.finish();
+        } else if (this.autoMode) {
+            this.poseIdx = (this.poseIdx + 1) % this.poses.length;
+            this.timer = 0;
+            this.renderDock();
         } else {
-            this.poseIdx++; this.timer = 0;
+            this.phase = 'choose';
+            this.timer = 0;
+            this.renderDock();
         }
     },
     finish() {
-        this.busy = false; this.phase = '';
+        this.busy = false; this.phase = ''; this.autoMode = false;
         $('countdown').classList.remove('on');
-        document.body.classList.remove('cine');
+        document.body.classList.remove('pb-open');
+        if ($('pb-dock')) $('pb-dock').classList.add('hidden');
         [HIM, HER].forEach(P => { setMode(P, 'loco'); P.sitAmt = 0; P.eyesClosed = 0; });
         me.y = WALK_Y; partner.y = BACK_Y;
         Cam.snap = true;
@@ -5362,7 +5528,7 @@ const PhotoBooth2D = {
             if (this.snaps[i]) g.drawImage(this.snaps[i], fx, fy, fw, fh);
             g.strokeStyle = '#d4aa62'; g.lineWidth = 2.5; g.strokeRect(fx - 4, fy - 4, fw + 8, fh + 8);
             g.fillStyle = '#6b4226'; g.font = 'italic 19px Georgia, serif'; g.textAlign = 'center';
-            g.fillText(this.captions[i], fx + fw / 2, fy + fh + 28);
+            g.fillText(this.snapCaptions[i] || (this.poses[i] ? this.poses[i].caption : ''), fx + fw / 2, fy + fh + 28);
         }
         // Footer calligraphy
         g.fillStyle = '#4a251d'; g.font = '700 40px Georgia, serif'; g.textAlign = 'center';
