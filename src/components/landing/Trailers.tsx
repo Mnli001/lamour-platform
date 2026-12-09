@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } fr
 import type { Tier } from "@/lib/schema";
 import { DWELL_MS, EXHIBITS, TIERS } from "./content";
 
-export function useOnScreen<T extends Element>(threshold = 0.1, initial = false) {
+export function useOnScreen<T extends Element>(threshold = 0.05, initial = false) {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(initial);
   useEffect(() => {
@@ -30,23 +30,36 @@ export function posterSrc(t: Tier) {
 }
 
 /**
- * Safari ignores autoPlay before React hydrates because React omits the HTML `muted`
- * attribute in SSR output, and WebKit leaves videos in NETWORK_NO_SOURCE (3) if `src`
- * was ever missing. Enforcing muted/playsInline + calling load() when empty/no-source
- * ensures instant inline playback without requiring a scroll repaint.
+ * Safari/WebKit evaluates autoplay eligibility the moment `src` is assigned.
+ * React SSR omits the HTML `muted` attribute, which causes Safari to reject initial
+ * autoplay and freeze the video until a touch/scroll gesture occurs.
+ * Setting `muted` + `playsInline` BEFORE assigning `src` (and only mounting `<video>`
+ * on the client) guarantees immediate autoplay on page load without scrolling or tapping.
  */
-function ensureMutedPlay(v: HTMLVideoElement | null, rate = 1) {
+function attachAndPlay(v: HTMLVideoElement | null, src: string, rate: number, running: boolean) {
   if (!v) return;
   v.defaultMuted = true;
   v.muted = true;
   v.playsInline = true;
+  v.autoplay = true;
+  v.loop = true;
   v.defaultPlaybackRate = rate;
   v.playbackRate = rate;
-  if (!v.hasAttribute("muted")) v.setAttribute("muted", "");
-  if (!v.hasAttribute("playsinline")) v.setAttribute("playsinline", "");
-  if ((v.networkState === 0 || v.networkState === 3) && v.getAttribute("src")) {
+  v.setAttribute("muted", "");
+  v.setAttribute("playsinline", "");
+  v.setAttribute("webkit-playsinline", "");
+  v.setAttribute("autoplay", "");
+
+  if (v.getAttribute("src") !== src) {
+    v.setAttribute("src", src);
     try { v.load(); } catch {}
   }
+
+  if (!running) {
+    if (!v.paused) v.pause();
+    return;
+  }
+
   if (v.paused) {
     const p = v.play();
     if (p && typeof p.catch === "function") p.catch(() => {});
@@ -73,44 +86,50 @@ export const HeroBackdropVideo = memo(function HeroBackdropVideo({
   onTier: (t: Tier) => void;
   hold: boolean;
 }) {
-  const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.05, true);
+  const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.01, true);
+  const [mounted, setMounted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const running = visible && !hold;
-
+  const running = mounted && visible && !hold;
+  const src = videoSrc(tier);
   const rate = TRAILER_RATE[tier];
 
-  const attachVideo = useCallback(
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const setVideoNode = useCallback(
     (el: HTMLVideoElement | null) => {
       videoRef.current = el;
-      if (el && running) ensureMutedPlay(el, rate);
+      if (el) attachAndPlay(el, src, rate, running);
     },
-    [running, rate],
+    [src, rate, running],
   );
 
   useEffect(() => {
+    if (!mounted) return;
     const v = videoRef.current;
     if (!v) return;
-    if (!running) {
-      if (!v.paused) v.pause();
-      return;
-    }
-    ensureMutedPlay(v, rate);
+    attachAndPlay(v, src, rate, running);
+    if (!running) return;
+
     const retry = () => {
       const cur = videoRef.current;
-      if (cur && cur.paused && !document.hidden) ensureMutedPlay(cur, rate);
+      if (cur && !document.hidden) attachAndPlay(cur, src, rate, true);
     };
-    const timers = [120, 400, 1000, 2000].map((ms) => setTimeout(retry, ms));
+    const raf = requestAnimationFrame(retry);
+    const timers = [80, 250, 700, 1500].map((ms) => setTimeout(retry, ms));
     const onVis = () => { if (!document.hidden) retry(); };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pointerdown", retry, { passive: true, once: true });
     window.addEventListener("touchstart", retry, { passive: true, once: true });
     return () => {
+      cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pointerdown", retry);
       window.removeEventListener("touchstart", retry);
     };
-  }, [tier, running]);
+  }, [mounted, src, rate, running]);
 
   useEffect(() => {
     if (!running) return;
@@ -120,32 +139,30 @@ export const HeroBackdropVideo = memo(function HeroBackdropVideo({
 
   return (
     <div ref={stageRef} className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-      {/* Underlying poster prevents any dark flash while switching tiers */}
+      {/* Underlying poster prevents any dark flash before hydration or while switching tiers */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={posterSrc(tier)}
         alt=""
         className="absolute inset-0 w-full h-full object-cover scale-[1.03] opacity-55"
       />
-      <video
-        key={tier}
-        ref={attachVideo}
-        src={videoSrc(tier)}
-        poster={posterSrc(tier)}
-        autoPlay={running}
-        loop
-        muted
-        playsInline
-        preload="auto"
-        disablePictureInPicture
-        onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
-        onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
-        onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
-        onCanPlayThrough={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
-        onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
-        style={{ transform: "translateZ(0) scale(1.03)" }}
-        className="relative z-10 block w-full h-full object-cover opacity-55"
-      />
+      {mounted && (
+        <video
+          key={tier}
+          ref={setVideoNode}
+          poster={posterSrc(tier)}
+          loop
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+          onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+          onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+          onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
+          className="relative z-10 block w-full h-full object-cover scale-[1.03] opacity-55"
+        />
+      )}
       {/* Velvet burgundy-noir cinematic vignettes preserving L'AMOUR's exact color DNA */}
       <div className="absolute inset-0 z-20 bg-gradient-to-b from-wall-deep/80 via-wall/45 to-wall" />
       <div className="absolute inset-0 z-20 bg-[radial-gradient(68%_60%_at_50%_42%,transparent_0%,rgba(14,5,9,0.72)_100%)]" />
@@ -165,39 +182,45 @@ export const FramedTrailer = memo(function FramedTrailer({
   onOpen: (t: Tier) => void;
   aspect?: string;
 }) {
-  const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.1);
+  const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.05);
+  const [mounted, setMounted] = useState(false);
   const video = useRef<HTMLVideoElement | null>(null);
-  const running = visible && !hold;
-
+  const running = mounted && visible && !hold;
+  const src = videoSrc(tier);
   const rate = TRAILER_RATE[tier];
 
-  const attachVideo = useCallback(
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const setVideoNode = useCallback(
     (el: HTMLVideoElement | null) => {
       video.current = el;
-      if (el && running) ensureMutedPlay(el, rate);
+      if (el) attachAndPlay(el, src, rate, running);
     },
-    [running, rate],
+    [src, rate, running],
   );
 
   useEffect(() => {
+    if (!mounted) return;
     const v = video.current;
     if (!v) return;
-    if (!running) {
-      if (!v.paused) v.pause();
-      return;
-    }
-    ensureMutedPlay(v, rate);
+    attachAndPlay(v, src, rate, running);
+    if (!running) return;
+
     const retry = () => {
-      if (video.current && video.current.paused && !document.hidden) ensureMutedPlay(video.current, rate);
+      if (video.current && !document.hidden) attachAndPlay(video.current, src, rate, true);
     };
-    const timers = [150, 600, 1400].map((ms) => setTimeout(retry, ms));
+    const raf = requestAnimationFrame(retry);
+    const timers = [120, 450, 1200].map((ms) => setTimeout(retry, ms));
     const onVis = () => { if (!document.hidden) retry(); };
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [running]);
+  }, [mounted, src, rate, running]);
 
   return (
     <div ref={boxRef} className="picture-light">
@@ -216,22 +239,19 @@ export const FramedTrailer = memo(function FramedTrailer({
           loading="lazy"
           className="absolute inset-0 w-full h-full object-cover"
         />
-        {visible && (
+        {mounted && visible && (
           <video
-            ref={attachVideo}
-            src={videoSrc(tier)}
+            ref={setVideoNode}
             poster={posterSrc(tier)}
-            autoPlay={running}
             loop
             muted
             playsInline
             preload="auto"
             disablePictureInPicture
-            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
-            onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
-            onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) ensureMutedPlay(e.currentTarget, rate); }}
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
             onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
-            style={{ transform: "translateZ(0)" }}
             className="relative z-10 block w-full h-full object-cover transition-transform duration-700 ease-[var(--ease-curtain)] group-hover:scale-[1.03]"
           />
         )}
