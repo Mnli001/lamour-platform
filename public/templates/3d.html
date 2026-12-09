@@ -4375,6 +4375,9 @@ function unlockFrameVideos() {
             m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); });
         }
     }
+    if (typeof Film !== 'undefined' && Film.m && Film.m.el && Film.m.el.paused && !Film.userPaused) {
+        Film.m.el.play().catch(() => { Film.m.el.muted = true; Film.m.el.play().catch(() => { }); });
+    }
 }
 window.addEventListener('pointerdown', unlockFrameVideos, { passive: true });
 window.addEventListener('touchstart', unlockFrameVideos, { passive: true });
@@ -4494,7 +4497,11 @@ const Film = {
     disposeCurrent() {
         this.ver++;
         const m = this.m; this.m = null;
-        if (m) { try { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); } catch (e) { } m.tex.dispose(); if (m.ownUrl) URL.revokeObjectURL(m.url); this._k = 1; this.quietMusic(1); }
+        if (m) {
+            try { m.el.pause(); m.el.removeAttribute('src'); m.el.load(); } catch (e) { }
+            try { if (m.el.parentNode) m.el.parentNode.removeChild(m.el); } catch (e) { }
+            m.tex.dispose(); if (m.ownUrl) URL.revokeObjectURL(m.url); this._k = 1; this.quietMusic(1);
+        }
         this.show();
         this.syncUI();
     },
@@ -4510,17 +4517,23 @@ const Film = {
         const ver = this.ver, url = item.url || URL.createObjectURL(item.blob), ownUrl = !item.url;
         const v = document.createElement('video');
         v.loop = this.loop; v.muted = this.muted || navigator.userActivation?.hasBeenActive === false;
+        v.defaultMuted = v.muted; v.autoplay = true;
         v.playsInline = true; v.preload = 'auto'; v.playbackRate = this.rate;
-        v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-        const ok = await new Promise(res => {
-            const t = setTimeout(() => res(false), 15000);
-            v.onloadeddata = () => { clearTimeout(t); res(true); };
-            v.onerror = () => { clearTimeout(t); res(false); };
+        if (v.muted) v.setAttribute('muted', '');
+        v.setAttribute('autoplay', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+        if (item.url) v.crossOrigin = 'anonymous';
+        ensureVideoHost().appendChild(v);
+        await new Promise(res => {
+            const finish = () => { clearTimeout(t); v.onloadeddata = v.onloadedmetadata = v.oncanplay = v.onerror = null; res(); };
+            const t = setTimeout(finish, 6000);
+            v.onloadeddata = v.oncanplay = v.onerror = finish;
+            v.onloadedmetadata = () => { if (v.videoWidth > 0) finish(); };
             v.src = url;
+            try { v.load(); } catch (e) { }
         });
-        v.onloadeddata = v.onerror = null;
-        if (ver !== this.ver || !ok || !v.videoWidth) {
-            v.removeAttribute('src'); v.load(); if (ownUrl) URL.revokeObjectURL(url);
+        if (ver !== this.ver || v.error) {
+            try { v.removeAttribute('src'); v.load(); if (v.parentNode) v.parentNode.removeChild(v); } catch (e) { }
+            if (ownUrl) URL.revokeObjectURL(url);
             if (ver === this.ver) showToast('Бичлэгийг ачаалж чадсангүй.');
             return false;
         }
@@ -4530,7 +4543,14 @@ const Film = {
         };
         const tex = new THREE.VideoTexture(v);
         tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-        this.m = { blob: item.blob, url, ownUrl, el: v, tex, w: v.videoWidth, h: v.videoHeight, dur: v.duration || 0, name: item.name };
+        const m = this.m = { blob: item.blob, url, ownUrl, el: v, tex, w: v.videoWidth || 16, h: v.videoHeight || 9, dur: v.duration || 0, name: item.name };
+        const syncFilmDims = () => {
+            if (this.m !== m) return;
+            if (v.videoWidth > 0 && v.videoHeight > 0) { m.w = v.videoWidth; m.h = v.videoHeight; m.dur = v.duration || m.dur; this.show(); }
+            tex.needsUpdate = true;
+        };
+        v.addEventListener('loadedmetadata', syncFilmDims);
+        v.addEventListener('loadeddata', () => { syncFilmDims(); if (!this.userPaused) v.play().catch(() => { v.muted = true; v.play().catch(() => { }); }); });
         this.userPaused = false;
         v.playbackRate = this.rate;
         v.volume = this.muted ? 0 : this.vol;
@@ -8311,7 +8331,19 @@ function captureCanvas() {
     if ($('ph-story')) $('ph-story').onclick = () => shareToIGStory(url);
     Audio.chime();
 }
-function downloadURL(url, name) {
+async function downloadURL(url, name) {
+    if (IS_TOUCH && navigator.share && navigator.canShare && /\.(png|jpe?g|webp)$/i.test(name)) {
+        try {
+            const blob = await fetch(url).then(r => r.blob());
+            const file = new File([blob], name, { type: blob.type || 'image/jpeg' });
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: "L'AMOUR" });
+                return;
+            }
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+        }
+    }
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -9478,7 +9510,22 @@ const Jukebox = {
         Music.duck(true); if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.4);
         this.cur = { key, name, own };
         this.el.src = src; this.el.currentTime = 0;
-        const p = this.el.play(); if (p && p.catch) p.catch(() => { $('jb-st').textContent = 'Тоглуулахын тулд дэлгэц дээр нэг дараарай'; });
+        const p = this.el.play();
+        if (p && p.catch) p.catch(() => {
+            $('jb-st').textContent = 'Дууг асаахын тулд дээрх «🔊 Сонсох» товчийг дарна уу';
+            let btn = $('jb-sync-btn');
+            if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.id = 'jb-sync-btn'; document.body.appendChild(btn); }
+            const resumeAudio = () => {
+                if (this.el && this.cur && this.cur.key === key) this.el.play().catch(() => { });
+                this.hideSyncBtn();
+                $('jb-st').textContent = '';
+                window.removeEventListener('pointerdown', resumeAudio);
+            };
+            btn.textContent = `🔊 ${name} — Сонсох`;
+            btn.onclick = resumeAudio;
+            btn.classList.add('on');
+            window.addEventListener('pointerdown', resumeAudio, { once: true, passive: true });
+        });
         $('jb-st').textContent = '';
         showToast((fromRemote ? `🎵 ${partnerName()} дуу тавилаа: ` : '🎵 ') + name, 3600);
         this.render();
