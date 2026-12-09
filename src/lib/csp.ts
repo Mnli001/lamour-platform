@@ -52,7 +52,7 @@ const APP_CSP = [
   "font-src 'self' data:",
   `img-src 'self' data: blob: ${R2}${APP_IMG_EXTRA ? ` ${APP_IMG_EXTRA}` : ""}`,
   `media-src 'self' data: blob: ${R2}`,
-  `connect-src 'self'${dev ? " ws: wss:" : ""}${APP_CONNECT_EXTRA ? ` ${APP_CONNECT_EXTRA}` : ""}`,
+  `connect-src 'self' ${R2}${dev ? " ws: wss:" : ""}${APP_CONNECT_EXTRA ? ` ${APP_CONNECT_EXTRA}` : ""}`,
   "frame-src 'self'",
   "frame-ancestors 'self'",
   "object-src 'none'",

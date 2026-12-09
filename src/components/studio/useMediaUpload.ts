@@ -57,8 +57,11 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
   });
 }
 
-/** Sends the file itself as the body, so the server can stream it instead of buffering a form. */
-function sendFile(file: File, museumId: string, editToken: string, onProgress: (pct: number) => void) {
+// If direct R2 PUT fails with a network/CORS error once (e.g. R2 CORS not yet configured), skip retrying it for the rest of this session.
+let directR2Blocked = false;
+
+/** Fallback: sends the file through Railway (/api/upload), which streams it to R2 or local disk. */
+function sendFileViaServer(file: File, museumId: string, editToken: string, onProgress: (pct: number) => void) {
   return new Promise<{ url: string; mediaType: "image" | "video" }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/upload");
@@ -81,6 +84,86 @@ function sendFile(file: File, museumId: string, editToken: string, onProgress: (
     xhr.onerror = () => reject(new Error("Сүлжээний алдаа гарлаа."));
     xhr.send(file);
   });
+}
+
+function putDirectToR2(putUrl: string, file: File, mime: string, onProgress: (pct: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", putUrl);
+    if (mime) xhr.setRequestHeader("Content-Type", mime);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) onProgress(Math.min(92, Math.max(10, Math.round((ev.loaded / ev.total) * 92))));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(`R2_STATUS_${xhr.status}`));
+    };
+    xhr.onerror = () => reject(new Error("R2_CORS_OR_NET"));
+    xhr.send(file);
+  });
+}
+
+/**
+ * Tries 1-hop direct browser -> Cloudflare R2 PUT first for ~2x faster uploads.
+ * Automatically falls back to /api/upload if R2 CORS isn't enabled yet or if storage is local.
+ */
+async function sendFile(file: File, museumId: string, editToken: string, onProgress: (pct: number) => void): Promise<{ url: string; mediaType: "image" | "video" }> {
+  if (!directR2Blocked) {
+    try {
+      const preRes = await fetch("/api/upload/presign", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          museumId,
+          editToken,
+          fileName: file.name || "",
+          contentType: file.type || "",
+          bytes: file.size,
+        }),
+      });
+      const pre = (await preRes.json().catch(() => ({}))) as {
+        direct?: boolean;
+        putUrl?: string;
+        name?: string;
+        mime?: string;
+        mediaType?: "image" | "video";
+        error?: string;
+      };
+      if (!preRes.ok && pre.error) throw new Error(pre.error);
+      if (pre.direct && pre.putUrl && pre.name) {
+        try {
+          await putDirectToR2(pre.putUrl, file, pre.mime || file.type || "application/octet-stream", onProgress);
+          onProgress(96);
+          const confRes = await fetch("/api/upload/confirm", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ museumId, editToken, name: pre.name, mediaType: pre.mediaType, action: "confirm" }),
+          });
+          const conf = (await confRes.json().catch(() => ({}))) as { url?: string; mediaType?: "image" | "video"; error?: string };
+          if (confRes.ok && conf.url && conf.mediaType) {
+            return { url: conf.url, mediaType: conf.mediaType };
+          }
+          throw new Error(conf.error || "Файл баталгаажуулахад алдаа гарлаа.");
+        } catch (directErr) {
+          // Cancel the unused reservation and silently fall back to /api/upload so uploads never break.
+          void fetch("/api/upload/confirm", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ museumId, editToken, name: pre.name, action: "cancel" }),
+          }).catch(() => {});
+          if (directErr instanceof Error && directErr.message === "R2_CORS_OR_NET") {
+            directR2Blocked = true;
+          }
+        }
+      }
+    } catch (preErr) {
+      // Business-rule refusals (size/type/quota/owner) should surface immediately; network issues fall through.
+      if (preErr instanceof Error && /хэт том|хэт олон|дэмжигдэхгүй|эрхгүй|Зөвхөн зураг/.test(preErr.message)) {
+        throw preErr;
+      }
+    }
+  }
+  return sendFileViaServer(file, museumId, editToken, onProgress);
 }
 
 /** The Mongolian refusal for a file the server would reject for size, or null when it fits. */

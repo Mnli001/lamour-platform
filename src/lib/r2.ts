@@ -120,6 +120,11 @@ export function presignedGetUrl(name: string, seconds: number): string {
   return presignV4({ url: objectUrl(name), ...auth, expiresSeconds: seconds });
 }
 
+/** A pre-signed PUT URL for direct browser-to-R2 uploads, valid `seconds`. */
+export function presignedPutUrl(name: string, seconds: number): string {
+  return presignV4({ method: "PUT", url: objectUrl(name), ...auth, expiresSeconds: seconds });
+}
+
 /** Removes a file from wherever it is (cleanup only). */
 export async function deleteObject(name: string): Promise<void> {
   await fs.rm(/*turbopackIgnore: true*/ localPath(name), { force: true });
