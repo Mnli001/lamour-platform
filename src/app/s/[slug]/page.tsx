@@ -127,7 +127,7 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
   const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}`;
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-[#1d090d] overflow-hidden select-none">
+    <div className="min-h-[100dvh] w-full bg-[#1d090d] select-none">
       <GiftMuseumFrame
         src={templateSrc}
         title={`${museum.him} & ${museum.her} Музей`}

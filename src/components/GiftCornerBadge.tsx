@@ -6,24 +6,25 @@ export default function GiftCornerBadge({ slug, daysLeft }: { slug: string; days
   const [hidden, setHidden] = useState(false);
 
   return (
-    <div className="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex flex-col items-center gap-1.5 max-w-[90vw]">
+    <div className="fixed bottom-2 right-2 sm:bottom-3 sm:right-3 z-40 pointer-events-auto flex flex-col items-end gap-1.5 max-w-[85vw]">
       {daysLeft <= 5 && (
         <a
           href={`/renew/${slug}`}
-          className="px-3.5 py-1.5 rounded-full bg-gilt text-ink text-xs font-semibold hover:bg-gilt-hi transition-colors shadow-lg whitespace-nowrap"
+          className="px-3 py-1 rounded-full bg-gilt text-ink text-[11px] font-semibold hover:bg-gilt-hi transition-colors shadow-lg whitespace-nowrap"
         >
-          {daysLeft <= 1 ? "Музей маргааш хаагдана" : `Музей ${daysLeft} хоногийн дараа хаагдана`} · Сунгах
+          {daysLeft <= 1 ? "Маргааш хаагдана" : `${daysLeft} хоног үлдлээ`} · Сунгах
         </a>
       )}
       {!hidden && (
-        <div className="flex items-center gap-1 rounded-full bg-night/85 backdrop-blur-md border border-gilt/45 shadow-lg pl-3.5 pr-1.5 py-1">
+        <div className="flex items-center gap-1 rounded-full bg-night/78 backdrop-blur-md border border-gilt/40 shadow-lg pl-2.5 pr-1 py-0.5 sm:pl-3.5 sm:pr-1.5 sm:py-1">
           <a
             href="/?ref=gift"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] sm:text-xs text-gilt-hi hover:text-ivory transition-colors whitespace-nowrap"
+            className="text-[10.5px] sm:text-xs text-gilt-hi hover:text-ivory transition-colors whitespace-nowrap"
           >
-            L&apos;AMOUR-аар бүтээв · Өөрийнхийгөө хийх →
+            <span className="sm:hidden">L&apos;AMOUR · Хийх →</span>
+            <span className="hidden sm:inline">L&apos;AMOUR-аар бүтээв · Өөрийнхийгөө хийх →</span>
           </a>
           <button
             type="button"
