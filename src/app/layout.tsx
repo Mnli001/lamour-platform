@@ -30,10 +30,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
 };
 
+import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="mn" className={`${display.variable} ${sans.variable}`}>
       <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/40 selection:text-ivory">
+        <InAppBrowserBanner />
         {children}
       </body>
     </html>
