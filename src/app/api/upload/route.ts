@@ -46,6 +46,9 @@ export async function POST(req: Request) {
     let decodedFileName = rawFileName;
     try { decodedFileName = decodeURIComponent(rawFileName); } catch {}
     const ext = (decodedFileName.toLowerCase().match(/\.[a-z0-9]+$/)?.[0]) || "";
+    if (ext === ".heic" || ext === ".heif" || declaredType === "image/heic" || declaredType === "image/heif") {
+      return fail("iPhone-ийн HEIC форматтай зураг дэмжигдэхгүй байна. Зургаа JPG/PNG болгох эсвэл скриншот авч оруулна уу.", 400);
+    }
     const mime = isAllowedMediaMime(declaredType) ? declaredType : (MIME_BY_EXT[ext] || "");
     if (!mime) return fail("Зөвхөн зураг эсвэл видео файл оруулна уу.", 400);
     const isVideo = mime.startsWith("video/");

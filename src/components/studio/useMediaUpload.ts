@@ -81,7 +81,12 @@ function sendFile(file: File, museumId: string, editToken: string, onProgress: (
 export function sizeError(bytes: number, isVideo: boolean): string | null {
   const max = isVideo ? MAX_VIDEO : MAX_IMAGE;
   if (bytes <= max) return null;
-  return `${isVideo ? "Бичлэг" : "Зураг"} хэт том байна (${Math.ceil(bytes / 1048576)} МБ). ${max / 1048576} МБ-аас ихгүй файл сонгоно уу.`;
+  const mb = Math.ceil(bytes / 1048576);
+  const maxMb = max / 1048576;
+  if (isVideo) {
+    return `Бичлэг хэт том байна (${mb} МБ). ${maxMb} МБ-аас бага (10–15 сек HD) эсвэл Messenger/WhatsApp-аар хэмжээг нь багасгаад оруулна уу.`;
+  }
+  return `Зураг хэт том байна (${mb} МБ). ${maxMb} МБ-аас ихгүй файл сонгоно уу.`;
 }
 
 function without<T>(map: Record<number, T>, index: number): Record<number, T> {
@@ -107,6 +112,7 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   const uploadSingleFile = useCallback(async (index: number, file: File) => {
     const { draft, setDraft, editToken, notify } = latest.current;
     const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+    const isHeic = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
     // photos are shrunk before upload, so only a video can be judged by its original size here
     const early = isVideo ? sizeError(file.size, true) : null;
     if (early) return notify("error", `${index + 1}-р жааз: ${early}`);
@@ -117,7 +123,10 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     });
     setUploadingFrames((prev) => ({ ...prev, [index]: 8 }));
     try {
-      const uploadFile = !isVideo && file.type.startsWith("image/") ? await compressImageToWebP(file, 1280) : file;
+      const uploadFile = !isVideo && (file.type.startsWith("image/") || isHeic) ? await compressImageToWebP(file, 1280) : file;
+      if (isHeic && (/image\/hei[cf]/i.test(uploadFile.type) || /\.hei[cf]$/i.test(uploadFile.name))) {
+        throw new Error("iPhone-ийн HEIC зураг энэ хөтөч дээр хөрвүүлэгдсэнгүй. Зургаа JPG болгох эсвэл скриншот авч оруулна уу.");
+      }
       const tooBig = sizeError(uploadFile.size, isVideo);
       if (tooBig) throw new Error(tooBig);
       const data = await sendFile(uploadFile, draft.id, editToken, (pct) => setUploadingFrames((prev) => ({ ...prev, [index]: pct })));
