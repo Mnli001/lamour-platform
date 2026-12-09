@@ -557,7 +557,116 @@ body.touch .lamour-demo-link {top:max(10px,env(safe-area-inset-top));right:max(1
 .lamour-demo-back:focus-visible {outline:2px solid #ef9bb2;outline-offset:2px}
 body.touch .lamour-demo-back {bottom:auto;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));transform:none;padding:6px 12px;font-size:11px}
 body.touch.playing .lamour-demo-back {top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));padding:5px 10px;font-size:10px;opacity:.85}
-@media (max-height:480px){#hud-tl{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));gap:6px}#mini{width:58px;height:58px;border-radius:12px;padding:3px}.mini-exp{width:15px;height:15px;font-size:9px;right:4px;bottom:4px}#pill{padding:5px 9px;border-radius:12px;max-width:170px}#pill-names{font-size:14px;gap:5px}#pill-room{font-size:10px;margin-top:2px}#pill-days{display:none}#hud-tr{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}#hud-tr .ib{width:34px;height:34px;border-radius:10px;font-size:15px}#hud-tr .ib svg{width:16px;height:16px}#act{right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));gap:6px}.rb{width:38px;height:38px;font-size:16px}.rb svg{width:16px;height:16px}#btn-action{width:52px;height:52px;font-size:22px}#joy-hint{width:76px;height:76px;font-size:9px;left:max(14px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}#toast{top:max(8px,env(safe-area-inset-top));width:min(56vw,340px);gap:4px}#toast.below-hunt{top:calc(max(8px,env(safe-area-inset-top)) + 34px)}.toast-item{padding:5px 12px;font-size:11px;line-height:1.25}#prompt{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px)}#prompt-btn{padding:6px 14px;font-size:12.5px}}
+body.cine .lamour-demo-link {display:none!important}
+body.touch .ic-hint {display:none!important}
+@media (max-height:520px){
+  /* Remove cinematic letterbox bars on short landscape phones so 3D scene stays unobstructed */
+  body.cine .lb{height:0!important}
+  /* Compact low-profile bottom dock for Intro Tour (#intro-cine) */
+  #intro-cine{bottom:max(8px,env(safe-area-inset-bottom));width:min(680px,calc(100vw - 20px));padding:8px 12px 9px;border-radius:15px;background:linear-gradient(160deg,rgba(20,10,16,.76),rgba(12,6,10,.84));display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;column-gap:12px;row-gap:1px;align-items:center}
+  .ic-top{grid-column:1 / -1;margin-bottom:2px;gap:8px}
+  .ic-badge{font-size:9.5px;letter-spacing:.14em}
+  .ic-dot{width:5px;height:5px}
+  .ic-dot.on{width:16px}
+  .ic-title{grid-column:1;grid-row:2;font-size:16px;margin:0;line-height:1.15}
+  .ic-desc{grid-column:1;grid-row:3;font-size:11px;line-height:1.3;margin:0;color:rgba(249,239,225,.84)}
+  .ic-foot{grid-column:2;grid-row:2 / 4;align-self:center;justify-content:flex-end}
+  .ic-hint{display:none!important}
+  .ic-acts{gap:6px}
+  #ic-skip,#ic-next{padding:5px 11px!important;font-size:11px!important;white-space:nowrap}
+  /* Compact top demo back button */
+  body.touch .lamour-demo-back{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));padding:4px 10px;font-size:10px;opacity:.88}
+  /* Compact HUD & action controls */
+  #hud-tl{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));gap:6px}
+  #mini{width:58px;height:58px;border-radius:12px;padding:3px}
+  .mini-exp{width:15px;height:15px;font-size:9px;right:4px;bottom:4px}
+  #pill{padding:5px 9px;border-radius:12px;max-width:170px}
+  #pill-names{font-size:14px;gap:5px}
+  #pill-room{font-size:10px;margin-top:2px}
+  #pill-days{display:none}
+  #hud-tr{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}
+  #hud-tr .ib{width:34px;height:34px;border-radius:10px;font-size:15px}
+  #hud-tr .ib svg{width:16px;height:16px}
+  #act{right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));gap:6px}
+  .rb{width:38px;height:38px;font-size:16px}
+  .rb svg{width:16px;height:16px}
+  #btn-action{width:52px;height:52px;font-size:22px}
+  #joy-hint{width:76px;height:76px;font-size:9px;left:max(14px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
+  #toast{top:max(8px,env(safe-area-inset-top));width:min(56vw,340px);gap:4px}
+  #toast.below-hunt{top:calc(max(8px,env(safe-area-inset-top)) + 34px)}
+  .toast-item{padding:5px 12px;font-size:11px;line-height:1.25}
+  #prompt{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px)}
+  #prompt-btn{padding:6px 14px;font-size:12.5px}
+  /* Compact Dance, Cinema, Tour, Chat & Vote overlays */
+  #dance-hud{bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
+  #dance-step{font-size:18px;min-height:20px}
+  #dance-hud .pill-btn{padding:6px 14px;font-size:11.5px}
+  #cinema-bar{bottom:max(6px,env(safe-area-inset-bottom));padding:6px 10px 7px;border-radius:13px;width:min(700px,calc(100vw - 16px))}
+  .cn-top{margin-bottom:4px;gap:5px}
+  .cn-seek-row{margin-bottom:4px;gap:7px}
+  .cn-btn{height:26px;min-width:26px;padding:0 6px;font-size:11px;border-radius:8px}
+  .cn-btn.play{height:28px;min-width:32px;padding:0 10px;font-size:11.5px}
+  .cn-speed{height:26px;font-size:11px}
+  .cn-vol-wrap{height:26px}
+  .cn-vol{width:46px}
+  #tour-hud{bottom:max(8px,env(safe-area-inset-bottom));padding:5px 8px 5px 12px;font-size:11px;white-space:nowrap}
+  body.touring #inspect{max-height:calc(100dvh - 64px)}
+  #chat-bar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 46px)}
+  #vote{top:max(6px,env(safe-area-inset-top));padding:7px 10px;font-size:12px;gap:8px}
+  #vote button{padding:6px 10px;font-size:11.5px}
+  /* Compact Emote, Piano, Voice, Record Player & Restaurant overlays */
+  #emote-panel{bottom:max(6px,env(safe-area-inset-bottom));padding:7px 10px 8px;gap:5px;border-radius:15px}
+  #emote-panel .em-btn{height:28px;font-size:10.5px;border-radius:9px}
+  #piano-panel{bottom:max(6px,env(safe-area-inset-bottom));padding:7px 10px 8px;gap:6px;border-radius:15px}
+  .pn-title{font-size:16px}
+  .pn-song{padding:3px 9px;font-size:10.5px}
+  .pn-keys{height:86px}
+  .pn-b{height:50px}
+  #voice-panel{bottom:max(6px,env(safe-area-inset-bottom));padding:9px 11px;gap:6px;border-radius:16px}
+  .vp-grid{max-height:115px}
+  .vp-item{padding:6px 8px;font-size:11px}
+  #jb{top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100dvh - 16px);padding:12px;border-radius:16px}
+  #jb h3{font-size:17px}
+  #jb .jb-sub{margin:2px 0 8px;font-size:11px}
+  #dn-card{top:calc(max(8px,env(safe-area-inset-top)) + 40px);right:max(8px,env(safe-area-inset-right));width:min(42vw,210px);padding:9px 12px;border-radius:14px;font-size:11.5px}
+  #dn-title{font-size:16px}
+  #dn-big{font-size:24px}
+  #dn-bar{bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
+  #dn-bar button{padding:7px 12px;font-size:11.5px}
+  /* Compact World Map, Welcome Guide & Love Letter modals */
+  #wmap-modal{padding:8px}
+  #wmap-card{padding:10px 12px;gap:8px;max-height:95dvh;border-radius:18px}
+  #wmap-kicker,#wmap-sub{display:none}
+  #wmap-title{font-size:18px}
+  #wmap-x{width:28px;height:28px;font-size:12px}
+  #wmap-body{grid-template-columns:minmax(0,1fr) 210px!important;gap:10px}
+  #wmap-wrap{max-height:calc(100dvh - 102px);border-radius:12px}
+  #wmap-side{display:flex!important;max-height:calc(100dvh - 102px)!important;padding:6px 7px;gap:4px;border-radius:12px}
+  .wmap-grp{font-size:8.5px;padding:4px 6px 1px}
+  .wmap-item{padding:5px 7px;border-radius:8px}
+  .wmap-item b{font-size:11px}
+  .wmap-item span{font-size:9.5px}
+  #wmap-leg{gap:8px}
+  #wmap-leg span{font-size:10px}
+  #wmap-act button{padding:6px 12px;font-size:11px}
+  #guide-modal{padding:8px}
+  .gd-card{padding:14px 16px 12px;border-radius:18px;max-height:93dvh}
+  .gd-eyebrow{font-size:9.5px;margin-bottom:2px}
+  .gd-title{font-size:18px;margin-bottom:3px}
+  .gd-sub{font-size:11.5px;margin-bottom:8px}
+  .gd-tabs{margin-bottom:8px}
+  .gd-tab{padding:4px 12px;font-size:11px}
+  .gd-sec{margin:8px 0 5px;font-size:10px}
+  .gd-item{padding:7px 9px;gap:8px;border-radius:10px}
+  .gd-foot{margin-top:10px;padding-top:8px}
+  .gd-go{padding:8px 18px;font-size:12px}
+  #letter{padding:10px}
+  .letter-card{padding:18px 20px 16px;max-height:92dvh;border-radius:16px}
+  #l-to{font-size:22px;margin-bottom:6px}
+  #l-body{font-size:16px;line-height:1.45;min-height:70px}
+  #l-from{font-size:18px;margin-top:10px}
+  .seal{width:34px;height:34px;font-size:15px;right:16px;top:14px}
+}
 .trial-locked{opacity:.58!important;position:relative}
 .ib.trial-locked::after,.rb.trial-locked::after{content:'🔒';position:absolute;right:-3px;bottom:-3px;font-size:10px;line-height:1;background:rgba(18,12,17,.92);border:1px solid rgba(232,195,142,.55);border-radius:999px;padding:2px}
 </style>
@@ -6972,7 +7081,13 @@ const IntroCine = {
             const cur = this.shots[this.idx]; if (!cur) return;
             if ($('ic-badge')) $('ic-badge').textContent = `✦ ${this.idx + 1} / ${this.shots.length} • ${cur.badge}`;
             if ($('ic-title')) $('ic-title').textContent = cur.title;
-            if ($('ic-desc')) $('ic-desc').textContent = cur.desc;
+            if ($('ic-desc')) {
+                const isTouch = document.body.classList.contains('touch');
+                const descTxt = isTouch
+                    ? cur.desc.replace('ойртоод E дарж уншаарай', 'ойртоод товч дээр дарж уншаарай').replace('WASD (эсвэл зүүн дэлгэцээр) алхаж', 'Зүүн дэлгэцээр алхаж')
+                    : cur.desc;
+                $('ic-desc').textContent = descTxt;
+            }
             if ($('ic-next')) $('ic-next').textContent = this.idx === this.shots.length - 1 ? 'Аялал эхлүүлэх ✦' : 'Дараах ›';
             const dots = $('ic-dots');
             if (dots) Array.from(dots.children).forEach((d, i) => d.classList.toggle('on', i === this.idx));
