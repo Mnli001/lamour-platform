@@ -8508,10 +8508,14 @@ function setupMP() {
         MP.host = true;
         MP.peer = new Peer(mpRoom(code), PEER_OPTS);
         $('mp-created').classList.remove('hidden'); $('mp-code').textContent = code; $('mp-wait').textContent = 'Сервертэй холбогдож байна...';
-        MP.peer.on('open', () => { $('mp-wait').textContent = 'Өрөө бэлэн ✓ Хайртыгаа хүлээж байна...'; showToast('Өрөө үүслээ! Код: ' + code); });
+        let opened = false;
+        const openTimer = setTimeout(() => {
+            if (!opened) { $('mp-wait').textContent = 'Холболтын сервер ачаалалтай байна — түр хүлээгээд дахин оролдоно уу.'; showToast('Холболтын сервер хариу өгсөнгүй. Дахин оролдоно уу.'); }
+        }, 12000);
+        MP.peer.on('open', () => { opened = true; clearTimeout(openTimer); $('mp-wait').textContent = 'Өрөө бэлэн ✓ Хайртыгаа хүлээж байна...'; showToast('Өрөө үүслээ! Код: ' + code); });
         // one partner per room: a second connection is refused, never swapped in
         MP.peer.on('connection', c => { if (MP.conn && MP.conn.open) { try { c.close(); } catch (e) { } return; } $('mp-wait').textContent = 'Холбогдож байна...'; mpAttach(c); });
-        MP.peer.on('error', err => { $('mp-wait').textContent = 'Холболтын алдаа (' + (err?.type || 'error') + ')'; showToast('Холболтын алдаа гарлаа. Дахин оролдоно уу.'); });
+        MP.peer.on('error', err => { clearTimeout(openTimer); $('mp-wait').textContent = 'Холболтын алдаа (' + (err?.type || 'error') + ')'; showToast('Холболтын алдаа гарлаа. Дахин оролдоно уу.'); });
     };
     $('mp-join').onclick = async () => {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
@@ -8522,8 +8526,12 @@ function setupMP() {
         MP.host = false;
         showToast('Холбогдож байна...');
         MP.peer = new Peer(PEER_OPTS);
-        MP.peer.on('open', () => mpAttach(MP.peer.connect(mpRoom(code), { reliable: true, serialization: 'json' })));
-        MP.peer.on('error', err => showToast(err?.type === 'peer-unavailable' ? 'Өрөө олдсонгүй — хост дээр «Өрөө бэлэн ✓» болсны дараа оролдоно уу' : 'Холболтын алдаа: ' + (err?.type || 'network')));
+        let joined = false;
+        const joinTimer = setTimeout(() => {
+            if (!joined) showToast('Холболтын сервер ачаалалтай байна — дахин оролдоно уу.');
+        }, 12000);
+        MP.peer.on('open', () => { joined = true; clearTimeout(joinTimer); mpAttach(MP.peer.connect(mpRoom(code), { reliable: true, serialization: 'json' })); });
+        MP.peer.on('error', err => { clearTimeout(joinTimer); showToast(err?.type === 'peer-unavailable' ? 'Өрөө олдсонгүй — хост дээр «Өрөө бэлэн ✓» болсны дараа оролдоно уу' : 'Холболтын алдаа: ' + (err?.type || 'network')); });
     };
     $('mp-dis').onclick = () => { if (MP.conn) MP.conn.close(); if (MP.peer) { MP.peer.destroy(); mpReset(); } mpReset(); $('mp-modal').classList.add('hidden'); };
     $('chat-form').addEventListener('submit', e => {

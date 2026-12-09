@@ -8,6 +8,7 @@ import { verifyWirePaymentAndPublish } from "@/lib/wire";
 import { headers } from "next/headers";
 import { isRateLimited } from "@/lib/rate-limit";
 import GiftCornerBadge from "@/components/GiftCornerBadge";
+import GiftMuseumFrame from "@/components/GiftMuseumFrame";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -127,12 +128,9 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[#1d090d] overflow-hidden select-none">
-      <iframe
+      <GiftMuseumFrame
         src={templateSrc}
-        className="w-full h-full border-0 absolute inset-0 z-0"
         title={`${museum.him} & ${museum.her} Музей`}
-        allow="autoplay; fullscreen; camera; microphone; xr-spatial-tracking"
-        allowFullScreen
       />
 
       <GiftCornerBadge slug={slug} daysLeft={status.daysLeft} />

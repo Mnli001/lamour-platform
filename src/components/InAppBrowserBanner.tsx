@@ -1,34 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-type InAppEnv = {
-  app: "Instagram" | "Facebook" | "TikTok" | "Апп";
-  os: "ios" | "android" | "other";
-};
-
-function detectInAppBrowser(): InAppEnv | null {
-  if (typeof window === "undefined") return null;
-
-  const params = new URLSearchParams(window.location.search);
-  const preview = params.get("inapp");
-  if (preview === "ios") return { app: "Instagram", os: "ios" };
-  if (preview === "android") return { app: "Instagram", os: "android" };
-
-  const ua = navigator.userAgent || "";
-  const isInstagram = /Instagram/i.test(ua);
-  const isFacebook = /FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua);
-  const isTikTok = /BytedanceWebview|musical_ly|TikTok/i.test(ua);
-  if (!isInstagram && !isFacebook && !isTikTok) return null;
-
-  const app = isInstagram ? "Instagram" : isFacebook ? "Facebook" : "TikTok";
-  const os = /Android/i.test(ua)
-    ? "android"
-    : /iPhone|iPad|iPod/i.test(ua)
-      ? "ios"
-      : "other";
-  return { app, os };
-}
+import {
+  detectInAppBrowser,
+  IN_APP_DISMISSED_EVENT,
+  IN_APP_DISMISSED_KEY,
+  type InAppEnv,
+} from "@/lib/in-app";
 
 function buildAndroidIntentUrl(rawUrl: string): string {
   const withoutProtocol = rawUrl.replace(/^https?:\/\//i, "");
@@ -43,7 +21,7 @@ export function InAppBrowserBanner() {
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem("lamour_inapp_dismissed") === "1") return;
+      if (sessionStorage.getItem(IN_APP_DISMISSED_KEY) === "1") return;
     } catch {
       // ignore storage errors in restricted webviews
     }
@@ -69,10 +47,11 @@ export function InAppBrowserBanner() {
   const handleDismiss = () => {
     setDismissed(true);
     try {
-      sessionStorage.setItem("lamour_inapp_dismissed", "1");
+      sessionStorage.setItem(IN_APP_DISMISSED_KEY, "1");
     } catch {
       // ignore
     }
+    window.dispatchEvent(new Event(IN_APP_DISMISSED_EVENT));
   };
 
   const handleOpenChrome = () => {

@@ -371,12 +371,23 @@ export async function sendBroadcastEmail(opts: {
     `${paragraphs}<div style="text-align:center;margin:22px 0 4px;"><a href="${baseUrl}" style="display:inline-block;background:#d6b078;color:#171014;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px;font-size:14px;">L'AMOUR руу орох →</a></div>`,
   );
 
-  for (const to of unique) {
+  const quotaRe = /quota|too many times|limit exceeded|daily limit/i;
+  for (let i = 0; i < unique.length; i++) {
+    const to = unique[i];
     const res = await sendEmail({ to, subject: opts.subject, html, text: `${opts.message.trim()}\n\n${baseUrl}` });
-    if (res.ok) sent += 1;
-    else {
+    if (res.ok) {
+      sent += 1;
+    } else {
       failed += 1;
       lastError = res.error;
+      if (res.error && quotaRe.test(res.error)) {
+        failed += unique.length - i - 1;
+        lastError = "Өнөөдрийн үнэгүй Gmail илгээх хязгаар (~100 имэйл) дууссан байна. Маргааш үлдсэн хаяг руу үргэлжлүүлнэ үү.";
+        break;
+      }
+    }
+    if (i < unique.length - 1) {
+      await new Promise((r) => setTimeout(r, 250));
     }
   }
   return { sent, failed, lastError };
