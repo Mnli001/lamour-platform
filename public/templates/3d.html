@@ -8580,9 +8580,9 @@ function mpValid(d) {
     // voice clips are short recordings; song parts are JB_CHUNK long; everything else is small
     const cap = d.t === 'voice' ? 1500000 : d.t === 'jb-part' || d.t === 'vo-part' ? 16000 : 20000;
     if (!json || json.length > cap) return false;
-    if (d.t === 'voice' && d.audio != null && !/^data:audio\/[\w.+-]+(;[\w=.+-]+)*;base64,[A-Za-z0-9+/=]+$/.test(String(d.audio))) return false;
+    if (d.t === 'voice' && d.audio != null && !/^data:audio\/[\w.+-]+(;\s*[\w.+-]+=(?:"[^"]*"|'[^']*'|[^;,\s]+))*;base64,[A-Za-z0-9+/=\s]+$/i.test(String(d.audio))) return false;
     if (d.t === 'jb-part' && !(Number.isInteger(d.i) && d.i >= 0 && d.i < 1100 && typeof d.d === 'string')) return false;
-    if (d.t === 'vo-part' && !(Number.isInteger(d.i) && d.i >= 0 && d.i < 100 && typeof d.d === 'string')) return false;
+    if (d.t === 'vo-part' && !(Number.isInteger(d.i) && d.i >= 0 && d.i < 450 && typeof d.d === 'string')) return false;
     return mpShape(d, 0);
 }
 MP.send = (o) => { try { if (MP.conn && MP.open) MP.conn.send(o); } catch (e) { } };
@@ -10917,6 +10917,21 @@ const VoiceSys = {
         if (HER) { HER.talkUntil = 0; HER.talkAmp = 0; }
         this.duckMusic(false);
     },
+    sendVoiceChunks(role, line, au) {
+        const CHUNK = 14000;
+        const n = Math.min(450, Math.ceil(au.length / CHUNK));
+        const key = Math.random().toString(36).slice(2, 9);
+        MP.send({ t: 'vo-head', role, id: line.id, label: line.label, key, n });
+        let i = 0;
+        const pump = () => {
+            if (!MP.open) return;
+            const end = Math.min(n, i + 4);
+            for (; i < end; i++) MP.send({ t: 'vo-part', key, i, d: au.slice(i * CHUNK, (i + 1) * CHUNK) });
+            if (i < n) setTimeout(pump, 10);
+            else MP.send({ t: 'vo-done', key });
+        };
+        pump();
+    },
     play(role, line, fromRemote = false) {
         this.stop();
         const actor = role === 'him' ? HIM : HER;
@@ -10924,22 +10939,34 @@ const VoiceSys = {
         if ($('bubble-' + bIdx)) bubble(bIdx, line.label || '🎙️');
         if (!fromRemote && MP.open) {
             const au = line.dataUrl || null;
-            // a data channel message over ~16 KB is not delivered everywhere: long clips go in parts like the jukebox songs
-            if (au && au.length > 15000) {
-                const key = Math.random().toString(36).slice(2, 9), n = Math.min(100, Math.ceil(au.length / 15000));
-                MP.send({ t: 'vo-head', role, id: line.id, label: line.label, key, n });
-                for (let i = 0; i < n; i++) MP.send({ t: 'vo-part', key, i, d: au.slice(i * 15000, (i + 1) * 15000) });
-                MP.send({ t: 'vo-done', key });
-            } else MP.send({ t: 'voice', role, id: line.id, label: line.label, audio: au });
+            // a data channel message over ~16 KB is not delivered everywhere: long clips go in paced parts
+            if (au && au.length > 14000) this.sendVoiceChunks(role, line, au);
+            else MP.send({ t: 'voice', role, id: line.id, label: line.label, audio: au });
         }
-        const src = line.dataUrl || line.url;
+        const rawSrc = line.dataUrl || line.url;
+        let objUrl = null;
+        let src = rawSrc;
+        if (rawSrc && /^data:audio//i.test(rawSrc)) {
+            try {
+                const comma = rawSrc.indexOf(',');
+                const mime = rawSrc.slice(5, comma).split(';')[0].trim() || 'audio/mp4';
+                const bin = atob(rawSrc.slice(comma + 1).replace(/\s+/g, ''));
+                const bytes = new Uint8Array(bin.length);
+                for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+                objUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+                src = objUrl;
+            } catch (e) { src = rawSrc; }
+        }
         const finishTalk = () => {
             if (actor) { actor.talkUntil = 0; actor.talkAmp = 0; }
             this.duckMusic(false);
+            if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch {} objUrl = null; }
             this.curAudio = null;
         };
         if (src) {
             const a = new window.Audio(src);
+            a.volume = 1;
+            a.muted = false;
             this.curAudio = a;
             this.duckMusic(true);
             a.onloadedmetadata = () => {
@@ -10963,13 +10990,13 @@ const VoiceSys = {
         }
     },
     onChunk(d) {
-        if (d.t === 'vo-head') this.inc = { key: d.key, role: d.role, id: d.id, label: d.label, n: Math.min(d.n | 0, 100), parts: [] };
+        if (d.t === 'vo-head') this.inc = { key: d.key, role: d.role, id: d.id, label: d.label, n: Math.min(d.n | 0, 450), parts: [] };
         else if (d.t === 'vo-part') { const I = this.inc; if (I && I.key === d.key && d.i < I.n) I.parts[d.i] = String(d.d).slice(0, 15000); }
         else if (d.t === 'vo-done') {
             const I = this.inc; if (!I || I.key !== d.key) return; this.inc = null;
             if (I.parts.length !== I.n || I.parts.some(p => p === undefined)) return;
             const audio = I.parts.join('');
-            if (/^data:audio\/[\w.+-]+(;[\w=.+-]+)*;base64,[A-Za-z0-9+/=]+$/.test(audio)) this.onRemote({ role: I.role, id: I.id, label: I.label, audio });
+            if (/^data:audio\/[\w.+-]+(;\s*[\w.+-]+=(?:"[^"]*"|'[^']*'|[^;,\s]+))*;base64,[A-Za-z0-9+/=\s]+$/i.test(audio)) this.onRemote({ role: I.role, id: I.id, label: I.label, audio });
         }
     },
     onRemote(d) {
@@ -11079,7 +11106,8 @@ const VoiceSys = {
                 this.recStream = null;
                 $('vs-rec').textContent = 'Шууд бичих';
                 $('vs-status').textContent = 'Хадгалж байна...';
-                const blob = new Blob(this.recChunks, { type: mr.mimeType || mimeType || 'audio/mp4' });
+                const cleanMime = (mr.mimeType || mimeType || 'audio/mp4').split(';')[0].trim() || 'audio/mp4';
+                const blob = new Blob(this.recChunks, { type: cleanMime });
                 const dataUrl = await blobToDataURL(blob);
                 const role = this.studioRole;
                 const rawLbl = $('vs-label').value.trim();
