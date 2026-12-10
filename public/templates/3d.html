@@ -1679,7 +1679,7 @@ async function saveNow() {
 }
 async function loadData() {
     const incoming = await host.initial();
-    if (incoming) { data = incoming; return; }
+    if (incoming) { data = { theme: 'newyear', ...incoming }; return; }
     if (host.isolated && !host.embeddedGift) return;
     if (!host.isolated) await IDB.open();
     const stored = await IDB.get('museum');
@@ -3833,7 +3833,7 @@ const NY = { trees: [], stars: [], snow: [], fw: null, fwNext: 2.5, queue: [], l
 const NY_SEASON = new URLSearchParams(location.search).get('season') !== 'off';
 /* the year being welcomed: from July on that is next year (December, and previews), in January this year */
 const NY_YEAR = String(new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0));
-const nyActive = () => NY_SEASON && data.theme === 'newyear';
+const nyActive = () => NY_SEASON && data.theme !== 'classic';
 function nyStarShape(r1, r2, n = 5) {
     const s = new THREE.Shape();
     for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU + Math.PI / 2, r = i % 2 ? r2 : r1; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -8469,7 +8469,7 @@ function buildEditor() {
       <label class="fld">Энэ бэлгийг хэн бэлдэж байна?</label>
       <div class="row"><button class="pbtn soft ${data.creatorRole === 'him' ? 'gold' : ''}" data-creator="him" style="margin:0">🤵 ${escapeHTML(data.him)}</button><button class="pbtn soft ${data.creatorRole === 'her' ? 'gold' : ''}" data-creator="her" style="margin:0">👰 ${escapeHTML(data.her)}</button></div>
       <label class="fld">Орчны өнгө аяс</label>
-      <div class="row"><button class="pbtn soft ${data.theme !== 'newyear' ? 'gold' : ''}" data-theme="classic" style="margin:0">🌹 Сонгодог</button><button class="pbtn soft ${data.theme === 'newyear' ? 'gold' : ''}" data-theme="newyear" style="margin:0">🎄 Шинэ Жил</button></div>
+      <div class="row"><button class="pbtn soft ${data.theme === 'classic' ? 'gold' : ''}" data-theme="classic" style="margin:0">🌹 Сонгодог</button><button class="pbtn soft ${data.theme !== 'classic' ? 'gold' : ''}" data-theme="newyear" style="margin:0">🎄 Шинэ Жил</button></div>
     </div>
     <div class="sec"><h3>💌 Хайрын захидал (Сарны Дэнж дээр)</h3>
       <textarea class="in" rows="7" data-k="letter">${escapeHTML(data.letter)}</textarea>
@@ -11511,7 +11511,7 @@ function setupUI() {
     if ($('gd-tab-pc')) $('gd-tab-pc').onclick = () => GuideModal.setTab('pc');
     if ($('gd-tab-mb')) $('gd-tab-mb').onclick = () => GuideModal.setTab('mb');
     if ($('guide-modal')) $('guide-modal').addEventListener('click', e => { if (e.target.id === 'guide-modal') GuideModal.close(); });
-    $('btn-settings').onclick = () => { $('set-modal').classList.remove('hidden'); $('q-high').classList.toggle('gold', QUALITY === 'high'); $('q-low').classList.toggle('gold', QUALITY === 'low'); $('th-classic').classList.toggle('gold', data.theme !== 'newyear'); $('th-newyear').classList.toggle('gold', data.theme === 'newyear'); };
+    $('btn-settings').onclick = () => { $('set-modal').classList.remove('hidden'); $('q-high').classList.toggle('gold', QUALITY === 'high'); $('q-low').classList.toggle('gold', QUALITY === 'low'); $('th-classic').classList.toggle('gold', data.theme === 'classic'); $('th-newyear').classList.toggle('gold', data.theme !== 'classic'); };
     $('set-close').onclick = () => $('set-modal').classList.add('hidden');
     const setQ = (q) => { try { localStorage.setItem('lamour-q', q); } catch (e) { } saveNow().then(() => location.reload()); };
     $('q-high').onclick = () => setQ('high'); $('q-low').onclick = () => setQ('low');
