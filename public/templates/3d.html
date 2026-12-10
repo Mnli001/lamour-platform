@@ -2459,8 +2459,8 @@ let glowS, glowD, heartFX, dustPts, dirLight, danceSpot;
 /* device tier: weak phones/laptops start in the light mode so nothing ever stutters */
 function detectTier() {
     let score = 0;
-    const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
-    if (mem <= 2) score -= 2; else if (mem <= 4) score -= 1;
+    const mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency || 4;
+    if (mem) { if (mem <= 2) score -= 2; else if (mem <= 4) score -= 1; }
     if (cores <= 4) score -= 1;
     if (IS_MOBILE) score -= 1;
     try {
@@ -3828,13 +3828,7 @@ function roomAt(x, z) {
    (added on top of all the existing romantic decor)
    ===================================================================== */
 const NY = { trees: [], stars: [], snow: [], fw: null, fwNext: 2.5, queue: [], lights: [] };
-const NY_SEASON = (() => {
-    const q = new URLSearchParams(location.search).get('season');
-    if (q === 'ny') return true;
-    if (q === 'off') return false;
-    const m = new Date().getMonth();
-    return m === 11 || m === 0;
-})();
+const NY_SEASON = new URLSearchParams(location.search).get('season') !== 'off';
 /* the year being welcomed: from July on that is next year (December, and previews), in January this year */
 const NY_YEAR = String(new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0));
 const nyActive = () => NY_SEASON && data.theme === 'newyear';
@@ -11541,7 +11535,7 @@ function setupUI() {
    14. BOOT & MAIN LOOP
    ===================================================================== */
 const V0 = new V3();
-const PERF = { acc: 0, n: 0, good: 0, min: IS_MOBILE ? 0.75 : 0.9, cap: 2, last: 0, shadowsOff: false };
+const PERF = { acc: 0, n: 0, good: 0, min: IS_MOBILE ? (QUALITY === 'high' ? 1.15 : 1.0) : 1.0, cap: 2, last: 0, shadowsOff: false };
 let holdW = 0, frameN = 0, perfAcc = 0, perfN = 0, perfStage = 0, playT = 0;
 const STEP_EXT = { onStep: (A) => footSound(A) };
 function footSound(A) {
@@ -11557,8 +11551,8 @@ function initRenderer() {
     scene.fog = new THREE.FogExp2(0x1b121c, 0.0065);
     camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 650);
     camera.position.set(0, 4, 12);
-    renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE && QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
-    PERF.cap = IS_MOBILE ? Math.min(devicePixelRatio || 1, 1.25) : Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
+    renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+    PERF.cap = IS_MOBILE ? Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 1.85 : 1.35) : Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
     renderer.setPixelRatio(PERF.cap);
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -18042,19 +18036,19 @@ function loop() {
     }
     // continuous dynamic resolution: adjust BEFORE renderer.render() so setSize() never leaves a black frame
     const now = performance.now(), raw = PERF.last ? Math.min((now - PERF.last) / 1000, 0.25) : 0.016; PERF.last = now;
-    if (!window.__NOADAPT && (playT > 1.0 || frameN > 30)) {
+    if (!window.__NOADAPT && (playT > 2.0 || frameN > 45)) {
         PERF.acc += raw; PERF.n++;
-        if (PERF.n >= 20) {
+        if (PERF.n >= 30) {
             const avg = PERF.acc / PERF.n; PERF.acc = 0; PERF.n = 0;
             const pr = renderer.getPixelRatio();
-            if (avg > (IS_MOBILE ? 1 / 32 : 1 / 24)) {
+            if (avg > 1 / 24) {
                 PERF.good = 0;
                 document.body.classList.add('low-q');
                 if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
-                const nextPr = Math.max(PERF.min, +(pr * 0.85).toFixed(2));
+                const nextPr = Math.max(PERF.min, +(pr * 0.90).toFixed(2));
                 if (pr - nextPr > 0.04) { renderer.setPixelRatio(nextPr); onResize(); }
-            } else if (avg < 1 / 48) {
-                if (++PERF.good >= 4 && pr < PERF.cap - 0.04) {
+            } else if (avg < (IS_MOBILE ? 1 / 38 : 1 / 48)) {
+                if (++PERF.good >= 3 && pr < PERF.cap - 0.04) {
                     PERF.good = 0;
                     renderer.setPixelRatio(Math.min(PERF.cap, +(pr + 0.15).toFixed(2)));
                     onResize();
