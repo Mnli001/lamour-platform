@@ -11147,7 +11147,7 @@ const VOICE_PRESETS = {
     ],
     her: [
         { id: 'her-1', label: 'Сайн уу хайраа 🥰' },
-        { id: 'her-2', label: 'Боо боож чадахгүй бол зайл 😄' },
+        { id: 'her-2', label: 'Боо боож чадахгүй бол зайл 😄', url: '../assets/voices/her-1.mp3' },
         { id: 'her-3', label: 'Хөөх, чи минь ямар царайлаг юм бэ 😌✨' },
         { id: 'her-4', label: 'Төөрчихлөө... чиний зүрх рүү яаж очих вэ? 🗺️💘' },
         { id: 'her-5', label: 'Намайг чанга тэврээч 🫂💕' },
@@ -11200,8 +11200,41 @@ const VoiceSys = {
         if (!Audio.ready || !Audio.music || !Audio.ctx) return;
         try { Audio.music.gain.setTargetAtTime(on ? 0.14 : 0.8, Audio.ctx.currentTime, 0.12); } catch {}
     },
+    _el: null, _unlocked: false, _objUrl: null, _playGen: 0,
+    initAudio() {
+        if (this._el) return;
+        const el = document.createElement('audio');
+        el.preload = 'auto';
+        el.playsInline = true;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('webkit-playsinline', '');
+        el.style.display = 'none';
+        document.body.appendChild(el);
+        this._el = el;
+        const unlock = () => {
+            if (this._unlocked || !this._el) return;
+            this._unlocked = true;
+            try {
+                if (!this._el.src) this._el.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+                this._el.muted = true;
+                const p = this._el.play();
+                if (p && p.then) {
+                    p.then(() => { if (!this.curAudio) { this._el.pause(); try { this._el.currentTime = 0; } catch {} } this._el.muted = false; })
+                     .catch(() => { this._el.muted = false; this._unlocked = false; });
+                } else {
+                    if (!this.curAudio) { this._el.pause(); try { this._el.currentTime = 0; } catch {} }
+                    this._el.muted = false;
+                }
+            } catch { this._unlocked = false; }
+        };
+        window.addEventListener('pointerdown', unlock, { passive: true });
+        window.addEventListener('keydown', unlock, { passive: true });
+    },
     stop() {
-        if (this.curAudio) { try { this.curAudio.pause(); this.curAudio.src = ''; } catch {} this.curAudio = null; }
+        this._playGen++;
+        if (this._el) { try { this._el.pause(); this._el.currentTime = 0; } catch {} }
+        if (this._objUrl) { try { URL.revokeObjectURL(this._objUrl); } catch {} this._objUrl = null; }
+        this.curAudio = null;
         if (HIM) { HIM.talkUntil = 0; HIM.talkAmp = 0; }
         if (HER) { HER.talkUntil = 0; HER.talkAmp = 0; }
         this.duckMusic(false);
@@ -11235,7 +11268,7 @@ const VoiceSys = {
         const rawSrc = line.dataUrl || line.url;
         let objUrl = null;
         let src = rawSrc;
-        if (rawSrc && /^data:audio//i.test(rawSrc)) {
+        if (rawSrc && /^data:audio\//i.test(rawSrc)) {
             try {
                 const comma = rawSrc.indexOf(',');
                 const mime = rawSrc.slice(5, comma).split(';')[0].trim() || 'audio/mp4';
@@ -11246,33 +11279,43 @@ const VoiceSys = {
                 src = objUrl;
             } catch (e) { src = rawSrc; }
         }
+        const gen = ++this._playGen;
         const finishTalk = () => {
+            if (gen !== this._playGen) return;
             if (actor) { actor.talkUntil = 0; actor.talkAmp = 0; }
             this.duckMusic(false);
-            if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch {} objUrl = null; }
+            if (this._objUrl) { try { URL.revokeObjectURL(this._objUrl); } catch {} this._objUrl = null; }
             this.curAudio = null;
         };
         if (src) {
-            const a = new window.Audio(src);
+            this.initAudio();
+            const a = this._el;
+            this._objUrl = objUrl;
+            a.src = src;
             a.volume = 1;
             a.muted = false;
+            try { a.currentTime = 0; } catch {}
             this.curAudio = a;
             this.duckMusic(true);
             a.onloadedmetadata = () => {
-                if (actor && this.curAudio === a) actor.talkUntil = (performance.now() / 1000) + Math.min(20, Math.max(1.6, a.duration || 2.5));
+                if (gen === this._playGen && actor) actor.talkUntil = (performance.now() / 1000) + Math.min(20, Math.max(1.6, a.duration || 2.5));
             };
             a.onended = finishTalk;
             a.onerror = () => {
-                // Graceful fallback when preset .mp3 isn't placed in /assets/voices/ yet
+                if (gen !== this._playGen) return;
                 if (actor) actor.talkUntil = (performance.now() / 1000) + 2.2;
                 if (Audio.ready) Audio.chime();
-                setTimeout(() => { if (this.curAudio === a) finishTalk(); }, 2200);
+                setTimeout(() => { if (gen === this._playGen) finishTalk(); }, 2200);
             };
             if (actor) actor.talkUntil = (performance.now() / 1000) + 3.0;
-            a.play().catch(() => {
-                if (actor) actor.talkUntil = (performance.now() / 1000) + 2.2;
-                setTimeout(() => { if (this.curAudio === a) finishTalk(); }, 2200);
-            });
+            const p = a.play();
+            if (p && p.then) {
+                p.then(() => { this._unlocked = true; }).catch(() => {
+                    if (gen !== this._playGen) return;
+                    if (actor) actor.talkUntil = (performance.now() / 1000) + 2.2;
+                    setTimeout(() => { if (gen === this._playGen) finishTalk(); }, 2200);
+                });
+            }
         } else {
             if (actor) actor.talkUntil = (performance.now() / 1000) + 2.2;
             if (Audio.ready) Audio.chime();
@@ -11321,8 +11364,8 @@ const VoiceSys = {
         list.forEach(item => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'vp-item' + (item.isCustom ? ' custom' : '');
-            btn.innerHTML = `<span style="display:inline-flex;align-items:center">${item.isCustom ? icMic : icChat}</span><span>${escapeHTML(item.label)}</span>`;
+            btn.className = 'vp-item' + ((item.isCustom || item.url) ? ' custom' : '');
+            btn.innerHTML = `<span style="display:inline-flex;align-items:center">${(item.isCustom || item.url) ? icMic : icChat}</span><span>${escapeHTML(item.label)}</span>`;
             btn.onclick = () => { this.play(this.tab, item, false); this.togglePanel(false); };
             g.appendChild(btn);
         });
@@ -11448,6 +11491,7 @@ const VoiceSys = {
 
 /* ---------- wiring ---------- */
 function setupUI() {
+    VoiceSys.initAudio();
     VoiceSys.loadCustom();
     if (TRIAL_LOCKED) {
         $('btn-title-voice').classList.add('trial-locked');
