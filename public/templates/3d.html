@@ -6774,7 +6774,7 @@ function sitDown(b) {
     if (typeof Film !== 'undefined' && Film.focus) Film.setFocus(false);
     sitOne(me, b);
     if (!MP.open) sitOne(partner, b);
-    if (Cam.distT < 3.4) Cam.distT = 3.6;
+    if (IS_TOUCH) { if (Cam.distT < 2.6) Cam.distT = 2.8; } else if (Cam.distT < 3.4) Cam.distT = 3.6;
     if (Cam.fp && me.seat) { Cam.yaw = me.seat.yaw + Math.PI; Cam.pitch = 0.04; }
     const joined = !MP.open || (partner.mode === 'sit' && partner.seat && partner.seat.bench === b.id);
     showToast(joined ? `"${b.room}" сандал дээр хамт суулаа` : `"${b.room}" сандал дээр суулаа`);
@@ -7792,7 +7792,7 @@ function enterMuseum() {
     if (IS_TOUCH && window.self === window.top && !document.fullscreenElement) {
         try { document.documentElement.requestFullscreen?.().catch?.(() => {}); } catch {}
     }
-    if (IS_TOUCH && innerHeight < 500) { Cam.dist = Cam.distT = Math.max(Cam.distT, 5.4); }
+    if (IS_TOUCH) { Cam.dist = Cam.distT = 2.9; }
     Audio.init(); setSound(true);
     me = selectedRole === 'her' ? HER : HIM; partner = me === HIM ? HER : HIM;
     refreshSkillBtn();
@@ -11578,7 +11578,7 @@ function onResize() {
     const h = Math.max(1, Math.round(innerHeight || document.documentElement.clientHeight));
     _lastRW = w; _lastRH = h;
     camera.aspect = w / h;
-    camera.fov = camera.aspect < 0.8 ? 66 : (h < 500 ? 64 : camera.aspect < 1.2 ? 58 : 52);
+    camera.fov = camera.aspect < 0.8 ? 62 : (h < 500 ? 54 : camera.aspect < 1.2 ? 58 : 52);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     renderer.domElement.style.width = '100%';
