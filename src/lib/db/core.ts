@@ -75,7 +75,7 @@ export class SlugTakenError extends Error {
   }
 }
 
-const CONTRACT_KEYS = ["v", "id", "tier", "slug", "him", "her", "start", "letter", "creatorRole", "giftMode", "look", "frames", "sculpt", "avatar"] as const;
+const CONTRACT_KEYS = ["v", "id", "tier", "slug", "him", "her", "start", "letter", "creatorRole", "giftMode", "look", "frames", "sculpt", "avatar", "speechAudio"] as const;
 const LOOK_KEYS = new Set(["skinHim", "skinHer", "hairHim", "hairHer", "dress", "suit", "eyeHim", "eyeHer", "browHim", "browHer", "hairStyleHim", "hairStyleHer", "lipHer"]);
 /** Only the contract's keys reach the database, which rejects anything else. */
 export function contractOnly(d: MuseumData): MuseumData {
