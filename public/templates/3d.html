@@ -9821,7 +9821,36 @@ const SF_FILTERS = [
     ['bw', 'Сонгодог', 'grayscale(1) contrast(1.14) brightness(1.03)']
 ];
 const SF_POSE_FACE = { peace: null, lean: ['smile', 'shy'], lens: ['laugh', 'wink'], bunny: ['wink', 'wink'], cute: ['wow', 'kiss'], strong: ['angry', 'wow'] };
-const SF_POSE_GAP = { peace: 0.33, lean: 0.27, lens: 0.31, bunny: 0.28, cute: 0.34, strong: 0.32 };
+const SF_POSE_GAP = { peace: 0.44, lean: 0.41, lens: 0.45, bunny: 0.40, cute: 0.46, strong: 0.48 };
+const _ps = { sh: new V3(), d: new V3(), hd: new V3(), ch: new V3(), o: new V3(), q: new Q4() };
+function safeArmTarget(A, side, rawTgt, out, avoidA) {
+    const D = A.D, sPos = A.arms[side].sh.getWorldPosition(_ps.sh);
+    out.copy(rawTgt);
+    const pushOut = (c, r) => {
+        _ps.o.subVectors(out, c);
+        const l = _ps.o.length();
+        if (l < r) {
+            if (l < 1e-4) _ps.o.set(side === 'L' ? 1 : -1, 0, 0.5).normalize();
+            else _ps.o.divideScalar(l);
+            out.copy(c).addScaledVector(_ps.o, r);
+        }
+    };
+    A.head.getWorldPosition(_ps.hd);
+    A.chest.getWorldPosition(_ps.ch);
+    pushOut(_ps.hd, D.headR + 0.055);
+    pushOut(_ps.ch, A.fem ? 0.145 : 0.175);
+    if (avoidA) {
+        avoidA.head.getWorldPosition(_ps.hd);
+        avoidA.chest.getWorldPosition(_ps.ch);
+        pushOut(_ps.hd, avoidA.D.headR + 0.055);
+        pushOut(_ps.ch, avoidA.fem ? 0.15 : 0.18);
+    }
+    _ps.d.subVectors(out, sPos);
+    const dist = _ps.d.length(), minR = 0.16, maxR = (D.upper + D.fore) * 0.93;
+    if (dist > maxR) out.copy(sPos).addScaledVector(_ps.d, maxR / dist);
+    else if (dist < minR && dist > 1e-4) out.copy(sPos).addScaledVector(_ps.d, minR / dist);
+    return out;
+}
 
 /* ---------- anywhere expressions, free poses & 3D held smartphone ---------- */
 const EmoteSys = {
@@ -9902,71 +9931,86 @@ const EmoteSys = {
     },
     activeFor(A) { return !!(A && (A.freePose || A.camHold)); },
     arms(t, cuddle = 0) {
-        const pool = this._pool || (this._pool = Array.from({ length: 64 }, () => new V3())); let pi = 0;
+        const pool = this._pool || (this._pool = Array.from({ length: 72 }, () => new V3())); let pi = 0;
         const v = () => pool[pi++].set(0, 0, 0);
         const U = v().set(0, 1, 0);
-        this._shapes = []; this._aims = [];
+        this._shapes = []; this._aims = []; this._used = [];
         [HIM, HER].forEach(A => {
             const ph = this.ensurePhone(A);
             const holdCam = A.camHold && !(Selfie.on && Selfie.cam === 'couple');
             if (ph) ph.visible = !!holdCam;
             if (!A.freePose && !holdCam) return;
             if (holdW <= 0.01 && cuddle <= 0) { A.ik.L.w = 0; A.ik.R.w = 0; }
-            const F = v().set(Math.sin(A.heading), 0, Math.cos(A.heading));
-            const R = v().set(Math.cos(A.heading), 0, -Math.sin(A.heading));
+            // Align basis with torso world orientation so walking/breathing never drifts hands into body/face
+            A.chest.getWorldQuaternion(_ps.q);
+            const F = v().set(0, 0, 1).applyQuaternion(_ps.q); F.y = 0;
+            if (F.lengthSq() < 1e-4) F.set(Math.sin(A.heading), 0, Math.cos(A.heading)); else F.normalize();
+            const R = v().crossVectors(U, F).normalize();
             const hd = A.head.getWorldPosition(v()), ch = A.chest.getWorldPosition(v());
             const sh = (s) => A.arms[s].sh.getWorldPosition(v());
             const at = (b, r, u, f) => v().copy(b).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, f);
             const dir = (r, u, f) => v().set(0, 0, 0).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, f);
             const setArm = (s, tgt, pr, pu, pf, shape, fd, pd) => {
-                const k = A.ik[s]; k.t.copy(tgt); k.w = 1;
+                const k = A.ik[s];
+                safeArmTarget(A, s, tgt, k.t);
+                k.w = 1;
+                const sPos = sh(s);
                 if (pr == null) {
-                    const sPos = sh(s), out = v().subVectors(sPos, hd); out.y = 0; out.normalize();
-                    k.pole.copy(sPos).addScaledVector(out, 0.16).addScaledVector(U, -0.72).addScaledVector(F, 0.14);
+                    const out = v().subVectors(sPos, hd); out.y = 0;
+                    if (out.lengthSq() < 1e-4) out.copy(R).multiplyScalar(s === 'L' ? 1 : -1); else out.normalize();
+                    k.pole.copy(sPos).addScaledVector(out, 0.28).addScaledVector(U, -0.62).addScaledVector(F, 0.14);
                 } else {
-                    k.pole.copy(at(sh(s), pr, pu, pf));
+                    k.pole.copy(at(sPos, pr, pu, pf));
                 }
+                this._used.push([A, s]);
                 if (shape) this._shapes.push([A, s, shape]);
                 if (fd) this._aims.push([A, s, fd, pd]);
             };
             if (A.freePose === 'peace') {
-                setArm('R', at(hd, -0.20, -0.03, 0.16), -0.34, -0.62, 0.10, 'peace', dir(-0.14, 1, 0), dir(0, 0, 1));
+                setArm('R', at(hd, -0.22, -0.02, 0.17), -0.34, -0.58, 0.12, 'peace', dir(-0.12, 1, 0.05), dir(0, 0, 1));
             } else if (A.freePose === 'wave') {
-                const sw = Math.sin(t * 5.6) * 0.06;
-                setArm('R', at(hd, -0.27 + sw, 0.05, 0.13), -0.36, -0.60, 0.08, 'open', dir(-0.14 + sw * 1.4, 1, 0.1), dir(0, 0, 1));
+                const sw = Math.sin(t * 4.8) * 0.055;
+                setArm('R', at(hd, -0.28 + sw, 0.06, 0.14), -0.38, -0.55, 0.10, 'open', dir(-0.18 + sw * 1.2, 1, 0.08), dir(0, 0, 1));
             } else if (A.freePose === 'heart') {
-                const P = at(ch, 0, 0.11, 0.27);
-                setArm('R', at(P, holdCam ? -0.10 : -0.075, -0.03, 0), -0.28, -0.58, 0.14, 'cup', dir(0.42, 1, 0.05), dir(1, -0.32, 0));
-                if (!holdCam) setArm('L', at(P, 0.075, -0.03, 0), 0.28, -0.58, 0.14, 'cup', dir(-0.42, 1, 0.05), dir(-1, -0.32, 0));
+                const P = at(ch, 0, 0.12, 0.28);
+                setArm('R', at(P, holdCam ? -0.095 : -0.085, -0.035, 0), -0.36, -0.52, 0.14, 'cup', dir(0.55, 0.82, 0.05), dir(0.85, -0.45, 0.15));
+                if (!holdCam) setArm('L', at(P, 0.085, -0.035, 0), 0.36, -0.52, 0.14, 'cup', dir(-0.55, 0.82, 0.05), dir(-0.85, -0.45, 0.15));
             } else if (A.freePose === 'cheer') {
-                const b = Math.sin(t * 5.0) * 0.028;
-                setArm('R', at(hd, -0.27, 0.09 + b, 0.12), -0.38, -0.52, 0.12, 'open', dir(-0.2, 1, 0.1), dir(0, 0, 1));
-                if (!holdCam) setArm('L', at(hd, 0.27, 0.09 - b, 0.12), 0.38, -0.52, 0.12, 'open', dir(0.2, 1, 0.1), dir(0, 0, 1));
+                const b = Math.sin(t * 4.6) * 0.025;
+                setArm('R', at(hd, -0.28, 0.12 + b, 0.13), -0.42, -0.44, 0.14, 'open', dir(-0.22, 1, 0.1), dir(0, 0, 1));
+                if (!holdCam) setArm('L', at(hd, 0.28, 0.12 - b, 0.13), 0.42, -0.44, 0.14, 'open', dir(0.22, 1, 0.1), dir(0, 0, 1));
             } else if (A.freePose === 'cheek') {
-                setArm('R', at(hd, -0.16, -0.10, 0.11), -0.30, -0.62, 0.10, 'point', dir(0.72, 0.68, 0.1), dir(0, 0, 1));
+                setArm('R', at(hd, -0.17, -0.10, 0.12), -0.34, -0.58, 0.12, 'point', dir(0.62, 0.74, -0.16), dir(0, 0, 1));
             } else if (A.freePose === 'cool') {
                 if (holdCam) {
-                    setArm('R', at(hd, -0.12, -0.17, 0.17), -0.32, -0.58, 0.12, 'peace', dir(0.25, 0.92, 0.15), dir(0, 0, 1));
+                    setArm('R', at(hd, -0.15, -0.16, 0.18), -0.34, -0.56, 0.12, 'peace', dir(0.22, 0.94, 0.12), dir(0, 0, 1));
                 } else {
-                    setArm('R', at(ch, -0.19, -0.22, 0.03), -0.46, -0.26, -0.12, 'fist', dir(0.7, -0.7, 0.15), dir(0, 0, -1));
-                    setArm('L', at(ch, 0.19, -0.22, 0.03), 0.46, -0.26, -0.12, 'fist', dir(-0.7, -0.7, 0.15), dir(0, 0, -1));
+                    const wX = A.D.shX + 0.055;
+                    setArm('R', at(ch, -wX, -0.19, 0.04), -0.52, -0.22, -0.06, 'fist', dir(0.48, -0.84, 0.15), dir(0.85, 0.45, 0.1));
+                    setArm('L', at(ch, wX, -0.19, 0.04), 0.52, -0.22, -0.06, 'fist', dir(-0.48, -0.84, 0.15), dir(-0.85, 0.45, 0.1));
                 }
             }
             if (holdCam) {
                 const isSelf = Selfie.on && Selfie.cam === 'solo' && A === me;
-                const dist = holdCam === 'solo' ? (isSelf ? 0.44 : 0.54) : 0.34;
-                const hOff = holdCam === 'solo' ? (isSelf ? -0.22 : -0.04) : -0.06;
-                const side = isSelf ? 0.26 : 0.18;
-                setArm('L', at(hd, side, hOff, dist), 0.38, -0.66, 0.12, 'open');
-                if (ph) { ph.visible = !isSelf; ph.position.set(0, 0.06, 0.025); ph.rotation.set(holdCam === 'solo' ? 0.2 : -0.15, holdCam === 'solo' ? Math.PI : 0, 0); }
+                const dist = holdCam === 'solo' ? (isSelf ? 0.42 : 0.46) : 0.36;
+                const hOff = holdCam === 'solo' ? (isSelf ? -0.18 : 0.02) : -0.05;
+                const side = holdCam === 'solo' ? (isSelf ? 0.24 : 0.22) : 0.14;
+                setArm('L', at(hd, side, hOff, dist), 0.32, -0.58, 0.14, 'open', dir(-0.15, 0.95, 0.15), dir(-0.25, -0.12, -1));
+                if (ph) {
+                    ph.visible = !isSelf;
+                    ph.position.set(-0.022, -0.068, 0.008);
+                    ph.rotation.set(0, Math.PI / 2, Math.PI);
+                }
             }
         });
     },
     hands() {
-        const shapes = this._shapes || [];
+        const shapes = this._shapes || [], used = this._used || [];
         [HIM, HER].forEach(A => {
             if (!this.activeFor(A)) return;
             ['L', 'R'].forEach(s => {
+                const isUsed = used.some(([B, t]) => B === A && t === s);
+                if (!isUsed) return;
                 const w = A.arms[s].wr, def = w.children[w.children.length - 1];
                 const e = shapes.find(([B, t]) => B === A && t === s), kind = e ? e[2] : null;
                 w.quaternion.identity();
@@ -9978,7 +10022,7 @@ const EmoteSys = {
                 }
                 if (def) {
                     def.visible = !kind || kind === 'open';
-                    if (kind === 'open' && def.morphTargetInfluences) def.morphTargetInfluences[0] = 0.08;
+                    if (kind === 'open' && def.morphTargetInfluences) def.morphTargetInfluences[0] = (A.camHold && s === 'L') ? 0.65 : 0.08;
                 }
             });
         });
@@ -10599,7 +10643,7 @@ const Selfie = {
     },
     placeCouple() {
         const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        const half = (SF_POSE_GAP[this.pose] || 0.33) / 2, back = this.pose === 'bunny' ? 0.16 : this.pose === 'strong' ? 0.15 : 0.055;
+        const half = (SF_POSE_GAP[this.pose] || 0.44) / 2, back = this.pose === 'bunny' ? 0.22 : this.pose === 'strong' ? 0.14 : this.pose === 'lean' ? 0.10 : 0.055;
         const place = (A, side, b) => {
             let x = this.cx + rx * half * side - fx * b, z = this.cz + rz * half * side - fz * b;
             const ok = (x, z) => ENGINE_MODE || walkable(x, z);
@@ -10745,9 +10789,9 @@ const Selfie = {
             const R = _v6.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
             const tall = this.pose === 'strong' || this.pose === 'bunny' ? 0.07 : 0;
             cp.copy(M).addScaledVector(F, 1.0 + tall * 1.2).addScaledVector(R, 0.08); cp.y += 0.1 + tall * 0.7;
-            const reach = this.holder.D.upper + this.holder.D.fore - 0.02;
+            const reach = (this.holder.D.upper + this.holder.D.fore) * 0.90;
             this.handT.copy(cp).sub(S).normalize().multiplyScalar(reach).add(S);
-            this.handT.y -= 0.16;
+            this.handT.y -= 0.14;
             cl.copy(M); cl.y += tall;
         } else {
             const tallF = this.pose === 'strong' || this.pose === 'bunny' ? 0.16 : 0;
@@ -10760,7 +10804,7 @@ const Selfie = {
         const H = this.holder, O = this.other;
         const F = this._F || (this._F = new V3()), R = this._R || (this._R = new V3()), U = this._U || (this._U = new V3(0, 1, 0));
         F.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); R.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-        const pool = this._pool || (this._pool = Array.from({ length: 40 }, () => new V3())); let pi = 0;
+        const pool = this._pool || (this._pool = Array.from({ length: 56 }, () => new V3())); let pi = 0;
         const v = () => pool[pi++].set(0, 0, 0);
         const head = A => A.head.getWorldPosition(v()), shoulder = (A, s) => A.arms[s].sh.getWorldPosition(v());
         const at = (base, r, u, f) => v().copy(base).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, f);
@@ -10768,55 +10812,65 @@ const Selfie = {
         const shapes = [], aims = [];
         [H, O].forEach(A => { A.ik.L.w = 0; A.ik.R.w = 0; });
         const arm = (A, s, target, pr, pu, pf, shape, finger, palm) => {
-            const k = A.ik[s]; k.t.copy(target); k.w = 1;
-            if (finger && pr == null) {
-                const sh = shoulder(A, s), out = v().subVectors(sh, head(A)); out.y = 0; out.normalize();
-                k.pole.copy(sh).addScaledVector(out, 0.15).addScaledVector(U, -0.7).addScaledVector(F, 0.15);
+            const k = A.ik[s], other = A === H ? O : H;
+            safeArmTarget(A, s, target, k.t, other);
+            k.w = 1;
+            const sh = shoulder(A, s);
+            if (pr == null) {
+                const out = v().subVectors(sh, head(A)); out.y = 0;
+                if (out.lengthSq() < 1e-4) out.copy(R).multiplyScalar(s === 'L' ? 1 : -1); else out.normalize();
+                k.pole.copy(sh).addScaledVector(out, 0.28).addScaledVector(U, -0.60).addScaledVector(F, 0.16);
+            } else {
+                k.pole.copy(at(sh, pr, pu, pf));
             }
-            else k.pole.copy(at(shoulder(A, s), pr, pu, pf));
             if (shape) shapes.push([A, s, shape]);
             if (finger) aims.push([A, s, finger, palm]);
         };
         const hH = head(H), hO = head(O), mid = v().addVectors(hH, hO).multiplyScalar(0.5);
         const friend = this.coupleSub !== 'arm';
-        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.16, -0.02, 0.13), null, 0, 0, 'peace', dir(out * 0.14, 1, 0), dir(0, 0, 1));
+        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.20, -0.02, 0.16), out * 0.34, -0.58, 0.12, 'peace', dir(out * 0.14, 1, 0.05), dir(0, 0, 1));
         switch (this.pose) {
             case 'lean':
-                arm(O, 'L', at(H.chest.getWorldPosition(v()), 0.12, -0.04, -0.17), 0.1, -0.2, -0.7, 'open');
-                arm(H, 'R', at(shoulder(O, 'R'), 0.02, 0.02, -0.12), -0.1, 0.1, -0.7, 'open');
+                // H wraps inner R arm cleanly behind O's back/shoulder; O rests inner L hand gently on H's front chest
+                arm(H, 'R', at(shoulder(O, 'R'), 0.06, -0.04, -0.14), -0.18, -0.46, -0.32, 'open', dir(-0.7, -0.35, 0.45), dir(0, 0, 1));
+                arm(O, 'L', at(H.chest.getWorldPosition(v()), -0.04, -0.06, 0.18), 0.18, -0.55, 0.24, 'open', dir(0.65, 0.45, -0.45), dir(0, 0, -1));
                 vSign(O, 'R', hO, -1);
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'lens': {
-                const P = at(mid, 0, -0.16, 0.3);
-                arm(H, 'R', at(P, 0.03, 0, 0), null, 0, 0, 'cup', dir(0.45, 1, 0), dir(-1, 0, 0));
-                arm(O, 'L', at(P, -0.03, 0, 0), null, 0, 0, 'cup', dir(-0.45, 1, 0), dir(1, 0, 0));
+                const P = at(mid, 0, -0.20, 0.34);
+                arm(H, 'R', at(P, 0.085, -0.02, 0), -0.12, -0.56, 0.28, 'cup', dir(-0.55, 0.82, 0.05), dir(-0.85, -0.45, 0.15));
+                arm(O, 'L', at(P, -0.085, -0.02, 0), 0.12, -0.56, 0.28, 'cup', dir(0.55, 0.82, 0.05), dir(0.85, -0.45, 0.15));
                 break;
             }
             case 'bunny':
-                arm(H, 'R', at(hO, 0.01, 0.17, -0.16), 0.22, -0.45, -0.48, 'peace', dir(0, 1, 0), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.11, -0.10, 0.09), -0.22, -0.65, 0.14, 'point', dir(0.65, 0.72, 0.1), dir(0, 0, 1));
+                arm(H, 'R', at(hO, 0.02, 0.16, -0.09), -0.22, -0.42, -0.10, 'peace', dir(0, 1, 0.05), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.17, -0.10, 0.12), -0.34, -0.58, 0.12, 'point', dir(0.62, 0.74, -0.16), dir(0, 0, 1));
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'cute':
-                arm(O, 'L', at(hO, 0.16, -0.1, 0.07), null, 0, 0, 'point', dir(-0.8, 0.6, 0.1), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.16, -0.1, 0.07), null, 0, 0, 'point', dir(0.8, 0.6, 0.1), dir(0, 0, 1));
-                arm(H, 'R', at(hH, -0.06, -0.15, 0.15), null, 0, 0, 'open', dir(0.6, 0.8, -0.1), dir(0, 0, -1));
-                if (friend) arm(H, 'L', at(hH, 0.05, 0.02, 0.07), 0.4, -0.5, 0.1, 'open', dir(-0.3, 1, 0), dir(0, 0, -1));
+                arm(O, 'L', at(hO, 0.17, -0.10, 0.12), 0.26, -0.58, 0.16, 'point', dir(-0.62, 0.74, -0.16), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.17, -0.10, 0.12), -0.34, -0.58, 0.12, 'point', dir(0.62, 0.74, -0.16), dir(0, 0, 1));
+                arm(H, 'R', at(hH, -0.11, -0.16, 0.17), -0.26, -0.58, 0.16, 'open', dir(0.45, 0.85, -0.12), dir(0.2, 0.2, -1));
+                if (friend) arm(H, 'L', at(hH, 0.11, -0.16, 0.17), 0.34, -0.58, 0.16, 'open', dir(-0.45, 0.85, -0.12), dir(-0.2, 0.2, -1));
                 break;
             case 'strong':
-                arm(H, 'R', at(shoulder(H, 'R'), -0.2, 0.3, 0), -0.6, -0.15, -0.1, 'fist', dir(0, 1, 0), dir(1, 0, 0));
-                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.2, 0.24, 0), 0.6, -0.15, -0.1, 'fist', dir(0, 1, 0), dir(-1, 0, 0));
-                arm(O, 'R', at(hO, -0.09, -0.11, 0.14), -0.18, -0.68, 0.18, 'open', dir(0.45, 0.88, -0.1), dir(0, 0, -1));
+                arm(H, 'R', at(shoulder(H, 'R'), -0.22, 0.18, 0.10), -0.48, -0.24, 0.08, 'fist', dir(0.25, 0.94, 0.15), dir(0.92, -0.25, 0.2));
+                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.22, 0.18, 0.10), 0.48, -0.24, 0.08, 'fist', dir(-0.25, 0.94, 0.15), dir(-0.92, -0.25, 0.2));
+                arm(O, 'R', at(hO, -0.15, -0.13, 0.16), -0.32, -0.60, 0.14, 'open', dir(0.42, 0.88, -0.12), dir(0.15, 0.15, -1));
                 break;
             default:
-                arm(H, 'R', at(hH, -0.03, -0.17, 0.15), -0.15, -0.6, 0.05, 'peace', dir(-0.15, 1, 0), dir(0, 0, 1));
+                arm(H, 'R', at(hH, -0.08, -0.17, 0.22), -0.24, -0.58, 0.18, 'peace', dir(-0.12, 1, 0.05), dir(0, 0, 1));
                 vSign(O, 'R', hO, -1);
                 if (friend) vSign(H, 'L', hH, 1);
         }
         if (!friend) {
-            const k = H.ik.L; k.t.copy(this.handT); k.w = 1;
-            H.arms.L.sh.getWorldPosition(k.pole); k.pole.addScaledVector(R, 0.4); k.pole.y -= 0.6;
+            const k = H.ik.L;
+            safeArmTarget(H, 'L', this.handT, k.t, O);
+            k.w = 1;
+            H.arms.L.sh.getWorldPosition(k.pole);
+            k.pole.addScaledVector(R, 0.34).addScaledVector(U, -0.58).addScaledVector(F, 0.14);
+            aims.push([H, 'L', dir(-0.15, 0.95, 0.15), dir(-0.25, -0.15, -1)]);
         }
         this.shapes = shapes; this.aims = aims;
     },
@@ -10839,15 +10893,15 @@ const Selfie = {
             }
         }));
         (this.aims || []).forEach(([A, s, fd, pd]) => aimHand(A, s, fd, pd));
-        if (this.coupleSub === 'arm') { const w = this.holder.arms.L.wr; w.rotation.set(0.6, 0, 0); const d = w.children[w.children.length - 1]; if (d && d.morphTargetInfluences) d.morphTargetInfluences[0] = 0.85; }
+        if (this.coupleSub === 'arm') { const w = this.holder.arms.L.wr, d = w.children[w.children.length - 1]; if (d && d.morphTargetInfluences) d.morphTargetInfluences[0] = 0.72; }
     },
     lean() {
         if (this.cam !== 'couple') return;
-        const H = this.holder, O = this.other, k = { lean: 1.25, lens: 0.95, bunny: 0.72, cute: 0.65, strong: 0.35 }[this.pose] ?? 0.85;
-        H.spine.rotation.z += 0.08 * k; H.chest.rotation.z += 0.05 * k; H.neck.rotation.z += 0.08 * k; H.head.rotation.z += 0.15 * k;
-        O.spine.rotation.z -= 0.10 * k; O.chest.rotation.z -= 0.06 * k; O.neck.rotation.z -= 0.10 * k; O.head.rotation.z -= 0.18 * k;
-        H.chest.rotation.y -= 0.10 * k; O.chest.rotation.y += 0.13 * k;
-        if (this.coupleSub === 'arm') { H.chest.rotation.y -= 0.10; H.head.rotation.x -= 0.05; O.head.rotation.x -= 0.05; }
+        const H = this.holder, O = this.other, k = { lean: 0.62, lens: 0.42, bunny: 0.36, cute: 0.34, strong: 0.20 }[this.pose] ?? 0.46;
+        H.spine.rotation.z += 0.045 * k; H.chest.rotation.z += 0.035 * k; H.neck.rotation.z += 0.055 * k; H.head.rotation.z += 0.10 * k;
+        O.spine.rotation.z -= 0.055 * k; O.chest.rotation.z -= 0.04 * k; O.neck.rotation.z -= 0.065 * k; O.head.rotation.z -= 0.11 * k;
+        H.chest.rotation.y -= 0.08 * k; O.chest.rotation.y += 0.10 * k;
+        if (this.coupleSub === 'arm') { H.chest.rotation.y -= 0.07; H.head.rotation.x -= 0.03; O.head.rotation.x -= 0.03; }
     },
     shoot(fromRemote) {
         if (!this.on || this.counting) return;
