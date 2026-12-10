@@ -6879,8 +6879,9 @@ function triggerSkill() {
     if (Skill.on) { stopSkill(); return; }
     if (typeof Film !== 'undefined' && Film.focus) Film.setFocus(false);
     if (me.mode === 'sit') standUp(true);
-    if (MP.open && Math.hypot(HIM.root.position.x - HER.root.position.x, HIM.root.position.z - HER.root.position.z) > 2.6) { showToast('💋 Эхлээд хайртдаа ойртоорой'); return; }
-    Vote.ask('skill', { kind: me === HIM ? 'kneel' : 'kiss' });
+    const dist = Math.hypot(HIM.root.position.x - HER.root.position.x, HIM.root.position.z - HER.root.position.z);
+    if (dist > 3.2) { showToast('Эхлээд хайртдаа арай ойртоорой', 2200); return; }
+    doSkill();
 }
 function doSkill() {
     if (Skill.on) return;
@@ -6905,7 +6906,7 @@ function beginSkill(kind, cx, cz, yaw, fromRemote) {
     Tasks.hit('kiss');
     if ($('btn-skill')) $('btn-skill').classList.add('on');
     if ($('btn-skill-m')) $('btn-skill-m').classList.add('on');
-    showToast(kind === 'kneel' ? `💍 ${data.him} өвдөг сөхрөн гарыг нь үнсэж байна...` : `💋 ${data.her} өлмий дээрээ өргөгдөн үнсэж байна...`, 3800);
+    showToast(kind === 'kneel' ? `${data.him} өвдөг сөхрөн гарыг нь үнсэж байна...` : `${data.her} өлмий дээрээ өргөгдөн үнсэж байна...`, 3200);
     if (!fromRemote && MP.open) MP.send({ t: 'skill', on: 1, kind, cx, cz, yaw });
 }
 function stopSkill(fromRemote) {
@@ -12461,61 +12462,16 @@ const TASKS = [
 ];
 const Tasks = {
     done: new Set(),
-    open() {
-        const P = $('tk-panel'); if (!P) return;
-        P.classList.remove('hidden');
-        document.body.classList.add('tk-open');
-        $('btn-tasks')?.classList.add('on');
-        this.render();
-    },
-    close() {
-        const P = $('tk-panel'); if (!P) return;
-        P.classList.add('hidden');
-        document.body.classList.remove('tk-open');
-        $('btn-tasks')?.classList.remove('on');
-    },
-    toggle() {
-        const P = $('tk-panel'); if (!P) return;
-        if (P.classList.contains('hidden')) this.open(); else this.close();
-    },
+    open() {},
+    close() {},
+    toggle() {},
     hit(id, fromRemote) {
         if (this.done.has(id) || !TASKS.some(t => t[0] === id)) return;
         this.done.add(id); wSave();
         if (!fromRemote && MP.open) MP.send({ t: 'w-tk', id });
-        const T = TASKS.find(t => t[0] === id);
-        showToast(`Даалгавар биеллээ: ${T[2]} (${this.done.size}/${TASKS.length})`, 3200);
-        if (Audio.ready && Audio.enabled) Audio.chime();
-        this.reward(); this.render();
     },
-    reward() {
-        const n = this.done.size, me0 = me ? me.root.position : V0;
-        if (n === 3 || n === 6 || n === TASKS.length) {
-            if (!NY.fw) { buildNYFireworks(); if (!nyActive()) NY.fwNext = 1e9; }
-            for (let i = 0; i < (n === TASKS.length ? 16 : 7); i++) nyLaunch(me0.x + rand(-30, 30), me0.z - rand(40, 70), rand(26, 42), i * 0.35);
-            heartBurst(me0.x, 2.2, me0.z, 26);
-        }
-        if (n === 3) showToast('3 даалгавар биеллээ — та хоёрт зориулсан салют!', 3800);
-        if (n >= 6) Winter.coupleStar();
-        if (n === 6) showToast(`6 даалгавар биеллээ — тэнгэрт «${coupleNames()}» од гэрэлтлээ`, 4200);
-        if (n === TASKS.length) setTimeout(() => Winter.certificate(), 1800);
-    },
-    render() {
-        const b = $('tk-badge'); if (b) b.textContent = `${this.done.size}`;
-        const L = $('tk-list'); if (!L) return;
-        $('tk-prog').style.width = `${this.done.size / TASKS.length * 100}%`;
-        $('tk-n').textContent = `${this.done.size}/${TASKS.length}`;
-        const tot = Rewards.total(), nx = Rewards.next(), rw = $('tk-rw');
-        if (rw) rw.innerHTML = `<b>★ ${tot}/${MG_IDS.length * 3}</b> ${nx ? `· дараагийн шагнал (${nx[0]}★): ${escapeHTML(nx[2])}` : '· бүх шагнал нээгдлээ'}`;
-        const where = { tree: ['tree', 'tree'], snowman: ['snowman', 'snowman'], lantern: ['lantern', 'lantern'], draw: ['draw', 'draw'], sled: ['sled', 'sled'], lookout: ['lookout'] };
-        L.innerHTML = TASKS.map(([id, ic, nm]) => {
-            const w = where[id] || [], gid = w[1], st = gid ? MG.best[gid] || 0 : -1, pl = w[0], ok = this.done.has(id);
-            const btns = (pl ? `<button class="tk-go" data-go="${pl}">${TK_SVG.go}<span>Очих</span></button>` : '')
-                + (pl && Guide.visited.has(pl) ? `<button class="tk-go tk-fast" data-fast="${pl}" title="Шууд очих" aria-label="Шууд очих">${TK_SVG.fast}</button>` : '');
-            return `<div class="tk-row${ok ? ' ok' : ''}"><span class="tk-ic">${TK_SVG[ic] || TK_SVG.lookout}</span><span class="tk-nm">${escapeHTML(nm)}${st > 0 ? ` <i class="tk-st">${starStr(st)}</i>` : ''}</span>${ok ? '<span class="tk-ck">✓</span>' : ''}${btns}</div>`;
-        }).join('');
-        L.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { this.close(); Guide.go(el.dataset.go); });
-        L.querySelectorAll('[data-fast]').forEach(el => el.onclick = () => { this.close(); Guide.fast(el.dataset.fast); });
-    }
+    reward() {},
+    render() {}
 };
 
 /* ---------- the winter controller ---------- */
@@ -12652,7 +12608,7 @@ const Winter = {
         INTER.push({ kind: 'w', x: W_SPOT.hunt[0], z: W_SPOT.hunt[1], r: 2.0, label: () => Hunt.on ? null : ['💗', 'Нуугдсан зүрх хайх' + st('hearts')], act: () => MG.ask('hearts') });
         INTER.push({ kind: 'w', x: W_SPOT.sled[0], z: W_SPOT.sled[1], r: 2.4, label: () => ['🛷', 'Чаргаар гулгах' + st('sled')], act: () => MG.ask('sled') });
         INTER.push({ kind: 'w', x: W_SPOT.scope[0], z: W_SPOT.scope[1], r: 2.2, label: L('🔭', 'Дурангаар тэнгэр ажиглах'), act: () => this.lookSky() });
-        INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Бэлгийн лангуу — шагналууд'), act: () => { Tasks.open(); } });
+        INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Дурсамжийн карт авах'), act: () => { Winter.certificate(LanternSky.wish || ''); } });
         INTER.push({ kind: 'w', x: W_SPOT.mcocoa[0], z: W_SPOT.mcocoa[1], r: 2.0, label: L('☕', 'Захын какао'), act: () => this.cocoa() });
         INTER.push({ kind: 'w', x: W_SPOT.sweets[0], z: W_SPOT.sweets[1], r: 2.0, label: L('🍬', 'Чихэр хуваалцах'), act: () => { bubble(0, 'Чамд хамгийн амттайг нь 🍬'); setTimeout(() => bubble(1, 'Ммм… чи өөрөө илүү амттай 😘'), 1400); heartBurst(me.root.position.x, 1.9, me.root.position.z, 10); } });
     },
@@ -12883,11 +12839,64 @@ const Winter = {
         sp.scale.set(26, 6.5, 1); sp.position.set(-20, 58, -110); scene.add(sp); this.star = sp;
         glowS.add(-20, 64, -110, 14, 0xfff1c8, 0.1, 1.2);
     },
-    certificate() {
-        this.open(`<div class="wg-t">💖 Хайрын гэрчилгээ</div><div class="wg-big" style="font-size:30px">${escapeHTML(coupleNames())}</div>
-            <div class="wg-s">Та хоёр бүх ${TASKS.length} хайрын даалгаврыг хамтдаа биелүүллээ.<br>${escapeHTML(dateDots())}-аас хойш хамтдаа ${daysTogether()} өдөр — цааш үүрд хамтдаа ✨</div>
-            <div class="wg-b"><button class="wg-ok" id="wg-x">Баярлалаа 💞</button></div>`);
+    certificate(wishText) {
+        const wish = (wishText || LanternSky.wish || '').trim();
+        this.open(`<div class="wg-t" style="letter-spacing:.03em">Хайрын Дурсамжийн Карт</div>
+            <div class="wg-big" style="font-size:28px;margin:2px 0">${escapeHTML(coupleNames())}</div>
+            <div class="wg-s">${escapeHTML(dateDots())}-аас хойш хамтдаа <b>${daysTogether()} өдөр</b>${wish ? `<br><span style="display:inline-block;margin-top:8px;padding:7px 14px;border-radius:12px;background:rgba(242,216,166,.12);border:1px solid rgba(242,216,166,.32);color:#f5dda9;font-style:italic">«${escapeHTML(wish)}»</span>` : ''}</div>
+            <div class="wg-b"><button class="wg-ok" id="wg-dl">Зураг хадгалах</button><button class="wg-no" id="wg-x">Хаах</button></div>`);
+        $('wg-dl').onclick = () => this.downloadCard(wish);
         $('wg-x').onclick = () => this.close();
+    },
+    downloadCard(wishText) {
+        const W = 1080, H = 1920, cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const g = cv.getContext('2d');
+        const bg = g.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#0f0716'); bg.addColorStop(0.45, '#1d0d1d'); bg.addColorStop(1, '#0c050d');
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        const aur = g.createRadialGradient(W * 0.5, H * 0.28, 40, W * 0.5, H * 0.28, 620);
+        aur.addColorStop(0, 'rgba(130,220,195,0.22)'); aur.addColorStop(0.55, 'rgba(170,120,235,0.12)'); aur.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = aur; g.fillRect(0, 0, W, H);
+        const glow = g.createRadialGradient(W * 0.5, H * 0.36, 10, W * 0.5, H * 0.36, 260);
+        glow.addColorStop(0, 'rgba(255,214,140,0.42)'); glow.addColorStop(1, 'rgba(255,180,90,0)');
+        g.fillStyle = glow; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(255,244,218,0.65)';
+        for (let i = 0; i < 90; i++) {
+            const sx = ((i * 239 + 73) % (W - 120)) + 60, sy = ((i * 173 + 97) % 820) + 90, sr = (i % 3 === 0 ? 2.6 : 1.5);
+            g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+        }
+        g.strokeStyle = 'rgba(242,216,166,0.34)'; g.lineWidth = 2;
+        g.strokeRect(56, 56, W - 112, H - 112);
+        g.strokeStyle = 'rgba(242,216,166,0.14)'; g.lineWidth = 1;
+        g.strokeRect(76, 76, W - 152, H - 152);
+        // Glowing lantern emblem
+        g.save(); g.translate(W * 0.5, H * 0.36);
+        g.fillStyle = 'rgba(255,214,132,0.92)'; g.strokeStyle = '#fff5dc'; g.lineWidth = 3;
+        g.beginPath(); if (g.roundRect) g.roundRect(-42, -56, 84, 112, 34); else g.rect(-42, -56, 84, 112); g.fill(); g.stroke();
+        g.fillStyle = '#fff9eb'; g.beginPath(); g.arc(0, 8, 16, 0, TAU); g.fill();
+        g.restore();
+        g.textAlign = 'center';
+        g.fillStyle = 'rgba(242,216,166,0.72)'; g.font = '600 26px Inter, sans-serif';
+        g.fillText("L'AMOUR · ХАЙРЫН ДУРСАМЖИЙН КАРТ", W * 0.5, 220);
+        g.fillStyle = '#f8e5be'; g.font = 'italic 700 84px "Cormorant Garamond", Georgia, serif';
+        g.fillText(coupleNames(), W * 0.5, H * 0.52);
+        g.fillStyle = 'rgba(244,237,225,0.84)'; g.font = '500 34px Inter, sans-serif';
+        g.fillText(`${dateDots()} — Хамтдаа ${daysTogether()} өдөр`, W * 0.5, H * 0.575);
+        const wish = (wishText || '').trim();
+        if (wish) {
+            g.fillStyle = 'rgba(242,216,166,0.12)'; g.strokeStyle = 'rgba(242,216,166,0.36)'; g.lineWidth = 2;
+            g.beginPath(); if (g.roundRect) g.roundRect(140, H * 0.635, W - 280, 170, 28); else g.rect(140, H * 0.635, W - 280, 170); g.fill(); g.stroke();
+            g.fillStyle = '#f5dda9'; g.font = 'italic 600 40px "Cormorant Garamond", Georgia, serif';
+            g.fillText(`«${wish.slice(0, 44)}»`, W * 0.5, H * 0.635 + 98);
+        }
+        g.fillStyle = 'rgba(235,208,200,0.52)'; g.font = '500 24px Inter, sans-serif';
+        g.fillText('lamour-platform · Үүрд хамтдаа', W * 0.5, H - 128);
+        const a = document.createElement('a');
+        a.download = `lamour-keepsake-${Date.now()}.png`;
+        a.href = cv.toDataURL('image/png');
+        a.click();
+        showToast('Дурсамжийн карт хадгалагдлаа', 2600);
     },
     /* ---- multiplayer ---- */
     run(kind, p, initiator) {
@@ -13060,13 +13069,6 @@ const Winter = {
         const bc = document.createElement('button'); bc.className = 'ib glass on'; bc.id = 'btn-cam'; bc.title = 'Камер солих (C)'; bc.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>';
         bc.onclick = () => Cam.toggleFP();
         $('hud-tr').insertBefore(bc, $('btn-voice'));
-        const b = document.createElement('button'); b.className = 'ib glass'; b.id = 'btn-tasks'; b.title = 'Хайрын даалгавар'; b.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span id="tk-badge">0</span>';
-        $('hud-tr').insertBefore(b, $('btn-voice'));
-        const P = document.createElement('div'); P.id = 'tk-panel'; P.className = 'glass hidden'; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'Хайрын даалгавар');
-        P.innerHTML = `<div class="tk-h"><span>Хайрын даалгавар</span><span class="tk-hr"><span id="tk-n" style="font:700 13px Inter">0/0</span><button id="tk-x" type="button" aria-label="Хаах"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></span></div><div class="tk-bar"><div id="tk-prog"></div></div><div class="tk-note" id="tk-rw"></div><div id="tk-list"></div>`;
-        document.body.append(P);
-        $('tk-x').onclick = () => Tasks.close();
-        document.addEventListener('pointerdown', e => { if (!P.classList.contains('hidden') && !P.contains(e.target) && !b.contains(e.target)) Tasks.close(); });
         const W = document.createElement('div'); W.id = 'wg'; W.className = 'glass hidden'; W.setAttribute('role', 'dialog'); document.body.append(W);
         const MGel = document.createElement('div'); MGel.id = 'mg'; MGel.className = 'glass hidden'; MGel.setAttribute('role', 'dialog'); document.body.append(MGel);
         const GD = document.createElement('div'); GD.id = 'gd'; GD.className = 'hidden'; GD.innerHTML = '<div id="gd-a">➤</div><div id="gd-t"></div><button id="gd-x" aria-label="Хөтлөхийг болих">✕</button>'; document.body.append(GD);
@@ -13118,7 +13120,6 @@ const Winter = {
         const QZ = document.createElement('div'); QZ.id = 'qz-hud'; QZ.className = 'glass hidden'; QZ.innerHTML = `<div id="qz-top"><span id="qz-step">${W_IC.quiz}<span>1/5</span></span><button id="qz-x" aria-label="Гарах">${W_IC.close}</button></div><div id="qz-q"></div><div id="qz-opts"></div>`; document.body.append(QZ);
         $('qz-x').onclick = () => CoupleQuiz.stop(true);
         addEventListener('resize', () => MG.fit());
-        b.onclick = () => Tasks.toggle();
         addEventListener('keydown', e => {
             if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
             if (MG.on) { if (MG.key(e, true)) { e.preventDefault(); e.stopImmediatePropagation(); } }
@@ -13137,7 +13138,6 @@ const Winter = {
             else if (e.code === 'Escape' && CoupleQuiz.on) CoupleQuiz.stop(true);
             else if (e.code === 'Escape' && ScopeView.on) ScopeView.stop();
             else if (e.code === 'Escape' && WorldMap.open) WorldMap.close();
-            else if (e.code === 'Escape' && !P.classList.contains('hidden')) Tasks.close();
             else if (e.code === 'KeyM' && playing() && !MG.on && !SledRide.on && !IceRhythm.on && !ScopeView.on) { e.preventDefault(); WorldMap.open ? WorldMap.close() : WorldMap.show(); }
             else if (e.code === 'Escape' && !$('wg').classList.contains('hidden')) this.close();
         }, true);
@@ -15820,12 +15820,15 @@ const LanternSky = {
         }
         if (MP.open) MP.send({ t: 'w-ln', text: this.wish });
         if (Audio.ready && Audio.enabled) [60, 64, 67, 72, 76, 79].forEach((n, i) => Audio.piano(n, Audio.ctx.currentTime + i * 0.14, 1.4, 0.42));
-        heartBurst(this.lPos.x, this.lPos.y + 0.3, this.lPos.z, 18);
-        bubble(me === HIM ? 0 : 1, `🏮 «${this.wish}»`);
-        setTimeout(() => { if (this.on) bubble(partner === HIM ? 0 : 1, 'Хүсэл маань заавал биелнэ ✨💞'); }, 1500);
-        showToast(`🏮 Та хоёрын хүсэл тэнгэрт хөөрлөө: «${this.wish}»`, 4800);
+        heartBurst(this.lPos.x, this.lPos.y + 0.3, this.lPos.z, 24);
+        // Emotional finale: ignite Aurora Borealis, Couple's Constellation & fireworks over the lake
+        if (!Rewards.on.has('aurora')) { Rewards.on.add('aurora'); try { Rewards.apply('aurora'); } catch {} }
+        Winter.coupleStar();
+        if (!NY.fw) { buildNYFireworks(); if (!nyActive()) NY.fwNext = 1e9; }
+        for (let k = 0; k < 6; k++) nyLaunch(ICE.x + rand(-18, 18), ICE.z - rand(18, 36), rand(22, 34), 0.7 + k * 0.45);
+        showToast(`Та хоёрын хүсэл тэнгэрт хөөрлөө: «${this.wish}»`, 4200);
         MG.best.lantern = Math.max(MG.best.lantern || 0, 3);
-        Tasks.hit('lantern'); Rewards.check(); wSave();
+        wSave();
     },
     tick(dt, t) {
         if (!this.on || !this.lantern) return;
@@ -15846,7 +15849,7 @@ const LanternSky = {
             );
             this.lantern.position.copy(this.lPos);
             this.lantern.rotation.y = t * 0.55;
-            if (this.riseT > 6.2) this.stop(false);
+            if (this.riseT > 6.2) { const w = this.wish; this.stop(false); Winter.certificate(w); }
         }
         if (this.flame) this.flame.scale.setScalar(0.92 + Math.sin(t * 14) * 0.12);
         if (this.gi != null) glowD.set(this.gi, this.lPos.x, this.lPos.y, this.lPos.z);
@@ -16751,10 +16754,7 @@ const Rewards = {
     on: new Set(), aur: null,
     total() { return MG_IDS.reduce((a, id) => a + (MG.best[id] || 0), 0); },
     next() { const n = this.total(); return this.list.find(r => r[0] > n); },
-    check(silent) {
-        const n = this.total();
-        this.list.forEach(([k, id, nm]) => { if (n >= k && !this.on.has(id)) { this.on.add(id); try { this.apply(id); } catch (e) { console.warn(e); } if (!silent) { showToast(`${n}★ шагнал нээгдлээ: ${nm}`, 4200); if (me) heartBurst(me.root.position.x, 2, me.root.position.z, 20); } } });
-    },
+    check() {},
     apply(id) {
         if (id === 'scarf') [HIM, HER].forEach((A, k) => {
             const m = std({ color: k ? 0xc8283e : 0x2f6f4a, roughness: 0.95 }), r = A.fem ? 0.056 : 0.064;
