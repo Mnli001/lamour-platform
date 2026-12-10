@@ -152,25 +152,28 @@ body.touch kbd{display:none}
 #help b{color:var(--gold2);font-weight:600}
 body.touch #help{display:none}
 @media (max-width:900px){#help{display:none}}
-#joy{position:fixed;z-index:21;left:max(22px,calc(env(safe-area-inset-left) + 14px));bottom:max(44px,calc(env(safe-area-inset-bottom) + 40px));width:112px;height:112px;margin:0;border-radius:50%;display:none;pointer-events:none;opacity:.62;transition:opacity .2s}
+#joy{position:fixed;z-index:21;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(34px,calc(env(safe-area-inset-bottom) + 26px));width:112px;height:112px;margin:0;border-radius:50%;display:none;pointer-events:none;opacity:.72;transition:opacity .2s}
 body.touch.playing #joy{display:block}
 body.touch.playing.joying #joy{opacity:1}
-body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy{opacity:0!important;pointer-events:none!important}
-#joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.48);background:radial-gradient(circle,rgba(24,16,21,.24),rgba(24,16,21,.56));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3dc,#e2ba86 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .12s ease-out}
+body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy{opacity:0!important;pointer-events:none!important;display:none!important}
+body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar{opacity:0!important;pointer-events:none!important;display:none!important}
+#joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.52);background:radial-gradient(circle,rgba(24,16,21,.22),rgba(24,16,21,.56));box-shadow:inset 0 0 18px rgba(232,195,142,.1),0 8px 24px rgba(0,0,0,.32)}
+#joy-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(232,195,142,.22);pointer-events:none}
+#joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5e2,#e6bf8c 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 2px rgba(255,255,255,.55);transition:transform .12s ease-out}
 body.joying #joy-knob{transition:none}
 #joy-hint{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 22px);width:104px;height:104px;border-radius:50%;border:1.5px dashed rgba(232,195,142,.4);display:none;align-items:center;justify-content:center;font-size:10px;line-height:1.3;color:rgba(246,220,174,.8);text-align:center;pointer-events:none!important;transition:opacity .3s}
 body.touch #joy-hint{display:flex}
 body.joying #joy-hint{opacity:0}
-#act{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 14px);display:none;flex-direction:column;align-items:center;gap:12px}
+#act{position:absolute;right:max(44px,calc(env(safe-area-inset-right) + 28px));bottom:max(28px,calc(env(safe-area-inset-bottom) + 20px));display:none;flex-direction:column;align-items:center;gap:12px}
 body.touch #act{display:flex}
 .rb{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;transition:transform .15s,opacity .2s}
 .rb:active{transform:scale(.9)}
 #btn-action{width:76px;height:76px;font-size:31px;border:1.5px solid rgba(246,220,174,.85);opacity:.3}
 #btn-action.ready{opacity:1;box-shadow:0 0 28px rgba(232,195,142,.5)}
 #run-tip{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 132px);font-size:10px;color:var(--muted);display:none}
-#dance-hud{position:absolute;left:50%;bottom:calc(8.5vh + 14px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none!important;transition:opacity .6s}
+#dance-hud{position:fixed;left:50%;bottom:calc(8.5vh + 16px);transform:translateX(-50%);z-index:65;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none!important;transition:opacity .35s;touch-action:manipulation}
 body.dancing #dance-hud{opacity:1;pointer-events:auto!important}
+#dance-hud .pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 22px;font-size:13.5px;border:1px solid rgba(232,195,142,.5);cursor:pointer;touch-action:manipulation}
 #dance-step{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:24px;color:var(--gold2);text-shadow:0 2px 14px rgba(0,0,0,.7);min-height:28px}
 .pill-btn{padding:9px 18px;border-radius:999px;font-size:13px;font-weight:600}
 #chat-bar{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 108px);transform:translateX(-50%);width:min(340px,80vw)}
@@ -377,16 +380,22 @@ body.piano-open #help,body.piano-open #prompt,body.emote-open #help,body.ln-open
 .pn-b.guide{box-shadow:0 0 16px rgba(246,204,116,.95);border-color:#ffd678;background:linear-gradient(180deg,#7a5524,#4a3012);color:#fff2cc}
 #sf-shutter:disabled::before{background:#8e8e93}
 @media (orientation:landscape) and (max-height:600px){
-#selfie{flex-direction:row}
-#selfie .sf-top{width:calc(52px + env(safe-area-inset-left));height:auto;flex-direction:column;padding:12px 0 12px env(safe-area-inset-left)}
-#selfie .sf-badge{writing-mode:vertical-rl}
-#selfie .sf-bot{width:min(44vw,290px);height:100%;justify-content:flex-start;gap:7px;padding:8px 10px;padding-right:calc(10px + env(safe-area-inset-right));overflow-y:auto}
+body.selfie #selfie{display:grid;grid-template-columns:minmax(0,1fr) min(38vw,272px);grid-template-rows:46px minmax(0,1fr)}
+#selfie .sf-top{grid-column:1;grid-row:1;width:auto;height:46px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:0 10px 0 max(12px,env(safe-area-inset-left));background:rgba(10,9,13,.96);border-bottom:1px solid rgba(255,255,255,.08)}
+#selfie .sf-modes{gap:2px;padding:2px}
+#selfie .sf-mbtn{padding:5px 10px;font-size:11.5px}
+#selfie .sf-tools{gap:5px}
+#selfie .sf-tbtn{height:30px;padding:0 9px;font-size:11.5px}
+#sf-close,#sf-flip,#selfie .sf-round{width:32px;height:32px;font-size:14px}
+#selfie .sf-mid{grid-column:1;grid-row:2;padding:6px 10px 8px max(12px,env(safe-area-inset-left));min-height:0}
+#selfie .sf-badge{writing-mode:horizontal-tb}
+#selfie .sf-bot{grid-column:2;grid-row:1 / 3;width:auto;height:100%;justify-content:flex-start;gap:6px;padding:8px 10px;padding-right:calc(10px + env(safe-area-inset-right));overflow-y:auto;border-left:1px solid rgba(255,255,255,.08)}
 #selfie .sf-row{flex-wrap:wrap;justify-content:center;gap:4px;overflow:visible}
-#selfie .sf-lbl{min-width:100%;text-align:center;margin:0}
-#selfie .sf-chip{height:32px;min-width:32px;font-size:17px;padding:0 6px}
+#selfie .sf-lbl{min-width:100%;text-align:center;margin:0;font-size:11px}
+#selfie .sf-chip{height:30px;min-width:30px;font-size:14px;padding:0 7px}
 #selfie .sf-mode{display:none}
 #selfie .sf-bot>:first-child{margin-top:auto}#selfie .sf-bot>:last-child{margin-bottom:auto}#sf-row-pose .sf-chip span{display:none}
-#sf-shutter{width:60px;height:60px}
+#sf-shutter{width:56px;height:56px}
 }
 body.selfie #photo-modal{z-index:80}
 
@@ -548,7 +557,7 @@ body.touch.cinema-open #act{opacity:0!important;pointer-events:none!important}
 #err{z-index:10001}
 @media (orientation:portrait) and (max-width:900px){body.touch #rotate-lock{display:flex}}
 @media (prefers-reduced-motion:reduce){.rl-ic svg{animation:none}}
-body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 </style>
 
@@ -593,22 +602,22 @@ body.touch .ic-hint {display:none!important}
   #hud-tr{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}
   #hud-tr .ib{width:34px;height:34px;border-radius:10px;font-size:15px}
   #hud-tr .ib svg{width:16px;height:16px}
-  #act{right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));gap:6px}
-  .rb{width:38px;height:38px;font-size:16px}
-  .rb svg{width:16px;height:16px}
-  #btn-action{width:52px;height:52px;font-size:22px}
-  #joy{width:96px;height:96px;left:max(14px,calc(env(safe-area-inset-left) + 8px));bottom:max(40px,calc(env(safe-area-inset-bottom) + 36px))}
-  #joy-knob{width:40px;height:40px;margin:-20px 0 0 -20px}
-  #joy-hint{width:76px;height:76px;font-size:9px;left:max(14px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
+  #act{right:max(46px,calc(env(safe-area-inset-right) + 28px));bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));gap:9px}
+  .rb{width:42px;height:42px;font-size:17px}
+  .rb svg{width:18px;height:18px}
+  #btn-action{width:58px;height:58px;font-size:24px}
+  #joy{width:106px;height:106px;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
+  #joy-knob{width:44px;height:44px;margin:-22px 0 0 -22px}
+  #joy-hint{width:76px;height:76px;font-size:9px;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
   #toast{top:max(8px,env(safe-area-inset-top));width:min(56vw,340px);gap:4px}
   #toast.below-hunt{top:calc(max(8px,env(safe-area-inset-top)) + 34px)}
   .toast-item{padding:5px 12px;font-size:11px;line-height:1.25}
-  #prompt{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px)}
-  #prompt-btn{padding:6px 14px;font-size:12.5px}
+  #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 10px)}
+  #prompt-btn{padding:8px 16px;font-size:12.5px}
   /* Compact Dance, Cinema, Tour, Chat & Vote overlays */
-  #dance-hud{bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
-  #dance-step{font-size:18px;min-height:20px}
-  #dance-hud .pill-btn{padding:6px 14px;font-size:11.5px}
+  #dance-hud{bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));gap:6px}
+  #dance-step{font-size:19px;min-height:22px}
+  #dance-hud .pill-btn{min-height:42px;padding:9px 20px;font-size:13px}
   #cinema-bar{bottom:max(6px,env(safe-area-inset-bottom));padding:6px 10px 7px;border-radius:13px;width:min(700px,calc(100vw - 16px))}
   .cn-top{margin-bottom:4px;gap:5px}
   .cn-seek-row{margin-bottom:4px;gap:7px}
@@ -757,7 +766,7 @@ body.touch .ic-hint {display:none!important}
   </div>
   <div id="dance-hud">
     <div id="dance-step">Вальс</div>
-    <button class="pill-btn glass" id="btn-dance-stop">Бүжгээ дуусгах ✕</button>
+    <button type="button" class="pill-btn glass" id="btn-dance-stop"><span>Бүжгээ дуусгах</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div id="chat-bar" class="hidden hc"><form id="chat-form" class="glass"><input id="chat-in" maxlength="60" placeholder="Хайртдаа үг бичих..." autocomplete="off"><button type="submit" class="pill-btn gold" style="padding:6px 14px">Илгээх</button></form></div>
 </div>
@@ -1139,7 +1148,7 @@ body.touch .ic-hint {display:none!important}
   </div>
 </div>
 <div id="sf-flash"></div>
-<div id="vote" role="status" aria-live="polite"><span class="v-ic" id="v-ic">💃</span><div style="flex:1;min-width:0"><div class="v-t" id="v-t"></div><div class="v-sub" id="v-sub"></div></div><span class="v-dots" aria-hidden="true"><i id="v-d1"></i><i id="v-d2"></i></span><span class="v-n" id="v-n">1/2</span><span id="v-btns" style="display:flex;gap:6px"></span></div>
+<div id="vote" role="status" aria-live="polite"><span class="v-ic" id="v-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9-9a5.5 5.5 0 0 1 9-4.2A5.5 5.5 0 0 1 21 12c-2 4.5-9 9-9 9z"/></svg></span><div style="flex:1;min-width:0"><div class="v-t" id="v-t"></div><div class="v-sub" id="v-sub"></div></div><span class="v-dots" aria-hidden="true"><i id="v-d1"></i><i id="v-d2"></i></span><span class="v-n" id="v-n">1/2</span><span id="v-btns" style="display:flex;gap:6px"></span></div>
 <div id="toast" aria-live="polite"></div>
 <div id="rotate-lock" role="dialog" aria-modal="true" aria-labelledby="rl-title">
   <div class="rl-card">
@@ -3876,8 +3885,8 @@ function nyDot() {
 }
 function buildNYSnow() {
     const dot = nyDot();
-    const snA = QUALITY === 'high' ? 600 : 320, snB = QUALITY === 'high' ? 420 : 220;
-    const snIn = QUALITY === 'high' ? 240 : 120;
+    const snA = IS_MOBILE ? 220 : (QUALITY === 'high' ? 600 : 320), snB = IS_MOBILE ? 150 : (QUALITY === 'high' ? 420 : 220);
+    const snIn = IS_MOBILE ? 80 : (QUALITY === 'high' ? 240 : 120);
     [[snA, -16, 16, 0, 16, -42, -11.5, 0.09], [snB, -80, 80, 0, 50, -120, -40, 0.4], [snIn, -10.2, 10.2, 0.3, 9.2, -10.2, 10.2, 0.065]].forEach(([n, x0, x1, y0, y1, z0, z1, size]) => {
         const pos = new Float32Array(n * 3), meta = [];
         for (let i = 0; i < n; i++) { pos[i * 3] = rand(x0, x1); pos[i * 3 + 1] = rand(y0, y1); pos[i * 3 + 2] = rand(z0, z1); meta.push({ bx: pos[i * 3], sp: rand(0.5, 1.1), ph: rand(0, TAU) }); }
@@ -3888,7 +3897,7 @@ function buildNYSnow() {
     });
 }
 function buildNYFireworks() {
-    const N = QUALITY === 'high' ? 1600 : 1000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+    const N = IS_MOBILE ? 700 : (QUALITY === 'high' ? 1600 : 1000), pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) pos[i * 3 + 1] = -500;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -6404,10 +6413,11 @@ function beginDance(D, A0, relocate, t0r) {
     if (relocate) fadeThen(go); else go();
 }
 function stopDance(fromRemote) {
-    if (!Dance.on) return;
+    const wasOn = Dance.on;
     Dance.on = false;
-    [HIM, HER].forEach(A => { A.mode = 'loco'; A.heading = A.dp ? A.dp.yaw : A.heading; A.vel.set(0, 0, 0); });
     document.body.classList.remove('cine', 'dancing');
+    if (!wasOn) return;
+    [HIM, HER].forEach(A => { A.mode = 'loco'; A.heading = A.dp ? A.dp.yaw : A.heading; A.vel.set(0, 0, 0); });
     danceSpot.intensity = 0; dyn.swirl.visible = false;
     Audio.stopWaltz();
     Cam.yaw = Cam.danceYaw;
@@ -7376,7 +7386,7 @@ function onPDown(e) {
         Input.wantLock = 0; e.preventDefault(); toggleMouseLock(); return;
     }
     if (isMouseLocked()) return;
-    if (touch && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.35 && Input.joyId === null && canMove()) {
+    if (touch && e.clientX < innerWidth * 0.48 && e.clientY > innerHeight * 0.30 && Input.joyId === null && canMove()) {
         const j = $('joy'), r = j.getBoundingClientRect();
         Input.joyId = e.pointerId;
         Input.joyOX = r.width > 0 ? r.left + r.width / 2 : e.clientX;
@@ -9839,28 +9849,35 @@ const EmoteSys = {
                 if (fd) this._aims.push([A, s, fd, pd]);
             };
             if (A.freePose === 'peace') {
-                setArm('R', at(hd, -0.15, 0.01, 0.15), null, 0, 0, 'peace', dir(-0.12, 1, 0), dir(0, 0, 1));
+                setArm('R', at(hd, -0.20, -0.03, 0.16), -0.34, -0.62, 0.10, 'peace', dir(-0.14, 1, 0), dir(0, 0, 1));
             } else if (A.freePose === 'wave') {
-                const sw = Math.sin(t * 6.0) * 0.085;
-                setArm('R', at(hd, -0.24 + sw, 0.10, 0.12), -0.28, -0.55, 0.10, 'open', dir(-0.12 + sw * 1.8, 1, 0.1), dir(0, 0, 1));
+                const sw = Math.sin(t * 5.6) * 0.06;
+                setArm('R', at(hd, -0.27 + sw, 0.05, 0.13), -0.36, -0.60, 0.08, 'open', dir(-0.14 + sw * 1.4, 1, 0.1), dir(0, 0, 1));
             } else if (A.freePose === 'heart') {
-                const P = at(ch, 0, 0.08, 0.30);
-                setArm('R', at(P, -0.082, -0.055, 0), null, 0, 0, 'cup', dir(0.38, 1, 0.05), dir(1, -0.35, 0));
-                if (!holdCam) setArm('L', at(P, 0.082, -0.055, 0), null, 0, 0, 'cup', dir(-0.38, 1, 0.05), dir(-1, -0.35, 0));
+                const P = at(ch, 0, 0.11, 0.27);
+                setArm('R', at(P, holdCam ? -0.10 : -0.075, -0.03, 0), -0.28, -0.58, 0.14, 'cup', dir(0.42, 1, 0.05), dir(1, -0.32, 0));
+                if (!holdCam) setArm('L', at(P, 0.075, -0.03, 0), 0.28, -0.58, 0.14, 'cup', dir(-0.42, 1, 0.05), dir(-1, -0.32, 0));
             } else if (A.freePose === 'cheer') {
-                const b = Math.sin(t * 5.2) * 0.035;
-                setArm('R', at(hd, -0.24, 0.14 + b, 0.10), -0.32, -0.45, 0.16, 'open', dir(-0.18, 1, 0.1), dir(0, 0, 1));
-                if (!holdCam) setArm('L', at(hd, 0.24, 0.14 - b, 0.10), 0.32, -0.45, 0.16, 'open', dir(0.18, 1, 0.1), dir(0, 0, 1));
+                const b = Math.sin(t * 5.0) * 0.028;
+                setArm('R', at(hd, -0.27, 0.09 + b, 0.12), -0.38, -0.52, 0.12, 'open', dir(-0.2, 1, 0.1), dir(0, 0, 1));
+                if (!holdCam) setArm('L', at(hd, 0.27, 0.09 - b, 0.12), 0.38, -0.52, 0.12, 'open', dir(0.2, 1, 0.1), dir(0, 0, 1));
             } else if (A.freePose === 'cheek') {
-                setArm('R', at(hd, -0.16, -0.10, 0.09), null, 0, 0, 'point', dir(0.75, 0.65, 0.1), dir(0, 0, 1));
+                setArm('R', at(hd, -0.16, -0.10, 0.11), -0.30, -0.62, 0.10, 'point', dir(0.72, 0.68, 0.1), dir(0, 0, 1));
             } else if (A.freePose === 'cool') {
-                setArm('R', at(ch, -0.19, -0.22, 0.03), -0.46, -0.26, -0.12, 'fist', dir(0.7, -0.7, 0.15), dir(0, 0, -1));
-                if (!holdCam) setArm('L', at(ch, 0.19, -0.22, 0.03), 0.46, -0.26, -0.12, 'fist', dir(-0.7, -0.7, 0.15), dir(0, 0, -1));
+                if (holdCam) {
+                    setArm('R', at(hd, -0.12, -0.17, 0.17), -0.32, -0.58, 0.12, 'peace', dir(0.25, 0.92, 0.15), dir(0, 0, 1));
+                } else {
+                    setArm('R', at(ch, -0.19, -0.22, 0.03), -0.46, -0.26, -0.12, 'fist', dir(0.7, -0.7, 0.15), dir(0, 0, -1));
+                    setArm('L', at(ch, 0.19, -0.22, 0.03), 0.46, -0.26, -0.12, 'fist', dir(-0.7, -0.7, 0.15), dir(0, 0, -1));
+                }
             }
             if (holdCam) {
-                const dist = holdCam === 'solo' ? 0.56 : 0.34, hOff = holdCam === 'solo' ? 0.05 : -0.02;
-                setArm('L', at(hd, 0.14, hOff, dist), 0.32, -0.45, 0.18, 'open');
-                if (ph) { ph.position.set(0, 0.06, 0.025); ph.rotation.set(holdCam === 'solo' ? 0.2 : -0.15, holdCam === 'solo' ? Math.PI : 0, 0); }
+                const isSelf = Selfie.on && Selfie.cam === 'solo' && A === me;
+                const dist = holdCam === 'solo' ? (isSelf ? 0.44 : 0.54) : 0.34;
+                const hOff = holdCam === 'solo' ? (isSelf ? -0.22 : -0.04) : -0.06;
+                const side = isSelf ? 0.26 : 0.18;
+                setArm('L', at(hd, side, hOff, dist), 0.38, -0.66, 0.12, 'open');
+                if (ph) { ph.visible = !isSelf; ph.position.set(0, 0.06, 0.025); ph.rotation.set(holdCam === 'solo' ? 0.2 : -0.15, holdCam === 'solo' ? Math.PI : 0, 0); }
             }
         });
     },
@@ -10649,7 +10666,7 @@ const Selfie = {
             cp.copy(M).addScaledVector(F, 1.0 + tall * 1.2).addScaledVector(R, 0.08); cp.y += 0.1 + tall * 0.7;
             const reach = this.holder.D.upper + this.holder.D.fore - 0.02;
             this.handT.copy(cp).sub(S).normalize().multiplyScalar(reach).add(S);
-            this.handT.y -= 0.05;
+            this.handT.y -= 0.16;
             cl.copy(M); cl.y += tall;
         } else {
             const tallF = this.pose === 'strong' || this.pose === 'bunny' ? 0.16 : 0;
@@ -10681,7 +10698,7 @@ const Selfie = {
         };
         const hH = head(H), hO = head(O), mid = v().addVectors(hH, hO).multiplyScalar(0.5);
         const friend = this.coupleSub !== 'arm';
-        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.1, 0.02, 0.1), null, 0, 0, 'peace', dir(out * 0.12, 1, 0), dir(0, 0, 1));
+        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.16, -0.02, 0.13), null, 0, 0, 'peace', dir(out * 0.14, 1, 0), dir(0, 0, 1));
         switch (this.pose) {
             case 'lean':
                 arm(O, 'L', at(H.chest.getWorldPosition(v()), 0.12, -0.04, -0.17), 0.1, -0.2, -0.7, 'open');
@@ -11360,7 +11377,7 @@ function setupUI() {
     $('btn-tour').onclick = startTour;
     $('btn-tour-next').onclick = e => { e.stopPropagation(); if (Tour.on) tourRun(); };
     $('btn-tour-stop').onclick = e => { e.stopPropagation(); stopTour(); };
-    ['tour-hud', 'inspect'].forEach(id => { const el = $(id); if (el) el.addEventListener('pointerdown', e => e.stopPropagation()); });
+    ['tour-hud', 'inspect', 'dance-hud'].forEach(id => { const el = $(id); if (el) el.addEventListener('pointerdown', e => e.stopPropagation()); });
     $('btn-photo').onclick = () => Selfie.toggle();
     $('btn-selfie-m').onclick = () => Selfie.toggle();
     $('sf-close').onclick = () => Selfie.close();
@@ -11431,7 +11448,12 @@ function setupUI() {
     $('prompt-btn').onclick = () => doInteract(curInter);
     $('btn-action').onclick = () => { if (Insp.on) closeInspect(); else if (Letter.on) closeLetter(); else doInteract(curInter); };
     $('btn-dance-m').onclick = toggleDance;
-    $('btn-dance-stop').onclick = () => stopDance();
+    const _stopDanceBtn = $('btn-dance-stop');
+    if (_stopDanceBtn) {
+        const _doStopDance = e => { if (e) { e.preventDefault(); e.stopPropagation(); } stopDance(); };
+        _stopDanceBtn.addEventListener('pointerup', _doStopDance);
+        _stopDanceBtn.addEventListener('click', _doStopDance);
+    }
     $('mini').addEventListener('click', minimapJump);
     $('rec-close').onclick = closeRecorder; $('rec-btn').onclick = recToggle; $('rec-use').onclick = recUse;
     $('rec-redo').onclick = () => { Rec.blob = null; $('rec-after').classList.add('hidden'); startStream(); };
@@ -11455,7 +11477,7 @@ function setupUI() {
    14. BOOT & MAIN LOOP
    ===================================================================== */
 const V0 = new V3();
-const PERF = { acc: 0, n: 0, good: 0, min: 1.25, cap: 2, last: 0, shadowsOff: false };
+const PERF = { acc: 0, n: 0, good: 0, min: IS_MOBILE ? 0.75 : 0.9, cap: 2, last: 0, shadowsOff: false };
 let holdW = 0, frameN = 0, perfAcc = 0, perfN = 0, perfStage = 0, playT = 0;
 const STEP_EXT = { onStep: (A) => footSound(A) };
 function footSound(A) {
@@ -11471,8 +11493,8 @@ function initRenderer() {
     scene.fog = new THREE.FogExp2(0x1b121c, 0.0065);
     camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 650);
     camera.position.set(0, 4, 12);
-    renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
-    PERF.cap = Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
+    renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE && QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+    PERF.cap = IS_MOBILE ? Math.min(devicePixelRatio || 1, 1.25) : Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
     renderer.setPixelRatio(PERF.cap);
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -12950,8 +12972,10 @@ const Winter = {
 #sl-bar{width:84px;height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;flex-shrink:0}
 #sl-fill{height:100%;width:0%;background:linear-gradient(90deg,#9fd4ff,#ff8ab5,#ffd27a)}
 #sl-x{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:11px;flex-shrink:0}
-#sl-ctrl{position:fixed;left:0;right:0;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 10px);z-index:44;display:flex;justify-content:space-between;align-items:center;padding:0 18px;pointer-events:none}
-#sl-ctrl button{pointer-events:auto;min-width:62px;height:52px;border-radius:999px;font:700 16px Inter;color:#fff;background:rgba(16,18,30,.62);border:1.5px solid rgba(255,255,255,.26);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:none;user-select:none}
+.w-ic{display:inline-flex;align-items:center;justify-content:center;vertical-align:-3px;flex:none}
+#sl-t,#sl-sc,#sb-t,#td-t,#id-t,#ir-t,#qz-step,#ln-top span,#td-act,#ln-go,#cn-go{display:inline-flex;align-items:center;gap:6px}
+#sl-ctrl{position:fixed;left:0;right:0;bottom:max(24px,calc(env(safe-area-inset-bottom) + 18px));z-index:44;display:flex;justify-content:space-between;align-items:center;padding:0 max(44px,calc(env(safe-area-inset-right) + 28px)) 0 max(44px,calc(env(safe-area-inset-left) + 28px));pointer-events:none}
+#sl-ctrl button{pointer-events:auto;min-width:60px;height:52px;border-radius:999px;font:700 15px Inter;color:#fff;background:rgba(16,18,30,.72);border:1.5px solid rgba(255,255,255,.28);display:inline-flex;align-items:center;justify-content:center;gap:7px;touch-action:none;user-select:none}
 #sl-ctrl button.on{background:rgba(255,210,122,.35);border-color:#ffd27a;transform:scale(.95)}
 #sl-boost{padding:0 18px;font-size:13px!important;border-color:rgba(255,150,190,.55)!important}
 #sl-boost.ready{background:linear-gradient(135deg,rgba(255,115,165,.88),rgba(255,205,115,.88))!important;color:#1b0f14!important;box-shadow:0 0 20px rgba(255,140,180,.55)}
@@ -13023,34 +13047,49 @@ const Winter = {
         $('gd-x').onclick = () => Guide.stop();
         const HU = document.createElement('div'); HU.id = 'hunt'; HU.className = 'glass hidden'; HU.innerHTML = '<span id="hunt-t"></span><span id="hunt-w"></span><button id="hunt-x" aria-label="Хайлтыг зогсоох">✕</button>'; document.body.append(HU);
         $('hunt-x').onclick = () => Hunt.stop(true);
-        const SB = document.createElement('div'); SB.id = 'sb-hud'; SB.className = 'glass hidden'; SB.innerHTML = '<span id="sb-t">⛄</span><div id="sb-bar"><div id="sb-fill"></div></div><button id="sb-act" class="hidden"></button><button id="sb-x" aria-label="Болих">✕</button>'; document.body.append(SB);
+        const W_IC = window.W_IC = {
+            sled: '<svg class="w-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#f5cf93" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h15a3 3 0 0 0 3-3"/><path d="M5 12h12l2-3"/><path d="M7 12v4M15 12v4"/></svg>',
+            heart: '<svg class="w-ic" viewBox="0 0 24 24" width="15" height="15" fill="#ff7aa8" stroke="#ff7aa8" stroke-width="1.6"><path d="M12 20.5s-6.5-4.3-8.5-8.5A5 5 0 0 1 12 6.8 5 5 0 0 1 20.5 12c-2 4.2-8.5 8.5-8.5 8.5z"/></svg>',
+            star: '<svg class="w-ic" viewBox="0 0 24 24" width="15" height="15" fill="#ffd27a" stroke="#ffd27a" stroke-width="1.4" stroke-linejoin="round"><polygon points="12 2.5 14.9 8.4 21.5 9.3 16.7 13.9 17.9 20.5 12 17.4 6.1 20.5 7.3 13.9 2.5 9.3 9.1 8.4 12 2.5"/></svg>',
+            bolt: '<svg class="w-ic" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10.5H13L13 2z"/></svg>',
+            left: '<svg class="w-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+            right: '<svg class="w-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+            snow: '<svg class="w-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#bfe5ff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="3"/><circle cx="12" cy="16" r="4.5"/></svg>',
+            tree: '<svg class="w-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#9be8b5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 6 12 9 12 5 18 19 18 15 12 18 12 12 3"/><path d="M12 18v3"/></svg>',
+            lantern: '<svg class="w-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#ffd27a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="10" height="13" rx="5"/><path d="M9 5h6M9 18h6M12 2v3M12 18v4"/></svg>',
+            note: '<svg class="w-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ffd27a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+            spark: '<svg class="w-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/></svg>',
+            quiz: '<svg class="w-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ffd27a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.5 2.5 0 0 1 4.8.8c0 1.5-2.3 2-2.3 3.4"/><circle cx="12" cy="17" r=".8" fill="#ffd27a"/></svg>',
+            close: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'
+        };
+        const SB = document.createElement('div'); SB.id = 'sb-hud'; SB.className = 'glass hidden'; SB.innerHTML = `<span id="sb-t">${W_IC.snow}</span><div id="sb-bar"><div id="sb-fill"></div></div><button id="sb-act" class="hidden"></button><button id="sb-x" aria-label="Болих">${W_IC.close}</button>`; document.body.append(SB);
         $('sb-act').onclick = () => SnowBuild.decorate();
         $('sb-x').onclick = () => SnowBuild.stop(true);
-        const SL = document.createElement('div'); SL.id = 'sl-hud'; SL.className = 'glass hidden'; SL.innerHTML = '<span id="sl-t">🛷 0%</span><div id="sl-bar"><div id="sl-fill"></div></div><span id="sl-sc">💗 0</span><button id="sl-x" aria-label="Гарах">✕</button>'; document.body.append(SL);
-        const SC = document.createElement('div'); SC.id = 'sl-ctrl'; SC.className = 'hidden'; SC.innerHTML = '<div style="display:flex;gap:10px"><button id="sl-l" aria-label="Зүүн">◀</button><button id="sl-r" aria-label="Баруун">▶</button></div><button id="sl-boost">⚡ Хурд</button>'; document.body.append(SC);
+        const SL = document.createElement('div'); SL.id = 'sl-hud'; SL.className = 'glass hidden'; SL.innerHTML = `<span id="sl-t">${W_IC.sled}<span>0%</span></span><div id="sl-bar"><div id="sl-fill"></div></div><span id="sl-sc">${W_IC.heart}<span>0</span></span><button id="sl-x" aria-label="Гарах">${W_IC.close}</button>`; document.body.append(SL);
+        const SC = document.createElement('div'); SC.id = 'sl-ctrl'; SC.className = 'hidden'; SC.innerHTML = `<div style="display:flex;gap:12px"><button id="sl-l" aria-label="Зүүн">${W_IC.left}</button><button id="sl-r" aria-label="Баруун">${W_IC.right}</button></div><button id="sl-boost">${W_IC.bolt}<span>Хурд</span></button>`; document.body.append(SC);
         $('sl-x').onclick = () => SledRide.stop(true);
         const bindHold = (id, key) => { const el = $(id); el.onpointerdown = e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { } el.classList.add('on'); SledRide.btn[key] = true; }; el.onpointerup = el.onpointercancel = () => { el.classList.remove('on'); SledRide.btn[key] = false; }; el.oncontextmenu = e => e.preventDefault(); };
         bindHold('sl-l', 'l'); bindHold('sl-r', 'r');
         $('sl-boost').onpointerdown = e => { e.preventDefault(); SledRide.triggerBoost(); };
-        const TD = document.createElement('div'); TD.id = 'td-hud'; TD.className = 'glass hidden'; TD.innerHTML = '<span id="td-t">🎄 0/12</span><div id="td-bar"><div id="td-fill"></div></div><button id="td-act" class="hidden">⭐ Од өлгөх</button><button id="td-x" aria-label="Болих">✕</button>'; document.body.append(TD);
+        const TD = document.createElement('div'); TD.id = 'td-hud'; TD.className = 'glass hidden'; TD.innerHTML = `<span id="td-t">${W_IC.tree}<span>0/12</span></span><div id="td-bar"><div id="td-fill"></div></div><button id="td-act" class="hidden">${W_IC.star}<span>Од өлгөх</span></button><button id="td-x" aria-label="Болих">${W_IC.close}</button>`; document.body.append(TD);
         $('td-act').onclick = () => TreeDeco.placeStar();
         $('td-x').onclick = () => TreeDeco.stop(true);
-        const LN = document.createElement('div'); LN.id = 'ln-hud'; LN.className = 'glass hidden'; LN.innerHTML = '<div id="ln-top"><span>🏮 Хүслээ шивнээд хамтдаа хөөргөе</span><button id="ln-x" aria-label="Болих">✕</button></div><div id="ln-chips"><button type="button">Үүрд хамтдаа 💞</button><button type="button">Аз жаргалтай жил ✨</button><button type="button">Хамт аялах ✈️</button></div><div id="ln-row"><input id="ln-in" type="text" maxlength="48" placeholder="Та хоёрын хүсэл..." autocomplete="off"><button id="ln-go" type="button">🏮 Хөөргөх</button></div>'; document.body.append(LN);
+        const LN = document.createElement('div'); LN.id = 'ln-hud'; LN.className = 'glass hidden'; LN.innerHTML = `<div id="ln-top"><span>${W_IC.lantern}<span>Хүслээ шивнээд хамтдаа хөөргөе</span></span><button id="ln-x" aria-label="Болих">${W_IC.close}</button></div><div id="ln-chips"><button type="button">Үүрд хамтдаа</button><button type="button">Аз жаргалтай жил</button><button type="button">Хамт аялах</button></div><div id="ln-row"><input id="ln-in" type="text" maxlength="48" placeholder="Та хоёрын хүсэл..." autocomplete="off"><button id="ln-go" type="button">${W_IC.lantern}<span>Хөөргөх</span></button></div>`; document.body.append(LN);
         LN.querySelectorAll('#ln-chips button').forEach(ch => { ch.onclick = () => { $('ln-in').value = ch.textContent; $('ln-in').focus(); }; });
         $('ln-go').onclick = () => LanternSky.release();
         $('ln-x').onclick = () => LanternSky.stop(true);
         $('ln-in').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); LanternSky.release(); } else if (e.key === 'Escape') LanternSky.stop(true); };
-        const ID = document.createElement('div'); ID.id = 'id-hud'; ID.className = 'glass hidden'; ID.innerHTML = '<span id="id-t">💗 0%</span><div id="id-bar"><div id="id-fill"></div></div><button id="id-x" aria-label="Болих">✕</button>'; document.body.append(ID);
+        const ID = document.createElement('div'); ID.id = 'id-hud'; ID.className = 'glass hidden'; ID.innerHTML = `<span id="id-t">${W_IC.heart}<span>0%</span></span><div id="id-bar"><div id="id-fill"></div></div><button id="id-x" aria-label="Болих">${W_IC.close}</button>`; document.body.append(ID);
         $('id-x').onclick = () => IceDraw.stop(true);
-        const IR = document.createElement('div'); IR.id = 'ir-hud'; IR.className = 'glass hidden'; IR.innerHTML = '<span id="ir-t">🎵 0/16</span><span id="ir-cb"></span><button id="ir-x" aria-label="Гарах">✕</button>'; document.body.append(IR);
-        const IRP = document.createElement('div'); IRP.id = 'ir-pad'; IRP.className = 'hidden'; IRP.innerHTML = '<button class="ir-btn" data-l="0"><span class="ir-ring"></span><span style="font-size:20px">◀</span><span>Эргэх</span></button><button class="ir-btn" data-l="1"><span class="ir-ring"></span><span style="font-size:20px">💗</span><span>Өргөх</span></button><button class="ir-btn" data-l="2"><span class="ir-ring"></span><span style="font-size:20px">▶</span><span>Гулгах</span></button>'; document.body.append(IRP);
+        const IR = document.createElement('div'); IR.id = 'ir-hud'; IR.className = 'glass hidden'; IR.innerHTML = `<span id="ir-t">${W_IC.note}<span>0/16</span></span><span id="ir-cb"></span><button id="ir-x" aria-label="Гарах">${W_IC.close}</button>`; document.body.append(IR);
+        const IRP = document.createElement('div'); IRP.id = 'ir-pad'; IRP.className = 'hidden'; IRP.innerHTML = `<button class="ir-btn" data-l="0"><span class="ir-ring"></span>${W_IC.left}<span>Эргэх</span></button><button class="ir-btn" data-l="1"><span class="ir-ring"></span>${W_IC.heart}<span>Өргөх</span></button><button class="ir-btn" data-l="2"><span class="ir-ring"></span>${W_IC.right}<span>Гулгах</span></button>`; document.body.append(IRP);
         $('ir-x').onclick = () => IceRhythm.stop(true);
         IRP.querySelectorAll('.ir-btn').forEach(btn => { btn.onpointerdown = e => { e.preventDefault(); IceRhythm.tap(+btn.dataset.l); }; });
         const CN = document.createElement('div'); CN.id = 'cn-hud'; CN.className = 'hidden'; CN.innerHTML = '<div id="cn-num">10</div><div id="cn-sub" class="glass">Яг 00:00 болоход хамт дараарай!</div>'; document.body.append(CN);
-        const CNA = document.createElement('div'); CNA.id = 'cn-act'; CNA.className = 'hidden'; CNA.innerHTML = '<button id="cn-go" type="button">🎆 00:00 — Шинэ он!</button><button id="cn-x" type="button" aria-label="Гарах">✕</button>'; document.body.append(CNA);
+        const CNA = document.createElement('div'); CNA.id = 'cn-act'; CNA.className = 'hidden'; CNA.innerHTML = `<button id="cn-go" type="button">${W_IC.spark}<span>00:00 — Шинэ он!</span></button><button id="cn-x" type="button" aria-label="Гарах">${W_IC.close}</button>`; document.body.append(CNA);
         $('cn-go').onpointerdown = e => { e.preventDefault(); CountSky.tap(); };
         $('cn-x').onclick = () => CountSky.stop(true);
-        const QZ = document.createElement('div'); QZ.id = 'qz-hud'; QZ.className = 'glass hidden'; QZ.innerHTML = '<div id="qz-top"><span id="qz-step">❓ 1/5</span><button id="qz-x" aria-label="Гарах">✕</button></div><div id="qz-q"></div><div id="qz-opts"></div>'; document.body.append(QZ);
+        const QZ = document.createElement('div'); QZ.id = 'qz-hud'; QZ.className = 'glass hidden'; QZ.innerHTML = `<div id="qz-top"><span id="qz-step">${W_IC.quiz}<span>1/5</span></span><button id="qz-x" aria-label="Гарах">${W_IC.close}</button></div><div id="qz-q"></div><div id="qz-opts"></div>`; document.body.append(QZ);
         $('qz-x').onclick = () => CoupleQuiz.stop(true);
         addEventListener('resize', () => MG.fit());
         b.onclick = () => { const show = P.classList.contains('hidden'); P.classList.toggle('hidden', !show); b.classList.toggle('on', show); if (show) Tasks.render(); };
@@ -14708,13 +14747,15 @@ const SnowBuild = {
             const pct = mine ? Math.round(clamp((mine.r - 0.12) / Math.max(0.05, mine.rMax - 0.12), 0, 1) * 100) : 100;
             const anyReady = act.some(b => b.ready);
             hEl.classList.toggle('ready', anyReady);
-            if (mine && mine.ready) tEl.textContent = `⛄ ${this.stacked}/3 · Бэлэн! Гэрэлтэх тойрог руу өнхрүүл`;
-            else tEl.textContent = `⛄ ${this.stacked}/3 · Цас өнхрүүлж байна ${pct}%`;
+            const ic = (window.W_IC && window.W_IC.snow) || '';
+            if (mine && mine.ready) tEl.innerHTML = `${ic}<span>${this.stacked}/3 · Бэлэн! Гэрэлтэх тойрог руу өнхрүүл</span>`;
+            else tEl.innerHTML = `${ic}<span>${this.stacked}/3 · Цас өнхрүүлж байна ${pct}%</span>`;
             fEl.style.width = pct + '%';
             aEl.classList.add('hidden');
         } else if (this.phase === 'deco') {
+            const ic = (window.W_IC && window.W_IC.snow) || '';
             hEl.classList.add('ready');
-            tEl.textContent = `⛄ Чимэглэх (${this.deco}/3)`;
+            tEl.innerHTML = `${ic}<span>Чимэглэх (${this.deco}/3)</span>`;
             fEl.style.width = Math.round(this.deco / 3 * 100) + '%';
             aEl.textContent = this.decoLabel();
             aEl.classList.remove('hidden');
@@ -15146,13 +15187,15 @@ const SledRide = {
         this.steer = 0; this.rSteer = 0; this.btn = { l: false, r: false };
         this.world.visible = true;
         [HIM, HER].forEach(A => { A.mode = 'sled'; A.vel.set(0, 0, 0); A.speed = 0; });
+        document.body.classList.add('sledding');
         $('sl-hud').classList.remove('hidden'); $('sl-ctrl').classList.remove('hidden');
         this.updateHud();
-        showToast('🛷 Хоёулаа чаргаар уулнаас буулаа! A/D эсвэл ◀/▶ товчоор жолоодоорой 💕', 4200);
-        bubble(HER === me ? 0 : 1, 'Сайн барьж суугаарай, явлаа шүү! 🛷✨');
+        showToast('Хоёулаа чаргаар уулнаас буулаа! Зүүн/Баруун товчоор жолоодоорой', 3800);
+        bubble(HER === me ? 0 : 1, 'Сайн барьж суугаарай, явлаа шүү!');
         if (Audio.ready && Audio.enabled) Audio.chime();
     },
     stop(early, fromRemote) {
+        document.body.classList.remove('sledding');
         if (!this.on) return;
         this.on = false;
         this.world.visible = false;
@@ -15170,22 +15213,22 @@ const SledRide = {
         if (!fromRemote && MP.open) MP.send({ t: 'w-sl', act: 'boost' });
         if (Audio.ready && Audio.enabled) { Audio.piano(76, Audio.ctx.currentTime + 0.01, 0.35, 0.45); Audio.piano(83, Audio.ctx.currentTime + 0.09, 0.45, 0.45); }
         heartBurst(this.sled.position.x, this.sled.position.y + 1.2, this.sled.position.z, 12);
-        bubble(HER === me ? 0 : 1, 'Ямар гоё хурдтай юм бэ! ⚡💕');
+        bubble(HER === me ? 0 : 1, 'Ямар гоё хурдтай юм бэ!');
     },
     spawnSpray(x, y, z) {
-        if (this.sprays.length > 28) return;
+        if (this.sprays.length > (IS_MOBILE ? 14 : 28)) return;
         const m = new THREE.Mesh(new THREE.SphereGeometry(0.065, 5, 4), MAT.pineSnow);
         m.position.set(x + rand(-0.32, 0.32), y + 0.1, z + rand(-0.2, 0.2));
         scene.add(m);
         this.sprays.push({ m, vx: rand(-0.8, 0.8), vy: 0.7 + Math.random() * 0.7, vz: rand(-0.8, 0.8), t: 0 });
     },
     updateHud() {
-        const pct = Math.round(clamp(this.s / this.LEN, 0, 1) * 100);
-        $('sl-t').textContent = `🛷 ${pct}%`;
+        const pct = Math.round(clamp(this.s / this.LEN, 0, 1) * 100), ic = window.W_IC || {};
+        $('sl-t').innerHTML = `${ic.sled || ''}<span>${pct}%</span>`;
         $('sl-fill').style.width = pct + '%';
-        $('sl-sc').textContent = `💗 ${this.hearts} · ⭐ ${this.stars}`;
+        $('sl-sc').innerHTML = `${ic.heart || ''}<span>${this.hearts}</span><span style="opacity:.45">·</span>${ic.star || ''}<span>${this.stars}</span>`;
         const bb = $('sl-boost');
-        if (bb) { bb.classList.toggle('ready', this.boostBar >= 0.99); bb.textContent = this.boost > 0 ? '⚡ Хурдаслаа!' : (this.boostBar >= 0.99 ? '⚡ Хурд нэмэх!' : `⚡ ${Math.round(this.boostBar * 100)}%`); }
+        if (bb) { bb.classList.toggle('ready', this.boostBar >= 0.99); const lbl = this.boost > 0 ? 'Хурдаслаа!' : (this.boostBar >= 0.99 ? 'Хурд нэмэх!' : `${Math.round(this.boostBar * 100)}%`); bb.innerHTML = `${ic.bolt || ''}<span>${lbl}</span>`; }
     },
     tick(dt, t) {
         if (!this.on) return;
@@ -15486,10 +15529,11 @@ const TreeDeco = {
     updateHud() {
         const el = $('td-t'), fill = $('td-fill'); if (!el) return;
         fill.style.width = `${Math.round((this.hangs / this.MAX) * 100)}%`;
-        if (this.phase === 'done') el.textContent = '✨ Алтан од гэрэлтлээ!';
-        else if (this.phase === 'star') el.textContent = '⭐ 12/12 — Одоо алтан одоо өлгөөрэй!';
-        else if (this.held.me) el.textContent = `🎄 ${this.hangs}/${this.MAX} — Гацуур руу очиж өлгөөрэй`;
-        else el.textContent = `🎄 ${this.hangs}/${this.MAX} — Цаснаас чимэглэл авч өлгөөрэй`;
+        const ic = window.W_IC || {};
+        if (this.phase === 'done') el.innerHTML = `${ic.star || ''}<span>Алтан од гэрэлтлээ!</span>`;
+        else if (this.phase === 'star') el.innerHTML = `${ic.star || ''}<span>12/12 — Одоо алтан одоо өлгөөрэй!</span>`;
+        else if (this.held.me) el.innerHTML = `${ic.tree || ''}<span>${this.hangs}/${this.MAX} — Гацуур руу очиж өлгөөрэй</span>`;
+        else el.innerHTML = `${ic.tree || ''}<span>${this.hangs}/${this.MAX} — Цаснаас чимэглэл авч өлгөөрэй</span>`;
     },
     updateAI(dt) {
         const A = partner;
@@ -15885,7 +15929,8 @@ const IceDraw = {
     updateHud() {
         const pct = Math.round((this.lit / this.total) * 100);
         const el = $('id-t'), fill = $('id-fill'); if (!el) return;
-        el.textContent = this.done ? '💗 Зүрх бүрэн зурагдлаа!' : `💗 Мөсөн зүрх: ${pct}%`;
+        const ic = (window.W_IC && window.W_IC.heart) || '';
+        el.innerHTML = this.done ? `${ic}<span>Зүрх бүрэн зурагдлаа!</span>` : `${ic}<span>Мөсөн зүрх: ${pct}%</span>`;
         fill.style.width = `${pct}%`;
     },
     updateAI(dt) {
@@ -16138,6 +16183,7 @@ const IceRhythm = {
         for (let i = 0; i < this.total; i++) {
             this.beats.push({ i, lane: i % 4 === 3 ? 1 : (R() * 3 | 0), at: 2.0 + i * 1.25, judged: false, hit: false });
         }
+        document.body.classList.add('mg-ctrl');
         $('ir-hud').classList.remove('hidden'); $('ir-pad').classList.remove('hidden');
         this.updateHud();
         bubble(0, 'Хэмнэлээ дагаад уран гулгалт хийцгээе! ⛸️🎵');
@@ -16288,6 +16334,7 @@ const IceRhythm = {
     stop(manual, fromRemote) {
         if (!this.on) return;
         this.on = false;
+        document.body.classList.remove('mg-ctrl');
         $('ir-hud').classList.add('hidden'); $('ir-pad').classList.add('hidden');
         if (manual && !fromRemote && MP.open) MP.send({ t: 'w-ir', act: 'stop' });
     }
@@ -16916,7 +16963,7 @@ function loop() {
         manageVideos(dt, me.root.position, Insp.frame);
         Film.tick(dt, me.root.position);
         updateHUD();
-        if (frameN % (IS_MOBILE ? 6 : 3) === 0) { drawMinimap(); if (WorldMap.open) WorldMap.draw(); }
+        if (frameN % (IS_MOBILE ? 10 : 3) === 0) { drawMinimap(); if (WorldMap.open) WorldMap.draw(); }
         if (ScopeView.on) ScopeView.tick(dt, t);
         WishSys.tick(dt, t);
         CapsuleSys.tick(t);
@@ -16944,7 +16991,7 @@ function loop() {
         if (PERF.n >= 20) {
             const avg = PERF.acc / PERF.n; PERF.acc = 0; PERF.n = 0;
             const pr = renderer.getPixelRatio();
-            if (avg > 1 / 24) {
+            if (avg > (IS_MOBILE ? 1 / 32 : 1 / 24)) {
                 PERF.good = 0;
                 document.body.classList.add('low-q');
                 if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
