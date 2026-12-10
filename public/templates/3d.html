@@ -155,8 +155,8 @@ body.touch #help{display:none}
 #joy{position:fixed;z-index:21;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(34px,calc(env(safe-area-inset-bottom) + 26px));width:112px;height:112px;margin:0;border-radius:50%;display:none;pointer-events:none;opacity:.72;transition:opacity .2s}
 body.touch.playing #joy{display:block}
 body.touch.playing.joying #joy{opacity:1}
-body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy,body.ln-open #joy,body.qz-open #joy,body.voice-open #joy,body.jb-open #joy,body.cn-open #joy{opacity:0!important;pointer-events:none!important;display:none!important}
-body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.sledding #hud-tl,body.sledding #hud-tr,body.sledding .bubble,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar,body.mg-ctrl .bubble,body.cinema-open #act,body.piano-open #act,body.emote-open #act,body.ln-open #act,body.qz-open #act,body.voice-open #act,body.jb-open #act,body.cn-open #act,body.selfie .bubble,body.cinema-open .bubble,body.dancing .bubble{opacity:0!important;pointer-events:none!important;display:none!important}
+body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy,body.ln-open #joy,body.qz-open #joy,body.voice-open #joy,body.jb-open #joy,body.cn-open #joy,body.tk-open #joy{opacity:0!important;pointer-events:none!important;display:none!important}
+body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.sledding #hud-tl,body.sledding #hud-tr,body.sledding .bubble,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar,body.mg-ctrl .bubble,body.cinema-open #act,body.piano-open #act,body.emote-open #act,body.ln-open #act,body.qz-open #act,body.voice-open #act,body.jb-open #act,body.cn-open #act,body.tk-open #act,body.selfie .bubble,body.cinema-open .bubble,body.dancing .bubble{opacity:0!important;pointer-events:none!important;display:none!important}
 #joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.52);background:radial-gradient(circle,rgba(24,16,21,.22),rgba(24,16,21,.56));box-shadow:inset 0 0 18px rgba(232,195,142,.1),0 8px 24px rgba(0,0,0,.32)}
 #joy-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(232,195,142,.22);pointer-events:none}
 #joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5e2,#e6bf8c 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 2px rgba(255,255,255,.55);transition:transform .12s ease-out}
@@ -12433,36 +12433,70 @@ function buildWinterPaths() {
 }
 
 /* ---------- love tasks ---------- */
+const TK_SVG = {
+    dance: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    letter: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
+    dine: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v7a4 4 0 0 0 8 0V3"/><path d="M12 14v7"/><path d="M8 21h8"/></svg>',
+    selfie: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+    sled: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h15a3 3 0 0 0 3-3"/><path d="M5 12h12l2-3"/><path d="M7 12v4M15 12v4"/></svg>',
+    tree: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 6 12 9 12 5 18 19 18 15 12 18 12 12 3"/><path d="M12 18v3"/></svg>',
+    snowman: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3"/><circle cx="12" cy="16" r="4.5"/></svg>',
+    draw: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-6.5-4.3-8.5-8.5A5 5 0 0 1 12 6.8 5 5 0 0 1 20.5 12c-2 4.2-8.5 8.5-8.5 8.5z"/></svg>',
+    lantern: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="10" height="13" rx="5"/><path d="M12 2v3M12 18v4"/></svg>',
+    lookout: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.5 14.9 8.4 21.5 9.3 16.7 13.9 17.9 20.5 12 17.4 6.1 20.5 7.3 13.9 2.5 9.3 9.1 8.4 12 2.5"/></svg>',
+    go: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>',
+    fast: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10.5H13L13 2z"/></svg>'
+};
 const TASKS = [
-    ['dance', '💃', 'Хамт вальс бүжиглэх'], ['kiss', '💋', 'Үнсэлт бэлэглэх'], ['cuddle', '🪑', 'Сандал дээр тэврэлдэн суух'],
-    ['letter', '💌', 'Хайрын захидлыг унших'], ['photo', '📸', 'Нуман хаалган дор зураг авахуулах'], ['dine', '🕯️', 'Ресторанд хамт оройн зоог'],
-    ['selfie', '🤳', 'Хамт селфи авах'], ['skate', '⛸️', 'Мөсөн дээр 3 тойрог гулгах'], ['spin', '🌀', 'Гар хөтлөлцөн мөсөн дээр эргэх'],
-    ['rhythm', '🎵', 'Хэмнэлтэй гулгалтад 10+ оноо'], ['quiz', '❓', '«Бид бие биеэ хэр сайн мэддэг вэ» асуулт'], ['tree', '🎄', 'Гацуураа хамт чимэглэх'],
-    ['snowman', '⛄', 'Цасан хүн босгох'], ['lantern', '🏮', 'Хүслийн дэнлүү хөөргөх'], ['count', '🎆', 'Шинэ жилийн тоолол + үнсэлт'],
-    ['hearts', '💗', 'Нуугдсан 12 зүрхийг олох'], ['cocoa', '☕', 'Нуурын дэргэд какао уух'],
-    ['draw', '💗', 'Мөсөн дээр зүрх зурах'], ['sled', '🛷', 'Чаргаар уулнаас гулгах'], ['lookout', '🔭', 'Харах цэгээс тэнгэр ажиглах']
+    ['dance', 'dance', 'Хамт вальс бүжиглэх'],
+    ['letter', 'letter', 'Хайрын захидлаа нээх'],
+    ['dine', 'dine', 'Романтик оройн зоог барих'],
+    ['selfie', 'selfie', 'Хамтдаа селфи дарах'],
+    ['sled', 'sled', 'Чаргаар уулнаас хамт гулгах'],
+    ['tree', 'tree', 'Сүлд модоо хамт чимэглэх'],
+    ['snowman', 'snowman', 'Цасан хүн хамт бүтээх'],
+    ['draw', 'draw', 'Мөсөн дээр зүрх зурах'],
+    ['lantern', 'lantern', 'Хүслийн дэнлүү хөөргөх'],
+    ['lookout', 'lookout', 'Одны тавцангаас тэнгэр ажиглах']
 ];
 const Tasks = {
     done: new Set(),
+    open() {
+        const P = $('tk-panel'); if (!P) return;
+        P.classList.remove('hidden');
+        document.body.classList.add('tk-open');
+        $('btn-tasks')?.classList.add('on');
+        this.render();
+    },
+    close() {
+        const P = $('tk-panel'); if (!P) return;
+        P.classList.add('hidden');
+        document.body.classList.remove('tk-open');
+        $('btn-tasks')?.classList.remove('on');
+    },
+    toggle() {
+        const P = $('tk-panel'); if (!P) return;
+        if (P.classList.contains('hidden')) this.open(); else this.close();
+    },
     hit(id, fromRemote) {
         if (this.done.has(id) || !TASKS.some(t => t[0] === id)) return;
         this.done.add(id); wSave();
         if (!fromRemote && MP.open) MP.send({ t: 'w-tk', id });
         const T = TASKS.find(t => t[0] === id);
-        showToast(`${T[1]} Даалгавар биеллээ: ${T[2]} (${this.done.size}/${TASKS.length})`, 3400);
+        showToast(`Даалгавар биеллээ: ${T[2]} (${this.done.size}/${TASKS.length})`, 3200);
         if (Audio.ready && Audio.enabled) Audio.chime();
         this.reward(); this.render();
     },
     reward() {
         const n = this.done.size, me0 = me ? me.root.position : V0;
-        if (n === 5 || n === 10 || n === TASKS.length) {
+        if (n === 3 || n === 6 || n === TASKS.length) {
             if (!NY.fw) { buildNYFireworks(); if (!nyActive()) NY.fwNext = 1e9; }
             for (let i = 0; i < (n === TASKS.length ? 16 : 7); i++) nyLaunch(me0.x + rand(-30, 30), me0.z - rand(40, 70), rand(26, 42), i * 0.35);
             heartBurst(me0.x, 2.2, me0.z, 26);
         }
-        if (n === 5) showToast('🎁 5 даалгавар! Шагнал: та хоёрт зориулсан салют 🎆', 4200);
-        if (n >= 10) Winter.coupleStar();
-        if (n === 10) showToast(`🌟 10 даалгавар! Тэнгэрт «${coupleNames()}» од гэрэлтлээ`, 4800);
+        if (n === 3) showToast('3 даалгавар биеллээ — та хоёрт зориулсан салют!', 3800);
+        if (n >= 6) Winter.coupleStar();
+        if (n === 6) showToast(`6 даалгавар биеллээ — тэнгэрт «${coupleNames()}» од гэрэлтлээ`, 4200);
         if (n === TASKS.length) setTimeout(() => Winter.certificate(), 1800);
     },
     render() {
@@ -12471,20 +12505,16 @@ const Tasks = {
         $('tk-prog').style.width = `${this.done.size / TASKS.length * 100}%`;
         $('tk-n').textContent = `${this.done.size}/${TASKS.length}`;
         const tot = Rewards.total(), nx = Rewards.next(), rw = $('tk-rw');
-        if (rw) rw.innerHTML = `<b>★ ${tot}/${MG_IDS.length * 3}</b> ${nx ? `· дараагийн шагнал ${nx[0]}★: ${escapeHTML(nx[2])}` : '· бүх шагнал нээгдлээ 🎉'}`;
-        // where each task happens: [place for the guide, game to start]
-        const where = { quiz: ['sign', 'quiz'], count: ['clock', 'count'], rhythm: ['ice', 'rhythm'], skate: ['ice'], spin: ['ice'], tree: ['tree', 'tree'], snowman: ['snowman', 'snowman'], lantern: ['lantern', 'lantern'], cocoa: ['cocoa'], hearts: [null, 'hearts'], draw: ['draw', 'draw'], sled: ['sled', 'sled'], lookout: ['lookout'] };
+        if (rw) rw.innerHTML = `<b>★ ${tot}/${MG_IDS.length * 3}</b> ${nx ? `· дараагийн шагнал (${nx[0]}★): ${escapeHTML(nx[2])}` : '· бүх шагнал нээгдлээ'}`;
+        const where = { tree: ['tree', 'tree'], snowman: ['snowman', 'snowman'], lantern: ['lantern', 'lantern'], draw: ['draw', 'draw'], sled: ['sled', 'sled'], lookout: ['lookout'] };
         L.innerHTML = TASKS.map(([id, ic, nm]) => {
             const w = where[id] || [], gid = w[1], st = gid ? MG.best[gid] || 0 : -1, pl = w[0], ok = this.done.has(id);
-            const btns = (gid === 'quiz' || gid === 'count' || gid === 'hearts' ? `<button class="tk-go" data-play="${gid}">Эхлэх</button>` : '')
-                + (pl && gid !== 'quiz' && gid !== 'count' ? `<button class="tk-go" data-go="${pl}">👣 Хөтлөх</button>` : '')
-                + (pl && Guide.visited.has(pl) && gid !== 'quiz' && gid !== 'count' ? `<button class="tk-go tk-fast" data-fast="${pl}" title="Шууд очих">⚡</button>` : '');
-            return `<div class="tk-row${ok ? ' ok' : ''}"><span class="tk-ic">${ic}</span><span class="tk-nm">${escapeHTML(nm)}${id === 'hearts' ? ` <em>${Winter.hearts.got.size}/12</em>` : ''}${st >= 0 ? ` <i class="tk-st">${starStr(st)}</i>` : ''}</span>${ok ? '<span class="tk-ck">✓</span>' : ''}${btns}</div>`;
+            const btns = (pl ? `<button class="tk-go" data-go="${pl}">${TK_SVG.go}<span>Очих</span></button>` : '')
+                + (pl && Guide.visited.has(pl) ? `<button class="tk-go tk-fast" data-fast="${pl}" title="Шууд очих" aria-label="Шууд очих">${TK_SVG.fast}</button>` : '');
+            return `<div class="tk-row${ok ? ' ok' : ''}"><span class="tk-ic">${TK_SVG[ic] || TK_SVG.lookout}</span><span class="tk-nm">${escapeHTML(nm)}${st > 0 ? ` <i class="tk-st">${starStr(st)}</i>` : ''}</span>${ok ? '<span class="tk-ck">✓</span>' : ''}${btns}</div>`;
         }).join('');
-        const shut = () => { $('tk-panel').classList.add('hidden'); $('btn-tasks').classList.remove('on'); };
-        L.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { shut(); Guide.go(el.dataset.go); });
-        L.querySelectorAll('[data-fast]').forEach(el => el.onclick = () => { shut(); Guide.fast(el.dataset.fast); });
-        L.querySelectorAll('[data-play]').forEach(el => el.onclick = () => { shut(); MG.ask(el.dataset.play); });
+        L.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { this.close(); Guide.go(el.dataset.go); });
+        L.querySelectorAll('[data-fast]').forEach(el => el.onclick = () => { this.close(); Guide.fast(el.dataset.fast); });
     }
 };
 
@@ -12622,7 +12652,7 @@ const Winter = {
         INTER.push({ kind: 'w', x: W_SPOT.hunt[0], z: W_SPOT.hunt[1], r: 2.0, label: () => Hunt.on ? null : ['💗', 'Нуугдсан зүрх хайх' + st('hearts')], act: () => MG.ask('hearts') });
         INTER.push({ kind: 'w', x: W_SPOT.sled[0], z: W_SPOT.sled[1], r: 2.4, label: () => ['🛷', 'Чаргаар гулгах' + st('sled')], act: () => MG.ask('sled') });
         INTER.push({ kind: 'w', x: W_SPOT.scope[0], z: W_SPOT.scope[1], r: 2.2, label: L('🔭', 'Дурангаар тэнгэр ажиглах'), act: () => this.lookSky() });
-        INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Бэлгийн лангуу — шагналууд'), act: () => { const P = $('tk-panel'); P.classList.remove('hidden'); $('btn-tasks').classList.add('on'); Tasks.render(); } });
+        INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Бэлгийн лангуу — шагналууд'), act: () => { Tasks.open(); } });
         INTER.push({ kind: 'w', x: W_SPOT.mcocoa[0], z: W_SPOT.mcocoa[1], r: 2.0, label: L('☕', 'Захын какао'), act: () => this.cocoa() });
         INTER.push({ kind: 'w', x: W_SPOT.sweets[0], z: W_SPOT.sweets[1], r: 2.0, label: L('🍬', 'Чихэр хуваалцах'), act: () => { bubble(0, 'Чамд хамгийн амттайг нь 🍬'); setTimeout(() => bubble(1, 'Ммм… чи өөрөө илүү амттай 😘'), 1400); heartBurst(me.root.position.x, 1.9, me.root.position.z, 10); } });
     },
@@ -12903,14 +12933,17 @@ const Winter = {
     ui() {
         const css = document.createElement('style');
         css.textContent = `
-#tk-panel{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 54px);z-index:44;width:min(360px,92vw);max-height:min(72vh,560px);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:9px}
-#tk-panel .tk-h{display:flex;align-items:center;justify-content:space-between;font:italic 700 22px "Cormorant Garamond",Georgia,serif;color:var(--gold2)}
+#tk-panel{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 54px);z-index:64;width:min(360px,92vw);max-height:min(72vh,540px);border-radius:20px;padding:13px 14px;display:flex;flex-direction:column;gap:8px}
+#tk-panel .tk-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font:italic 700 21px "Cormorant Garamond",Georgia,serif;color:var(--gold2)}
+#tk-panel .tk-hr{display:inline-flex;align-items:center;gap:8px}
+#tk-x{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);border:1px solid rgba(242,216,166,.3);color:#f4ede1;cursor:pointer;flex:none}
+#tk-x:hover,#tk-x:active{background:rgba(242,216,166,.22)}
 #tk-panel .tk-bar{height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}#tk-prog{height:100%;width:0;background:linear-gradient(90deg,#b87b64,#e9c48d,#fff2dc);transition:width .4s}
 #tk-list{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
 .tk-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:12.5px;line-height:1.3}
-.tk-row.ok{background:rgba(120,190,140,.14);border-color:rgba(150,220,170,.35)}.tk-row.ok .tk-nm{opacity:.75}
-.tk-ic{font-size:17px;width:22px;text-align:center;flex:none}.tk-nm{flex:1;min-width:0}.tk-nm em{font-style:normal;color:var(--gold2);font-weight:700}
-.tk-ck{color:#8fe0a8;font-weight:800}.tk-go{flex:none;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;color:#1c1216;background:linear-gradient(135deg,#c99568,#ebd0a0)}
+.tk-row.ok{background:rgba(120,190,140,.14);border-color:rgba(150,220,170,.35)}.tk-row.ok .tk-nm{opacity:.78}
+.tk-ic{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:var(--gold2);flex:none}.tk-nm{flex:1;min-width:0}.tk-nm em{font-style:normal;color:var(--gold2);font-weight:700}
+.tk-ck{color:#8fe0a8;font-weight:800}.tk-go{flex:none;display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;color:#1c1216;background:linear-gradient(135deg,#c99568,#ebd0a0)}
 .tk-note{font-size:11px;color:var(--muted);line-height:1.4}
 #btn-tasks{position:relative}#tk-badge{position:absolute;right:-4px;top:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#c0143c;color:#fff;font:700 10px/17px Inter;text-align:center}
 #wg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:46;width:min(420px,92vw);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -13030,8 +13063,10 @@ const Winter = {
         const b = document.createElement('button'); b.className = 'ib glass'; b.id = 'btn-tasks'; b.title = 'Хайрын даалгавар'; b.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><span id="tk-badge">0</span>';
         $('hud-tr').insertBefore(b, $('btn-voice'));
         const P = document.createElement('div'); P.id = 'tk-panel'; P.className = 'glass hidden'; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'Хайрын даалгавар');
-        P.innerHTML = `<div class="tk-h"><span>Хайрын даалгавар</span><span id="tk-n" style="font:700 13px Inter">0/0</span></div><div class="tk-bar"><div id="tk-prog"></div></div><div class="tk-note" id="tk-rw"></div><div class="tk-note">Тоглоом бүрт 1–3 ★. Од цуглуулж ороолт, малгай, аврора, мөсөн баримал нээнэ. «👣 Хөтлөх» — гэрэлтэх мөр дагаж алхана; нэг очсон газар руу ⚡-ээр шууд очно.</div><div id="tk-list"></div>`;
+        P.innerHTML = `<div class="tk-h"><span>Хайрын даалгавар</span><span class="tk-hr"><span id="tk-n" style="font:700 13px Inter">0/0</span><button id="tk-x" type="button" aria-label="Хаах"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></span></div><div class="tk-bar"><div id="tk-prog"></div></div><div class="tk-note" id="tk-rw"></div><div id="tk-list"></div>`;
         document.body.append(P);
+        $('tk-x').onclick = () => Tasks.close();
+        document.addEventListener('pointerdown', e => { if (!P.classList.contains('hidden') && !P.contains(e.target) && !b.contains(e.target)) Tasks.close(); });
         const W = document.createElement('div'); W.id = 'wg'; W.className = 'glass hidden'; W.setAttribute('role', 'dialog'); document.body.append(W);
         const MGel = document.createElement('div'); MGel.id = 'mg'; MGel.className = 'glass hidden'; MGel.setAttribute('role', 'dialog'); document.body.append(MGel);
         const GD = document.createElement('div'); GD.id = 'gd'; GD.className = 'hidden'; GD.innerHTML = '<div id="gd-a">➤</div><div id="gd-t"></div><button id="gd-x" aria-label="Хөтлөхийг болих">✕</button>'; document.body.append(GD);
@@ -13083,7 +13118,7 @@ const Winter = {
         const QZ = document.createElement('div'); QZ.id = 'qz-hud'; QZ.className = 'glass hidden'; QZ.innerHTML = `<div id="qz-top"><span id="qz-step">${W_IC.quiz}<span>1/5</span></span><button id="qz-x" aria-label="Гарах">${W_IC.close}</button></div><div id="qz-q"></div><div id="qz-opts"></div>`; document.body.append(QZ);
         $('qz-x').onclick = () => CoupleQuiz.stop(true);
         addEventListener('resize', () => MG.fit());
-        b.onclick = () => { const show = P.classList.contains('hidden'); P.classList.toggle('hidden', !show); b.classList.toggle('on', show); if (show) Tasks.render(); };
+        b.onclick = () => Tasks.toggle();
         addEventListener('keydown', e => {
             if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
             if (MG.on) { if (MG.key(e, true)) { e.preventDefault(); e.stopImmediatePropagation(); } }
@@ -13102,6 +13137,7 @@ const Winter = {
             else if (e.code === 'Escape' && CoupleQuiz.on) CoupleQuiz.stop(true);
             else if (e.code === 'Escape' && ScopeView.on) ScopeView.stop();
             else if (e.code === 'Escape' && WorldMap.open) WorldMap.close();
+            else if (e.code === 'Escape' && !P.classList.contains('hidden')) Tasks.close();
             else if (e.code === 'KeyM' && playing() && !MG.on && !SledRide.on && !IceRhythm.on && !ScopeView.on) { e.preventDefault(); WorldMap.open ? WorldMap.close() : WorldMap.show(); }
             else if (e.code === 'Escape' && !$('wg').classList.contains('hidden')) this.close();
         }, true);
@@ -16711,13 +16747,13 @@ const Cocoa3D = {
 
 /* ---------- rewards for stars: scarves, hats, an aurora, an ice-heart sculpture ---------- */
 const Rewards = {
-    list: [[6, 'scarf', '🧣 Өвлийн ороолт'], [12, 'hat', '🧶 Ноосон малгай'], [18, 'aurora', '🌌 Тэнгэрийн туяа (аврора)'], [24, 'sculpt', '💎 Мөсөн зүрх баримал']],
+    list: [[6, 'scarf', 'Өвлийн ороолт'], [12, 'hat', 'Ноосон малгай'], [18, 'aurora', 'Тэнгэрийн туяа (аврора)'], [24, 'sculpt', 'Мөсөн зүрх баримал']],
     on: new Set(), aur: null,
     total() { return MG_IDS.reduce((a, id) => a + (MG.best[id] || 0), 0); },
     next() { const n = this.total(); return this.list.find(r => r[0] > n); },
     check(silent) {
         const n = this.total();
-        this.list.forEach(([k, id, nm]) => { if (n >= k && !this.on.has(id)) { this.on.add(id); try { this.apply(id); } catch (e) { console.warn(e); } if (!silent) { showToast(`🎁 ${n}★ — шагнал: ${nm}!`, 4600); if (me) heartBurst(me.root.position.x, 2, me.root.position.z, 20); } } });
+        this.list.forEach(([k, id, nm]) => { if (n >= k && !this.on.has(id)) { this.on.add(id); try { this.apply(id); } catch (e) { console.warn(e); } if (!silent) { showToast(`${n}★ шагнал нээгдлээ: ${nm}`, 4200); if (me) heartBurst(me.root.position.x, 2, me.root.position.z, 20); } } });
     },
     apply(id) {
         if (id === 'scarf') [HIM, HER].forEach((A, k) => {
