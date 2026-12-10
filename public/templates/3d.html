@@ -11688,6 +11688,7 @@ function refreshPreview(next) {
     if (appearanceKey(data) !== appearanceKey(previous)) applyLook();
     if (data.him !== previous.him || data.her !== previous.her || data.start !== previous.start) refreshNameTextures();
     syncFrameMedia(previous);
+    if (typeof GazeboScene !== 'undefined' && (data.speechAudio || '') !== (previous.speechAudio || '')) GazeboScene.preloadAudio(data.speechAudio);
     data.frames.forEach((f, i) => {
         if (f.title !== previous.frames[i].title || f.date !== previous.frames[i].date) updatePlacard(i);
     });
@@ -13786,6 +13787,7 @@ function buildWorld2(pine) {
       // Framing winter spruces around the outer perimeter of the circular plaza
       pine(16.6, -59.5, 1.15); pine(39.4, -59.5, 1.2); pine(16.2, -44.2, 0.98); pine(39.8, -44.2, 1.05); }
       GazeboScene.build();
+      GazeboScene.initAudio();
 }
 
 /* =====================================================================
@@ -14142,13 +14144,109 @@ const GazeboScene = {
         }
     },
 
-    stopAudio() {
-        if (this.audioEl) {
-            try { this.audioEl.pause(); this.audioEl.src = ''; } catch { }
+    _el: null, _unlocked: false, _srcLoaded: '', _playGen: 0, _retried: false, audioFailed: false,
+    initAudio() {
+        if (this._el) return;
+        const el = document.createElement('audio');
+        el.preload = 'auto';
+        el.playsInline = true;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('webkit-playsinline', '');
+        el.style.display = 'none';
+        document.body.appendChild(el);
+        this._el = el;
+        el.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(el.duration) && el.duration > 0.5) this.speechDur = el.duration;
+        });
+        el.addEventListener('durationchange', () => {
+            if (Number.isFinite(el.duration) && el.duration > 0.5) this.speechDur = el.duration;
+        });
+        el.addEventListener('playing', () => {
+            if (this.phase !== 'speaking') return;
+            this.audioPlaying = true;
+            this.audioNeedTap = false;
+            this.audioFailed = false;
+            this.renderUI(true);
+        });
+        el.addEventListener('ended', () => {
+            if (this.phase !== 'speaking') return;
+            this.audioPlaying = false;
+            this.finishSpeech(false);
+        });
+        el.addEventListener('error', () => {
+            if (this.phase !== 'speaking' || !this._srcLoaded) return;
+            if (!this._retried) {
+                this._retried = true;
+                const u = this._srcLoaded;
+                setTimeout(() => {
+                    if (this.phase !== 'speaking' || !this._el) return;
+                    try {
+                        this._el.src = u;
+                        this._el.load();
+                        const p = this._el.play();
+                        if (p && p.catch) p.catch(() => { this.audioPlaying = false; this.audioNeedTap = true; this.renderUI(true); });
+                    } catch { }
+                }, 350);
+                return;
+            }
+            console.warn('[GazeboScene] audio playback failed for', this._srcLoaded);
+            this.audioPlaying = false;
+            this.audioNeedTap = false;
+            this.audioFailed = true;
             this.audioEl = null;
+            this.speechDur = Math.max(10, this._subLines.length * 4.5);
+            this.renderUI(true);
+        });
+        // Unlock the persistent <audio> element on first user gesture so Safari/iOS/Chrome allow remote MP playback!
+        const onGesture = () => {
+            if (this.phase === 'speaking' && this.audioNeedTap && this._el) {
+                this.tapPlayAudio();
+                return;
+            }
+            if (this._unlocked || !this._el) return;
+            this._unlocked = true;
+            const curUrl = (data.speechAudio || '').trim();
+            try {
+                if (curUrl) {
+                    if (this._srcLoaded !== curUrl) { this._el.src = curUrl; this._srcLoaded = curUrl; }
+                } else {
+                    this._el.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+                    this._srcLoaded = '';
+                }
+                this._el.muted = true;
+                const p = this._el.play();
+                if (p && p.then) {
+                    p.then(() => { if (this.phase !== 'speaking') { this._el.pause(); try { this._el.currentTime = 0; } catch { } } this._el.muted = false; })
+                     .catch(() => { this._el.muted = false; this._unlocked = false; });
+                } else {
+                    if (this.phase !== 'speaking') { this._el.pause(); try { this._el.currentTime = 0; } catch { } }
+                    this._el.muted = false;
+                }
+            } catch { this._unlocked = false; }
+        };
+        window.addEventListener('pointerdown', onGesture, { passive: true });
+        window.addEventListener('keydown', onGesture, { passive: true });
+        if (data.speechAudio) this.preloadAudio(data.speechAudio);
+    },
+
+    preloadAudio(url) {
+        this.initAudio();
+        const u = String(url || '').trim();
+        if (!u || !this._el || this._srcLoaded === u) return;
+        this._srcLoaded = u;
+        this._el.src = u;
+        try { this._el.load(); } catch { }
+    },
+
+    stopAudio() {
+        this._playGen++;
+        if (this._el) {
+            try { this._el.pause(); this._el.currentTime = 0; } catch { }
         }
+        this.audioEl = null;
         this.audioPlaying = false;
         this.audioNeedTap = false;
+        this.audioFailed = false;
         this.duckBGM(false);
     },
 
@@ -14219,7 +14317,7 @@ const GazeboScene = {
         this.setBouquetOwner(A);
     },
 
-    startSpeech(fromRemote = false) {
+    startSpeech(fromRemote = false, remoteUrl = '') {
         if (!this.speaker) return;
         this.phase = 'speaking';
         this.speechT = 0;
@@ -14227,7 +14325,8 @@ const GazeboScene = {
         this.placeSpeakerAtPodium(this.speaker);
         setExpr(this.speaker, 'happy');
         if (this.listener) setExpr(this.listener, 'smile');
-        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'speech' });
+        const url = (data.speechAudio || remoteUrl || '').trim();
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'speech', role: this.speaker === HIM ? 'him' : 'her', url });
 
         // Build fallback subtitle lines from the couple's heartfelt letter
         const rawLetter = String(data.letter || '').trim();
@@ -14237,34 +14336,40 @@ const GazeboScene = {
 
         this.stopAudio();
         this.duckBGM(true);
-        const url = (data.speechAudio || '').trim();
-        if (url) {
-            const el = new window.Audio(url);
-            el.preload = 'auto';
+        this.initAudio();
+        if (url && this._el) {
+            const el = this._el;
+            const gen = ++this._playGen;
+            this._retried = false;
+            this.audioFailed = false;
+            if (this._srcLoaded !== url) {
+                this._srcLoaded = url;
+                el.src = url;
+                try { el.load(); } catch { }
+            }
+            el.muted = false;
             el.volume = 1.0;
-            el.addEventListener('loadedmetadata', () => {
-                if (Number.isFinite(el.duration) && el.duration > 1) this.speechDur = el.duration;
-            });
-            el.addEventListener('ended', () => {
-                this.audioPlaying = false;
-                if (this.phase === 'speaking') this.finishSpeech(false);
-            });
-            el.addEventListener('error', () => {
-                this.audioPlaying = false;
-                this.audioNeedTap = false;
-                this.audioEl = null;
-                this.speechDur = Math.max(10, this._subLines.length * 4.5);
-                this.renderUI(true);
-            });
+            try { el.currentTime = 0; } catch { }
             this.audioEl = el;
+            this.speechDur = (Number.isFinite(el.duration) && el.duration > 0.5) ? el.duration : 25;
             const p = el.play();
             if (p && p.then) {
-                p.then(() => { this.audioPlaying = true; this.audioNeedTap = false; this.renderUI(true); })
-                 .catch(() => { this.audioPlaying = false; this.audioNeedTap = true; this.renderUI(true); });
+                p.then(() => {
+                    if (gen !== this._playGen) return;
+                    this.audioPlaying = true;
+                    this.audioNeedTap = false;
+                    this._unlocked = true;
+                    this.renderUI(true);
+                }).catch(() => {
+                    if (gen !== this._playGen) return;
+                    this.audioPlaying = false;
+                    this.audioNeedTap = true;
+                    this.renderUI(true);
+                });
             } else {
                 this.audioPlaying = true;
+                this.audioNeedTap = false;
             }
-            this.speechDur = 25; // updated once metadata loads
         } else {
             this.speechDur = clamp(this._subLines.length * 4.2, 10, 24);
         }
@@ -14272,10 +14377,13 @@ const GazeboScene = {
     },
 
     tapPlayAudio() {
-        if (!this.audioEl) return;
-        const p = this.audioEl.play();
+        const el = this.audioEl || this._el;
+        if (!el) return;
+        el.muted = false;
+        el.volume = 1.0;
+        const p = el.play();
         if (p && p.then) {
-            p.then(() => { this.audioPlaying = true; this.audioNeedTap = false; this.renderUI(true); }).catch(() => { });
+            p.then(() => { this.audioPlaying = true; this.audioNeedTap = false; this._unlocked = true; this.renderUI(true); }).catch(() => { });
         }
     },
 
@@ -14382,7 +14490,10 @@ const GazeboScene = {
         const who = d.role === 'him' ? HIM : d.role === 'her' ? HER : partner;
         if (d.act === 'sit') this.sitSofa(true, who);
         else if (d.act === 'podium') this.stepPodium(true, who);
-        else if (d.act === 'speech') this.startSpeech(true);
+        else if (d.act === 'speech') {
+            if (!this.speaker) { this.speaker = who; this.active = true; }
+            this.startSpeech(true, typeof d.url === 'string' && isMediaURL(d.url) ? d.url : '');
+        }
         else if (d.act === 'walkout') this.finishSpeech(true);
         else if (d.act === 'present') this.presentBouquet(d.mode, true);
         else if (d.act === 'tease') this.teaseReject(true);
@@ -14418,7 +14529,8 @@ const GazeboScene = {
 
         this.t += dt;
         if (this.phase === 'speaking') {
-            this.speechT = this.audioEl && this.audioPlaying ? this.audioEl.currentTime : (this.speechT + dt);
+            if (this.audioEl && this.audioPlaying) this.speechT = this.audioEl.currentTime;
+            else if (!this.audioEl || this.audioFailed) this.speechT += dt;
             const prog = clamp(this.speechT / Math.max(1, this.speechDur), 0, 1);
             const fill = $('gz-prog-fill'); if (fill) fill.style.width = (prog * 100).toFixed(1) + '%';
             // Update subtitle text when using letter fallback (or show live voice status)
@@ -14427,7 +14539,9 @@ const GazeboScene = {
                 if (this.audioEl && this.audioPlaying) {
                     const m = Math.floor(this.speechT / 60), s = Math.floor(this.speechT % 60);
                     txt.textContent = `Сэтгэлийн дуу хоолой эгшиглэж байна… (${m}:${String(s).padStart(2, '0')})`;
-                } else if (!this.audioEl && this._subLines.length) {
+                } else if (this.audioEl && this.audioNeedTap) {
+                    txt.textContent = 'Дуу хоолойг сонсохын тулд доорх товч дээр дарна уу';
+                } else if ((!this.audioEl || this.audioFailed) && this._subLines.length) {
                     const idx = Math.min(this._subLines.length - 1, Math.floor(prog * this._subLines.length));
                     txt.textContent = `«${this._subLines[idx]}»`;
                 }
@@ -14641,8 +14755,9 @@ const GazeboScene = {
         this.bindUI();
         const ui = $('gz-ui'), bar = $('gz-bar'), sub = $('gz-sub'), lbl = $('gz-sub-lbl');
         const inGz = this.isMeIn();
+        const nearSpeech = this.phase === 'speaking' && me && Math.hypot(me.root.position.x - this.CX, me.root.position.z - this.CZ) < 18;
         document.body.classList.toggle('gz-open', inGz);
-        if (!inGz) { ui.classList.add('hidden'); return; }
+        if (!inGz && !nearSpeech) { ui.classList.add('hidden'); return; }
         ui.classList.remove('hidden');
 
         const isSp = this.speaker === me, isLi = this.listener === me;
