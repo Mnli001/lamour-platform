@@ -4350,10 +4350,12 @@ function washTexture() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+const NY_FRAME_COLS = [0xff4b6e, 0xffd166, 0x3ee88a, 0x5cc8ff, 0xff8c42, 0xe28cff];
+const NY_FRAME_BULBS = 36;
 function createFrame(i) {
     const slot = FRAME_SLOTS[i];
     const g = new THREE.Group(); g.position.copy(slot.pos); g.rotation.y = slot.ry; scene.add(g);
-    const fr = { i, slot, g, w: 2, h: 1.5, aspect: 4 / 3 };
+    const fr = { i, slot, g, w: 2, h: 1.5, aspect: 4 / 3, nyBulbs: [] };
     fr.gold = new THREE.Mesh(new THREE.BufferGeometry(), MAT.gold); g.add(fr.gold);
     fr.back = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), MAT.darkMarble); g.add(fr.back);
     fr.matB = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), MAT.matBoard); g.add(fr.matB);
@@ -4366,6 +4368,14 @@ function createFrame(i) {
     g.add(fr.plMesh);
     fr.glowA = glowS.add(0, 0, 0, 1.45, 0xffdca8, 0, 0.5);
     fr.glowB = glowS.add(0, 0, 0, 0.26, 0xfff3dc, 0, 1.0);
+    if (nyActive()) {
+        for (let k = 0; k < NY_FRAME_BULBS; k++) {
+            const c = NY_FRAME_COLS[(k + i) % NY_FRAME_COLS.length];
+            const id = glowS.add(0, 0, 0, 0.28, c, 1.25, 1.05);
+            fr.nyBulbs.push(id);
+            NY.lights.push({ id, c, ph: i * 1.1 + k * 0.45 });
+        }
+    }
     FRAMES[i] = fr;
     fr.base = makePaintingTexture(i);
     setFrameTexture(i, fr.base.tex, fr.base.aspect);
@@ -4388,6 +4398,21 @@ function layoutFrame(fr, aspect) {
     fr.g.updateMatrixWorld(true);
     const lp = new V3(0, h / 2 + m + b + 0.27, 0.38); fr.g.localToWorld(lp);
     glowS.set(fr.glowA, lp.x, lp.y - 0.05, lp.z); glowS.set(fr.glowB, lp.x, lp.y - 0.04, lp.z);
+    if (fr.nyBulbs && fr.nyBulbs.length) {
+        const hw = w / 2 + m + b + 0.04, hh = h / 2 + m + b + 0.04;
+        const W = hw * 2, Hh = hh * 2, perim = 2 * (W + Hh), N = fr.nyBulbs.length;
+        const bp = new V3();
+        for (let k = 0; k < N; k++) {
+            let s = (k / N) * perim, lx = 0, ly = 0;
+            const wave = Math.sin(k * 1.9) * 0.024;
+            if (s < W) { lx = -hw + s; ly = hh + wave; }
+            else if (s < W + Hh) { lx = hw + wave; ly = hh - (s - W); }
+            else if (s < 2 * W + Hh) { lx = hw - (s - W - Hh); ly = -hh - wave; }
+            else { lx = -hw - wave; ly = -hh + (s - 2 * W - Hh); }
+            bp.set(lx, ly, 0.135); fr.g.localToWorld(bp);
+            glowS.set(fr.nyBulbs[k], bp.x, bp.y, bp.z);
+        }
+    }
 }
 
 function setFrameTexture(i, tex, aspect) {
@@ -11951,7 +11976,7 @@ async function boot() {
     MAT.matBoard = std({ color: 0xfbf5ec, roughness: 0.9 });
     MAT.wash = new THREE.MeshBasicMaterial({ map: washTexture(), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
     buildEnvironment();
-    glowS = new GlowField(4500); glowD = new GlowField(170); heartFX = new GlowField(90, texHeart());
+    glowS = new GlowField(5500); glowD = new GlowField(170); heartFX = new GlowField(90, texHeart());
     scene.add(glowS.points, glowD.points, heartFX.points);
     scene.add(S);
     buildSkyAndLights();
