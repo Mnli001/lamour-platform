@@ -3091,7 +3091,7 @@ function rtRug() {
         for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.save(); g.translate(c, c); g.rotate(a); g.beginPath(); g.moveTo(0, -c * 0.05); g.bezierCurveTo(c * 0.08, -c * 0.14, c * 0.05, -c * 0.24, 0, -c * 0.27); g.bezierCurveTo(-c * 0.05, -c * 0.24, -c * 0.08, -c * 0.14, 0, -c * 0.05); g.fill(); g.restore(); }
     });
 }
-function rtWindow() {            // an arched window onto the city at night, frame and all
+function rtWindow(withMoon = true) {            // an arched window onto the city at night, frame and all
     const W = 512, H = 1024;
     return canvasTex(W, H, (g) => {
         g.clearRect(0, 0, W, H);
@@ -3099,8 +3099,8 @@ function rtWindow() {            // an arched window onto the city at night, fra
         arch(0); g.fillStyle = '#b8893c'; g.fill();
         arch(18); g.save(); g.clip();
         const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b1030'); sky.addColorStop(0.55, '#2a1a4a'); sky.addColorStop(0.8, '#6a2a4a'); sky.addColorStop(1, '#1a0c18'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-        for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.8})`; g.fillRect(Math.random() * W, Math.random() * H * 0.5, 1.6, 1.6); }
-        g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(W * 0.7, H * 0.2, 34, 0, TAU); g.fill(); g.fillStyle = '#131a3c'; g.beginPath(); g.arc(W * 0.7 + 14, H * 0.2 - 8, 30, 0, TAU); g.fill();
+        for (let i = 0; i < 95; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.85})`; g.fillRect(Math.random() * W, Math.random() * H * 0.52, 1.6, 1.6); }
+        if (withMoon) { g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(W * 0.7, H * 0.2, 34, 0, TAU); g.fill(); g.fillStyle = '#131a3c'; g.beginPath(); g.arc(W * 0.7 + 14, H * 0.2 - 8, 30, 0, TAU); g.fill(); }
         for (let i = 0; i < 16; i++) { const bw = 26 + Math.random() * 48, bh = 120 + Math.random() * 330, bx = i * 34 - 10; g.fillStyle = '#0d0a18'; g.fillRect(bx, H - 40 - bh, bw, bh); for (let y = H - 50 - bh + 12; y < H - 60; y += 16) for (let x = bx + 5; x < bx + bw - 6; x += 10) if (Math.random() < 0.42) { g.fillStyle = Math.random() < 0.7 ? 'rgba(255,205,130,0.9)' : 'rgba(255,240,210,0.9)'; g.fillRect(x, y, 5, 8); } }
         for (let i = 0; i < 26; i++) { const x = Math.random() * W, y = H * (0.6 + Math.random() * 0.36), r = 8 + Math.random() * 22, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, ['rgba(255,190,110,0.5)', 'rgba(255,120,150,0.4)', 'rgba(255,230,180,0.45)'][i % 3]); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
         g.restore();
@@ -3417,16 +3417,33 @@ function buildRestaurant() {
     // coffered ceiling (kept clear of y=H ceiling plane so beams never z-fight)
     for (let z = z0 + 1.2; z < z1; z += 3.1) { boxM(W - 0.04, 0.21, 0.3, MAT.rWood, cx, H - 0.115, z); boxM(W - 0.04, 0.02, 0.34, MAT.gold, cx, H - 0.23, z); }
     [-6.2, -3.1, 0, 3.1, 6.2].forEach(x => { if (x) boxM(0.3, 0.18, D - 0.04, MAT.rWood, x, H - 0.1, cz); });
-    // west wall: three tall windows onto the night city, with velvet drapes
-    const wt = rtWindow(), wm = new THREE.MeshBasicMaterial({ map: wt, transparent: true, toneMapped: false });
-    [14.6, 19.1, 23.6].forEach(z => {
-        const w = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3.8), wm); w.position.set(x0 + 0.07, 3.1, z); w.rotation.y = Math.PI / 2; scene.add(w);
+    // west wall: three tall windows onto the night city, with velvet drapes (moon only in center window)
+    const wmMoon = new THREE.MeshBasicMaterial({ map: rtWindow(true), transparent: true, toneMapped: false });
+    const wmStar = new THREE.MeshBasicMaterial({ map: rtWindow(false), transparent: true, toneMapped: false });
+    [14.6, 19.1, 23.6].forEach((z, wi) => {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3.8), wi === 1 ? wmMoon : wmStar); w.position.set(x0 + 0.07, 3.1, z); w.rotation.y = Math.PI / 2; scene.add(w);
         [-1, 1].forEach(s => { for (let k = 0; k < 4; k++) cyl(0.09, 0.11, 4.3, 10, MAT.chairV, x0 + 0.16, 2.95, z + s * (1.12 + k * 0.13)); const tb = mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 16), MAT.gold, x0 + 0.18, 2.1, z + s * 1.32); tb.rotation.y = Math.PI / 2; });
         boxM(0.14, 0.14, 3.4, MAT.gold, x0 + 0.16, 5.15, z);
         glowS.add(x0 + 0.5, 3.0, z, 2.2, 0x9aa8ff, 0.0, 0.14);
     });
-    // east wall: gilt mirrors between sconces
-    [14.6, 19.1].forEach(z => { boxM(1.5, 2.4, 0.03, std({ color: 0xd8cbb8, roughness: 0.04, metalness: 1.0, envMapIntensity: 1.9 }), x1 - 0.07, 2.8, z, S, -Math.PI / 2); boxM(1.72, 2.62, 0.02, MAT.gold, x1 - 0.055, 2.8, z, S, -Math.PI / 2); });
+    // east wall: warm vintage Parisian beveled mirrors with candlelit reflections between sconces
+    const mirTex = canvasTex(256, 384, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, w, h);
+        gr.addColorStop(0, '#3e232a'); gr.addColorStop(0.38, '#5a3438'); gr.addColorStop(0.68, '#2d161d'); gr.addColorStop(1, '#1a0c12');
+        g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        const rg = g.createRadialGradient(w * 0.48, h * 0.34, 8, w * 0.48, h * 0.34, w * 0.65);
+        rg.addColorStop(0, 'rgba(255,214,150,0.42)'); rg.addColorStop(0.45, 'rgba(220,145,105,0.16)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 14; i++) {
+            const bx = 34 + (i * 53) % (w - 68), by = 44 + (i * 71) % (h - 90), br = 5 + (i % 4) * 4;
+            const bg = g.createRadialGradient(bx, by, 0, bx, by, br);
+            bg.addColorStop(0, 'rgba(255,232,185,0.52)'); bg.addColorStop(1, 'rgba(255,200,130,0)');
+            g.fillStyle = bg; g.fillRect(bx - br, by - br, br * 2, br * 2);
+        }
+        g.strokeStyle = 'rgba(230,192,120,0.55)'; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28);
+    });
+    const mirMat = std({ map: mirTex, roughness: 0.14, metalness: 0.55, envMapIntensity: 1.35, emissive: 0x3b2016, emissiveIntensity: 0.32 });
+    [14.6, 19.1].forEach(z => { boxM(1.5, 2.4, 0.03, mirMat, x1 - 0.07, 2.8, z, S, -Math.PI / 2); boxM(1.72, 2.62, 0.02, MAT.gold, x1 - 0.055, 2.8, z, S, -Math.PI / 2); });
     [12.6, 16.85, 21.4].forEach(z => sconce(x1 - 0.06, 2.6, z, -Math.PI / 2));
     [12.4, 16.85, 21.35, 25.8].forEach(z => sconce(x0 + 0.24, 2.6, z, Math.PI / 2));
     // kitchen swing doors
@@ -3473,8 +3490,8 @@ function buildRestaurant() {
     // the light that singles this table out
     const spot = new THREE.SpotLight(0xffd9a8, QUALITY === 'high' ? 3.6 : 2.8, 9, 0.4, 0.7, 1.2);
     spot.position.set(T.x, H - 0.05, T.z); spot.target.position.set(T.x, 0.75, T.z); scene.add(spot); scene.add(spot.target);
-    const beamT = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,226,180,0)'); gr.addColorStop(0.12, 'rgba(255,226,180,0.5)'); gr.addColorStop(1, 'rgba(255,214,160,0.04)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 1.5, H - 0.8, 40, 1, true), new THREE.MeshBasicMaterial({ map: beamT, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    const beamT = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,226,180,0)'); gr.addColorStop(0.18, 'rgba(255,220,165,0.28)'); gr.addColorStop(0.65, 'rgba(255,205,145,0.08)'); gr.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.42, H - 0.8, 40, 1, true), new THREE.MeshBasicMaterial({ map: beamT, transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     beam.position.set(T.x, 0.8 + (H - 0.8) / 2, T.z); scene.add(beam);
     lathe([[0.001, 0.14], [0.1, 0.14], [0.2, 0.02], [0.21, 0], [0.19, 0], [0.09, 0.12], [0.001, 0.12]], 28, MAT.gold).position.set(T.x, H - 0.16, T.z);
     glowS.add(T.x, H - 0.16, T.z, 0.9, 0xffe0b0, 0.0, 0.6);
@@ -3520,7 +3537,7 @@ function wingShell(sign) {
 function buildEastWing() {
     wingShell(1);
     bench(2, 20.25, 0, 0, 'Анхны Мөчүүд');
-    topiary(12.6, -5.2, 'east'); topiary(12.6, 5.2, 'east'); topiary(28.2, -5.0, 'east'); topiary(28.2, 5.0, 'east');
+    topiary(13.1, -4.85, 'east'); topiary(13.1, 4.85, 'east'); if (!nyActive()) { topiary(28.2, -5.0, 'east'); topiary(28.2, 5.0, 'east'); }
     // sculpture: two intertwined ribbons forming a heart
     const g = new THREE.Group(); g.position.set(26.6, 0, 0); S.add(g);
     const d = lathe([[0.001, 0], [1.25, 0], [1.25, 0.12], [1.15, 0.18], [0.001, 0.18]], 40, MAT.darkMarble, g); d.receiveShadow = true;
@@ -3559,7 +3576,7 @@ function buildEastWing() {
 function buildWestWing() {
     wingShell(-1);
     bench(3, -20.25, 0, Math.PI, 'Хамтын Аялал');
-    topiary(-12.6, -5.2, 'west'); topiary(-12.6, 5.2, 'west'); topiary(-28.2, -5.0, 'west'); topiary(-28.2, 5.0, 'west');
+    topiary(-13.1, -4.85, 'west'); topiary(-13.1, 4.85, 'west'); if (!nyActive()) { topiary(-28.2, -5.0, 'west'); topiary(-28.2, 5.0, 'west'); }
     // starry ceiling
     for (let i = 0; i < 90; i++) glowS.add(-20.25 + rand(-8.6, 8.6), 7.55, rand(-6, 6), rand(0.05, 0.14), Math.random() > 0.3 ? 0xfff1dc : 0xffb8d0, 1, 0.9);
     const g = new THREE.Group(); g.position.set(-26.6, 0, 0); S.add(g);
@@ -3613,17 +3630,21 @@ function buildConservatory() {
         for (let f = 1; f < 22; f++) { const a = f / 22 * Math.PI; glowS.add(Math.cos(a) * 9.0, 0.4 + Math.sin(a) * 9.0, z, 0.32, f % 3 ? 0xffe2b0 : 0xffb6c8, 1, 0.9); }
     });
     for (let z = -13.8; z > -25.3; z -= 0.6) { const sag = Math.sin(((z + 13.8) / 3.8) * Math.PI) * 0.45; glowS.add(0, 9.35 - Math.abs(sag), z, 0.22, 0xfff0d0, 1, 0.8); }
-    // cherry trees
+    // cherry blossom trees (layered organic clouds + warm fairy-light sparkles)
+    const blLight = std({ color: 0xffd6e2, roughness: 0.72, emissive: 0x3a1020, emissiveIntensity: 0.22 });
     [[-6.9, -15.6], [6.9, -15.6], [-6.9, -23.4], [6.9, -23.4]].forEach(([tx, tz]) => {
         const g = new THREE.Group(); g.position.set(tx, 0, tz); S.add(g);
-        lathe([[0.001, 0], [0.55, 0], [0.75, 0.75], [0.8, 0.82], [0.001, 0.82]], 20, MAT.trim, g);
-        const tr = mesh(new THREE.CylinderGeometry(0.08, 0.16, 2.6, 8), MAT.trunk, 0, 2.0, 0, g); tr.rotation.z = 0.08;
-        const br1 = mesh(new THREE.CylinderGeometry(0.04, 0.07, 1.3, 6), MAT.trunk, 0.35, 3.1, 0, g); br1.rotation.z = -0.7;
-        const br2 = mesh(new THREE.CylinderGeometry(0.04, 0.07, 1.2, 6), MAT.trunk, -0.3, 3.15, 0.1, g); br2.rotation.z = 0.8;
-        [[0, 3.6, 0, 1.15], [-0.85, 3.25, 0.4, 0.85], [0.85, 3.3, -0.35, 0.9], [0.1, 4.3, 0.1, 0.8], [0.4, 3.9, 0.6, 0.6]].forEach(([bx, by, bz, br]) => {
-            const p = mesh(new THREE.IcosahedronGeometry(br, 1), MAT.blossom, bx, by, bz, g); p.castShadow = true;
+        lathe([[0.001, 0], [0.52, 0], [0.68, 0.72], [0.74, 0.8], [0.001, 0.8]], 20, MAT.trim, g);
+        const tr = mesh(new THREE.CylinderGeometry(0.075, 0.15, 2.55, 10), MAT.trunk, 0, 1.98, 0, g); tr.rotation.z = 0.07;
+        const br1 = mesh(new THREE.CylinderGeometry(0.035, 0.065, 1.35, 8), MAT.trunk, 0.36, 3.05, 0.06, g); br1.rotation.z = -0.72;
+        const br2 = mesh(new THREE.CylinderGeometry(0.035, 0.065, 1.25, 8), MAT.trunk, -0.34, 3.12, -0.08, g); br2.rotation.z = 0.78;
+        const br3 = mesh(new THREE.CylinderGeometry(0.03, 0.05, 1.0, 8), MAT.trunk, 0.04, 3.25, 0.32, g); br3.rotation.x = 0.65;
+        [[0, 3.65, 0, 0.92, 0], [-0.82, 3.28, 0.32, 0.72, 1], [0.84, 3.32, -0.28, 0.74, 1], [0.08, 4.18, 0.08, 0.68, 0], [0.46, 3.78, 0.52, 0.56, 1], [-0.42, 3.72, -0.46, 0.58, 0], [0.55, 3.2, 0.45, 0.48, 1], [-0.62, 3.45, -0.22, 0.52, 1]].forEach(([bx, by, bz, br, lm]) => {
+            const p = mesh(new THREE.IcosahedronGeometry(br, 2), lm ? blLight : MAT.blossom, bx, by, bz, g);
+            p.scale.set(1.12, 0.78, 1.06); p.castShadow = true;
         });
-        obstacles.push({ t: 'c', x: tx, z: tz, r: 0.95 });
+        glowS.add(tx, 3.45, tz, 1.3, 0xffc6d6, 0.25, 0.55);
+        obstacles.push({ t: 'c', x: tx, z: tz, r: 0.92 });
     });
     // reflecting pools removed to keep Moon Terrace walkways wide open
     // floor lanterns lining the path
@@ -3686,16 +3707,22 @@ function buildConservatory() {
       const gid = glowS.add(2.25, 1.78, -17.0, 1.2, 0xffd280, 0.7, 0.7);
       dyn.capsule = { gem, gid };
       obstacles.push({ t: 'c', x: 2.25, z: -17.0, r: 0.45 }); }
-    // distant backdrop silhouette trees (fixed coordinates strictly west/behind Moonlit Terrace, completely clear of the Winter Park & all paths)
+    // distant backdrop snow-capped evergreen pines (west/behind Moonlit Terrace, matching the Winter Park forest)
+    const bgPine = std({ color: 0x163226, roughness: 0.88 });
+    const bgSnow = std({ color: 0xdce6f5, roughness: 0.76 });
     [
         [-18, -36, 6.2], [-26, -42, 7.8], [-34, -34, 5.6], [-42, -46, 8.4],
         [-22, -52, 7.1], [-36, -58, 8.6], [-48, -38, 6.8], [-54, -54, 7.9],
         [-16, -60, 6.5], [-28, -66, 8.2], [-44, -64, 7.4], [-58, -44, 6.9],
         [-14, -46, 5.4], [-32, -48, 6.7]
     ].forEach(([x, z, h]) => {
-        const t = new THREE.Mesh(new THREE.ConeGeometry(h * 0.28, h, 7), MAT.ground);
-        t.position.set(x, h / 2, z);
-        scene.add(t);
+        const s = h / 6.2;
+        cyl(0.22 * s, 0.3 * s, 1.2 * s, 6, MAT.trunk, x, 0.6 * s, z);
+        [[1.75, 2.4, 2.0], [1.35, 2.1, 3.45], [0.92, 1.85, 4.75]].forEach(([r, hh, y]) => {
+            mesh(new THREE.ConeGeometry(r * s, hh * s, 8), bgPine, x, y * s, z);
+            const cap = mesh(new THREE.ConeGeometry(r * s * 0.84, hh * s * 0.48, 8), bgSnow, x, (y + hh * 0.28) * s, z);
+            cap.rotation.y = 0.35;
+        });
     });
 }
 
@@ -4086,8 +4113,8 @@ function buildNYRotunda() {
     NY.digits = [];
     NY_YEAR.split('').forEach((ch, i) => {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: nyDigitTex(ch), transparent: true, depthWrite: false }));
-        sp.scale.set(1.0, 1.25, 1); const x = (i - 1.5) * 1.0; sp.position.set(x, 4.9, -3.4); scene.add(sp);
-        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(x, 4.3, -3.4), new V3(x * 0.3, 1.9, -2.2)]), new THREE.LineBasicMaterial({ color: 0xf3e1c2, transparent: true, opacity: 0.45 }));
+        sp.scale.set(0.88, 1.1, 1); const x = (i - 1.5) * 0.86; sp.position.set(x, 5.25, -3.5); scene.add(sp);
+        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(x, 4.7, -3.5), new V3(x * 0.3, 1.9, -2.2)]), new THREE.LineBasicMaterial({ color: 0xf3e1c2, transparent: true, opacity: 0.42 }));
         scene.add(line); NY.digits.push({ sp, line, x, ph: i * 1.3 });
     });
     glowS.add(0, 4.9, -3.2, 3.5, 0xffcf7a, 0.05, 0.25);
@@ -4164,10 +4191,10 @@ function buildNYWreath(x, y, z, ry, sc = 1) {
     mesh(new THREE.SphereGeometry(0.08, 8, 6), MAT.gold, 0, 0.72, 0.17, g);
 }
 function buildNYWings() {
-    // Festive wreaths above East, West, North archways & South wall
+    // Festive wreaths above East, West & North archways (kept clear of the North New Year banner)
     buildNYWreath(11.1, 6.25, 0, -Math.PI / 2, 1.05);
     buildNYWreath(-11.1, 6.25, 0, Math.PI / 2, 1.05);
-    buildNYWreath(0, 6.5, -11.1, 0, 1.15);
+    buildNYWreath(0, 7.15, -10.85, 0, 0.86);
     // Overhead pine + fairy light swags in East & West wings
     const cols = [0xffe4a0, 0xff809e, 0xfff5d6];
     [-1, 1].forEach(sign => {
@@ -9985,17 +10012,22 @@ const EmoteSys = {
                 if (holdCam) {
                     setArm('R', at(hd, -0.15, -0.16, 0.18), -0.34, -0.56, 0.12, 'peace', dir(0.22, 0.94, 0.12), dir(0, 0, 1));
                 } else {
-                    const wX = A.D.shX + 0.055;
-                    setArm('R', at(ch, -wX, -0.19, 0.04), -0.52, -0.22, -0.06, 'fist', dir(0.48, -0.84, 0.15), dir(0.85, 0.45, 0.1));
-                    setArm('L', at(ch, wX, -0.19, 0.04), 0.52, -0.22, -0.06, 'fist', dir(-0.48, -0.84, 0.15), dir(-0.85, 0.45, 0.1));
+                    const wX = A.D.shX + 0.035;
+                    setArm('R', at(ch, -wX, -0.21, 0.03), -0.38, -0.34, -0.08, 'fist', dir(0.42, -0.86, 0.14), dir(0.82, 0.48, 0.1));
+                    setArm('L', at(ch, wX, -0.21, 0.03), 0.38, -0.34, -0.08, 'fist', dir(-0.42, -0.86, 0.14), dir(-0.82, 0.48, 0.1));
                 }
             }
             if (holdCam) {
                 const isSelf = Selfie.on && Selfie.cam === 'solo' && A === me;
-                const dist = holdCam === 'solo' ? (isSelf ? 0.42 : 0.46) : 0.36;
-                const hOff = holdCam === 'solo' ? (isSelf ? -0.18 : 0.02) : -0.05;
-                const side = holdCam === 'solo' ? (isSelf ? 0.24 : 0.22) : 0.14;
-                setArm('L', at(hd, side, hOff, dist), 0.32, -0.58, 0.14, 'open', dir(-0.15, 0.95, 0.15), dir(-0.25, -0.12, -1));
+                if (isSelf) {
+                    // Front selfie camera IS the phone lens: keep left arm angled gently below the frame so the hand never blocks the viewfinder or face!
+                    setArm('L', at(hd, 0.28, -0.44, 0.30), 0.36, -0.62, 0.10, 'fist', dir(0.1, -0.7, 0.7), dir(-0.2, 0.7, 0.7));
+                } else {
+                    const dist = holdCam === 'solo' ? 0.46 : 0.36;
+                    const hOff = holdCam === 'solo' ? 0.02 : -0.05;
+                    const side = holdCam === 'solo' ? 0.22 : 0.14;
+                    setArm('L', at(hd, side, hOff, dist), 0.32, -0.58, 0.14, 'open', dir(-0.15, 0.95, 0.15), dir(-0.25, -0.12, -1));
+                }
                 if (ph) {
                     ph.visible = !isSelf;
                     ph.position.set(-0.022, -0.068, 0.008);
@@ -10789,14 +10821,18 @@ const Selfie = {
             const R = _v6.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
             const tall = this.pose === 'strong' || this.pose === 'bunny' ? 0.07 : 0;
             cp.copy(M).addScaledVector(F, 1.0 + tall * 1.2).addScaledVector(R, 0.08); cp.y += 0.1 + tall * 0.7;
-            const reach = (this.holder.D.upper + this.holder.D.fore) * 0.90;
-            this.handT.copy(cp).sub(S).normalize().multiplyScalar(reach).add(S);
-            this.handT.y -= 0.14;
+            // Angle holder's camera-arm gently down-forward below viewfinder so hand never blocks bottom-right frame
+            this.handT.copy(S).addScaledVector(R, 0.14).addScaledVector(F, 0.30);
+            this.handT.y -= 0.34;
             cl.copy(M); cl.y += tall;
         } else {
             const tallF = this.pose === 'strong' || this.pose === 'bunny' ? 0.16 : 0;
-            cp.copy(M).addScaledVector(F, 3.05 + tallF * 1.4); cp.y = M.y - 0.06 + tallF * 0.35;
+            const wantD = 3.05 + tallF * 1.4;
             cl.copy(M); cl.y -= 0.18 - tallF * 0.85;
+            _v4.copy(F).multiplyScalar(wantD); _v4.y = (M.y - 0.06 + tallF * 0.35) - cl.y;
+            const len = _v4.length() || 1; _v4.divideScalar(len);
+            const safeD = Math.max(1.25, camCollide(cl, _v4, len));
+            cp.copy(cl).addScaledVector(_v4, safeD);
         }
     },
     arms() {
@@ -10828,7 +10864,7 @@ const Selfie = {
         };
         const hH = head(H), hO = head(O), mid = v().addVectors(hH, hO).multiplyScalar(0.5);
         const friend = this.coupleSub !== 'arm';
-        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * 0.20, -0.02, 0.16), out * 0.34, -0.58, 0.12, 'peace', dir(out * 0.14, 1, 0.05), dir(0, 0, 1));
+        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * (friend ? 0.20 : 0.16), -0.02, 0.16), out * 0.34, -0.58, 0.12, 'peace', dir(out * 0.14, 1, 0.05), dir(0, 0, 1));
         switch (this.pose) {
             case 'lean':
                 // H wraps inner R arm cleanly behind O's back/shoulder; O rests inner L hand gently on H's front chest
@@ -10838,9 +10874,10 @@ const Selfie = {
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'lens': {
-                const P = at(mid, 0, -0.20, 0.34);
-                arm(H, 'R', at(P, 0.085, -0.02, 0), -0.12, -0.56, 0.28, 'cup', dir(-0.55, 0.82, 0.05), dir(-0.85, -0.45, 0.15));
-                arm(O, 'L', at(P, -0.085, -0.02, 0), 0.12, -0.56, 0.28, 'cup', dir(0.55, 0.82, 0.05), dir(0.85, -0.45, 0.15));
+                // Raised couple-heart right between chins so both cupped hands sit squarely inside viewfinder
+                const P = at(mid, 0, -0.07, 0.24);
+                arm(H, 'R', at(P, 0.075, -0.01, 0), -0.12, -0.54, 0.24, 'cup', dir(-0.55, 0.82, 0.05), dir(-0.85, -0.45, 0.15));
+                arm(O, 'L', at(P, -0.075, -0.01, 0), 0.12, -0.54, 0.24, 'cup', dir(0.55, 0.82, 0.05), dir(0.85, -0.45, 0.15));
                 break;
             }
             case 'bunny':
@@ -10855,8 +10892,9 @@ const Selfie = {
                 if (friend) arm(H, 'L', at(hH, 0.11, -0.16, 0.17), 0.34, -0.58, 0.16, 'open', dir(-0.45, 0.85, -0.12), dir(-0.2, 0.2, -1));
                 break;
             case 'strong':
-                arm(H, 'R', at(shoulder(H, 'R'), -0.22, 0.18, 0.10), -0.48, -0.24, 0.08, 'fist', dir(0.25, 0.94, 0.15), dir(0.92, -0.25, 0.2));
-                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.22, 0.18, 0.10), 0.48, -0.24, 0.08, 'fist', dir(-0.25, 0.94, 0.15), dir(-0.92, -0.25, 0.2));
+                // Flex cleanly beside H's own shoulder instead of crossing behind O's head
+                arm(H, 'R', at(shoulder(H, 'R'), -0.08, 0.14, 0.18), -0.18, -0.34, 0.18, 'fist', dir(0.25, 0.94, 0.15), dir(0.92, -0.25, 0.2));
+                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.20, 0.16, 0.10), 0.46, -0.24, 0.08, 'fist', dir(-0.25, 0.94, 0.15), dir(-0.92, -0.25, 0.2));
                 arm(O, 'R', at(hO, -0.15, -0.13, 0.16), -0.32, -0.60, 0.14, 'open', dir(0.42, 0.88, -0.12), dir(0.15, 0.15, -1));
                 break;
             default:
@@ -11544,7 +11582,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, teleport: (x, z, h) => { if (typeof me !== 'undefined' && me) { me.root.position.set(x, 0, z); if (h !== undefined) me.heading = h; } } };
+    window.__AUDIT = { CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, teleport: (x, z, h) => { if (typeof me !== 'undefined' && me) { me.root.position.set(x, 0, z); if (h !== undefined) me.heading = h; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -12095,6 +12133,7 @@ async function boot() {
     HIM.root.position.set(-0.32, 0, 8.6); HER.root.position.set(0.3, 0, 8.6);
     HIM.heading = HER.heading = Math.PI; HIM.prevHeading = HER.prevHeading = Math.PI;
     me = HIM; partner = HER;
+
     buildInteractables(); Winter.inter();
     setLoad(84, 'Бичлэгүүдээ бэлдэж байна...'); await nextFrame();
     syncFrameMedia(null);
@@ -13874,187 +13913,332 @@ const GazeboScene = {
         const meadow = mesh(new THREE.PlaneGeometry(34, 24), MAT.snow, CX, 0.003, -72.5);
         meadow.rotation.x = -Math.PI / 2; meadow.receiveShadow = true;
 
-        // Materials tailored to the white-rose cedar-roof wedding gazebo aesthetic
-        const matWhite = std({ color: 0xfaf7f2, roughness: 0.42, metalness: 0.04 });
-        const matCream = std({ color: 0xf4ece0, roughness: 0.52 });
-        const matWoodDeck = std({ color: 0xe6d6c2, roughness: 0.62 });
+        // Luxury European Bridal Pavilion Materials
+        const matWhite = std({ color: 0xfbf7f0, roughness: 0.34, metalness: 0.05 });
+        const matCream = std({ color: 0xf4ebdd, roughness: 0.42, metalness: 0.04 });
+        const matGold = std({ color: 0xdfb972, roughness: 0.24, metalness: 0.86, envMapIntensity: 1.5 });
+        const matBronze = std({ color: 0x3b2c24, roughness: 0.45, metalness: 0.65 });
+        const matMarbleDeck = std({
+            map: canvasTex(512, 512, (c, w, h) => {
+                c.fillStyle = '#f6efe4'; c.fillRect(0, 0, w, h);
+                for (let i = 0; i < 36; i++) {
+                    c.strokeStyle = i % 2 ? 'rgba(182,158,132,0.16)' : 'rgba(218,195,152,0.14)';
+                    c.lineWidth = 1.2 + Math.random() * 2.4;
+                    c.beginPath(); let x = Math.random() * w, y = Math.random() * h; c.moveTo(x, y);
+                    for (let k = 0; k < 12; k++) { x += (Math.random() - 0.35) * 44; y += (Math.random() - 0.35) * 44; c.lineTo(x, y); }
+                    c.stroke();
+                }
+                c.strokeStyle = 'rgba(204,168,104,0.28)'; c.lineWidth = 2;
+                for (let g = 0; g < w; g += 128) { c.beginPath(); c.moveTo(g, 0); c.lineTo(g, h); c.moveTo(0, g); c.lineTo(w, g); c.stroke(); }
+            }, { repeat: [3, 3] }),
+            color: 0xf9f3ea, roughness: 0.28, metalness: 0.06
+        });
         const cedarTex = canvasTex(256, 256, (c, w, h) => {
-            c.fillStyle = '#9c633b'; c.fillRect(0, 0, w, h);
-            for (let y = 0; y < h; y += 20) {
-                for (let x = 0; x < w; x += 28) {
-                    const shade = 0.86 + Math.random() * 0.28;
-                    c.fillStyle = `rgb(${Math.min(255, (156 * shade) | 0)},${Math.min(255, (98 * shade) | 0)},${Math.min(255, (58 * shade) | 0)})`;
-                    c.fillRect(x + ((y / 20) % 2 ? 12 : 0), y, 26, 18);
-                    c.strokeStyle = 'rgba(42,20,8,0.38)'; c.lineWidth = 1.5;
-                    c.strokeRect(x + ((y / 20) % 2 ? 12 : 0), y, 26, 18);
+            c.fillStyle = '#6f4228'; c.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 16) {
+                for (let x = 0; x < w; x += 24) {
+                    const shade = 0.84 + Math.random() * 0.26;
+                    c.fillStyle = `rgb(${Math.min(255, (118 * shade) | 0)},${Math.min(255, (72 * shade) | 0)},${Math.min(255, (44 * shade) | 0)})`;
+                    c.fillRect(x + ((y / 16) % 2 ? 10 : 0), y, 22, 14);
+                    c.strokeStyle = 'rgba(30,14,6,0.44)'; c.lineWidth = 1.4;
+                    c.strokeRect(x + ((y / 16) % 2 ? 10 : 0), y, 22, 14);
                 }
             }
-        }, { repeat: [6, 3] });
-        const matCedar = std({ map: cedarTex, color: 0xc98a58, roughness: 0.72 });
-        const matChiffon = new THREE.MeshStandardMaterial({ color: 0xfffaf4, roughness: 0.75, transparent: true, opacity: 0.86, side: THREE.DoubleSide });
-        const matVelvet = std({ color: 0xf6ece4, roughness: 0.82 });
-        const matSofaFrame = std({ color: 0xdab674, roughness: 0.28, metalness: 0.78 });
-        const matFoliage = std({ color: 0x2b593c, roughness: 0.78 });
-        const matWhiteRose = std({ color: 0xfffaf4, roughness: 0.46 });
-        const matBlushRose = std({ color: 0xfbe5e8, roughness: 0.48 });
+        }, { repeat: [7, 4] });
+        const matCedar = std({ map: cedarTex, color: 0xb0754a, roughness: 0.68 });
+        const matChiffon = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.65, metalness: 0.04, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+        const matVelvet = std({ color: 0xf7eee7, roughness: 0.78 });
+        const matVelvetBlush = std({ color: 0xf3d4dc, roughness: 0.74 });
+        const matSofaFrame = matGold;
+        const matFoliage = std({ color: 0x224b33, roughness: 0.74 });
+        const matSage = std({ color: 0x3b694e, roughness: 0.76 });
+        const matWhiteRose = std({ color: 0xfffaf4, roughness: 0.42 });
+        const matChampagneRose = std({ color: 0xfbe8d4, roughness: 0.44 });
+        const matBlushRose = std({ color: 0xf7cdd8, roughness: 0.44 });
 
-        // Helper: lush white-rose & hydrangea floral cluster
+        // Lush rounded hemispherical bridal rose & baby's-breath dome (zero flat pancake)
         const flowerDome = (x, y, z, s = 1) => {
             const g = new THREE.Group(); g.position.set(x, y, z);
-            const leafBase = new THREE.Mesh(new THREE.SphereGeometry(0.32 * s, 10, 8), matFoliage);
-            leafBase.scale.set(1.15, 0.72, 1.15); leafBase.position.y = -0.05 * s; g.add(leafBase);
-            for (let i = 0; i < 9; i++) {
-                const a = (i / 9) * TAU, r = (i < 3 ? 0.08 : 0.22) * s, h = (i < 3 ? 0.16 : 0.04 + (i % 2) * 0.07) * s;
-                const b = new THREE.Mesh(new THREE.DodecahedronGeometry((0.11 + (i % 3) * 0.025) * s, 1), i % 3 === 0 ? matBlushRose : matWhiteRose);
-                b.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
-                g.add(b);
+            const core = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 12, 9), matFoliage);
+            core.scale.set(1.06, 0.78, 1.06); core.position.y = 0.04 * s; g.add(core);
+            for (let l = 0; l < 6; l++) {
+                const a = (l / 6) * TAU + 0.25;
+                const lf = new THREE.Mesh(new THREE.SphereGeometry(0.105 * s, 7, 6), l % 2 ? matFoliage : matSage);
+                lf.scale.set(1.2, 0.52, 0.82);
+                lf.position.set(Math.cos(a) * 0.21 * s, -0.02 * s, Math.sin(a) * 0.21 * s);
+                lf.rotation.set(0.28, -a, 0); g.add(lf);
             }
+            const rMats = [matWhiteRose, matBlushRose, matChampagneRose];
+            const pts = [
+                [0, 0.21, 0], [0.11, 0.17, 0.06], [-0.11, 0.17, 0.06], [0, 0.17, -0.12],
+                [0.19, 0.09, 0.02], [-0.19, 0.09, 0.02], [0.11, 0.09, 0.16], [-0.11, 0.09, 0.16],
+                [0.12, 0.09, -0.15], [-0.12, 0.09, -0.15], [0, 0.08, 0.20], [0, 0.10, -0.19]
+            ];
+            pts.forEach(([rx, ry, rz], i) => {
+                const fl = rose(rMats[i % 3], (0.042 + (i % 3) * 0.006) * s);
+                fl.position.set(rx * s, ry * s, rz * s);
+                fl.lookAt(rx * 2.5, (ry + 0.22) * s, rz * 2.5);
+                g.add(fl);
+            });
             scene.add(g);
         };
 
         // 2. White-marble Floral Aisle from Christmas Market north arch to Gazebo
-        const aisle = mesh(new THREE.PlaneGeometry(3.4, 7.6), matCream, CX, 0.012, -64.8);
+        const aisle = mesh(new THREE.PlaneGeometry(3.4, 7.8), matMarbleDeck, CX, 0.012, -64.9);
         aisle.rotation.x = -Math.PI / 2; aisle.receiveShadow = true;
-        // Thin gold runner edges
-        [-1.62, 1.62].forEach(dx => {
-            const edge = mesh(new THREE.PlaneGeometry(0.08, 7.6), matSofaFrame, CX + dx, 0.014, -64.8);
+        [-1.64, 1.64].forEach(dx => {
+            const edge = mesh(new THREE.PlaneGeometry(0.07, 7.8), matGold, CX + dx, 0.015, -64.9);
             edge.rotation.x = -Math.PI / 2;
         });
-        // 6 Gold floral stands lining the aisle (matching the reference wedding aisle)
+        // 6 Ornate gold floral stands + glass hurricane lanterns lining the aisle
         [-62.4, -65.0, -67.6].forEach(z => {
-            [-2.05, 2.05].forEach(dx => {
+            [-2.08, 2.08].forEach(dx => {
                 const sx = CX + dx;
-                boxM(0.32, 0.03, 0.32, matSofaFrame, sx, 0.02, z);
+                boxM(0.32, 0.035, 0.32, matGold, sx, 0.02, z);
                 [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]].forEach(([px, pz]) => {
-                    cyl(0.012, 0.012, 1.12, 6, matSofaFrame, sx + px, 0.58, z + pz);
+                    cyl(0.011, 0.011, 1.14, 6, matGold, sx + px, 0.59, z + pz);
                 });
-                boxM(0.28, 0.025, 0.28, matSofaFrame, sx, 1.14, z);
-                flowerDome(sx, 1.24, z, 1.18);
-                glowS.add(sx, 0.35, z, 0.85, 0xffe4b8, 0.75, 0.9);
+                boxM(0.28, 0.028, 0.28, matGold, sx, 1.16, z);
+                flowerDome(sx, 1.24, z, 1.15);
+                // Glass hurricane candle lantern at the base
+                cyl(0.068, 0.068, 0.22, 10, MAT.glass, sx - Math.sign(dx) * 0.22, 0.13, z);
+                cyl(0.032, 0.032, 0.12, 8, matCream, sx - Math.sign(dx) * 0.22, 0.08, z);
+                glowS.add(sx - Math.sign(dx) * 0.22, 0.18, z, 0.72, 0xffd89c, 0.85, 0.9);
                 obstacles.push({ t: 'c', x: sx, z, r: 0.28 });
             });
         });
 
-        // 3. Octagonal Wedding Gazebo at (CX, CZ)
+        // 3. Octagonal Luxury Bridal Pavilion at (CX, CZ)
         const R = 5.35;
-        // Flush octagonal deck (top y = 0.016 so avatar feet at y=0 never clip or float)
-        const deck = cyl(R + 0.35, R + 0.45, 0.024, 8, matWoodDeck, CX, 0.004, CZ);
+        // Flush marble octagonal platform (top y = 0.016 so avatar feet stay cleanly planted)
+        const deck = cyl(R + 0.38, R + 0.50, 0.024, 8, matMarbleDeck, CX, 0.004, CZ);
         deck.rotation.y = Math.PI / 8; deck.receiveShadow = true;
-        const rim = cyl(R + 0.42, R + 0.48, 0.018, 8, matWhite, CX, 0.002, CZ);
+        const rim = cyl(R + 0.48, R + 0.58, 0.018, 8, matWhite, CX, 0.002, CZ);
         rim.rotation.y = Math.PI / 8;
+        // Decorative inlaid gold octagonal border & inner medallion on the marble floor
+        const inlayOut = new THREE.Mesh(new THREE.RingGeometry(R - 0.55, R - 0.45, 8), matGold);
+        inlayOut.rotation.set(-Math.PI / 2, 0, Math.PI / 8); inlayOut.position.set(CX, 0.017, CZ); scene.add(inlayOut);
+        const inlayIn = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.43, 32), matGold);
+        inlayIn.rotation.x = -Math.PI / 2; inlayIn.position.set(CX, 0.017, CZ - 0.2); scene.add(inlayIn);
 
-        // 8 White Octagonal Columns at k*PI/4 + PI/8 (leaves south entrance at +PI/2 wide open!)
+        // 8 Fluted Classical Columns with sculpted bases, torus rings & capitals
         const colPts = [];
         for (let k = 0; k < 8; k++) {
             const a = k * (Math.PI / 4) + Math.PI / 8;
             const px = CX + Math.cos(a) * R, pz = CZ + Math.sin(a) * R;
             colPts.push({ x: px, z: pz, a });
-            boxM(0.22, 3.65, 0.22, matWhite, px, 1.83, pz).rotation.y = -a;
-            boxM(0.32, 0.16, 0.32, matWhite, px, 0.09, pz).rotation.y = -a;
-            boxM(0.32, 0.14, 0.32, matWhite, px, 3.62, pz).rotation.y = -a;
+            // Sculpted pedestal plinth + torus molding
+            boxM(0.36, 0.18, 0.36, matWhite, px, 0.09, pz).rotation.y = -a;
+            cyl(0.16, 0.19, 0.14, 16, matWhite, px, 0.25, pz);
+            // Fluted classical shaft
+            cyl(0.115, 0.135, 3.12, 16, matWhite, px, 1.88, pz);
+            // Gold necking ring + classical capital
+            const neck = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.018, 8, 18), matGold);
+            neck.rotation.x = Math.PI / 2; neck.position.set(px, 3.38, pz); scene.add(neck);
+            cyl(0.19, 0.12, 0.18, 16, matWhite, px, 3.52, pz);
+            boxM(0.36, 0.10, 0.36, matWhite, px, 3.65, pz).rotation.y = -a;
             obstacles.push({ t: 'c', x: px, z: pz, r: 0.24 });
         }
 
-        // White balustrades & spindles on 7 sides (skip k=1 which connects front-east a=3PI/8 to front-west a=5PI/8 -> south entrance!)
+        // Classical turned-spindle balustrades + graceful upper arch brackets & catenary fairy lights on all 8 sides
+        const balProf = [[0.001, 0], [0.036, 0], [0.034, 0.07], [0.020, 0.16], [0.036, 0.34], [0.022, 0.56], [0.032, 0.68], [0.036, 0.74], [0.001, 0.74]];
         for (let k = 0; k < 8; k++) {
-            if (k === 1) continue; // open south entrance!
             const p0 = colPts[k], p1 = colPts[(k + 1) % 8];
             const mx = (p0.x + p1.x) * 0.5, mz = (p0.z + p1.z) * 0.5;
             const len = Math.hypot(p1.x - p0.x, p1.z - p0.z);
             const ry = Math.atan2(p1.x - p0.x, p1.z - p0.z);
-            boxM(0.08, 0.07, len - 0.16, matWhite, mx, 0.94, mz).rotation.y = ry;
-            boxM(0.07, 0.06, len - 0.16, matWhite, mx, 0.16, mz).rotation.y = ry;
-            const spN = 9;
+
+            // Upper ornamental curved arch span between columns
+            const archR = (len - 0.34) * 0.5;
+            const arch = new THREE.Mesh(new THREE.TorusGeometry(archR, 0.036, 8, 28, Math.PI), matWhite);
+            arch.position.set(mx, 3.05, mz); arch.rotation.y = ry + Math.PI / 2;
+            arch.scale.set(1, 0.34, 1); scene.add(arch);
+            const archGold = new THREE.Mesh(new THREE.TorusGeometry(archR - 0.05, 0.012, 6, 28, Math.PI), matGold);
+            archGold.position.set(mx, 3.05, mz); archGold.rotation.y = ry + Math.PI / 2;
+            archGold.scale.set(1, 0.34, 1); scene.add(archGold);
+
+            // Warm catenary fairy-light strand between columns
+            for (let f = 1; f <= 5; f++) {
+                const u = f / 6;
+                const sag = Math.sin(u * Math.PI) * 0.28;
+                glowS.add(lerp(p0.x, p1.x, u), 3.46 - sag, lerp(p0.z, p1.z, u), 0.26, f % 2 ? 0xffe2ad : 0xfff3d6, 0.9, 0.95);
+            }
+
+            if (k === 1) continue; // open south entrance!
+            // Molded top & bottom balustrade rails + turned classical balusters
+            boxM(0.11, 0.065, len - 0.20, matWhite, mx, 0.94, mz).rotation.y = ry;
+            boxM(0.09, 0.055, len - 0.20, matWhite, mx, 0.16, mz).rotation.y = ry;
+            const spN = 8;
             for (let s = 1; s < spN; s++) {
                 const u = s / spN;
-                boxM(0.04, 0.76, 0.04, matWhite, lerp(p0.x, p1.x, u), 0.55, lerp(p0.z, p1.z, u));
+                const bal = lathe(balProf, 8, matWhite);
+                bal.position.set(lerp(p0.x, p1.x, u), 0.18, lerp(p0.z, p1.z, u));
             }
         }
 
-        // White cornice fascia ring under the roof
-        const fascia = cyl(R + 0.26, R + 0.22, 0.28, 8, matWhite, CX, 3.74, CZ);
+        // Stepped classical cornice fascia with gold trim band
+        const fascia = cyl(R + 0.32, R + 0.24, 0.26, 8, matWhite, CX, 3.78, CZ);
         fascia.rotation.y = Math.PI / 8;
+        const fasciaGold = cyl(R + 0.34, R + 0.34, 0.04, 8, matGold, CX, 3.68, CZ);
+        fasciaGold.rotation.y = Math.PI / 8;
 
-        // 2-Tier Warm Cedar-Shingle Octagonal Roof + White Louvered Cupola (matching reference photo!)
-        const roof1 = new THREE.Mesh(new THREE.ConeGeometry(R + 0.85, 1.55, 8, 1, false), matCedar);
-        roof1.position.set(CX, 4.62, CZ); roof1.rotation.y = Math.PI / 8; scene.add(roof1);
-        const midDrum = cyl(2.65, 2.65, 0.52, 8, matWhite, CX, 5.18, CZ);
+        // 2-Tier Architectural Cedar-Shingle Octagonal Roof + Hip Ribs + Louvered Cupola
+        const roof1 = new THREE.Mesh(new THREE.ConeGeometry(R + 0.88, 1.58, 8, 1, false), matCedar);
+        roof1.position.set(CX, 4.68, CZ); roof1.rotation.y = Math.PI / 8; scene.add(roof1);
+        // 8 crisp ivory roof-hip ribs flush along the lower cedar cone slope
+        for (let k = 0; k < 8; k++) {
+            const a = k * (Math.PI / 4) + Math.PI / 8;
+            const pA = new V3(CX + Math.cos(a) * (R + 0.84), 3.89, CZ + Math.sin(a) * (R + 0.84));
+            const pB = new V3(CX + Math.cos(a) * 2.58, 4.82, CZ + Math.sin(a) * 2.58);
+            const rib = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pA, pB), 2, 0.036, 6, false), matWhite);
+            scene.add(rib);
+        }
+        const midDrum = cyl(2.62, 2.62, 0.50, 8, matWhite, CX, 5.22, CZ);
         midDrum.rotation.y = Math.PI / 8;
-        const roof2 = new THREE.Mesh(new THREE.ConeGeometry(3.15, 1.25, 8, 1, false), matCedar);
-        roof2.position.set(CX, 5.95, CZ); roof2.rotation.y = Math.PI / 8; scene.add(roof2);
-        const cupola = cyl(0.95, 0.95, 0.68, 8, matWhite, CX, 6.62, CZ);
+        const midLouver = cyl(2.65, 2.65, 0.22, 8, matBronze, CX, 5.22, CZ);
+        midLouver.rotation.y = Math.PI / 8;
+        const roof2 = new THREE.Mesh(new THREE.ConeGeometry(3.12, 1.24, 8, 1, false), matCedar);
+        roof2.position.set(CX, 5.98, CZ); roof2.rotation.y = Math.PI / 8; scene.add(roof2);
+        const cupola = cyl(0.92, 0.92, 0.66, 8, matWhite, CX, 6.64, CZ);
         cupola.rotation.y = Math.PI / 8;
-        const cupolaCap = new THREE.Mesh(new THREE.ConeGeometry(1.18, 0.62, 8), matCedar);
-        cupolaCap.position.set(CX, 7.22, CZ); cupolaCap.rotation.y = Math.PI / 8; scene.add(cupolaCap);
-        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), matSofaFrame);
-        finial.position.set(CX, 7.58, CZ); scene.add(finial);
+        const cupolaVent = cyl(0.94, 0.94, 0.28, 8, matBronze, CX, 6.64, CZ);
+        cupolaVent.rotation.y = Math.PI / 8;
+        const cupolaCap = new THREE.Mesh(new THREE.ConeGeometry(1.18, 0.64, 8), matCedar);
+        cupolaCap.position.set(CX, 7.24, CZ); cupolaCap.rotation.y = Math.PI / 8; scene.add(cupolaCap);
+        const finial = lathe([[0.001, 0], [0.06, 0], [0.04, 0.12], [0.13, 0.26], [0.04, 0.42], [0.015, 0.62], [0.001, 0.68]], 12, matGold);
+        finial.position.set(CX, 7.52, CZ);
 
-        // Front Entrance Floral Arch Garland + Flowing White Chiffon Curtains (colPts[1] & colPts[2])
+        // Real Tiered Crystal & Gold Bridal Chandelier hanging from the cupola center
+        chandelier(CX, 3.62, CZ - 0.15, 0.68, 2);
+
+        // Magical snowy alpine pine forest arc framing the back & sides of the Gazebo
+        const gzPine = std({ color: 0x173628, roughness: 0.86 });
+        const gzSnow = std({ color: 0xe2ecfa, roughness: 0.74 });
+        [
+            [-12.5, -6.0, 1.15], [-10.2, -10.5, 1.35], [-6.2, -12.8, 1.25], [-1.8, -13.6, 1.42],
+            [2.4, -13.4, 1.30], [6.8, -12.4, 1.38], [10.6, -9.8, 1.20], [12.8, -5.2, 1.10],
+            [-11.5, -1.2, 0.95], [11.8, -0.8, 0.98]
+        ].forEach(([dx, dz, sc]) => {
+            const px = CX + dx, pz = CZ + dz;
+            cyl(0.20 * sc, 0.28 * sc, 1.1 * sc, 6, MAT.trunk, px, 0.55 * sc, pz);
+            [[1.65, 2.25, 1.85], [1.28, 1.95, 3.20], [0.88, 1.70, 4.40]].forEach(([r, hh, yy]) => {
+                mesh(new THREE.ConeGeometry(r * sc, hh * sc, 8), gzPine, px, yy * sc, pz);
+                const cap = mesh(new THREE.ConeGeometry(r * sc * 0.84, hh * sc * 0.48, 8), gzSnow, px, (yy + hh * 0.28) * sc, pz);
+                cap.rotation.y = 0.35;
+            });
+        });
+
+        // Front Entrance Continuous Evergreen Garland Arch + Asymmetric Draped Rose Vine (colPts[1] & colPts[2])
         const cE = colPts[1], cW = colPts[2];
-        for (let i = 0; i <= 10; i++) {
-            const u = i / 10;
-            const gx = lerp(cW.x, cE.x, u), gz = lerp(cW.z, cE.z, u);
-            const gy = 3.52 - Math.sin(u * Math.PI) * 0.16;
-            flowerDome(gx, gy, gz, u < 0.2 || u > 0.8 ? 0.95 : 0.78);
+        const archPts = [];
+        for (let i = 0; i <= 12; i++) {
+            const u = i / 12;
+            archPts.push(new V3(lerp(cW.x, cE.x, u), 3.55 - Math.sin(u * Math.PI) * 0.14, lerp(cW.z, cE.z, u) + 0.06));
         }
-        // Asymmetric cascading floral vine down the west entrance pillar (like the reference photo)
-        for (let j = 0; j < 6; j++) {
-            flowerDome(cW.x + 0.16, 3.25 - j * 0.44, cW.z + 0.08, 0.72 - j * 0.05);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts), 28, 0.085, 7, false), matFoliage));
+        for (let i = 0; i <= 8; i++) {
+            const u = i / 8;
+            const gx = lerp(cW.x, cE.x, u), gz = lerp(cW.z, cE.z, u) + 0.08;
+            const gy = 3.55 - Math.sin(u * Math.PI) * 0.14;
+            flowerDome(gx, gy - 0.04, gz, u < 0.15 || u > 0.85 ? 0.72 : 0.58);
         }
-        // Flowing chiffon drapes tied around the two front entrance columns
+        // Continuous winding evergreen & rose vine down the west entrance pillar
+        const vinePts = [];
+        for (let j = 0; j <= 10; j++) {
+            const u = j / 10;
+            vinePts.push(new V3(cW.x + 0.14 + Math.sin(u * Math.PI * 2.2) * 0.07, lerp(3.45, 0.95, u), cW.z + 0.12 + Math.cos(u * Math.PI * 2.2) * 0.05));
+        }
+        const vineCurve = new THREE.CatmullRomCurve3(vinePts);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(vineCurve, 28, 0.055, 7, false), matFoliage));
+        const vRMats = [matWhiteRose, matBlushRose, matChampagneRose];
+        for (let j = 1; j < 10; j++) {
+            const vp = vineCurve.getPoint(j / 10);
+            const fl = rose(vRMats[j % 3], 0.052);
+            fl.position.set(vp.x + 0.04, vp.y, vp.z + 0.06);
+            fl.lookAt(vp.x + 0.2, vp.y + 0.1, vp.z + 1.0);
+            scene.add(fl);
+            if (j % 2 === 0) glowS.add(vp.x + 0.05, vp.y, vp.z + 0.08, 0.22, 0xffe4b0, 0.85, 0.9);
+        }
+        // Sculpted hourglass silk-chiffon curtains cinched with gold satin tiebacks at y=1.65
+        const drapeProf = [[0.28, 0.02], [0.22, 0.65], [0.15, 1.25], [0.10, 1.62], [0.17, 2.15], [0.24, 2.85], [0.22, 3.52]];
         [cW, cE].forEach((c, idx) => {
             const dir = idx === 0 ? 1 : -1;
-            const dTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.85, 8, 1, true), matChiffon);
-            dTop.position.set(c.x + dir * 0.18, 2.65, c.z - 0.04); scene.add(dTop);
-            const dBot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 1.75, 8, 1, true), matChiffon);
-            dBot.position.set(c.x + dir * 0.15, 0.88, c.z - 0.04); scene.add(dBot);
+            const drape = new THREE.Mesh(new THREE.LatheGeometry(drapeProf.map(([r, y]) => new THREE.Vector2(r, y)), 16), matChiffon);
+            drape.scale.set(0.85, 1, 0.62);
+            drape.position.set(c.x + dir * 0.22, 0, c.z - 0.06);
+            scene.add(drape);
+            const tie = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 16), matGold);
+            tie.rotation.x = Math.PI / 2; tie.position.set(c.x + dir * 0.22, 1.62, c.z - 0.06); scene.add(tie);
+            glowS.add(c.x + dir * 0.24, 0.35, c.z + 0.15, 0.95, 0xffe0ac, 0.55, 0.8);
         });
 
-        // Warm fairy lights around the interior gazebo eaves + chandelier glow
-        for (let i = 0; i < 24; i++) {
-            const a = (i / 24) * TAU;
-            glowS.add(CX + Math.cos(a) * (R - 0.18), 3.48, CZ + Math.sin(a) * (R - 0.18), 0.32, i % 2 ? 0xffe4b2 : 0xfff3d8, 0.95, 1.0);
-        }
-        glowS.add(CX, 3.65, CZ, 2.2, 0xffe2b4, 0.9, 1.2);
-        this.spotLight = new THREE.PointLight(0xffdfb4, 1.35, 16, 1.6);
-        this.spotLight.position.set(CX, 3.35, CZ - 0.4);
+        // Warm interior pavilion illumination
+        glowS.add(CX, 3.55, CZ - 0.15, 2.6, 0xffe4b8, 0.75, 1.0);
+        this.spotLight = new THREE.PointLight(0xffe0b5, 1.75, 18, 1.45);
+        this.spotLight.position.set(CX, 3.35, CZ - 0.35);
         scene.add(this.spotLight);
 
-        // 4. Draped Ivory Podium (Индэр) at (CX, PODIUM_Z) — matching the reference photo's cocktail-draped pedestal
+        // 4. Pleated Ivory-Silk Bridal Podium (Индэр) at (CX, PODIUM_Z)
         const PZ = this.PODIUM_Z;
-        const pDrapeTop = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.34, 16), matWhite);
-        pDrapeTop.rotation.x = Math.PI; pDrapeTop.position.set(CX, 0.82, PZ); scene.add(pDrapeTop);
-        const pDrapeBot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.44, 0.72, 16), matWhite);
-        pDrapeBot.position.set(CX, 0.36, PZ); scene.add(pDrapeBot);
-        const pRibbon = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 8, 18), matSofaFrame);
-        pRibbon.rotation.x = Math.PI / 2; pRibbon.position.set(CX, 0.68, PZ); scene.add(pRibbon);
-        const pTop = cyl(0.39, 0.37, 0.035, 20, matCream, CX, 0.99, PZ);
+        const podProf = [[0.001, 0], [0.46, 0], [0.42, 0.14], [0.26, 0.42], [0.14, 0.64], [0.16, 0.72], [0.34, 0.92], [0.39, 0.98], [0.001, 0.98]];
+        const podBody = lathe(podProf, 24, matWhite); podBody.position.set(CX, 0.01, PZ);
+        // Double gold satin cinch ribbon + front rose bouquet spray
+        [0.63, 0.67].forEach(ry => {
+            const rib = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.014, 8, 20), matGold);
+            rib.rotation.x = Math.PI / 2; rib.position.set(CX, ry, PZ); scene.add(rib);
+        });
+        flowerDome(CX, 0.66, PZ + 0.16, 0.46);
+        const pTop = cyl(0.41, 0.39, 0.036, 24, matCream, CX, 0.99, PZ);
         pTop.receiveShadow = true;
-        // Slim gold microphone stand on the podium
-        cyl(0.06, 0.07, 0.018, 12, matSofaFrame, CX + 0.14, 1.015, PZ + 0.08);
-        cyl(0.008, 0.008, 0.24, 8, matSofaFrame, CX + 0.14, 1.135, PZ + 0.08);
-        const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), std({ color: 0x2b2428, roughness: 0.3, metalness: 0.8 }));
-        micHead.position.set(CX + 0.14, 1.26, PZ + 0.05); scene.add(micHead);
+        const pGoldRim = new THREE.Mesh(new THREE.TorusGeometry(0.405, 0.012, 8, 28), matGold);
+        pGoldRim.rotation.x = Math.PI / 2; pGoldRim.position.set(CX, 0.99, PZ); scene.add(pGoldRim);
+        // Slender brass gooseneck microphone on podium
+        cyl(0.055, 0.068, 0.016, 12, matGold, CX + 0.15, 1.016, PZ + 0.08);
+        const micCurve = new THREE.CatmullRomCurve3([new V3(CX + 0.15, 1.02, PZ + 0.08), new V3(CX + 0.16, 1.15, PZ + 0.09), new V3(CX + 0.13, 1.26, PZ + 0.03)]);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(micCurve, 12, 0.006, 6, false), matGold));
+        const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), std({ color: 0x262024, roughness: 0.25, metalness: 0.85 }));
+        micHead.position.set(CX + 0.13, 1.265, PZ + 0.025); scene.add(micHead);
         obstacles.push({ t: 'c', x: CX, z: PZ, r: 0.44 });
 
-        // 5. Plush Ivory-Velvet & Gold Loveseat Sofa (Буйдан) directly in front of the podium
+        // 5. Sculpted French Bridal Velvet & Gold Settee Sofa (Буйдан) directly facing the podium
         const SZ = this.SOFA_Z;
         // Seat cushion top sits at y = 0.44m, cleanly matching poseSit(A, t)
-        boxM(1.96, 0.14, 0.74, matSofaFrame, CX, 0.19, SZ + 0.14);
-        boxM(1.90, 0.18, 0.72, matVelvet, CX, 0.35, SZ + 0.14);
-        // Backrest behind the listener (south side, z = SZ + 0.46)
-        boxM(2.04, 0.62, 0.16, matVelvet, CX, 0.68, SZ + 0.48);
-        boxM(2.08, 0.05, 0.18, matSofaFrame, CX, 1.00, SZ + 0.48);
-        // Padded left & right armrests + tapered gold legs
-        [-0.98, 0.98].forEach(dx => {
-            boxM(0.14, 0.46, 0.78, matVelvet, CX + dx, 0.48, SZ + 0.16);
-            boxM(0.16, 0.04, 0.80, matSofaFrame, CX + dx, 0.72, SZ + 0.16);
-            [-0.26, 0.36].forEach(dz => cyl(0.024, 0.016, 0.14, 8, matSofaFrame, CX + dx * 0.92, 0.07, SZ + 0.12 + dz));
+        boxM(1.94, 0.10, 0.72, matGold, CX, 0.20, SZ + 0.14);
+        // Plush rounded seat cushion
+        boxM(1.86, 0.17, 0.70, matVelvet, CX, 0.355, SZ + 0.14);
+        const frontBolster = cyl(0.082, 0.082, 1.86, 12, matVelvet, CX, 0.355, SZ - 0.19);
+        frontBolster.rotation.z = Math.PI / 2;
+        // Scalloped curved backrest with gilded crown molding (south side, z = SZ + 0.48)
+        boxM(1.92, 0.56, 0.15, matVelvet, CX, 0.68, SZ + 0.48);
+        const backArch = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.15, 24, 1, false, 0, Math.PI), matVelvet);
+        backArch.rotation.set(Math.PI / 2, 0, Math.PI / 2); backArch.scale.set(1, 1, 0.28);
+        backArch.position.set(CX, 0.94, SZ + 0.48); scene.add(backArch);
+        const backRim = new THREE.Mesh(new THREE.TorusGeometry(0.97, 0.024, 8, 28, Math.PI), matGold);
+        backRim.scale.set(1, 0.29, 1); backRim.position.set(CX, 0.94, SZ + 0.48); scene.add(backRim);
+        // Tufted diamond button accents on backrest
+        [-0.56, -0.19, 0.19, 0.56].forEach(bx => {
+            const bt = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), matGold);
+            bt.position.set(CX + bx, 0.74, SZ + 0.40); scene.add(bt);
         });
-        // Two blush accent throw pillows at the sofa corners (clear of center seat!)
-        [-0.74, 0.74].forEach(dx => {
-            const pil = boxM(0.28, 0.26, 0.11, matBlushRose, CX + dx, 0.56, SZ + 0.34);
-            pil.rotation.set(-0.18, dx > 0 ? -0.35 : 0.35, 0);
+        // Rolled Chesterfield armrests + cabriole gold legs
+        [-0.97, 0.97].forEach(dx => {
+            boxM(0.14, 0.36, 0.74, matVelvet, CX + dx, 0.44, SZ + 0.16);
+            const roll = cyl(0.095, 0.095, 0.76, 12, matVelvet, CX + dx, 0.65, SZ + 0.16);
+            roll.rotation.x = Math.PI / 2;
+            const cap = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.016, 8, 16), matGold);
+            cap.position.set(CX + dx, 0.65, SZ - 0.22); scene.add(cap);
+            [-0.25, 0.36].forEach(dz => {
+                const leg = lathe([[0.001, 0], [0.020, 0], [0.016, 0.07], [0.028, 0.14], [0.024, 0.18], [0.001, 0.18]], 8, matGold);
+                leg.position.set(CX + dx * 0.90, 0.01, SZ + 0.12 + dz);
+            });
+        });
+        // Two plump blush-velvet accent pillows at the sofa corners (clear of center seat!)
+        [-0.72, 0.72].forEach(dx => {
+            const pil = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), matVelvetBlush);
+            pil.scale.set(1.05, 0.95, 0.44);
+            pil.position.set(CX + dx, 0.56, SZ + 0.32);
+            pil.rotation.set(-0.20, dx > 0 ? -0.38 : 0.38, 0);
+            scene.add(pil);
         });
         obstacles.push({ t: 'b', x: CX, z: SZ + 0.18, hw: 1.12, hd: 0.46, ry: 0 });
 
@@ -14703,10 +14887,10 @@ const GazeboScene = {
         if (this.active && this.speaker) {
             const S = this.speaker;
             if (this.phase === 'ready' || this.phase === 'speaking' || this.phase === 'walkout' || this.phase === 'choose') {
-                // Right arm secretly holds the rose bouquet BEHIND the back (zero torso clipping!)
+                // Right arm secretly holds the rose bouquet cleanly BEHIND the lower back (zero torso clipping!)
                 S.ik.R.w = 1;
-                S.chest.localToWorld(S.ik.R.t.set(-0.08, -0.22, -0.25));
-                S.chest.localToWorld(S.ik.R.pole.set(-0.38, -0.28, -0.16));
+                S.chest.localToWorld(S.ik.R.t.set(-0.14, -0.26, -0.32));
+                S.chest.localToWorld(S.ik.R.pole.set(-0.42, -0.32, -0.20));
 
                 // Left arm: expressive orator gestures while speaking!
                 if (this.phase === 'speaking') {
@@ -14719,13 +14903,13 @@ const GazeboScene = {
                 }
             } else if (this.phase === 'presenting') {
                 const b = ease(this.presB);
-                // Smoothly sweep bouquet from behind back -> forward toward listener!
+                // Smoothly sweep bouquet from behind back -> gracefully offered below chin/shoulder (never blocks face!)
                 S.ik.R.w = 1;
-                const rx = lerp(-0.08, -0.04, b);
-                const ry = lerp(-0.22, this.presentMode === 'kneel' ? 0.12 : 0.02, b);
-                const rz = lerp(-0.25, 0.44, b);
+                const rx = lerp(-0.14, -0.20, b);
+                const ry = lerp(-0.26, this.presentMode === 'kneel' ? -0.12 : -0.14, b);
+                const rz = lerp(-0.32, 0.34, b);
                 S.chest.localToWorld(S.ik.R.t.set(rx, ry, rz));
-                S.chest.localToWorld(S.ik.R.pole.set(-0.36, -0.36, lerp(-0.16, 0.12, b)));
+                S.chest.localToWorld(S.ik.R.pole.set(-0.40, -0.38, lerp(-0.20, 0.08, b)));
                 if (this.presentMode === 'kneel') {
                     S.ik.L.w = b;
                     toWorld(S, 0.15, 0.49, 0.24, S.ik.L.t);
