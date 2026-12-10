@@ -560,7 +560,7 @@ body.touch.cinema-open #act{opacity:0!important;pointer-events:none!important}
 body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 #gz-ui{position:fixed;inset:0;z-index:38;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 16px max(22px,env(safe-area-inset-bottom));gap:10px}
-#gz-ui.hidden{display:none}
+#gz-ui.hidden,body.selfie #gz-ui{display:none!important}
 #gz-sub{pointer-events:none;max-width:min(520px,92vw);padding:12px 18px;border-radius:16px;text-align:center;border:1px solid rgba(235,200,138,.36);background:rgba(18,9,15,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.42)}
 #gz-sub.hidden{display:none}
 .gz-sub-lbl{font:600 10.5px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e8c488;margin-bottom:5px;display:flex;align-items:center;justify-content:center;gap:6px}
@@ -11582,7 +11582,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, teleport: (x, z, h) => { if (typeof me !== 'undefined' && me) { me.root.position.set(x, 0, z); if (h !== undefined) me.heading = h; } } };
+    window.__AUDIT = { CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { if (typeof me !== 'undefined' && me) { me.root.position.set(x, 0, z); if (h !== undefined) me.heading = h; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -14180,14 +14180,14 @@ const GazeboScene = {
 
         // 4. Pleated Ivory-Silk Bridal Podium (Индэр) at (CX, PODIUM_Z)
         const PZ = this.PODIUM_Z;
-        const podProf = [[0.001, 0], [0.46, 0], [0.42, 0.14], [0.26, 0.42], [0.14, 0.64], [0.16, 0.72], [0.34, 0.92], [0.39, 0.98], [0.001, 0.98]];
+        const podProf = [[0.001, 0], [0.48, 0], [0.46, 0.16], [0.36, 0.44], [0.30, 0.64], [0.31, 0.72], [0.39, 0.92], [0.42, 0.98], [0.001, 0.98]];
         const podBody = lathe(podProf, 24, matWhite); podBody.position.set(CX, 0.01, PZ);
         // Double gold satin cinch ribbon + front rose bouquet spray
         [0.63, 0.67].forEach(ry => {
-            const rib = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.014, 8, 20), matGold);
+            const rib = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.014, 8, 24), matGold);
             rib.rotation.x = Math.PI / 2; rib.position.set(CX, ry, PZ); scene.add(rib);
         });
-        flowerDome(CX, 0.66, PZ + 0.16, 0.46);
+        flowerDome(CX, 0.66, PZ + 0.31, 0.46);
         const pTop = cyl(0.41, 0.39, 0.036, 24, matCream, CX, 0.99, PZ);
         pTop.receiveShadow = true;
         const pGoldRim = new THREE.Mesh(new THREE.TorusGeometry(0.405, 0.012, 8, 28), matGold);
@@ -17912,11 +17912,11 @@ const CountSky = {
     camTarget(cp, cl) {
         const [cx, cz] = W_SPOT.clock;
         if (this.phase === 'count') {
-            cp.set(cx + 1.8, 1.7, cz + 1.4);
-            cl.set(cx, 2.3, cz - 6.0);
+            cp.set(cx - 1.35, 1.85, cz + 0.85);
+            cl.set(cx + 0.4, 2.45, cz - 7.0);
         } else {
             const u = ease(clamp(this.celebT / 2.2, 0, 1));
-            cp.set(cx + lerp(1.8, 2.8, u), lerp(1.7, 1.45, u), cz + lerp(1.4, 2.4, u));
+            cp.set(cx + lerp(-1.35, -2.2, u), lerp(1.85, 1.5, u), cz + lerp(0.85, 2.1, u));
             cl.set(ICE.x, lerp(3.0, 10.5, u), ICE.z);
         }
     },
