@@ -155,8 +155,8 @@ body.touch #help{display:none}
 #joy{position:fixed;z-index:21;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(34px,calc(env(safe-area-inset-bottom) + 26px));width:112px;height:112px;margin:0;border-radius:50%;display:none;pointer-events:none;opacity:.72;transition:opacity .2s}
 body.touch.playing #joy{display:block}
 body.touch.playing.joying #joy{opacity:1}
-body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy,body.ln-open #joy,body.qz-open #joy,body.voice-open #joy,body.jb-open #joy,body.cn-open #joy,body.tk-open #joy{opacity:0!important;pointer-events:none!important;display:none!important}
-body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.sledding #hud-tl,body.sledding #hud-tr,body.sledding .bubble,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar,body.mg-ctrl .bubble,body.cinema-open #act,body.piano-open #act,body.emote-open #act,body.ln-open #act,body.qz-open #act,body.voice-open #act,body.jb-open #act,body.cn-open #act,body.tk-open #act,body.selfie .bubble,body.cinema-open .bubble,body.dancing .bubble{opacity:0!important;pointer-events:none!important;display:none!important}
+body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy,body.ln-open #joy,body.qz-open #joy,body.voice-open #joy,body.jb-open #joy,body.cn-open #joy,body.tk-open #joy,body.gz-open #joy{opacity:0!important;pointer-events:none!important;display:none!important}
+body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.sledding #hud-tl,body.sledding #hud-tr,body.sledding .bubble,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar,body.mg-ctrl .bubble,body.cinema-open #act,body.piano-open #act,body.emote-open #act,body.ln-open #act,body.qz-open #act,body.voice-open #act,body.jb-open #act,body.cn-open #act,body.tk-open #act,body.gz-open #act,body.gz-open #prompt,body.gz-open #chat-bar,body.selfie .bubble,body.cinema-open .bubble,body.dancing .bubble{opacity:0!important;pointer-events:none!important;display:none!important}
 #joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.52);background:radial-gradient(circle,rgba(24,16,21,.22),rgba(24,16,21,.56));box-shadow:inset 0 0 18px rgba(232,195,142,.1),0 8px 24px rgba(0,0,0,.32)}
 #joy-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(232,195,142,.22);pointer-events:none}
 #joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5e2,#e6bf8c 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 2px rgba(255,255,255,.55);transition:transform .12s ease-out}
@@ -654,6 +654,13 @@ body.touch .ic-hint {display:none!important}
   body.touch #prompt-btn,#prompt-btn{padding:5px 12px;font-size:11.5px;gap:6px}
   #prompt-ic{width:15px;height:15px}
   #prompt-ic svg{width:14px;height:14px}
+  #gz-ui{padding:0 12px max(8px,env(safe-area-inset-bottom));gap:6px}
+  #gz-sub{max-width:min(440px,86vw);padding:7px 12px;border-radius:12px}
+  .gz-sub-lbl{font-size:9.5px;margin-bottom:3px}
+  .gz-sub-txt{font-size:13.5px;line-height:1.3;min-height:18px}
+  .gz-prog-track{margin-top:6px}
+  #gz-bar{gap:5px;padding:5px 8px}
+  .gz-btn{font-size:11px;padding:6px 12px}
   /* Compact Dance, Cinema, Tour, Chat & Vote overlays */
   #dance-hud{bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));gap:6px}
   #dance-step{font-size:19px;min-height:22px}
@@ -7648,7 +7655,7 @@ function stepMove(A, dt) {
     if (A.speed > 0.15 && Math.hypot(A.vel.x, A.vel.z) > 0.2) A.heading = dampA(A.heading, Math.atan2(A.vel.x, A.vel.z), 9, dt);
 }
 function updatePlayer(dt) {
-    const A = me; if (A.mode !== 'loco') return;
+    const A = me; if (A.mode !== 'loco' || (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn())) return;
     let tx = 0, tz = 0;
     if (Tour.on && Input.moveMag > 0.15) stopTour();
     if (canMove() && Input.moveMag > 0.06 && Cam.mode === 'follow') {
@@ -13710,7 +13717,7 @@ function buildWorld2(pine) {
    ===================================================================== */
 const GazeboScene = {
     CX: 28.0, CZ: -74.0,
-    SOFA_Z: -72.75, PODIUM_Z: -75.45, SPEAKER_Z: -76.15, PRESENT_Z: -73.92,
+    SOFA_Z: -72.75, PODIUM_Z: -75.45, SPEAKER_Z: -76.28, PRESENT_Z: -73.92,
     built: false,
     active: false,
     phase: 'idle', // 'idle' | 'ready' | 'speaking' | 'walkout' | 'choose' | 'presenting' | 'celebrating'
@@ -14287,6 +14294,7 @@ const GazeboScene = {
         if (this.petals) this.petals.visible = false;
         // Keep bouquet in the receiver's hand if accepted, otherwise hide it
         this.setBouquetOwner(this.heldBy);
+        document.body.classList.remove('gz-open');
         $('gz-ui').classList.add('hidden');
         $('gz-tease').classList.add('hidden');
         $('gz-sub').classList.add('hidden');
@@ -14535,6 +14543,7 @@ const GazeboScene = {
         if (this._uiBound) return;
         const bar = $('gz-bar'); if (!bar) return;
         this._uiBound = true;
+        bar.addEventListener('pointerdown', (e) => e.stopPropagation());
         bar.addEventListener('click', (e) => {
             const btn = e.target && e.target.closest ? e.target.closest('[data-gz]') : null;
             if (!btn) return;
@@ -14553,7 +14562,9 @@ const GazeboScene = {
     renderUI(force = false) {
         this.bindUI();
         const ui = $('gz-ui'), bar = $('gz-bar'), sub = $('gz-sub'), lbl = $('gz-sub-lbl');
-        if (!this.isMeIn()) { ui.classList.add('hidden'); return; }
+        const inGz = this.isMeIn();
+        document.body.classList.toggle('gz-open', inGz);
+        if (!inGz) { ui.classList.add('hidden'); return; }
         ui.classList.remove('hidden');
 
         const isSp = this.speaker === me, isLi = this.listener === me;
