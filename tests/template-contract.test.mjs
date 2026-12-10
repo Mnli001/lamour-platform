@@ -58,7 +58,7 @@ for (const tier of tiers) {
     if (tier !== "1d") {
       // one room id per gift: host and guest both build it from the gift link and the 8-digit code
       assert.ok(html.includes("return 'lamour-" + tier + "-' + k + '-' + code;"));
-      assert.ok(html.includes("new Peer(mpRoom(code)") && html.includes(".connect(mpRoom(code)"));
+      assert.ok(html.includes("createRelay(") && html.includes("mpRoom(code)") && html.includes("/api/mp"));
       assert.ok(!html.includes("'lamour-museum-' + code"));
     }
   });

@@ -8700,86 +8700,119 @@ function setupMP() {
     }
     $('btn-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } ensurePeerJS(); $('mp-modal').classList.remove('hidden'); };
     $('mp-close').onclick = () => $('mp-modal').classList.add('hidden');
-    const keepAlive = (peer) => {
-        peer.on('disconnected', () => {
-            if (MP.peer === peer && !peer.destroyed) {
-                setTimeout(() => { try { if (MP.peer === peer && !peer.destroyed && peer.disconnected) peer.reconnect(); } catch {} }, 800);
+    const createRelay = (room, role, onReady, onJoined, onErr) => {
+        const cid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
+        const esUrl = `/api/mp?room=${encodeURIComponent(room)}&role=${role}&cid=${encodeURIComponent(cid)}`;
+        const es = new EventSource(esUrl);
+        const handlers = { open: [], data: [], close: [], error: [] };
+        let destroyed = false;
+        let readyFired = false;
+        let sendChain = Promise.resolve();
+        const emit = (ev, arg) => handlers[ev].forEach(fn => { try { fn(arg); } catch {} });
+        const conn = {
+            open: false,
+            on(ev, fn) { if (handlers[ev]) handlers[ev].push(fn); },
+            send(msg) {
+                if (destroyed || !conn.open) return;
+                const payload = JSON.stringify({ room, from: role, cid, msg });
+                if (msg && msg.t === 'st') {
+                    fetch('/api/mp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+                    return;
+                }
+                sendChain = sendChain.then(() =>
+                    fetch('/api/mp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: payload }).catch(() => {})
+                );
+            },
+            close() {
+                if (destroyed) return;
+                destroyed = true;
+                conn.open = false;
+                try { es.close(); } catch {}
+                emit('close');
+            },
+        };
+        const peer = {
+            destroyed: false,
+            destroy() { this.destroyed = true; conn.close(); },
+        };
+        es.addEventListener('ready', () => {
+            if (destroyed || readyFired) return;
+            readyFired = true;
+            onReady();
+        });
+        es.addEventListener('joined', () => {
+            if (destroyed) return;
+            if (!conn.open) {
+                conn.open = true;
+                onJoined(conn);
+                emit('open');
             }
         });
+        es.addEventListener('left', () => {
+            if (destroyed) return;
+            if (conn.open) {
+                conn.open = false;
+                emit('close');
+                if (role === 'host') $('mp-wait').textContent = 'Өрөө бэлэн ✓ Хайртыгаа хүлээж байна...';
+            }
+        });
+        es.addEventListener('err', (e) => {
+            if (destroyed) return;
+            let type = 'network';
+            try { type = JSON.parse(e.data).type || 'network'; } catch {}
+            peer.destroy();
+            onErr(type);
+        });
+        es.onmessage = (e) => {
+            if (destroyed) return;
+            try { emit('data', JSON.parse(e.data)); } catch {}
+        };
+        es.onerror = () => {
+            if (destroyed) return;
+            if (!readyFired && es.readyState === EventSource.CLOSED) {
+                peer.destroy();
+                onErr('network');
+            }
+        };
+        return peer;
     };
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && MP.peer && !MP.peer.destroyed && MP.peer.disconnected) {
-            try { MP.peer.reconnect(); } catch {}
-        }
-    });
-    const startHost = (code, attempt = 0) => {
+    const startHost = (code) => {
         if (MP.peer) { try { MP.peer.destroy(); } catch {} mpReset(); }
         MP.host = true;
-        const peer = new Peer(mpRoom(code), PEER_OPTS);
-        MP.peer = peer;
-        keepAlive(peer);
-        $('mp-created').classList.remove('hidden'); $('mp-code').textContent = code; $('mp-wait').textContent = attempt ? 'Дахин холбогдож байна...' : 'Сервертэй холбогдож байна...';
-        let opened = false;
-        const openTimer = setTimeout(() => {
-            if (!opened && MP.peer === peer) {
-                if (attempt < 1) { startHost(code, attempt + 1); return; }
-                $('mp-wait').textContent = 'Холболтын сервер ачаалалтай байна — дахин оролдоно уу.'; showToast('Холболтын сервер хариу өгсөнгүй. Дахин оролдоно уу.');
-            }
-        }, 14000);
-        peer.on('open', () => { opened = true; clearTimeout(openTimer); $('mp-wait').textContent = 'Өрөө бэлэн ✓ Хайртыгаа хүлээж байна...'; showToast('Өрөө үүслээ! Код: ' + code); });
-        // one partner per room: a second connection is refused, never swapped in
-        peer.on('connection', c => { if (MP.conn && MP.conn.open) { try { c.close(); } catch (e) { } return; } $('mp-wait').textContent = 'Холбогдож байна...'; mpAttach(c); });
-        peer.on('error', err => {
-            clearTimeout(openTimer);
-            const et = err?.type || 'error';
-            if (MP.peer === peer && !opened && attempt < 1 && (et === 'network' || et === 'socket-error' || et === 'server-error' || et === 'disconnected')) {
-                setTimeout(() => { if (MP.peer === peer) startHost(code, attempt + 1); }, 900);
-                return;
-            }
-            if (MP.peer === peer && opened && (et === 'network' || et === 'disconnected')) {
-                try { if (!peer.destroyed) peer.reconnect(); } catch {}
-                return;
-            }
-            $('mp-wait').textContent = 'Холболтын алдаа (' + et + ')';
-            showToast('Холболтын алдаа (' + et + '). Дахин оролдоно уу.');
-        });
+        $('mp-created').classList.remove('hidden'); $('mp-code').textContent = code; $('mp-wait').textContent = 'Сервертэй холбогдож байна...';
+        MP.peer = createRelay(
+            mpRoom(code),
+            'host',
+            () => { $('mp-wait').textContent = 'Өрөө бэлэн ✓ Хайртыгаа хүлээж байна...'; showToast('Өрөө үүслээ! Код: ' + code); },
+            (conn) => { $('mp-wait').textContent = 'Холбогдлоо!'; mpAttach(conn); },
+            (et) => { $('mp-wait').textContent = 'Холболтын алдаа (' + et + ')'; showToast('Холболтын алдаа (' + et + '). Дахин оролдоно уу.'); }
+        );
     };
-    $('mp-create').onclick = async () => {
+    $('mp-create').onclick = () => {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
-        if (!(await ensurePeerJS())) { showToast('Multiplayer сан ачаалагдаагүй (интернэтээ шалгана уу)'); return; }
-        startHost(mpCode(), 0);
+        startHost(mpCode());
     };
-    const startJoin = (code, attempt = 0) => {
+    const startJoin = (code) => {
         if (MP.peer) { try { MP.peer.destroy(); } catch {} mpReset(); }
         MP.host = false;
-        showToast(attempt ? 'Дахин холбогдож байна...' : 'Холбогдож байна...');
-        const peer = new Peer(PEER_OPTS);
-        MP.peer = peer;
-        keepAlive(peer);
-        let joined = false;
-        const joinTimer = setTimeout(() => {
-            if (!joined && MP.peer === peer) {
-                if (attempt < 1) { startJoin(code, attempt + 1); return; }
-                showToast('Холболтын сервер ачаалалтай байна — дахин оролдоно уу.');
+        showToast('Холбогдож байна...');
+        MP.peer = createRelay(
+            mpRoom(code),
+            'guest',
+            () => {},
+            (conn) => { mpAttach(conn); },
+            (et) => {
+                if (et === 'peer-unavailable') showToast('Өрөө олдсонгүй — хост дээр «Өрөө бэлэн ✓» болсны дараа кодоо шалгаад дахин оролдоно уу');
+                else if (et === 'room-full') showToast('Энэ өрөөнд өөр хүн холбогдсон байна');
+                else showToast('Холболтын алдаа (' + et + ') — дахин оролдоно уу');
             }
-        }, 14000);
-        peer.on('open', () => { joined = true; clearTimeout(joinTimer); mpAttach(peer.connect(mpRoom(code), { reliable: true, serialization: 'json' })); });
-        peer.on('error', err => {
-            clearTimeout(joinTimer);
-            const et = err?.type || 'network';
-            if (MP.peer === peer && attempt < 1 && (et === 'network' || et === 'socket-error' || et === 'server-error' || et === 'disconnected')) {
-                setTimeout(() => { if (MP.peer === peer) startJoin(code, attempt + 1); }, 900);
-                return;
-            }
-            showToast(et === 'peer-unavailable' ? 'Өрөө олдсонгүй — хост дээр «Өрөө бэлэн ✓» болсны дараа оролдоно уу' : 'Холболтын алдаа (' + et + ') — дахин оролдоно уу');
-        });
+        );
     };
-    $('mp-join').onclick = async () => {
+    $('mp-join').onclick = () => {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
         const code = $('mp-join-code').value.replace(/\D/g, '');
         if (!/^\d{8}$/.test(code)) { showToast('8 оронтой кодоо оруулна уу'); return; }
-        if (!(await ensurePeerJS())) { showToast('Multiplayer сан ачаалагдаагүй'); return; }
-        startJoin(code, 0);
+        startJoin(code);
     };
     $('mp-dis').onclick = () => { if (MP.conn) MP.conn.close(); if (MP.peer) { MP.peer.destroy(); mpReset(); } mpReset(); $('mp-modal').classList.add('hidden'); };
     $('chat-form').addEventListener('submit', e => {
