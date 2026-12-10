@@ -12684,7 +12684,7 @@ const Winter = {
         INTER.push({ kind: 'w', x: W_SPOT.mcocoa[0], z: W_SPOT.mcocoa[1], r: 2.0, label: L('☕', 'Захын какао'), act: () => this.cocoa() });
         INTER.push({ kind: 'w', x: W_SPOT.sweets[0], z: W_SPOT.sweets[1], r: 2.0, label: L('🍬', 'Чихэр хуваалцах'), act: () => { bubble(0, 'Чамд хамгийн амттайг нь 🍬'); setTimeout(() => bubble(1, 'Ммм… чи өөрөө илүү амттай 😘'), 1400); heartBurst(me.root.position.x, 1.9, me.root.position.z, 10); } });
         INTER.push({ kind: 'w', x: 28.0, z: -72.85, r: 2.15, label: () => (typeof GazeboScene !== 'undefined' && !GazeboScene.isMeIn() && GazeboScene.listener !== me) ? ['💐', 'Буйдан дээр суух'] : null, act: () => { if (typeof GazeboScene !== 'undefined') GazeboScene.sitSofa(); } });
-        INTER.push({ kind: 'w', x: 28.0, z: -75.95, r: 2.15, label: () => (typeof GazeboScene !== 'undefined' && !GazeboScene.isMeIn() && GazeboScene.speaker !== me) ? ['🎙️', 'Индэр дээр гарах'] : null, act: () => { if (typeof GazeboScene !== 'undefined') GazeboScene.stepPodium(); } });
+        INTER.push({ kind: 'w', x: 28.0, z: -75.95, r: 2.45, label: () => (typeof GazeboScene !== 'undefined' && !GazeboScene.isMeIn() && GazeboScene.speaker !== me) ? ['🎙️', 'Индэр дээр гарах'] : null, act: () => { if (typeof GazeboScene !== 'undefined') GazeboScene.stepPodium(); } });
     },
     goto(where) { if (W_PLACES[where]) Guide.go(where); },
     askSpin() {
@@ -14133,7 +14133,7 @@ const GazeboScene = {
             partner.root.position.set(this.CX, 0, this.SOFA_Z);
             partner.heading = Math.PI; partner.root.rotation.y = Math.PI;
         }
-        if (this.phase === 'idle') this.phase = 'ready';
+        if (this.phase === 'idle' || this.phase === 'celebrating') this.phase = 'ready';
         this.renderUI(true);
     },
 
@@ -18008,7 +18008,7 @@ function loop() {
     secondary(HIM, dt, t); secondary(HER, dt, t);
     Dine.frame(dt, t);
     if (me) {
-        const fpWalk = Cam.mode === 'follow' && Cam.isFP();
+        const fpWalk = Cam.mode === 'follow' && Cam.isFP() && !(typeof GazeboScene !== 'undefined' && GazeboScene.camActive());
         me.root.visible = !fpWalk;
         if (me.bodyMesh) me.bodyMesh.visible = !fpWalk;
         me.head.visible = !Dine.fpOn() && !(typeof GazeboScene !== 'undefined' && GazeboScene.fpOn());
