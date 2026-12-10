@@ -90,7 +90,7 @@ body:not(.playing) #hud>*{pointer-events:none}
 #wmap-sub{font-size:12px;color:rgba(235,208,200,.68);margin-top:3px}
 #wmap-x{width:34px;height:34px;border-radius:50%;background:rgba(244,237,225,.06);border:1px solid rgba(217,184,114,.24);color:#f4ede1;font-size:14px;cursor:pointer;flex:none;transition:all .18s}
 #wmap-x:hover{background:rgba(217,184,114,.2);border-color:rgba(217,184,114,.6)}
-#wmap-body{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:14px;align-items:stretch;min-height:0}
+#wmap-body{display:grid;grid-template-columns:minmax(0,1fr) 244px;gap:14px;align-items:stretch;min-height:0}
 #wmap-wrap{position:relative;width:100%;aspect-ratio:3/2;max-height:66vh;border-radius:18px;overflow:hidden;border:1px solid rgba(217,184,114,.30);background:#120810;box-shadow:0 12px 36px rgba(0,0,0,.55),inset 0 0 28px rgba(0,0,0,.5);cursor:default}
 #wmap-c{width:100%;height:100%;display:block}
 #wmap-side{display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:66vh;padding:10px 10px 10px 11px;border-radius:18px;background:rgba(255,255,255,.025);border:1px solid rgba(217,184,114,.16);scrollbar-width:thin;scrollbar-color:rgba(217,184,114,.3) transparent}
@@ -656,21 +656,24 @@ body.touch .ic-hint {display:none!important}
   #dn-bar{bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
   #dn-bar button{padding:7px 12px;font-size:11.5px}
   /* Compact World Map, Welcome Guide & Love Letter modals */
-  #wmap-modal{padding:8px}
-  #wmap-card{padding:10px 12px;gap:8px;max-height:95dvh;border-radius:18px}
+  #wmap-modal{padding:6px 8px}
+  #wmap-card{padding:8px 10px;gap:6px;max-height:96dvh;border-radius:16px}
   #wmap-kicker,#wmap-sub{display:none}
-  #wmap-title{font-size:18px}
-  #wmap-x{width:28px;height:28px;font-size:12px}
-  #wmap-body{grid-template-columns:minmax(0,1fr) 210px!important;gap:10px}
-  #wmap-wrap{max-height:calc(100dvh - 102px);border-radius:12px}
-  #wmap-side{display:flex!important;max-height:calc(100dvh - 102px)!important;padding:6px 7px;gap:4px;border-radius:12px}
-  .wmap-grp{font-size:8.5px;padding:4px 6px 1px}
-  .wmap-item{padding:5px 7px;border-radius:8px}
-  .wmap-item b{font-size:11px}
-  .wmap-item span{font-size:9.5px}
+  #wmap-title{font-size:16px}
+  #wmap-x{width:26px;height:26px;font-size:12px}
+  #wmap-body{grid-template-columns:minmax(0,1fr) 176px!important;gap:8px}
+  #wmap-wrap{aspect-ratio:auto;height:calc(100dvh - 94px);max-height:calc(100dvh - 94px);border-radius:12px}
+  #wmap-side{display:flex!important;max-height:calc(100dvh - 94px)!important;padding:5px 6px;gap:2px;border-radius:12px}
+  .wmap-grp{font-size:8px;padding:4px 6px 2px;letter-spacing:.14em}
+  .wmap-item{padding:4px 7px;border-radius:7px}
+  .wmap-item b{font-size:10.5px}
+  .wmap-item span{display:none}
+  #wmap-bar{gap:6px;padding-top:0}
   #wmap-leg{gap:8px}
-  #wmap-leg span{font-size:10px}
-  #wmap-act button{padding:6px 12px;font-size:11px}
+  #wmap-leg span{font-size:9.5px}
+  #wmap-sel{font-size:10.5px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wmap-act{gap:6px}
+  #wmap-act button{padding:5px 11px;font-size:10.5px}
   #guide-modal{padding:8px}
   .gd-card{padding:14px 16px 12px;border-radius:18px;max-height:93dvh}
   .gd-eyebrow{font-size:9.5px;margin-bottom:2px}
@@ -7828,57 +7831,56 @@ function promptSvg(ic, kind) {
 }
 const MM = { s: 200 / 74, cx: 0, cz: -8 };
 const mmX = (x) => (x - MM.cx) * MM.s + 100, mmY = (z) => (z - MM.cz) * MM.s + 100;
-const MAP_PINES = [[12,-46],[17,-44],[39,-45],[44,-41],[46,-32],[45,-18],[12,-10],[39,-8],[49,-15],[57,-14],[64,-12],[66,-34],[78,-31],[76,-17],[52,1],[62,0],[24,-60],[34,-60],[19,-57],[37,-56]];
+const MAP_PINES = [[13,-39],[18,-44],[38,-44],[41,-39],[42,-19],[13,-10.5],[42,-10.5],[48,-15],[59,-14.5],[58,-4.5],[47,-4.5],[17.5,-59],[38.5,-59],[18,-48],[38,-48]];
 function drawMapScene(g, W, H, toX, toY, sc, detailed) {
     // 1. Luxury velvety plum-obsidian cartography backdrop
-    const bg = g.createRadialGradient(W * 0.42, H * 0.52, 16, W * 0.5, H * 0.5, Math.max(W, H) * 0.82);
-    bg.addColorStop(0, '#22101d'); bg.addColorStop(0.54, '#140912'); bg.addColorStop(1, '#0a0409');
+    const bg = g.createRadialGradient(W * 0.44, H * 0.5, 16, W * 0.5, H * 0.5, Math.max(W, H) * 0.82);
+    bg.addColorStop(0, '#200f1c'); bg.addColorStop(0.55, '#130811'); bg.addColorStop(1, '#090409');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    // Subtle gold architectural grid & celestial meridian rings
+    // Subtle gold architectural grid
     if (detailed) {
         g.save();
-        g.strokeStyle = 'rgba(217,184,114,0.038)'; g.lineWidth = 0.75;
-        for (let gx = 60; gx < W; gx += 60) { g.beginPath(); g.moveTo(gx, 14); g.lineTo(gx, H - 14); g.stroke(); }
-        for (let gy = 60; gy < H; gy += 60) { g.beginPath(); g.moveTo(14, gy); g.lineTo(W - 14, gy); g.stroke(); }
-        g.strokeStyle = 'rgba(217,184,114,0.055)';
-        [[28,-28,36,24],[56,-14,22,15],[0,0,28,24]].forEach(([cx, cz, rx, rz]) => {
-            for (let k = 1; k <= 2; k++) { g.beginPath(); g.ellipse(toX(cx), toY(cz), rx * k * 0.52 * sc, rz * k * 0.52 * sc, 0.14, 0, TAU); g.stroke(); }
-        });
-        // Delicate cartographic starlight flecks
-        g.fillStyle = 'rgba(244,218,168,0.22)';
-        [[52,44,1.1],[118,86,0.9],[176,58,1.3],[225,112,0.8],[66,186,1.0],[132,226,0.9],[724,62,1.2],[688,122,0.8],[736,420,1.0],[668,472,1.1],[92,482,0.9],[158,452,0.8]].forEach(([sx, sy, sr]) => {
-            g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
-        });
+        g.strokeStyle = 'rgba(217,184,114,0.036)'; g.lineWidth = 0.75;
+        const step = Math.max(44, Math.round(W / 12));
+        for (let gx = step; gx < W; gx += step) { g.beginPath(); g.moveTo(gx, 12); g.lineTo(gx, H - 12); g.stroke(); }
+        for (let gy = step; gy < H; gy += step) { g.beginPath(); g.moveTo(12, gy); g.lineTo(W - 12, gy); g.stroke(); }
         g.restore();
     }
-    // 2. Winter Courtyard / Snow Estate contour (graceful frosted moonlight glow)
+    const rRect = (x0, z0, x1, z1, r) => {
+        const px = toX(x0), py = toY(z0), pw = toX(x1) - px, ph = toY(z1) - py;
+        g.beginPath(); if (g.roundRect) g.roundRect(px, py, pw, ph, r); else g.rect(px, py, pw, ph);
+    };
+    // 2. Accurate Architectural Winter Park Zones (matches actual 3D walkable layout)
     g.save();
-    const snowGrad = g.createRadialGradient(toX(38), toY(-26), 6 * sc, toX(38), toY(-26), 52 * sc);
-    snowGrad.addColorStop(0, 'rgba(182,210,242,0.14)');
-    snowGrad.addColorStop(0.68, 'rgba(146,178,218,0.075)');
-    snowGrad.addColorStop(1, 'rgba(110,140,185,0.015)');
-    g.fillStyle = snowGrad;
-    g.strokeStyle = 'rgba(202,224,248,0.18)'; g.lineWidth = detailed ? 1.15 : 0.85;
+    const snowFill = g.createLinearGradient(toX(10), toY(-61), toX(72), toY(-3));
+    snowFill.addColorStop(0, 'rgba(154,188,232,0.13)');
+    snowFill.addColorStop(0.55, 'rgba(128,166,214,0.09)');
+    snowFill.addColorStop(1, 'rgba(152,146,218,0.11)');
+    g.fillStyle = snowFill;
+    g.strokeStyle = 'rgba(196,222,248,0.24)'; g.lineWidth = detailed ? 1.1 : 0.8;
+    // Market Plaza (North), Frozen Lake Courtyard (Center), Sled Hill Yard (South-East)
+    [[15.0, -61.5, 41.0, -41.5, 10], [10.4, -42.0, 44.5, -8.5, 10], [43.5, -16.8, 62.2, -2.5, 9]].forEach(([x0, z0, x1, z1, r]) => {
+        rRect(x0, z0, x1, z1, detailed ? r : 4); g.fill(); g.stroke();
+    });
+    // Seamless snow join strips (removes internal border seams between connected yards)
+    g.fillStyle = 'rgba(28,22,36,0.92)';
+    rRect(16.2, -43.0, 39.8, -40.5, 0); g.fill();
+    g.fillStyle = snowFill;
+    rRect(16.2, -43.0, 39.8, -40.5, 0); g.fill();
+    rRect(43.0, -15.8, 45.2, -9.4, 0); g.fill();
+    // 3. Lantern Forest Path (smooth curved walkway from lake courtyard to observatory)
+    const pg = g.createLinearGradient(toX(44), toY(-25), toX(66), toY(-25));
+    pg.addColorStop(0, 'rgba(176,208,244,0.14)'); pg.addColorStop(1, 'rgba(186,166,255,0.18)');
+    g.fillStyle = pg; g.strokeStyle = 'rgba(206,224,252,0.28)'; g.lineWidth = detailed ? 1.05 : 0.75;
     g.beginPath();
-    g.moveTo(toX(9.8), toY(-11.5));
-    g.bezierCurveTo(toX(9.2), toY(-30), toX(12), toY(-59), toX(28), toY(-62.5));
-    g.bezierCurveTo(toX(43), toY(-62.5), toX(48), toY(-45), toX(48), toY(-29));
-    g.bezierCurveTo(toX(58), toY(-36), toX(80), toY(-38), toX(81), toY(-24));
-    g.bezierCurveTo(toX(81), toY(-9), toX(64), toY(1.5), toX(48), toY(-0.5));
-    g.bezierCurveTo(toX(38), toY(-1.8), toX(29), toY(-8.5), toX(9.8), toY(-11.5));
+    for (let x = 44; x <= 66; x += 1) { const px = toX(x), py = toY(fpZ(x) - 2.6); x === 44 ? g.moveTo(px, py) : g.lineTo(px, py); }
+    for (let x = 66; x >= 44; x -= 1) g.lineTo(toX(x), toY(fpZ(x) + 2.6));
     g.closePath(); g.fill(); g.stroke();
+    // Golden Archway Gate connecting Moon Terrace to Winter Park
+    g.fillStyle = 'rgba(242,216,166,0.34)'; g.strokeStyle = 'rgba(242,216,166,0.78)'; g.lineWidth = detailed ? 1.2 : 0.8;
+    rRect(8.6, -21.6, 11.2, -18.4, 2); g.fill(); g.stroke();
     g.restore();
-    // 3. Alpine Sled Run (subtle frosted champagne slope, never a floating teal block)
-    g.save();
-    const sg = g.createLinearGradient(toX(44), toY(-8), toX(66), toY(-20));
-    sg.addColorStop(0, 'rgba(217,184,114,0.04)'); sg.addColorStop(0.5, 'rgba(196,222,248,0.14)'); sg.addColorStop(1, 'rgba(186,166,255,0.05)');
-    g.fillStyle = sg; g.strokeStyle = 'rgba(210,230,252,0.22)'; g.lineWidth = detailed ? 1 : 0.75;
-    g.beginPath();
-    for (let x = 44; x <= 66; x += 1) { const px = toX(x), py = toY(fpZ(x) - 2.2); x === 44 ? g.moveTo(px, py) : g.lineTo(px, py); }
-    for (let x = 66; x >= 44; x -= 1) g.lineTo(toX(x), toY(fpZ(x) + 2.2));
-    g.closePath(); g.fill(); g.stroke();
-    g.restore();
-    // 4. Warm golden dotted walking trails connecting every area
+    // 4. Warm golden dotted walking trails connecting key spots
     g.save();
     const drawCurve = (pts) => {
         g.beginPath(); g.moveTo(toX(pts[0][0]), toY(pts[0][1]));
@@ -7890,30 +7892,24 @@ function drawMapScene(g, W, H, toX, toY, sc, detailed) {
         g.stroke();
     };
     const trails = [
-        [[0,-26.5],[8,-26],[14.5,-25]],
-        [[21,-29],[27,-38],[28,-46.8]],
-        [[28,-46.8],[34,-41],[36.2,-35.4]],
-        [[36.2,-35.4],[35.5,-24],[35.0,-15.2]],
-        [[15.8,-14.2],[25,-14.8],[35.0,-15.2]],
-        [[35.0,-15.2],[44,-11],[52.3,-7.0]],
-        [[52.3,-7.0],[62,-16],[71.4,-25.0]]
+        [[9.8,-20.0],[13.5,-21.5],[15.2,-24.2]],
+        [[24.0,-32.5],[27.5,-40.0],[28.0,-46.0]],
+        [[29.0,-31.5],[34.0,-34.5],[37.5,-36.0]],
+        [[15.2,-13.2],[25.5,-13.6],[36.5,-13.8]],
+        [[36.5,-13.8],[44.5,-11.5],[53.5,-7.5]],
+        [[44.0,-25.0],[55.0,-22.0],[66.0,-25.0]]
     ];
     g.lineCap = 'round';
-    g.strokeStyle = 'rgba(217,184,114,0.12)'; g.lineWidth = detailed ? 4.2 : 2.2;
-    trails.forEach(drawCurve);
-    g.strokeStyle = 'rgba(242,216,166,0.42)'; g.lineWidth = detailed ? 1.15 : 0.75; g.setLineDash([2.5, 4]);
+    g.strokeStyle = 'rgba(242,216,166,0.34)'; g.lineWidth = detailed ? 1.1 : 0.7; g.setLineDash([2.5, 4.2]);
     trails.forEach(drawCurve);
     g.restore();
-    // 5. Crisp cartographic evergreen tree symbols (refined minimal pines, no blurry blobs)
+    // 5. Subtle architectural evergreen canopy dots strictly inside park edges
     g.save();
     MAP_PINES.forEach(([tx, tz], i) => {
-        const px = toX(tx), py = toY(tz), s = (i % 3 === 0 ? 1.15 : 0.88) * (detailed ? 4.6 : 2.4);
-        g.fillStyle = 'rgba(138,176,168,0.28)';
-        g.beginPath();
-        g.moveTo(px, py - s * 1.15); g.lineTo(px + s * 0.85, py + s * 0.55); g.lineTo(px - s * 0.85, py + s * 0.55);
-        g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(202,226,222,0.34)'; g.lineWidth = detailed ? 0.75 : 0.5; g.stroke();
-        if (detailed) { g.fillStyle = 'rgba(244,237,225,0.42)'; g.beginPath(); g.arc(px, py - s * 0.85, 0.9, 0, TAU); g.fill(); }
+        const px = toX(tx), py = toY(tz), r = (i % 2 === 0 ? 1.05 : 0.82) * Math.max(2.1, sc * 0.72);
+        g.fillStyle = 'rgba(132,178,176,0.22)';
+        g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(198,228,224,0.32)'; g.lineWidth = 0.7; g.stroke();
     });
     g.restore();
     // 6. Christmas Market Plaza (warm champagne-amber glow)
@@ -8038,33 +8034,31 @@ function drawMinimap() {
 }
 const WorldMap = {
     open: false, built: false, sel: null, hover: null, art: null, artReady: false,
-    W: 780, H: 520,
+    W: 780, H: 520, _sc: 5.0, _ox: 270, _oy: 350,
     PINS: [
-        { id: 'rotunda', zGroup: 'palace', x: 0, z: 7.5, u: 0.267, v: 0.615, ic: 'dome', nm: 'Төв Танхим', sub: 'Ордны гол танхим' },
-        { id: 'west', zGroup: 'palace', x: -16.6, z: 0.6, u: 0.140, v: 0.695, ic: 'frame', nm: 'Баруун жигүүр', sub: 'Дурсамжийн галерей' },
-        { id: 'east', zGroup: 'palace', x: 16.6, z: 0.6, u: 0.392, v: 0.695, ic: 'frame', nm: 'Зүүн жигүүр', sub: 'Дурсамжийн галерей' },
-        { id: 'north', zGroup: 'palace', x: 0, z: -15.6, u: 0.267, v: 0.488, ic: 'moon', nm: 'Сарны Дэнж', sub: 'Том дэлгэц, захидал ба зургийн арк' },
-        { id: 'dine', zGroup: 'palace', x: 0, z: 18.5, u: 0.267, v: 0.855, ic: 'dine', nm: 'Оройн зоог', sub: 'Романтик ресторан' },
-        { id: 'ice', zGroup: 'garden', x: 14.5, z: -25.0, u: 0.492, v: 0.495, ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
-        { id: 'snowman', zGroup: 'garden', x: 15.8, z: -14.2, u: 0.440, v: 0.600, ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
-        { id: 'market', zGroup: 'garden', x: 28.0, z: -46.8, u: 0.546, v: 0.205, ic: 'star', nm: 'Зул сарын зах', sub: 'Бэлэг · Какао · Чихэр' },
-        { id: 'lantern', zGroup: 'garden', x: 36.2, z: -35.4, u: 0.785, v: 0.215, ic: 'lantern', nm: 'Хүслийн дэнлүү', sub: 'Тэнгэрт дэнлүү хөөргөх' },
-        { id: 'tree', zGroup: 'garden', x: 35.0, z: -15.2, u: 0.766, v: 0.440, ic: 'tree', nm: 'Сүлд мод', sub: 'Гацуур чимэглэх' },
-        { id: 'sled', zGroup: 'garden', x: 52.3, z: -7.0, u: 0.675, v: 0.815, ic: 'sled', nm: 'Чаргын толгод', sub: 'Уулнаас чаргаар гулгах' },
-        { id: 'lookout', zGroup: 'garden', x: 71.4, z: -25.0, u: 0.892, v: 0.618, ic: 'scope', nm: 'Одны тавцан', sub: 'Дурангаар одод ажиглах' }
+        { id: 'rotunda', zGroup: 'palace', x: 0, z: 7.5, mx: 0, mz: 0, lp: 'b', ic: 'dome', nm: 'Төв Танхим', sub: 'Ордны гол танхим' },
+        { id: 'west', zGroup: 'palace', x: -16.6, z: 0.6, mx: -20.0, mz: 0, lp: 'b', ic: 'frame', nm: 'Баруун жигүүр', sub: 'Дурсамжийн галерей' },
+        { id: 'east', zGroup: 'palace', x: 16.6, z: 0.6, mx: 20.0, mz: 0, lp: 'b', ic: 'frame', nm: 'Зүүн жигүүр', sub: 'Дурсамжийн галерей' },
+        { id: 'north', zGroup: 'palace', x: 0, z: -15.6, mx: 0, mz: -19.2, lp: 't', ic: 'moon', nm: 'Сарны Дэнж', sub: 'Том дэлгэц, захидал ба зургийн арк' },
+        { id: 'dine', zGroup: 'palace', x: 0, z: 18.5, mx: 0, mz: 18.8, lp: 'b', ic: 'dine', nm: 'Оройн зоог', sub: 'Романтик ресторан' },
+        { id: 'ice', zGroup: 'garden', x: 14.5, z: -25.0, mx: 24.0, mz: -25.0, lp: 'b', ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
+        { id: 'snowman', zGroup: 'garden', x: 15.8, z: -14.2, mx: 15.2, mz: -13.2, lp: 'b', ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
+        { id: 'market', zGroup: 'garden', x: 28.0, z: -46.8, mx: 28.0, mz: -51.8, lp: 'b', ic: 'star', nm: 'Зул сарын зах', sub: 'Бэлэг · Какао · Чихэр' },
+        { id: 'lantern', zGroup: 'garden', x: 36.2, z: -35.4, mx: 37.5, mz: -36.0, lp: 't', ic: 'lantern', nm: 'Хүслийн дэнлүү', sub: 'Тэнгэрт дэнлүү хөөргөх' },
+        { id: 'tree', zGroup: 'garden', x: 35.0, z: -15.2, mx: 36.5, mz: -13.8, lp: 'b', ic: 'tree', nm: 'Сүлд мод', sub: 'Гацуур чимэглэх' },
+        { id: 'sled', zGroup: 'garden', x: 52.3, z: -7.0, mx: 53.5, mz: -7.5, lp: 'b', ic: 'sled', nm: 'Чаргын толгод', sub: 'Уулнаас чаргаар гулгах' },
+        { id: 'lookout', zGroup: 'garden', x: 71.4, z: -25.0, mx: 70.0, mz: -25.0, lp: 'b', ic: 'scope', nm: 'Одны тавцан', sub: 'Дурангаар одод ажиглах' }
     ],
-    loadArt() {
-        if (this.art) return;
-        const srcs = ['../assets/world-map.jpg', '../assets/world-map.webp', '../assets/world-map.png'];
-        let idx = 0;
-        const img = new Image();
-        this.art = img;
-        img.onload = () => { this.artReady = true; if (this.open) this.draw(); };
-        img.onerror = () => { idx++; if (idx < srcs.length) img.src = srcs[idx]; };
-        img.src = srcs[0];
+    loadArt() {},
+    fit(W, H) {
+        this.W = W; this.H = H;
+        const padX = Math.max(24, W * 0.055), padY = Math.max(22, H * 0.075);
+        this._sc = Math.min((W - padX * 2) / 110, (H - padY * 2) / 93);
+        this._ox = W * 0.5 - 23.0 * this._sc;
+        this._oy = H * 0.5 - (-17.5) * this._sc;
     },
-    drawPinGlyph(g, type, x, y, col) {
-        g.save(); g.translate(x, y); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.45; g.lineCap = 'round'; g.lineJoin = 'round';
+    drawPinGlyph(g, type, x, y, col, s = 1) {
+        g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.45; g.lineCap = 'round'; g.lineJoin = 'round';
         g.beginPath();
         if (type === 'dome') { g.arc(0, 1, 4.5, Math.PI, 0); g.moveTo(-5.5, 4); g.lineTo(5.5, 4); g.moveTo(-3.5, 1); g.lineTo(-3.5, 4); g.moveTo(3.5, 1); g.lineTo(3.5, 4); g.stroke(); }
         else if (type === 'frame') { g.rect(-4.5, -3.5, 9, 7); g.stroke(); }
@@ -8079,21 +8073,11 @@ const WorldMap = {
         else { g.moveTo(0, -5); g.lineTo(1.5, -1.5); g.lineTo(5, 0); g.lineTo(1.5, 1.5); g.lineTo(0, 5); g.lineTo(-1.5, 1.5); g.lineTo(-5, 0); g.lineTo(-1.5, -1.5); g.closePath(); g.stroke(); }
         g.restore();
     },
-    sc() { return 5.05; },
-    toX(wx) { return 390 + (wx - 23.5) * 5.05; },
-    toY(wz) { return 268 + (wz + 17.5) * 5.05; },
-    pinXY(p) { return this.artReady ? [p.u * this.W, p.v * this.H] : [this.toX(p.x), this.toY(p.z)]; },
-    worldToMap(wx, wz) {
-        if (!this.artReady) return [this.toX(wx), this.toY(wz)];
-        let sx = 0, sy = 0, sw = 0;
-        for (const p of this.PINS) {
-            const d2 = (wx - p.x) * (wx - p.x) + (wz - p.z) * (wz - p.z);
-            if (d2 < 0.25) return [p.u * this.W, p.v * this.H];
-            const w = 1 / (d2 * d2 + 12);
-            sx += p.u * this.W * w; sy += p.v * this.H * w; sw += w;
-        }
-        return [sx / sw, sy / sw];
-    },
+    sc() { return this._sc; },
+    toX(wx) { return this._ox + wx * this._sc; },
+    toY(wz) { return this._oy + wz * this._sc; },
+    pinXY(p) { return [this.toX(p.mx ?? p.x), this.toY(p.mz ?? p.z)]; },
+    worldToMap(wx, wz) { return [this.toX(wx), this.toY(wz)]; },
     selectPin(p, dblTeleport = false) {
         if (!p) return;
         const isLocked = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
@@ -8102,7 +8086,7 @@ const WorldMap = {
             this.teleport(p); return;
         }
         this.sel = p;
-        $('wmap-sel').textContent = isLocked ? `🔒 ${p.nm} — Зөвхөн бүтэн хувилбарт нээлттэй` : `${p.nm} — ${p.sub}`;
+        $('wmap-sel').textContent = isLocked ? `${p.nm} — Зөвхөн бүтэн хувилбарт нээлттэй` : `${p.nm} — ${p.sub}`;
         $('wmap-go').disabled = isLocked;
         $('wmap-guide').disabled = isLocked || !W_PLACES[p.id];
         if (isLocked) trialLockMsg(trialPinLabel(p.id));
@@ -8120,7 +8104,7 @@ const WorldMap = {
         const el = document.createElement('div'); el.id = 'wmap-modal'; el.className = 'hidden';
         const grpHtml = (title, grp) => `<div class="wmap-grp">${title}</div>` + this.PINS.filter(p => p.zGroup === grp).map(p => {
             const lk = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
-            return `<button class="wmap-item${lk ? ' locked' : ''}" data-id="${p.id}"><b>${lk ? '🔒 ' : ''}${p.nm}</b><span>${p.sub}</span></button>`;
+            return `<button class="wmap-item${lk ? ' locked' : ''}" data-id="${p.id}"><b>${p.nm}</b><span>${p.sub}</span></button>`;
         }).join('');
         el.innerHTML = `<div id="wmap-card" class="glass">
             <div id="wmap-hd"><div><div id="wmap-kicker">L'AMOUR · 3D ЕРТӨНЦ</div><div id="wmap-title">Хамтын Ертөнцийн Газрын Зураг</div><div id="wmap-sub">Зураг дээрх цэг эсвэл жагсаалтаас сонгоод шууд шилжих, гэрэлт хөтөч асаах боломжтой</div></div><button id="wmap-x" aria-label="Хаах">✕</button></div>
@@ -8132,6 +8116,7 @@ const WorldMap = {
             <div id="wmap-act"><span id="wmap-sel" style="color:#f2d8a6;font-weight:600">Байршил сонгоорой</span><button id="wmap-guide" disabled>Гэрэлт хөтөч</button><button id="wmap-go" class="pri" disabled>Шууд очих</button></div></div></div>`;
         document.body.append(el);
         el.addEventListener('click', e => { if (e.target === el) this.close(); });
+        window.addEventListener('resize', () => { if (this.open) this.draw(); });
         $('wmap-x').onclick = () => this.close();
         const cv = $('wmap-c');
         const pickPin = (e) => {
@@ -8172,63 +8157,61 @@ const WorldMap = {
     show() {
         if (!playing()) return;
         if (typeof EmoteSys !== 'undefined' && EmoteSys.open) EmoteSys.close();
-        this.ensure(); this.open = true; $('wmap-modal').classList.remove('hidden'); this.draw();
+        this.ensure(); this.open = true; $('wmap-modal').classList.remove('hidden');
+        requestAnimationFrame(() => this.draw());
     },
     close() { this.open = false; const m = $('wmap-modal'); if (m) m.classList.add('hidden'); },
     draw() {
         if (!this.open) return;
         const cv = $('wmap-c'), dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (cv.width !== this.W * dpr || cv.height !== this.H * dpr) { cv.width = this.W * dpr; cv.height = this.H * dpr; }
+        const rect = cv.getBoundingClientRect();
+        const W = Math.max(300, Math.round(rect.width || 780)), H = Math.max(190, Math.round(rect.height || 520));
+        this.fit(W, H);
+        if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
         const g = cv.getContext('2d');
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (this.artReady && this.art) {
-            g.drawImage(this.art, 0, 0, this.W, this.H);
-            // Subtle warm luxury vignette + gilded hairline frame
-            const vig = g.createRadialGradient(this.W * 0.5, this.H * 0.5, this.W * 0.34, this.W * 0.5, this.H * 0.5, this.W * 0.66);
-            vig.addColorStop(0, 'rgba(18,8,15,0)'); vig.addColorStop(1, 'rgba(14,6,11,0.42)');
-            g.fillStyle = vig; g.fillRect(0, 0, this.W, this.H);
-            g.strokeStyle = 'rgba(217,184,114,0.28)'; g.lineWidth = 1;
-            if (g.roundRect) { g.beginPath(); g.roundRect(8, 8, this.W - 16, this.H - 16, 12); g.stroke(); }
-        } else {
-            drawMapScene(g, this.W, this.H, x => this.toX(x), z => this.toY(z), this.sc(), true);
-        }
+        drawMapScene(g, W, H, x => this.toX(x), z => this.toY(z), this.sc(), true);
+        const k = clamp(this._sc / 4.8, 0.72, 1.04);
+        const pinR = 9.5 * k, fSz = Math.max(8.5, Math.round(10 * k * 10) / 10), pillH = Math.round(15.5 * k);
         for (const p of this.PINS) {
             const [px, py] = this.pinXY(p);
             const isSel = this.sel && this.sel.id === p.id, isHov = this.hover && this.hover.id === p.id;
             const isLocked = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
-            const lbl = isLocked ? '🔒 ' + p.nm : p.nm;
+            const lbl = p.nm;
             g.save();
-            if (isLocked) g.globalAlpha = 0.64;
+            if (isLocked) g.globalAlpha = 0.56;
             if (isSel || isHov) {
-                const halo = g.createRadialGradient(px, py, 6, px, py, 26);
+                const halo = g.createRadialGradient(px, py, 5 * k, px, py, 22 * k);
                 halo.addColorStop(0, 'rgba(242,216,166,0.55)'); halo.addColorStop(1, 'rgba(242,216,166,0)');
-                g.fillStyle = halo; g.beginPath(); g.arc(px, py, 26, 0, TAU); g.fill();
+                g.fillStyle = halo; g.beginPath(); g.arc(px, py, 22 * k, 0, TAU); g.fill();
             }
-            g.shadowColor = 'rgba(0,0,0,0.72)'; g.shadowBlur = 10; g.shadowOffsetY = 2;
-            g.fillStyle = isSel ? '#f2d8a6' : 'rgba(20,9,16,0.92)';
-            g.strokeStyle = isSel ? '#fff9eb' : (isHov ? '#f5dda9' : 'rgba(234,212,155,0.88)'); g.lineWidth = isSel ? 2.1 : 1.45;
-            g.beginPath(); g.arc(px, py, isSel || isHov ? 11.5 : 10, 0, TAU); g.fill(); g.stroke();
+            g.shadowColor = 'rgba(0,0,0,0.72)'; g.shadowBlur = 8; g.shadowOffsetY = 1.5;
+            g.fillStyle = isSel ? '#f2d8a6' : 'rgba(20,9,16,0.94)';
+            g.strokeStyle = isSel ? '#fff9eb' : (isHov ? '#f5dda9' : 'rgba(234,212,155,0.88)'); g.lineWidth = isSel ? 2.0 : 1.35;
+            g.beginPath(); g.arc(px, py, (isSel || isHov ? pinR + 1.5 : pinR), 0, TAU); g.fill(); g.stroke();
             g.shadowBlur = 0; g.shadowOffsetY = 0;
-            this.drawPinGlyph(g, p.ic, px, py, isSel ? '#180912' : '#f2d8a6');
-            g.font = `${isSel || isHov ? 600 : 500} 10.5px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-            const tw = g.measureText(lbl).width + 14;
-            g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 6; g.shadowOffsetY = 1;
-            g.fillStyle = isSel ? '#f2d8a6' : 'rgba(18,8,15,0.88)';
+            this.drawPinGlyph(g, p.ic, px, py, isSel ? '#180912' : '#f2d8a6', k);
+            g.font = `${isSel || isHov ? 600 : 500} ${fSz}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+            const tw = g.measureText(lbl).width + 12 * k;
+            const above = p.lp === 't';
+            const ly = above ? (py - pinR - pillH - 3.5) : (py + pinR + 3.5);
+            g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 5; g.shadowOffsetY = 1;
+            g.fillStyle = isSel ? '#f2d8a6' : 'rgba(18,8,15,0.90)';
             g.strokeStyle = isSel ? 'rgba(255,247,230,0.9)' : 'rgba(217,184,114,0.38)'; g.lineWidth = 0.85;
-            g.beginPath(); if (g.roundRect) g.roundRect(px - tw / 2, py + 13, tw, 17, 8.5); else g.rect(px - tw / 2, py + 13, tw, 17); g.fill(); g.stroke();
+            g.beginPath(); if (g.roundRect) g.roundRect(px - tw / 2, ly, tw, pillH, pillH * 0.5); else g.rect(px - tw / 2, ly, tw, pillH); g.fill(); g.stroke();
             g.shadowBlur = 0; g.shadowOffsetY = 0;
             g.fillStyle = isSel ? '#180912' : '#f6efe4';
-            g.fillText(lbl, px, py + 21.8);
+            g.fillText(lbl, px, ly + pillH * 0.52);
             g.restore();
         }
         const [ptx, pty] = this.worldToMap(partner.root.position.x, partner.root.position.z);
-        g.fillStyle = 'rgba(242,139,168,0.40)'; g.beginPath(); g.arc(ptx, pty, 11, 0, TAU); g.fill();
-        g.fillStyle = '#f28ba8'; g.strokeStyle = '#180912'; g.lineWidth = 1.6; g.beginPath(); g.arc(ptx, pty, 5.5, 0, TAU); g.fill(); g.stroke();
+        g.fillStyle = 'rgba(242,139,168,0.40)'; g.beginPath(); g.arc(ptx, pty, 9.5 * k, 0, TAU); g.fill();
+        g.fillStyle = '#f28ba8'; g.strokeStyle = '#180912'; g.lineWidth = 1.5; g.beginPath(); g.arc(ptx, pty, 4.8 * k, 0, TAU); g.fill(); g.stroke();
         const [mx, my] = this.worldToMap(me.root.position.x, me.root.position.z);
         g.save(); g.translate(mx, my); g.rotate(-me.heading + Math.PI);
-        g.shadowColor = 'rgba(242,216,166,0.65)'; g.shadowBlur = 10;
-        g.fillStyle = '#ffe5ae'; g.strokeStyle = '#180912'; g.lineWidth = 1.6;
-        g.beginPath(); g.moveTo(0, -10); g.lineTo(6.8, 6.8); g.lineTo(0, 3.2); g.lineTo(-6.8, 6.8); g.closePath(); g.fill(); g.stroke();
+        g.shadowColor = 'rgba(242,216,166,0.65)'; g.shadowBlur = 8;
+        g.fillStyle = '#ffe5ae'; g.strokeStyle = '#180912'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(0, -8.8 * k); g.lineTo(5.8 * k, 5.8 * k); g.lineTo(0, 2.8 * k); g.lineTo(-5.8 * k, 5.8 * k); g.closePath(); g.fill(); g.stroke();
         g.restore();
     }
 };
