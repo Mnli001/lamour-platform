@@ -6643,7 +6643,7 @@ function interLabel(it) {
     return ['✦', ''];
 }
 function pickInteractable() {
-    if (Dine.active) return null;
+    if (Dine.active || (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn())) return null;
     if (me.mode === 'sit') return me.sitB > 0.6 ? { kind: 'stand' } : null;
     if (me.mode !== 'loco' || Insp.on || Letter.on || Photo.on || Dance.on || Cam.mode !== 'follow' || Winter.busy()) return null;
     const p = me.root.position, fx = Math.sin(me.heading), fz = Math.cos(me.heading);
@@ -6789,6 +6789,7 @@ function finishStand(A) {
 }
 function updateSit(A, dt) {
     if (A.mode !== 'sit') return;
+    if (!A.seat) { A.sitB = Math.min(1, A.sitB + dt * 1.8); return; }
     if (A.standing) { A.sitB -= dt * 1.6; if (A.sitB <= 0) { A.sitB = 0; finishStand(A); return; } }
     else A.sitB = Math.min(1, A.sitB + dt * 1.4);
     const s = A.seat, k = ease(clamp(A.sitB * 1.3, 0, 1));
@@ -8208,6 +8209,7 @@ const WorldMap = {
         this.close();
         if (Insp.on) closeInspect(); if (Letter.on) closeLetter(); if (Guide.tgt) Guide.stop();
         fadeThen(() => {
+            if (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn()) GazeboScene.leave(false);
             if (me.mode === 'sit') standUp(true);
             me.root.position.set(p.x, 0, p.z); me.vel.set(0, 0, 0);
             if (!MP.open) { partner.mode = 'loco'; const [sx, sz] = slotFor(me, partner); partner.root.position.set(sx, 0, sz); partner.heading = me.heading; }
@@ -14528,7 +14530,28 @@ const GazeboScene = {
         }
     },
 
+    _uiBound: false,
+    bindUI() {
+        if (this._uiBound) return;
+        const bar = $('gz-bar'); if (!bar) return;
+        this._uiBound = true;
+        bar.addEventListener('click', (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest('[data-gz]') : null;
+            if (!btn) return;
+            const act = btn.getAttribute('data-gz');
+            if (act === 'startSpeech') this.startSpeech(false);
+            else if (act === 'finishSpeech') this.finishSpeech(false);
+            else if (act === 'tapPlay') this.tapPlayAudio();
+            else if (act === 'kneel') this.presentBouquet('kneel', false);
+            else if (act === 'give') this.presentBouquet('give', false);
+            else if (act === 'accept') this.acceptBouquet(false);
+            else if (act === 'tease') this.teaseReject(false);
+            else if (act === 'leave') this.leave(false);
+        });
+    },
+
     renderUI(force = false) {
+        this.bindUI();
         const ui = $('gz-ui'), bar = $('gz-bar'), sub = $('gz-sub'), lbl = $('gz-sub-lbl');
         if (!this.isMeIn()) { ui.classList.add('hidden'); return; }
         ui.classList.remove('hidden');
@@ -14548,34 +14571,34 @@ const GazeboScene = {
         const btns = [];
         if (this.phase === 'ready') {
             if (isSp) {
-                btns.push(`<button class="gz-btn gold" onclick="GazeboScene.startSpeech(false)">Яриа эхлүүлэх</button>`);
-                btns.push(`<button class="gz-btn" onclick="GazeboScene.finishSpeech(false)">Шууд цэцэг өгөх</button>`);
+                btns.push(`<button type="button" class="gz-btn gold" data-gz="startSpeech">Яриа эхлүүлэх</button>`);
+                btns.push(`<button type="button" class="gz-btn" data-gz="finishSpeech">Шууд цэцэг өгөх</button>`);
             } else if (isLi) {
                 btns.push(`<span style="font:500 12px Inter,sans-serif;color:#f3d6a4;padding:0 10px">${this.speaker ? 'Хайрт чинь индэр дээр бэлдэж байна…' : 'Хайртаа индэр дээр гарахыг хүлээж байна…'}</span>`);
             }
         } else if (this.phase === 'speaking') {
-            if (this.audioNeedTap) btns.push(`<button class="gz-btn gold pulse" onclick="GazeboScene.tapPlayAudio()">Дуу хоолой сонсох</button>`);
-            if (isSp) btns.push(`<button class="gz-btn gold" onclick="GazeboScene.finishSpeech(false)">Дуусгаад цэцэг өгөх</button>`);
+            if (this.audioNeedTap) btns.push(`<button type="button" class="gz-btn gold pulse" data-gz="tapPlay">Дуу хоолой сонсох</button>`);
+            if (isSp) btns.push(`<button type="button" class="gz-btn gold" data-gz="finishSpeech">Дуусгаад цэцэг өгөх</button>`);
         } else if (this.phase === 'choose') {
             if (isSp) {
-                btns.push(`<button class="gz-btn gold" onclick="GazeboScene.presentBouquet('kneel',false)">Өвдөг сөхрөөд өгөх</button>`);
-                btns.push(`<button class="gz-btn" onclick="GazeboScene.presentBouquet('give',false)">Шууд өгөх</button>`);
+                btns.push(`<button type="button" class="gz-btn gold" data-gz="kneel">Өвдөг сөхрөөд өгөх</button>`);
+                btns.push(`<button type="button" class="gz-btn" data-gz="give">Шууд өгөх</button>`);
             } else {
                 btns.push(`<span style="font:500 12px Inter,sans-serif;color:#f3d6a4;padding:0 10px">Хайрт чинь чам руу дөхөж байна…</span>`);
             }
         } else if (this.phase === 'presenting') {
             if (isLi) {
-                btns.push(`<button class="gz-btn gold${this.teased ? ' pulse' : ''}" onclick="GazeboScene.acceptBouquet(false)">${this.teased ? 'За тэгье, цэцгээ авъя!' : 'Цэцэг авах'}</button>`);
-                if (!this.teased) btns.push(`<button class="gz-btn" onclick="GazeboScene.teaseReject(false)">Болих</button>`);
+                btns.push(`<button type="button" class="gz-btn gold${this.teased ? ' pulse' : ''}" data-gz="accept">${this.teased ? 'За тэгье, цэцгээ авъя!' : 'Цэцэг авах'}</button>`);
+                if (!this.teased) btns.push(`<button type="button" class="gz-btn" data-gz="tease">Болих</button>`);
             } else if (isSp) {
                 btns.push(`<span style="font:500 12px Inter,sans-serif;color:#f3d6a4;padding:0 10px">Хайрт чинь цэцгийн баглааг хүлээн авч байна…</span>`);
-                if (!MP.open) btns.push(`<button class="gz-btn gold" onclick="GazeboScene.acceptBouquet(false)">Бэлэглэх</button>`);
+                if (!MP.open) btns.push(`<button type="button" class="gz-btn gold" data-gz="accept">Бэлэглэх</button>`);
             }
         } else if (this.phase === 'celebrating') {
-            btns.push(`<button class="gz-btn gold" onclick="GazeboScene.leave(false)">Цэцгээ бариад алхах</button>`);
-            if (isSp || !MP.open) btns.push(`<button class="gz-btn" onclick="GazeboScene.startSpeech(false)">Дахин сонсох</button>`);
+            btns.push(`<button type="button" class="gz-btn gold" data-gz="leave">Цэцгээ бариад алхах</button>`);
+            if (isSp || !MP.open) btns.push(`<button type="button" class="gz-btn" data-gz="startSpeech">Дахин сонсох</button>`);
         }
-        btns.push(`<button class="gz-btn" onclick="GazeboScene.leave(false)">Босох</button>`);
+        btns.push(`<button type="button" class="gz-btn" data-gz="leave">Босох</button>`);
         bar.innerHTML = btns.join('');
     }
 };
@@ -17780,6 +17803,13 @@ function skirtPartner(dt) {
 function setLooks(t) {
     HIM.lookW = 0; HER.lookW = 0;
     if (Dance.on || Skill.on || !me) return;
+    if (typeof GazeboScene !== 'undefined' && GazeboScene.active) {
+        if (GazeboScene.listener && GazeboScene.speaker) {
+            GazeboScene.speaker.head.getWorldPosition(GazeboScene.listener.lookT); GazeboScene.listener.lookW = 0.88;
+            GazeboScene.listener.head.getWorldPosition(GazeboScene.speaker.lookT); GazeboScene.speaker.lookW = 0.88;
+        }
+        return;
+    }
     if (Insp.on) {
         const ex = Insp.list[Insp.cur];
         const c = ex.kind === 'frame' ? FRAMES[ex.idx].slot.pos : sculpts.find(s => s.idx === ex.idx).center;
