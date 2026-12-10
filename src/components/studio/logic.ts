@@ -83,9 +83,11 @@ export function publishChecklist(d: MuseumData): CheckItem[] {
   ];
 }
 
-/** The frames a batch of files goes into: the empty ones, in order, at most 12. */
-export function batchTargets(frames: Frame[], count: number): number[] {
+/** The frames a batch of files goes into: the empty, non-uploading ones, in order, at most 12. */
+export function batchTargets(frames: Frame[], count: number, busy?: ReadonlySet<number>): number[] {
   const out: number[] = [];
-  for (let i = 0; i < frames.length && out.length < Math.min(count, 12); i++) if (!frames[i]?.mediaUrl) out.push(i);
+  for (let i = 0; i < frames.length && out.length < Math.min(count, 12); i++) {
+    if (!frames[i]?.mediaUrl && !busy?.has(i)) out.push(i);
+  }
   return out;
 }

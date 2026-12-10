@@ -60,47 +60,73 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
 // If direct R2 PUT fails with a network/CORS error once (e.g. R2 CORS not yet configured), skip retrying it for the rest of this session.
 let directR2Blocked = false;
 
-/** Fallback: sends the file through Railway (/api/upload), which streams it to R2 or local disk. */
-function sendFileViaServer(file: File, museumId: string, editToken: string, onProgress: (pct: number) => void) {
-  return new Promise<{ url: string; mediaType: "image" | "video" }>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/upload");
-    xhr.setRequestHeader("x-museum-id", museumId);
-    xhr.setRequestHeader("x-edit-token", editToken);
-    xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name || ""));
-    if (file.type) xhr.setRequestHeader("content-type", file.type);
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable) onProgress(Math.min(95, Math.max(8, Math.round((ev.loaded / ev.total) * 95))));
-    };
-    xhr.onload = () => {
+/** Fallback: sends the file through Railway (/api/upload), which streams it to R2 or local disk. Retries once on transient network drop (e.g. mobile file picker opening). */
+async function sendFileViaServer(file: File, museumId: string, editToken: string, onProgress: (pct: number) => void): Promise<{ url: string; mediaType: "image" | "video" }> {
+  const attempt = () =>
+    new Promise<{ url: string; mediaType: "image" | "video" }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/upload");
+      xhr.setRequestHeader("x-museum-id", museumId);
+      xhr.setRequestHeader("x-edit-token", editToken);
+      xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name || ""));
+      if (file.type) xhr.setRequestHeader("content-type", file.type);
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable) onProgress(Math.min(95, Math.max(8, Math.round((ev.loaded / ev.total) * 95))));
+      };
+      xhr.onload = () => {
+        try {
+          const parsed = JSON.parse(xhr.responseText || "{}");
+          if (xhr.status >= 200 && xhr.status < 300 && parsed.url) resolve(parsed);
+          else reject(new Error(parsed.error || "Хуулахад алдаа гарлаа."));
+        } catch {
+          reject(new Error("Серверийн хариу буруу байна."));
+        }
+      };
+      xhr.onerror = () => reject(new Error("NET_ERR"));
+      xhr.send(file);
+    });
+  try {
+    return await attempt();
+  } catch (err) {
+    if (err instanceof Error && err.message === "NET_ERR") {
+      await new Promise((r) => setTimeout(r, 600));
       try {
-        const parsed = JSON.parse(xhr.responseText || "{}");
-        if (xhr.status >= 200 && xhr.status < 300 && parsed.url) resolve(parsed);
-        else reject(new Error(parsed.error || "Хуулахад алдаа гарлаа."));
+        return await attempt();
       } catch {
-        reject(new Error("Серверийн хариу буруу байна."));
+        throw new Error("Сүлжээний алдаа гарлаа. Дахин оролдоно уу.");
       }
-    };
-    xhr.onerror = () => reject(new Error("Сүлжээний алдаа гарлаа."));
-    xhr.send(file);
-  });
+    }
+    throw err;
+  }
 }
 
-function putDirectToR2(putUrl: string, file: File, mime: string, onProgress: (pct: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", putUrl);
-    if (mime) xhr.setRequestHeader("Content-Type", mime);
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable) onProgress(Math.min(92, Math.max(10, Math.round((ev.loaded / ev.total) * 92))));
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`R2_STATUS_${xhr.status}`));
-    };
-    xhr.onerror = () => reject(new Error("R2_CORS_OR_NET"));
-    xhr.send(file);
-  });
+async function putDirectToR2(putUrl: string, file: File, mime: string, onProgress: (pct: number) => void): Promise<void> {
+  const attempt = () =>
+    new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", putUrl);
+      if (mime) xhr.setRequestHeader("Content-Type", mime);
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable) onProgress(Math.min(92, Math.max(10, Math.round((ev.loaded / ev.total) * 92))));
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else reject(new Error(`R2_STATUS_${xhr.status}`));
+      };
+      xhr.onerror = () => reject(new Error("R2_CORS_OR_NET"));
+      xhr.send(file);
+    });
+  try {
+    await attempt();
+  } catch (err) {
+    // Mobile file pickers can briefly suspend the tab and drop an in-flight socket; retry once before falling back.
+    if (err instanceof Error && err.message === "R2_CORS_OR_NET") {
+      await new Promise((r) => setTimeout(r, 500));
+      await attempt();
+      return;
+    }
+    throw err;
+  }
 }
 
 /**
@@ -188,6 +214,7 @@ function without<T>(map: Record<number, T>, index: number): Record<number, T> {
 export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetStateAction<MuseumData>>; editToken: string; notify: Notify }) {
   const [uploadingFrames, setUploadingFrames] = useState<Record<number, number>>({});
   const [localPreviews, setLocalPreviews] = useState<Record<number, LocalPreview>>({});
+  const uploadingRef = useRef(new Set<number>());
   const latest = useRef(p);
   latest.current = p;
 
@@ -199,12 +226,14 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   }, []);
 
   const uploadSingleFile = useCallback(async (index: number, file: File) => {
+    if (uploadingRef.current.has(index)) return;
     const { draft, setDraft, editToken, notify } = latest.current;
     const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
     const isHeic = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
     // photos are shrunk before upload, so only a video can be judged by its original size here
     const early = isVideo ? sizeError(file.size, true) : null;
     if (early) return notify("error", `${index + 1}-р жааз: ${early}`);
+    uploadingRef.current.add(index);
     const localUrl = URL.createObjectURL(file);
     setLocalPreviews((prev) => {
       if (prev[index]?.url) URL.revokeObjectURL(prev[index].url);
@@ -230,6 +259,7 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
       console.error("Upload error for frame " + index, err);
       notify("error", `${index + 1}-р жааз: ${(err instanceof Error && err.message) || "файл хуулахад алдаа гарлаа."}`);
     } finally {
+      uploadingRef.current.delete(index);
       setUploadingFrames((prev) => without(prev, index));
     }
   }, [dropPreview]);
@@ -237,7 +267,7 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   const uploadBatch = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const list = Array.from(files);
-    const targets = batchTargets(latest.current.draft.frames, list.length);
+    const targets = batchTargets(latest.current.draft.frames, list.length, uploadingRef.current);
     // Upload up to 3 files concurrently instead of 1-by-1 so multi-photo batches finish ~3x faster.
     const CONCURRENCY = 3;
     let cursor = 0;

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { refuseCrossSite } from "@/lib/csrf";
 import { EXT_BY_MIME, isAllowedMediaMime, presignedPutUrl, storageMode } from "@/lib/r2";
@@ -68,7 +69,9 @@ export async function POST(req: Request) {
     if (owner !== undefined && owner !== tokenHash) return fail("Энэ музейд файл нэмэх эрхгүй байна.", 403);
 
     const name = newMediaName(EXT_BY_MIME[mime]);
-    const reserved = await reserveMedia({ name, museum_id: museumId, owner_token_hash: tokenHash, mime, bytes, sha256: "" });
+    // media.sha256 has a DB CHECK (^[0-9a-f]{64}$); direct R2 uploads reserve a deterministic 64-hex digest.
+    const sha256 = createHash("sha256").update(`direct:${name}:${bytes}`).digest("hex");
+    const reserved = await reserveMedia({ name, museum_id: museumId, owner_token_hash: tokenHash, mime, bytes, sha256 });
     if (reserved === "not_owner") return fail("Энэ музейд файл нэмэх эрхгүй байна.", 403);
     if (reserved === "quota") return fail("Энэ музейд хэт олон файл орууллаа.", 429);
 
