@@ -155,8 +155,8 @@ body.touch #help{display:none}
 #joy{position:fixed;z-index:21;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(34px,calc(env(safe-area-inset-bottom) + 26px));width:112px;height:112px;margin:0;border-radius:50%;display:none;pointer-events:none;opacity:.72;transition:opacity .2s}
 body.touch.playing #joy{display:block}
 body.touch.playing.joying #joy{opacity:1}
-body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy{opacity:0!important;pointer-events:none!important;display:none!important}
-body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar{opacity:0!important;pointer-events:none!important;display:none!important}
+body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy,body.ln-open #joy,body.qz-open #joy,body.voice-open #joy,body.jb-open #joy,body.cn-open #joy{opacity:0!important;pointer-events:none!important;display:none!important}
+body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.sledding #hud-tl,body.sledding #hud-tr,body.sledding .bubble,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar,body.mg-ctrl .bubble,body.cinema-open #act,body.piano-open #act,body.emote-open #act,body.ln-open #act,body.qz-open #act,body.voice-open #act,body.jb-open #act,body.cn-open #act,body.selfie .bubble,body.cinema-open .bubble,body.dancing .bubble{opacity:0!important;pointer-events:none!important;display:none!important}
 #joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.52);background:radial-gradient(circle,rgba(24,16,21,.22),rgba(24,16,21,.56));box-shadow:inset 0 0 18px rgba(232,195,142,.1),0 8px 24px rgba(0,0,0,.32)}
 #joy-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(232,195,142,.22);pointer-events:none}
 #joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5e2,#e6bf8c 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 2px rgba(255,255,255,.55);transition:transform .12s ease-out}
@@ -609,9 +609,14 @@ body.touch .ic-hint {display:none!important}
   #joy{width:106px;height:106px;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
   #joy-knob{width:44px;height:44px;margin:-22px 0 0 -22px}
   #joy-hint{width:76px;height:76px;font-size:9px;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
-  #toast{top:max(8px,env(safe-area-inset-top));width:min(56vw,340px);gap:4px}
-  #toast.below-hunt{top:calc(max(8px,env(safe-area-inset-top)) + 34px)}
-  .toast-item{padding:5px 12px;font-size:11px;line-height:1.25}
+  #toast{top:max(6px,env(safe-area-inset-top));width:min(48vw,280px);gap:3px}
+  #toast.below-hunt{top:calc(max(6px,env(safe-area-inset-top)) + 36px)}
+  .toast-item{padding:4px 10px;font-size:10.5px;line-height:1.25;opacity:.92}
+  .bubble{max-width:150px;padding:4px 9px;font-size:10.5px;line-height:1.25;border-radius:12px}
+  #sl-hud,#sb-hud,#td-hud,#id-hud,#ir-hud,#sb-score,#cn-hud{top:max(6px,env(safe-area-inset-top))!important;padding:5px 10px!important;font-size:11.5px!important;gap:7px!important}
+  #tk-panel{top:max(8px,env(safe-area-inset-top));max-height:calc(100dvh - 16px);overflow-y:auto}
+  #wg{max-height:calc(100dvh - 16px);overflow-y:auto;padding:12px 14px}
+  #ln-hud,#qz-hud{bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100dvh - 16px);overflow-y:auto;padding:9px 12px;gap:6px}
   #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 10px)}
   #prompt-btn{padding:8px 16px;font-size:12.5px}
   /* Compact Dance, Cinema, Tour, Chat & Vote overlays */
@@ -786,7 +791,7 @@ body.touch .ic-hint {display:none!important}
   <div id="i-date">2024.12.01</div>
   <div class="rule"></div>
   <p id="i-desc">Тайлбар</p>
-  <button class="pbtn soft hidden" id="i-sound"><span id="i-sound-t">🔇 Бичлэгийн дууг нээх</span></button>
+  <button class="pbtn soft hidden" id="i-sound"><span id="i-sound-t">Бичлэгийн дууг нээх</span></button>
   <button class="pbtn dark" id="i-back">Галерей руу буцах</button>
 </div>
 
@@ -812,7 +817,7 @@ body.touch .ic-hint {display:none!important}
   </div>
   <div class="ed-body" id="ed-body"></div>
   <div class="ed-foot">
-    <button class="pbtn gold" id="ed-gift">🎁 Бэлэг болгон татах</button>
+    <button class="pbtn gold" id="ed-gift">Бэлэг болгон татах</button>
     <button class="pbtn dark" id="ed-done" style="max-width:110px">Болсон</button>
   </div>
 </aside>
@@ -820,7 +825,7 @@ body.touch .ic-hint {display:none!important}
 <!-- Voice Line Quick Menu (shows ONLY current character's own voice lines) -->
 <div id="voice-panel" class="glass hidden" role="dialog" aria-label="Дуу хоолойн цэс">
   <div class="vp-head">
-    <div id="vp-role-badge" style="font-size:13px;font-weight:700;color:var(--gold2);display:flex;align-items:center;gap:6px">🤵 Бат • Шуурхай үг & Дуу хоолой</div>
+    <div id="vp-role-badge" style="font-size:13px;font-weight:700;color:var(--gold2);display:flex;align-items:center;gap:6px">Бат • Шуурхай үг &amp; Дуу хоолой</div>
     <div style="display:flex;gap:6px;align-items:center">
       <button type="button" class="pill-btn glass" id="vp-add" style="padding:5px 10px;font-size:11.5px">+ Миний дуу</button>
       <button type="button" class="cb" id="vp-close" style="width:28px;height:28px;background:rgba(255,255,255,.12);color:#fff">✕</button>
@@ -834,18 +839,18 @@ body.touch .ic-hint {display:none!important}
   <div class="mcard paper">
     <button class="cb mclose" id="vs-close">✕</button>
     <div class="eyebrow" style="color:#9e6a46">Өөрийн дуу хоолой</div>
-    <h2 class="serif">Дуу хоолой нэмэх 🎙️</h2>
+    <h2 class="serif">Дуу хоолой нэмэх</h2>
     <p class="small">Эрэгтэй болон эмэгтэй дүрд өөрийн хоолойг бичиж эсвэл MP3 файл оруулснаар хоёулаа хамтдаа сонсож чадна.</p>
     <div class="row" style="margin-top:10px">
-      <button type="button" class="pbtn gold" id="vs-role-him" style="margin:0">🤵 Эрэгтэй</button>
-      <button type="button" class="pbtn soft" id="vs-role-her" style="margin:0">👰 Эмэгтэй</button>
+      <button type="button" class="pbtn gold" id="vs-role-him" style="margin:0">Эрэгтэй</button>
+      <button type="button" class="pbtn soft" id="vs-role-her" style="margin:0">Эмэгтэй</button>
     </div>
     <div class="box">
       <label class="fld" style="margin-top:0">Үг / гарчиг (дэлгэц дээр харагдана)</label>
-      <input class="in" id="vs-label" maxlength="50" placeholder="Жнь: Боо боож чадахгүй бол зайл 😄">
+      <input class="in" id="vs-label" maxlength="50" placeholder="Жнь: Сайн уу хайрт минь">
       <div class="fc-btns" style="margin-top:10px">
-        <button type="button" class="chip alt" id="vs-rec">🎙️ Шууд бичих</button>
-        <label class="chip">📁 MP3 / дуу сонгох<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" id="vs-file"></label>
+        <button type="button" class="chip alt" id="vs-rec">Шууд бичих</button>
+        <label class="chip">MP3 / дуу сонгох<input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" id="vs-file"></label>
       </div>
       <div class="small" id="vs-status">Дээд тал нь 15 секунд бичих эсвэл аудио файл сонгоно уу.</div>
     </div>
@@ -863,7 +868,7 @@ body.touch .ic-hint {display:none!important}
     <p class="small" style="margin:0 0 10px">20 секунд хүртэлх бичлэг хийгээд жааз дээрээ шууд байрлуулна.</p>
     <video id="rec-video" playsinline muted autoplay></video>
     <div class="rec-row">
-      <button class="chip ghost" id="rec-flip">🔄 Камер</button>
+      <button class="chip ghost" id="rec-flip">Камер солих</button>
       <button class="recbtn" id="rec-btn" title="Бичих"></button>
       <div id="rec-time">0:00 / 0:20</div>
     </div>
@@ -896,13 +901,13 @@ body.touch .ic-hint {display:none!important}
 <!-- Moon Terrace Big Screen Video Player -->
 <div id="cinema-bar" class="hidden" role="region" aria-label="Сарны Дэнжийн том дэлгэцийн тоглуулагч">
   <input type="file" id="cn-file" accept="video/*,.mp4,.mov,.webm,.m4v,.3gp" multiple class="hidden">
-  <button type="button" class="cn-mini-pill" id="cn-expand">🎬 Дэлгэц удирдах ▴</button>
+  <button type="button" class="cn-mini-pill" id="cn-expand">Дэлгэц удирдах ▴</button>
   <div class="cn-full">
     <div class="cn-top">
       <div class="cn-pl" id="cn-pl"></div>
-      <div class="cn-empty" id="cn-empty">🎬 Өөрийн бичлэгээ том дэлгэц дээр тоглуулж үзээрэй</div>
+      <div class="cn-empty" id="cn-empty">Өөрийн бичлэгээ том дэлгэц дээр тоглуулж үзээрэй</div>
       <button type="button" class="cn-add" id="cn-add-btn">+ Бичлэг нэмэх</button>
-      <button type="button" class="cn-btn" id="cn-letter" title="Хайрын захидал унших">💌</button>
+      <button type="button" class="cn-btn" id="cn-letter" title="Хайрын захидал унших"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
       <button type="button" class="cn-btn" id="cn-min" title="Хураах">▾</button>
     </div>
     <div class="cn-seek-row hidden" id="cn-seek-row">
@@ -911,11 +916,11 @@ body.touch .ic-hint {display:none!important}
     </div>
     <div class="cn-ctrls">
       <div class="cn-grp" id="cn-play-grp">
-        <button type="button" class="cn-btn" id="cn-prev" title="Өмнөх бичлэг">⏮</button>
+        <button type="button" class="cn-btn" id="cn-prev" title="Өмнөх бичлэг"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
         <button type="button" class="cn-btn" id="cn-rew" title="10 секунд ухраах">-10с</button>
-        <button type="button" class="cn-btn play" id="cn-play" title="Тоглуулах / Зогсоох">▶</button>
+        <button type="button" class="cn-btn play" id="cn-play" title="Тоглуулах / Зогсоох"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
         <button type="button" class="cn-btn" id="cn-fwd" title="10 секунд урагшлуулах">+10с</button>
-        <button type="button" class="cn-btn" id="cn-next" title="Дараах бичлэг">⏭</button>
+        <button type="button" class="cn-btn" id="cn-next" title="Дараах бичлэг"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
       </div>
       <div class="cn-grp">
         <select class="cn-speed" id="cn-speed" title="Тоглуулах хурд" aria-label="Тоглуулах хурд">
@@ -927,11 +932,11 @@ body.touch .ic-hint {display:none!important}
           <option value="2">2×</option>
         </select>
         <div class="cn-vol-wrap">
-          <button type="button" class="cn-btn" id="cn-mute" title="Дуу хаах / нээх">🔊</button>
+          <button type="button" class="cn-btn" id="cn-mute" title="Дуу хаах / нээх"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
           <input type="range" class="cn-range cn-vol" id="cn-vol" min="0" max="1" step="0.02" value="0.85" aria-label="Дууны чанга сул">
         </div>
-        <button type="button" class="cn-btn on" id="cn-loop" title="Давтаж тоглуулах">🔁</button>
-        <button type="button" class="cn-btn" id="cn-focus" title="Томоор төвлөрч үзэх">⛶ Томоор</button>
+        <button type="button" class="cn-btn on" id="cn-loop" title="Давтаж тоглуулах"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+        <button type="button" class="cn-btn" id="cn-focus" title="Томоор төвлөрч үзэх">Томоор</button>
       </div>
     </div>
   </div>
@@ -4752,8 +4757,8 @@ const Film = {
         if (emp) emp.classList.toggle('hidden', this.list.length > 0);
         if (skRow) skRow.classList.toggle('hidden', !has);
         if (pGrp) pGrp.style.opacity = has ? '1' : '.45';
-        const pb = $('cn-play'); if (pb) pb.textContent = (has && !this.m.el.paused) ? '⏸' : '▶';
-        const mb = $('cn-mute'); if (mb) mb.textContent = (this.muted || this.vol <= 0.01) ? '🔇' : this.vol < 0.5 ? '🔉' : '🔊';
+        const pb = $('cn-play'); if (pb) pb.innerHTML = (has && !this.m.el.paused) ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+        const mb = $('cn-mute'); if (mb) mb.innerHTML = (this.muted || this.vol <= 0.01) ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>' : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
         const vs = $('cn-vol'); if (vs && document.activeElement !== vs) vs.value = String(this.muted ? 0 : this.vol);
         const lb = $('cn-loop'); if (lb) lb.classList.toggle('on', this.loop);
         const fb = $('cn-focus'); if (fb) { fb.classList.toggle('on', this.focus); fb.textContent = this.focus ? '✕ Гарах' : '⛶ Томоор'; }
@@ -9495,8 +9500,8 @@ const Jukebox = {
         this.el.addEventListener('ended', () => this.stop(true));
         this.el.addEventListener('error', () => { if (this.cur) { $('jb-st').textContent = 'Энэ дууг тоглуулж чадсангүй'; this.stop(true); } });
     },
-    open() { if (TRIAL_LOCKED) { trialLockMsg('Пянз тоглуулагч ба YouTube хөгжим'); return; } unlockMouse(); this.render(); $('jb').classList.add('on'); },
-    close() { $('jb').classList.remove('on'); },
+    open() { if (TRIAL_LOCKED) { trialLockMsg('Пянз тоглуулагч ба YouTube хөгжим'); return; } unlockMouse(); this.render(); $('jb').classList.add('on'); document.body.classList.add('jb-open'); },
+    close() { $('jb').classList.remove('on'); document.body.classList.remove('jb-open'); },
     parseYT(raw) {
         const s = String(raw || '').trim();
         if (!s) return null;
@@ -11166,6 +11171,7 @@ const VoiceSys = {
         const p = $('voice-panel');
         const show = force !== undefined ? force : p.classList.contains('hidden');
         p.classList.toggle('hidden', !show);
+        document.body.classList.toggle('voice-open', show);
         $('btn-voice')?.classList.toggle('on', show);
         $('btn-voice-m')?.classList.toggle('on', show);
         if (show) {
@@ -11176,16 +11182,17 @@ const VoiceSys = {
     renderPanel() {
         this.tab = me === HER ? 'her' : 'him';
         const nm = this.tab === 'her' ? (data.her || 'Бүсгүй') : (data.him || 'Залуу');
-        const ic = this.tab === 'her' ? '👰' : '🤵';
-        $('vp-role-badge').textContent = `${ic} ${nm} • Шуурхай үг & Дуу хоолой`;
+        $('vp-role-badge').textContent = `${nm} • Шуурхай үг & Дуу хоолой`;
         const g = $('vp-grid');
         g.innerHTML = '';
+        const icMic = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg>';
+        const icChat = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
         const list = [...this.custom[this.tab].map(c => ({ ...c, isCustom: true })), ...VOICE_PRESETS[this.tab]];
         list.forEach(item => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'vp-item' + (item.isCustom ? ' custom' : '');
-            btn.innerHTML = `<span>${item.isCustom ? '🎙️' : '💬'}</span><span>${escapeHTML(item.label)}</span>`;
+            btn.innerHTML = `<span style="display:inline-flex;align-items:center">${item.isCustom ? icMic : icChat}</span><span>${escapeHTML(item.label)}</span>`;
             btn.onclick = () => { this.play(this.tab, item, false); this.togglePanel(false); };
             g.appendChild(btn);
         });
@@ -11194,6 +11201,7 @@ const VoiceSys = {
         if (TRIAL_LOCKED) { trialLockMsg('Дуу хоолой'); return; }
         this.studioRole = role || (selectedRole === 'her' ? 'her' : 'him');
         $('voice-panel').classList.add('hidden');
+        document.body.classList.remove('voice-open');
         $('voice-modal').classList.remove('hidden');
         this.renderStudio();
     },
@@ -11202,12 +11210,12 @@ const VoiceSys = {
         if (this.recStream) { this.recStream.getTracks().forEach(t => t.stop()); this.recStream = null; }
         clearInterval(this.recTimer);
         $('vs-rec').classList.remove('alt');
-        $('vs-rec').textContent = '🎙️ Шууд бичих';
+        $('vs-rec').textContent = 'Шууд бичих';
         $('voice-modal').classList.add('hidden');
     },
     renderStudio() {
-        $('vs-role-him').textContent = '🤵 ' + (data.him || 'Эрэгтэй');
-        $('vs-role-her').textContent = '👰 ' + (data.her || 'Эмэгтэй');
+        $('vs-role-him').textContent = data.him || 'Эрэгтэй';
+        $('vs-role-her').textContent = data.her || 'Эмэгтэй';
         $('vs-role-him').className = 'pbtn ' + (this.studioRole === 'him' ? 'gold' : 'soft');
         $('vs-role-her').className = 'pbtn ' + (this.studioRole === 'her' ? 'gold' : 'soft');
         const listEl = $('vs-list');
@@ -15181,23 +15189,29 @@ const SledRide = {
         this.buildCourse();
         this.spawnRun(seed || (1 + (Math.random() * 1e6 | 0)));
         this.savedPos = { hm: HIM.root.position.clone(), hh: HIM.heading, fm: HER.root.position.clone(), fh: HER.heading };
-        this.on = true; this.over = false; this.s = 0; this.lat = 0; this.latV = 0; this.speed = 6.5;
+        this.on = true; this.over = false; this.crashed = false; this.crashT = 0; this.s = 0; this.lat = 0; this.latV = 0; this.speed = 6.5;
         this.jumpY = 0; this.jumpV = 0; this.inv = 0; this.boost = 0; this.boostBar = 0;
-        this.hearts = 0; this.stars = 0; this.score = 0; this.t = 0; this.syncT = 0; this.cheerT = 3.5; this.shake = 0;
+        this.hearts = 0; this.stars = 0; this.score = 0; this.t = 0; this.syncT = 0; this.cheerT = 999; this.shake = 0;
         this.steer = 0; this.rSteer = 0; this.btn = { l: false, r: false };
         this.world.visible = true;
         [HIM, HER].forEach(A => { A.mode = 'sled'; A.vel.set(0, 0, 0); A.speed = 0; });
         document.body.classList.add('sledding');
         $('sl-hud').classList.remove('hidden'); $('sl-ctrl').classList.remove('hidden');
         this.updateHud();
-        showToast('Хоёулаа чаргаар уулнаас буулаа! Зүүн/Баруун товчоор жолоодоорой', 3800);
-        bubble(HER === me ? 0 : 1, 'Сайн барьж суугаарай, явлаа шүү!');
         if (Audio.ready && Audio.enabled) Audio.chime();
+    },
+    triggerCrash(fromRemote) {
+        if (!this.on || this.crashed) return;
+        this.over = true; this.crashed = true; this.crashT = 0; this.speed = 0; this.shake = 1.2;
+        for (let k = 0; k < 12; k++) this.spawnSpray(this.sled.position.x, this.sled.position.y + 0.35, this.sled.position.z);
+        if (Audio.ready && Audio.enabled) Audio.piano(43, Audio.ctx.currentTime + 0.01, 0.32, 0.55);
+        if (!fromRemote && MP.open) MP.send({ t: 'w-sl', act: 'crash' });
+        showToast('Саад мөргөж уналаа! Эхлэх цэг рүү буцаж байна...', 1700);
     },
     stop(early, fromRemote) {
         document.body.classList.remove('sledding');
         if (!this.on) return;
-        this.on = false;
+        this.on = false; this.crashed = false; this.crashT = 0;
         this.world.visible = false;
         this.sprays.forEach(p => scene.remove(p.m)); this.sprays = [];
         $('sl-hud').classList.add('hidden'); $('sl-ctrl').classList.add('hidden');
@@ -15279,32 +15293,28 @@ const SledRide = {
                 } else if (it.kind === 'ramp' && latD < 1.35 && this.jumpY < 0.25) {
                     it.got = true; this.jumpV = 6.2; this.score += 120;
                     if (Audio.ready && Audio.enabled) Audio.piano(79, Audio.ctx.currentTime + 0.01, 0.35, 0.4);
-                    bubble(HER === me ? 0 : 1, 'Өө дээшээ нислээ! ✨');
-                } else if (it.kind === 'obs' && latD < 1.0 && this.jumpY < 0.7 && this.inv <= 0) {
-                    it.got = true; this.inv = 1.25; this.speed *= 0.55; this.shake = 1;
-                    for (let k = 0; k < 8; k++) this.spawnSpray(this.sled.position.x, this.sled.position.y + 0.3, this.sled.position.z);
-                    if (Audio.ready && Audio.enabled) Audio.piano(48, Audio.ctx.currentTime + 0.01, 0.25, 0.45);
+                } else if (it.kind === 'obs' && latD < 0.96 && this.jumpY < 0.65 && !this.crashed) {
+                    it.got = true;
+                    this.triggerCrash(false);
+                    break;
                 }
             }
-            // periodic partner cheer
-            this.cheerT -= dt;
-            if (this.cheerT <= 0 && !MP.open) {
-                this.cheerT = 6.5;
-                const lines = ['Өвлийн салхи ямар гоё юм бэ ❄️', 'Хамтдаа гулгах гоё байна 💕', 'Илүү олон зүрх цуглуулъя! 💗'];
-                bubble(HER === me ? 0 : 1, lines[(this.hearts + this.stars) % lines.length]);
-            }
             // finish line!
-            if (this.s >= this.LEN - 3) {
+            if (!this.crashed && this.s >= this.LEN - 3) {
                 this.over = true;
                 const st = st3(this.score, 900, 1700, 2500);
                 if (st > (MG.best.sled || 0)) { MG.best.sled = st; Rewards.check(); }
                 Tasks.hit('sled'); wSave(); Tasks.render();
                 heartBurst(this.sled.position.x, this.sled.position.y + 1.6, this.sled.position.z, 28);
                 if (Audio.ready && Audio.enabled) Audio.chime();
-                showToast(`🛷 Барианд орлоо! 💗 ${this.hearts} · ⭐ ${this.stars}  ${starStr(st)} 💕`, 4800);
-                bubble(HER === me ? 0 : 1, 'Ямар гайхалтай байсан бэ! Дахиад гулгах уу? 🛷💕');
-                setTimeout(() => this.stop(false, true), 3000);
+                showToast(`Барианд орлоо! Зүрх ${this.hearts} · Од ${this.stars}  ${starStr(st)}`, 3600);
+                setTimeout(() => this.stop(false, true), 2600);
             }
+        } else if (this.crashed) {
+            this.crashT += dt;
+            this.speed = damp(this.speed, 0, 7.0, dt);
+            this.s += this.speed * dt;
+            if (this.crashT >= 1.45) { this.stop(true, true); return; }
         } else {
             this.speed = damp(this.speed, 0, 2.5, dt);
             this.s += this.speed * dt;
@@ -15315,7 +15325,9 @@ const SledRide = {
         this.sled.position.set(_slV1.x, _slV1.y + this.jumpY, _slV1.z);
         const yaw = Math.atan2(_slFwd.x, _slFwd.z) - this.steer * 0.14;
         const pitch = -Math.asin(clamp(_slFwd.y, -0.7, 0.7)) - clamp(this.jumpV * 0.04, -0.22, 0.26);
-        const roll = -this.steer * 0.24 + (this.shake > 0 ? Math.sin(t * 48) * 0.14 * this.shake : 0);
+        const roll = this.crashed
+            ? Math.min(1, this.crashT * 4.5) * 1.15
+            : (-this.steer * 0.24 + (this.shake > 0 ? Math.sin(t * 48) * 0.14 * this.shake : 0));
         this.sled.rotation.set(pitch, yaw, roll, 'YXZ');
         // snow spray behind runners
         if (!this.over && this.jumpY < 0.05 && frameN % 3 === 0) this.spawnSpray(_slV1.x, _slV1.y, _slV1.z);
@@ -15340,6 +15352,20 @@ const SledRide = {
     placeAvatars() {
         if (!this.on || !this.sled) return;
         this.sled.updateMatrixWorld(true);
+        if (this.crashed) {
+            const fall = Math.min(1, this.crashT * 3.2);
+            const e = 1 - (1 - fall) * (1 - fall);
+            const arc = Math.sin(fall * Math.PI) * 0.55;
+            _slV1.set(-0.9 * e, -0.04 + arc, 0.35 * e); this.sled.localToWorld(_slV1);
+            HIM.root.position.set(_slV1.x, Math.max(this.sled.position.y - 0.04, _slV1.y), _slV1.z);
+            HIM.heading = this.sled.rotation.y - 0.5 * e;
+            HIM.root.rotation.set(e * 1.48, HIM.heading, e * 0.65, 'YXZ');
+            _slV2.set(0.9 * e, -0.04 + arc, 0.72 * e); this.sled.localToWorld(_slV2);
+            HER.root.position.set(_slV2.x, Math.max(this.sled.position.y - 0.04, _slV2.y), _slV2.z);
+            HER.heading = this.sled.rotation.y + 0.55 * e;
+            HER.root.rotation.set(e * 1.42, HER.heading, -e * 0.6, 'YXZ');
+            return;
+        }
         // HIM sits behind HER, holding her / sled
         _slV1.set(0, 0.02, -0.28); this.sled.localToWorld(_slV1);
         HIM.root.position.copy(_slV1); HIM.heading = this.sled.rotation.y;
@@ -15350,6 +15376,22 @@ const SledRide = {
     },
     pose(A, t) {
         const D = A.D, fem = A.fem;
+        if (this.crashed) {
+            A.pelvis.position.set(0, 0.22, 0);
+            A.spine.rotation.set(0.24, 0, fem ? -0.22 : 0.22);
+            A.chest.rotation.set(0.14, 0, 0);
+            A.head.rotation.set(-0.22, fem ? 0.35 : -0.35, 0);
+            ['L', 'R'].forEach(sd => {
+                const leg = A.legs[sd], s = sd === 'L' ? 1 : -1;
+                leg.hip.rotation.set(-0.35, s * 0.32, s * 0.38);
+                leg.knee.rotation.set(0.42, 0, 0);
+                leg.foot.rotation.set(0.15, 0, 0);
+                const a = A.arms[sd];
+                a.sh.rotation.set(-1.35, 0, s * 0.92);
+                a.el.rotation.set(-0.45, 0, 0);
+            });
+            return;
+        }
         A.pelvis.position.set(0, 0.44, 0);
         A.spine.rotation.x = fem ? -0.10 : 0.14;
         A.spine.rotation.z = -this.steer * 0.18;
@@ -15383,6 +15425,7 @@ const SledRide = {
     onRemote(d) {
         if (!this.on) return;
         if (d.act === 'stop') { this.stop(true, true); return; }
+        if (d.act === 'crash') { this.triggerCrash(true); return; }
         if (d.act === 'boost') { this.boostBar = 1; this.triggerBoost(true); return; }
         if (d.act === 'st') {
             if (Number.isFinite(d.st)) this.rSteer = clamp(d.st, -1, 1);
@@ -16359,6 +16402,7 @@ const CountSky = {
         $('cn-num').textContent = '10'; $('cn-num').style.opacity = '1';
         $('cn-sub').textContent = 'Яг 00:00 болоход «🎆 00:00» товчийг хамт дараарай!';
         $('cn-hud').classList.remove('hidden'); $('cn-act').classList.remove('hidden');
+        document.body.classList.add('cn-open');
         bubble(partner === HIM ? 0 : 1, 'Шинэ он гарахад 10 секунд үлдлээ! Хамт тоолъё 🎆');
     },
     spawnBurst(cx, cy, cz, col) {
@@ -16468,6 +16512,7 @@ const CountSky = {
         this.on = false;
         this.cleanup();
         $('cn-hud').classList.add('hidden'); $('cn-act').classList.add('hidden');
+        document.body.classList.remove('cn-open');
         if (manual && !fromRemote && MP.open) MP.send({ t: 'w-cn', act: 'stop' });
     }
 };
@@ -16958,7 +17003,7 @@ function loop() {
         me.head.visible = !Dine.fpOn();
         if (partner) { partner.root.visible = true; if (partner.bodyMesh) partner.bodyMesh.visible = true; }
     }
-    animateWorld(dt, t);
+    if (!IS_MOBILE || frameN % 2 === 0) animateWorld(IS_MOBILE ? dt * 2 : dt, t);
     if (playing()) {
         manageVideos(dt, me.root.position, Insp.frame);
         Film.tick(dt, me.root.position);

@@ -343,10 +343,11 @@ body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
   #joy-knob{width:42px;height:42px;margin:-21px 0 0 -21px}
   body.touch #prompt,#prompt{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 230px)}
   #prompt-btn{padding:6px 13px;font-size:12px}
-  #toast{top:max(8px,env(safe-area-inset-top));padding:5px 12px;font-size:11px;max-width:min(58vw,340px)}
-  #dance-hud{bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
-  #dance-step{font-size:18px;min-height:20px}
-  #dance-hud .pill-btn{padding:6px 14px;font-size:11.5px}
+  #toast{top:max(6px,env(safe-area-inset-top));padding:4px 10px;font-size:10.5px;max-width:min(48vw,280px)}
+  .bubble{max-width:150px;padding:4px 9px;font-size:10.5px}
+  #dance-hud{position:fixed;z-index:65;bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));gap:6px;touch-action:manipulation}
+  #dance-step{font-size:19px;min-height:22px}
+  #dance-hud .pill-btn{min-height:42px;padding:9px 20px;font-size:13px;display:inline-flex;align-items:center;gap:7px;touch-action:manipulation}
   #chat-bar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 44px)}
   .title-card{padding:12px 16px;border-radius:18px}
   #letter{padding:10px}
@@ -413,8 +414,8 @@ body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
     <button id="star-pill" class="glass" title="Нууц 7 од цуглуулах">✦ <span id="star-cnt">0</span> / 7 од</button>
   </div>
   <div id="hud-tr" class="hc">
-    <button class="ib glass emoji-ib" id="btn-season" title="Улирал солих (Авто / Хавар / Зун / Намар / Өвөл)">🌸</button>
-    <button class="ib glass emoji-ib" id="btn-pet" title="Амьтнаа илэх • Дахин дарвал муур/гөлөг солино">🐱</button>
+    <button class="ib glass" id="btn-season" title="Улирал солих (Авто / Хавар / Зун / Намар / Өвөл)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/></svg></button>
+    <button class="ib glass" id="btn-pet" title="Амьтнаа илэх • Дахин дарвал муур/гөлөг солино"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="9" r="1.6"/><circle cx="11.2" cy="6.8" r="1.6"/><circle cx="15.2" cy="7.4" r="1.6"/><circle cx="17.8" cy="10.8" r="1.5"/><path d="M12 12c-3 0-5 2.4-5 4.7 0 1.4 1.1 2.3 2.5 2.3 1 0 1.7-.4 2.5-.4s1.5.4 2.5.4c1.4 0 2.5-.9 2.5-2.3 0-2.3-2-4.7-5-4.7z"/></svg></button>
     <button class="ib glass" id="btn-skill" title="Гар үнсэх (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7-4.4-9.2-8.4C1.2 9.1 2.9 5.5 6.4 5.2c2-.2 3.7.9 4.6 2.4.9-1.5 2.6-2.6 4.6-2.4 3.5.3 5.2 3.9 3.6 6.9-2.2 4-7.2 8.4-7.2 8.4z"/></svg></button>
     <button class="ib glass" id="btn-tour" title="Хөтөчтэй аялах"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
     <button class="ib glass" id="btn-photo" title="Зураг авах"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
@@ -422,7 +423,7 @@ body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
     <button class="ib glass" id="btn-mp" title="Хамт орох"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg></button>
     <button class="ib glass" id="btn-settings" title="Тохиргоо"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button class="ib edit" id="btn-edit" title="Музейгээ засах"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Засах</span></button>
-    <button class="ib glass" id="btn-hud-toggle" title="Цэс" aria-label="Цэс">☰</button>
+    <button class="ib glass" id="btn-hud-toggle" title="Цэс" aria-label="Цэс"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
   <div id="mp-pill" class="glass hidden"><span class="live"></span><span id="mp-pill-t">Хоёулаа хамт байна</span></div>
 
@@ -436,7 +437,7 @@ body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
   </div>
   <div id="dance-hud">
     <div id="dance-step">Вальс</div>
-    <button class="pill-btn glass" id="btn-dance-stop">Бүжгээ дуусгах ✕</button>
+    <button type="button" class="pill-btn glass" id="btn-dance-stop"><span>Бүжгээ дуусгах</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div id="chat-bar" class="hidden hc"><form id="chat-form" class="glass"><input id="chat-in" maxlength="60" placeholder="Хайртдаа үг бичих..." autocomplete="off"><button type="submit" class="pill-btn gold" style="padding:6px 14px">Илгээх</button></form></div>
 </div>
@@ -4808,7 +4809,12 @@ function setupUI() {
     $('prompt-btn').onclick = () => doInteract(curInter);
     $('btn-action').onclick = () => { if (Insp.on) closeInspect(); else if (Letter.on) closeLetter(); else doInteract(curInter); };
     $('btn-dance-m').onclick = toggleDance;
-    $('btn-dance-stop').onclick = () => stopDance();
+    const _stopDance2d = $('btn-dance-stop');
+    if (_stopDance2d) {
+        const _doStop2d = e => { if (e) { e.preventDefault(); e.stopPropagation(); } stopDance(); };
+        _stopDance2d.addEventListener('pointerup', _doStop2d);
+        _stopDance2d.addEventListener('click', _doStop2d);
+    }
     $('mini').addEventListener('click', minimapJump);
     $('rec-close').onclick = closeRecorder; $('rec-btn').onclick = recToggle; $('rec-use').onclick = recUse;
     $('rec-redo').onclick = () => { Rec.blob = null; $('rec-after').classList.add('hidden'); startStream(); };
