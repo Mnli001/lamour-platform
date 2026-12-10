@@ -1586,6 +1586,7 @@ function defaultData() {
         creatorRole: 'him',
         tier: '3d', slug: '',
         theme: 'newyear',
+        speechAudio: '',
         giftMode: false,
         look: { skinHim: 2, skinHer: 1, hairHim: 0, hairHer: 1, dress: 0, suit: 0, eyeHim: 0, eyeHer: 0, browHim: 0, browHer: 0, hairStyleHim: 0, hairStyleHer: 0, lipHer: 0 },
         frames: DEFAULT_FRAMES.map(f => ({ title: f.title, date: f.date, desc: f.desc, mediaUrl: "", mediaType: null })),
@@ -1600,6 +1601,7 @@ function normalizeData(b) {
     d.updatedAt = b.updatedAt || 0;
     d.giftMode = !!b.giftMode;
     if (b.theme === 'classic' || b.theme === 'newyear') d.theme = b.theme;
+    if (typeof b.speechAudio === 'string' && isMediaURL(b.speechAudio)) d.speechAudio = b.speechAudio;
     if (isGiftSlug(b.slug)) d.slug = b.slug;
     if (Array.isArray(b.frames)) b.frames.slice(0, 12).forEach((frame, i) => {
         if (frame && ['image', 'video'].includes(frame.mediaType) && isMediaURL(frame.mediaUrl)) {
@@ -14159,7 +14161,6 @@ const GazeboScene = {
         const url = (data.speechAudio || '').trim();
         if (url) {
             const el = new window.Audio(url);
-            el.crossOrigin = 'anonymous';
             el.preload = 'auto';
             el.volume = 1.0;
             el.addEventListener('loadedmetadata', () => {
@@ -14172,6 +14173,7 @@ const GazeboScene = {
             el.addEventListener('error', () => {
                 this.audioPlaying = false;
                 this.audioNeedTap = false;
+                this.audioEl = null;
                 this.speechDur = Math.max(10, this._subLines.length * 4.5);
                 this.renderUI(true);
             });
