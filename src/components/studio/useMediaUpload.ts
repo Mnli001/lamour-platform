@@ -6,9 +6,17 @@ import { MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 
 export type LocalPreview = { url: string; type: "image" | "video" };
 
+// Serialize canvas photo compression (1 at a time) so batch uploads never spike RAM on older iPhones, while network uploads still run 3 in parallel.
+let compressQueue: Promise<unknown> = Promise.resolve();
+function enqueueCompress<T>(fn: () => Promise<T>): Promise<T> {
+  const next = compressQueue.then(fn, fn);
+  compressQueue = next.catch(() => {});
+  return next;
+}
+
 /** Shrinks a photo to WebP (or whatever the browser can encode) before upload; the original on failure. */
 function compressImageToWebP(file: File, maxDim: number): Promise<File> {
-  return new Promise((resolve) => {
+  return enqueueCompress(() => new Promise((resolve) => {
     const srcUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -29,12 +37,14 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       ctx?.drawImage(img, 0, 0, w, h);
+      const releaseCanvas = () => { canvas.width = 0; canvas.height = 0; };
       const finish = (blob: Blob | null) => {
-        if (!blob) return resolve(file);
+        if (!blob) { releaseCanvas(); return resolve(file); }
         // Safari often ignores "image/webp" and returns a huge uncompressed PNG; re-encode as JPEG so iPhone uploads stay small.
         if (blob.type === "image/png" && file.type !== "image/png") {
           canvas.toBlob(
             (jpg) => {
+              releaseCanvas();
               const chosen = jpg && jpg.size < blob.size ? jpg : blob;
               const ext = chosen.type === "image/jpeg" ? ".jpg" : ".png";
               resolve(new File([chosen], file.name.replace(/\.[^.]+$/, "") + ext, { type: chosen.type || "image/jpeg" }));
@@ -44,6 +54,7 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
           );
           return;
         }
+        releaseCanvas();
         const ext = blob.type === "image/webp" ? ".webp" : blob.type === "image/jpeg" ? ".jpg" : ".png";
         resolve(new File([blob], file.name.replace(/\.[^.]+$/, "") + ext, { type: blob.type || "image/png" }));
       };
@@ -54,7 +65,7 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
       resolve(file);
     };
     img.src = srcUrl;
-  });
+  }));
 }
 
 // If direct R2 PUT fails with a network/CORS error once (e.g. R2 CORS not yet configured), skip retrying it for the rest of this session.
@@ -66,6 +77,7 @@ async function sendFileViaServer(file: File, museumId: string, editToken: string
     new Promise<{ url: string; mediaType: "image" | "video" }>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/api/upload");
+      xhr.timeout = 180_000;
       xhr.setRequestHeader("x-museum-id", museumId);
       xhr.setRequestHeader("x-edit-token", editToken);
       xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name || ""));
@@ -83,6 +95,7 @@ async function sendFileViaServer(file: File, museumId: string, editToken: string
         }
       };
       xhr.onerror = () => reject(new Error("NET_ERR"));
+      xhr.ontimeout = () => reject(new Error("NET_ERR"));
       xhr.send(file);
     });
   try {
@@ -105,6 +118,7 @@ async function putDirectToR2(putUrl: string, file: File, mime: string, onProgres
     new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("PUT", putUrl);
+      xhr.timeout = 180_000;
       if (mime) xhr.setRequestHeader("Content-Type", mime);
       xhr.upload.onprogress = (ev) => {
         if (ev.lengthComputable) onProgress(Math.min(92, Math.max(10, Math.round((ev.loaded / ev.total) * 92))));
@@ -114,6 +128,7 @@ async function putDirectToR2(putUrl: string, file: File, mime: string, onProgres
         else reject(new Error(`R2_STATUS_${xhr.status}`));
       };
       xhr.onerror = () => reject(new Error("R2_CORS_OR_NET"));
+      xhr.ontimeout = () => reject(new Error("R2_CORS_OR_NET"));
       xhr.send(file);
     });
   try {
@@ -228,6 +243,9 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   const uploadSingleFile = useCallback(async (index: number, file: File) => {
     if (uploadingRef.current.has(index)) return;
     const { draft, setDraft, editToken, notify } = latest.current;
+    if (!file.size) {
+      return notify("error", `${index + 1}-р жааз: Файл хоосон байна (iCloud дээр байгаа бол эхлээд Photos дотроо нээж утсан дээрээ татаад дахин оролдоно уу).`);
+    }
     const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
     const isHeic = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
     // photos are shrunk before upload, so only a video can be judged by its original size here
@@ -268,6 +286,13 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     if (!files || files.length === 0) return;
     const list = Array.from(files);
     const targets = batchTargets(latest.current.draft.frames, list.length, uploadingRef.current);
+    if (targets.length === 0) {
+      latest.current.notify("error", "Бүх 12 жааз дүүрсэн байна. Шинэ файл оруулах бол аль нэг жаазны «Файл солих» эсвэл «Устгах» товчийг ашиглана уу.");
+      return;
+    }
+    if (targets.length < list.length) {
+      latest.current.notify("ok", `${targets.length} хоосон жааз үлдсэн тул эхний ${targets.length} файлыг оруулж байна.`);
+    }
     // Upload up to 3 files concurrently instead of 1-by-1 so multi-photo batches finish ~3x faster.
     const CONCURRENCY = 3;
     let cursor = 0;

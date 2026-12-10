@@ -107,6 +107,9 @@ export default function StudioEditor({
       setStep(4);
       return;
     }
+    if (next === 4 && media.isUploadingAny) {
+      notify("ok", "Зарим файл хуулагдаж байна — дуусахаар урьдчилан харах дээр автоматаар гарч ирнэ.");
+    }
     // background save on the way to checkout (checkout itself awaits a fresh save); a failure still reaches the user
     if (next === 5) void saveDraft().then(({ error }) => { if (error) notify("error", error); });
     setStep(next);

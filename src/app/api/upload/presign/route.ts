@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     if (reserved === "not_owner") return fail("Энэ музейд файл нэмэх эрхгүй байна.", 403);
     if (reserved === "quota") return fail("Энэ музейд хэт олон файл орууллаа.", 429);
 
-    const putUrl = presignedPutUrl(name, 300);
+    const putUrl = presignedPutUrl(name, 900);
     return NextResponse.json({
       direct: true,
       putUrl,

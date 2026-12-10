@@ -47,7 +47,11 @@ export async function POST(req: Request) {
       return fail("R2 хадгалалт идэвхгүй байна.", 400);
     }
 
-    const head = await headObject(name);
+    let head = await headObject(name);
+    if (!head) {
+      await new Promise((r) => setTimeout(r, 400));
+      head = await headObject(name);
+    }
     const isVideo = body.mediaType === "video" || /\.(mp4|webm|mov)$/i.test(name);
     const limit = isVideo ? MAX_VIDEO : MAX_IMAGE;
     if (!head || !Number.isFinite(head.bytes) || head.bytes <= 0) {
