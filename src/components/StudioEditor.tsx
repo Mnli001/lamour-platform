@@ -162,7 +162,6 @@ export default function StudioEditor({
                 locked={isPublished}
               />
               <LetterEditor letter={draft.letter} setDraft={setDraft} />
-              {draft.tier === "3d" && <SpeechRecorder draft={draft} setDraft={setDraft} editToken={editToken} notify={notify} />}
               <StepButtons back={{ label: "Буцах", onClick: () => setStep(1) }} next={{ label: "Дараах: 12 Зураг оруулах", onClick: () => setStep(3) }} />
             </div>
           )}
@@ -177,6 +176,7 @@ export default function StudioEditor({
               onBatch={media.uploadBatch}
               onRemove={media.removeMedia}
               setStep={setStep}
+              speechSection={draft.tier === "3d" ? <SpeechRecorder draft={draft} setDraft={setDraft} editToken={editToken} notify={notify} /> : null}
             />
           )}
 

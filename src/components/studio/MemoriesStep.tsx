@@ -1,4 +1,4 @@
-import { memo, useCallback, type Dispatch, type SetStateAction } from "react";
+import { memo, useCallback, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Frame, MuseumData } from "@/lib/schema";
 import { DEFAULT_FRAME_DESC, FINE_ART_PRESETS, MEDIA_ACCEPT } from "./constants";
 import { fillFineArt, patchFrame } from "./logic";
@@ -127,7 +127,7 @@ const FrameCard = memo(function FrameCard({
 
 /** Step 3: the 12 memory frames (media, title, date, text) and the 3 sculptures. */
 export default function MemoriesStep({
-  draft, setDraft, uploadingFrames, localPreviews, onFile, onBatch, onRemove, setStep,
+  draft, setDraft, uploadingFrames, localPreviews, onFile, onBatch, onRemove, setStep, speechSection,
 }: {
   draft: MuseumData;
   setDraft: SetDraft;
@@ -137,6 +137,7 @@ export default function MemoriesStep({
   onBatch: (files: FileList | null) => void;
   onRemove: (idx: number) => void;
   setStep: (n: number) => void;
+  speechSection?: ReactNode;
 }) {
   const onChange = useCallback((idx: number, patch: Partial<Frame>) => setDraft((p) => patchFrame(p, idx, patch)), [setDraft]);
 
@@ -243,6 +244,8 @@ export default function MemoriesStep({
           })}
         </div>
       </div>
+
+      {speechSection}
 
       <StepButtons back={{ label: "Буцах", onClick: () => setStep(2) }} next={{ label: "Дараах: Шууд урьдчилан үзэх", onClick: () => setStep(4) }} />
     </div>
