@@ -5,7 +5,7 @@ import { createWriteStream, promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { EXT_BY_MIME, isAllowedMediaMime, storageMode, storeObject } from "@/lib/r2";
-import { MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
+import { MAX_AUDIO, MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 import { imageSize, MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE, newMediaName, ownerCookieHeader, sniffMatches } from "@/lib/media-guard";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { getMuseumTokenHash, hashToken, isReadOnly, READ_ONLY, releaseMedia, reserveMedia } from "@/lib/supabase";
@@ -21,6 +21,7 @@ const HEAD_BYTES = 64 * 1024; // enough for every image header we read
 const MIME_BY_EXT: Record<string, string> = {
   ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
   ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif", ".avif": "image/avif", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".weba": "audio/webm", ".ogg": "audio/ogg", ".wav": "audio/wav",
 };
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -50,10 +51,11 @@ export async function POST(req: Request) {
       return fail("iPhone-ийн HEIC форматтай зураг дэмжигдэхгүй байна. Зургаа JPG/PNG болгох эсвэл скриншот авч оруулна уу.", 400);
     }
     const mime = isAllowedMediaMime(declaredType) ? declaredType : (MIME_BY_EXT[ext] || "");
-    if (!mime) return fail("Зөвхөн зураг эсвэл видео файл оруулна уу.", 400);
+    if (!mime) return fail("Зөвхөн зураг, видео эсвэл дуу хоолойн файл оруулна уу.", 400);
     const isVideo = mime.startsWith("video/");
-    const limit = isVideo ? MAX_VIDEO : MAX_IMAGE;
-    const tooBig = isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.";
+    const isAudio = mime.startsWith("audio/");
+    const limit = isVideo ? MAX_VIDEO : isAudio ? MAX_AUDIO : MAX_IMAGE;
+    const tooBig = isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : isAudio ? "Дуу хоолойн файлын хэмжээ 10MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.";
 
     const declared = Number(req.headers.get("content-length"));
     if (!Number.isFinite(declared) || declared <= 0) return fail("Файлын хэмжээ тодорхойгүй байна.", 411);
@@ -96,8 +98,8 @@ export async function POST(req: Request) {
     if (bytes === 0) return fail("Файл хоосон байна.", 400);
 
     const first = Buffer.concat(head);
-    if (!sniffMatches(first, mime)) return fail("Файлын агуулга зураг эсвэл видео биш байна.", 400);
-    if (!isVideo) {
+    if (!sniffMatches(first, mime)) return fail("Файлын агуулга зөвшөөрөгдсөн медиа биш байна.", 400);
+    if (!isVideo && !isAudio) {
       const size = imageSize(first, mime);
       if (mime !== "image/avif" && !size) return fail("Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.", 400);
       if (size && (!size.width || !size.height || size.width > MAX_IMAGE_SIDE || size.height > MAX_IMAGE_SIDE || size.width * size.height > MAX_IMAGE_PIXELS)) {
@@ -117,7 +119,7 @@ export async function POST(req: Request) {
       throw err;
     }
 
-    const res = NextResponse.json({ url: `/api/media/${name}`, mediaType: isVideo ? "video" : "image" });
+    const res = NextResponse.json({ url: `/api/media/${name}`, mediaType: isVideo ? "video" : isAudio ? "audio" : "image" });
     res.headers.append("Set-Cookie", ownerCookieHeader(museumId));
     return res;
   } catch (err: unknown) {

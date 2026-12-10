@@ -38,7 +38,11 @@ async function setOwnerCookie(res: NextResponse, museumId: string): Promise<void
 
 /** The gift as a recipient receives it: each file link signed for a few hours. */
 function withSignedMedia(m: MuseumData): MuseumData {
-  return { ...m, frames: m.frames.map(f => (f.mediaUrl ? { ...f, mediaUrl: signMediaUrl(f.mediaUrl) } : f)) } as MuseumData;
+  return {
+    ...m,
+    frames: m.frames.map(f => (f.mediaUrl ? { ...f, mediaUrl: signMediaUrl(f.mediaUrl) } : f)),
+    ...(m.speechAudio ? { speechAudio: signMediaUrl(m.speechAudio) } : {}),
+  } as MuseumData;
 }
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { bodyErrorResponse, readJson } from "@/lib/http";

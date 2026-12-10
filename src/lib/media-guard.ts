@@ -6,9 +6,9 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
  */
 
 /** A stored file name: time-random.ext, chosen by the server. Anything else is refused. */
-export const MEDIA_NAME = /^[0-9]{10,16}-[0-9a-f]{16}\.(webp|jpg|png|gif|avif|mp4|webm|mov)$/;
+export const MEDIA_NAME = /^[0-9]{10,16}-[0-9a-f]{16}\.(webp|jpg|png|gif|avif|mp4|webm|mov|mp3|m4a|ogg|wav|weba)$/;
 // files uploaded before Phase 3 were named the same way; older ones (if any) only need to be safe
-const LEGACY_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}\.(webp|jpg|jpeg|png|gif|avif|mp4|m4v|webm|mov)$/;
+const LEGACY_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}\.(webp|jpg|jpeg|png|gif|avif|mp4|m4v|webm|mov|mp3|m4a|ogg|wav|weba)$/;
 
 export function isMediaName(name: string): boolean {
   return MEDIA_NAME.test(name) || LEGACY_NAME.test(name);
@@ -18,13 +18,15 @@ export function newMediaName(ext: string): string {
   return `${Date.now()}-${randomBytes(8).toString("hex")}${ext}`;
 }
 
-/** The stored names a museum's frames point at (only this site's own media). */
-export function mediaNamesIn(draft: { frames?: { mediaUrl?: string | null }[] }): string[] {
+/** The stored names a museum's frames and speech audio point at (only this site's own media). */
+export function mediaNamesIn(draft: { frames?: { mediaUrl?: string | null }[]; speechAudio?: string | null }): string[] {
   const names = new Set<string>();
   for (const f of draft.frames || []) {
     const m = /^\/api\/media\/([^/?#]+)$/.exec(f?.mediaUrl || "");
     if (m && isMediaName(m[1])) names.add(m[1]);
   }
+  const speech = /^\/api\/media\/([^/?#]+)$/.exec(draft.speechAudio || "");
+  if (speech && isMediaName(speech[1])) names.add(speech[1]);
   return [...names];
 }
 
@@ -41,9 +43,17 @@ export function sniffMatches(head: Buffer, mime: string): boolean {
     case "image/gif": return ascii.startsWith("GIF87a") || ascii.startsWith("GIF89a");
     case "image/webp": return ascii.startsWith("RIFF") && brand === "WEBP";
     case "image/avif": return box === "ftyp" && /^avi[fs]$/.test(brand);
-    case "video/webm": return hex.startsWith("1a45dfa3");
+    case "video/webm":
+    case "audio/webm": return hex.startsWith("1a45dfa3");
     case "video/mp4":
     case "video/quicktime": return box === "ftyp" && !/^avi[fs]$/.test(brand) || ["moov", "mdat", "wide", "free"].includes(box);
+    case "audio/mpeg": return ascii.startsWith("ID3") || (head.length >= 2 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+    case "audio/mp4":
+    case "audio/x-m4a": return box === "ftyp" || ["moov", "mdat", "wide", "free"].includes(box);
+    case "audio/aac": return (head.length >= 2 && head[0] === 0xff && (head[1] & 0xf0) === 0xf0) || box === "ftyp";
+    case "audio/ogg": return ascii.startsWith("OggS");
+    case "audio/wav":
+    case "audio/x-wav": return ascii.startsWith("RIFF") && brand === "WAVE";
     default: return false;
   }
 }

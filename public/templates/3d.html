@@ -65,7 +65,7 @@ body.cine .lb{height:8.5vh}
 .cta:active{transform:scale(.96)}
 .t-hint{margin-top:14px;font-size:11.5px;color:var(--muted)}
 @media (max-width:560px){#hud-tr{flex-direction:row;gap:7px}#hud-tr .ib{width:40px;height:40px}.ib.edit{width:40px;padding:0}.ib.edit span{display:none}body:not(.hud-clean) #hud-tr{display:grid;grid-template-columns:repeat(3,40px);gap:7px;padding:8px;border-radius:16px;background:rgba(16,10,16,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(232,195,142,.26);box-shadow:0 16px 40px rgba(0,0,0,.55);max-height:calc(100dvh - 100px);overflow-y:auto}body.touch:not(.hud-clean) #act{opacity:0!important;pointer-events:none!important}#mini{width:84px;height:84px;border-radius:15px;padding:4px}#pill{max-width:calc(100vw - 84px - 24px - 10px - 52px);padding:8px 11px}#pill-names{font-size:18px}#mp-pill{top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 190px)}}
-body.touch #prompt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 104px)}
+body.touch #prompt{bottom:max(14px,env(safe-area-inset-bottom))}
 body.touch #prompt-btn{max-width:min(78vw,420px);overflow:hidden;text-overflow:ellipsis}
 body.touch #prompt-t{overflow:hidden;text-overflow:ellipsis}
 @media (max-height:620px){#t-names{font-size:clamp(34px,7vw,52px);margin:6px 0 4px}#t-gift{margin-top:10px;padding:10px 14px;font-size:15px;line-height:1.45}.t-q{margin-top:12px}.roles{margin:8px 0 12px}.role{padding:9px 10px}.role .r-ic{font-size:20px}.role .r-nm{font-size:20px}.cta{padding:12px 30px}.t-hint{margin-top:8px}}
@@ -559,6 +559,26 @@ body.touch.cinema-open #act{opacity:0!important;pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){.rl-ic svg{animation:none}}
 body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
+#gz-ui{position:fixed;inset:0;z-index:38;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 16px max(22px,env(safe-area-inset-bottom));gap:10px}
+#gz-ui.hidden{display:none}
+#gz-sub{pointer-events:none;max-width:min(520px,92vw);padding:12px 18px;border-radius:16px;text-align:center;border:1px solid rgba(235,200,138,.36);background:rgba(18,9,15,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.42)}
+#gz-sub.hidden{display:none}
+.gz-sub-lbl{font:600 10.5px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e8c488;margin-bottom:5px;display:flex;align-items:center;justify-content:center;gap:6px}
+.gz-sub-txt{font:italic 500 16px/1.45 "Cormorant Garamond",Georgia,serif;color:#fff6e8;min-height:22px}
+.gz-prog-track{height:3px;width:100%;border-radius:99px;background:rgba(255,240,215,.14);margin-top:9px;overflow:hidden}
+.gz-prog-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#d89b6a,#f6d89c,#fff1d4);transition:width .25s linear}
+#gz-tease{pointer-events:none;max-width:min(400px,88vw);padding:11px 18px;border-radius:999px;font:600 13.5px/1.3 Inter,sans-serif;color:#fff4e2;background:linear-gradient(135deg,rgba(166,40,68,.92),rgba(116,22,46,.92));border:1px solid rgba(246,208,148,.58);box-shadow:0 10px 28px rgba(130,20,48,.48);animation:gzPop .36s cubic-bezier(.2,1.3,.4,1)}
+#gz-tease.hidden{display:none}
+@keyframes gzPop{0%{transform:scale(.82) translateY(8px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+#gz-bar{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border-radius:999px;border:1px solid rgba(235,200,138,.32);background:rgba(18,9,15,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.48)}
+.gz-btn{pointer-events:auto;cursor:pointer;border:1px solid rgba(244,237,225,.2);background:rgba(255,248,240,.08);color:#f7eee2;font:600 12.5px/1 Inter,sans-serif;padding:10px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;transition:transform .16s,background .18s,border-color .18s}
+.gz-btn:hover{background:rgba(255,248,240,.15);border-color:rgba(235,200,138,.48)}
+.gz-btn:active{transform:scale(.96)}
+.gz-btn.gold{background:linear-gradient(135deg,#c99568,#f1d29c 58%,#ffefd2);color:#1f1116;border-color:rgba(255,236,196,.7);box-shadow:0 6px 20px rgba(232,192,132,.32)}
+.gz-btn.gold:hover{filter:brightness(1.06)}
+.gz-btn.rose{background:linear-gradient(135deg,#b52a4c,#d94e6e);color:#fff7f0;border-color:rgba(255,206,216,.48)}
+.gz-btn.pulse{animation:gzPulse 1.4s ease-in-out infinite}
+@keyframes gzPulse{0%,100%{box-shadow:0 0 0 0 rgba(243,214,164,.55)}50%{box-shadow:0 0 0 9px rgba(243,214,164,0)}}
 </style>
 
 <style>
@@ -574,7 +594,7 @@ body.touch .lamour-demo-back {bottom:auto;top:max(10px,env(safe-area-inset-top))
 body.touch.playing .lamour-demo-back {top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));padding:5px 10px;font-size:10px;opacity:.85}
 body.cine .lamour-demo-link {display:none!important}
 body.touch .ic-hint {display:none!important}
-@media (max-height:520px){
+@media (max-height:540px){
   /* Remove cinematic letterbox bars on short landscape phones so 3D scene stays unobstructed */
   body.cine .lb{height:0!important}
   /* Compact low-profile bottom dock for Intro Tour (#intro-cine) */
@@ -590,35 +610,50 @@ body.touch .ic-hint {display:none!important}
   .ic-acts{gap:6px}
   #ic-skip,#ic-next{padding:5px 11px!important;font-size:11px!important;white-space:nowrap}
   /* Compact top demo back button */
-  body.touch .lamour-demo-back{top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));padding:4px 10px;font-size:10px;opacity:.88}
-  /* Compact HUD & action controls */
-  #hud-tl{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));gap:6px}
-  #mini{width:58px;height:58px;border-radius:12px;padding:3px}
-  .mini-exp{width:15px;height:15px;font-size:9px;right:4px;bottom:4px}
-  #pill{padding:5px 9px;border-radius:12px;max-width:170px}
-  #pill-names{font-size:14px;gap:5px}
-  #pill-room{font-size:10px;margin-top:2px}
+  body.touch .lamour-demo-back{top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));padding:4px 9px;font-size:10px;opacity:.85}
+  /* Mobile-game style ultra-compact HUD & thumb controls */
+  #hud-tl{top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));gap:5px}
+  #mini{width:48px;height:48px;border-radius:10px;padding:2px}
+  .mini-exp{width:14px;height:14px;font-size:8.5px;right:3px;bottom:3px}
+  #pill{padding:4px 8px;border-radius:10px;max-width:148px;background:rgba(18,12,16,.62)}
+  #pill-names{font-size:12.5px;gap:4px}
+  #pill-room{font-size:9.5px;margin-top:1px}
   #pill-days{display:none}
-  #hud-tr{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}
-  #hud-tr .ib{width:34px;height:34px;border-radius:10px;font-size:15px}
-  #hud-tr .ib svg{width:16px;height:16px}
-  #act{right:max(46px,calc(env(safe-area-inset-right) + 28px));bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));gap:9px}
-  .rb{width:42px;height:42px;font-size:17px}
-  .rb svg{width:18px;height:18px}
-  #btn-action{width:58px;height:58px;font-size:24px}
-  #joy{width:106px;height:106px;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
-  #joy-knob{width:44px;height:44px;margin:-22px 0 0 -22px}
-  #joy-hint{width:76px;height:76px;font-size:9px;left:max(50px,calc(env(safe-area-inset-left) + 34px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
-  #toast{top:max(6px,env(safe-area-inset-top));width:min(48vw,280px);gap:3px}
-  #toast.below-hunt{top:calc(max(6px,env(safe-area-inset-top)) + 36px)}
-  .toast-item{padding:4px 10px;font-size:10.5px;line-height:1.25;opacity:.92}
-  .bubble{max-width:150px;padding:4px 9px;font-size:10.5px;line-height:1.25;border-radius:12px}
-  #sl-hud,#sb-hud,#td-hud,#id-hud,#ir-hud,#sb-score,#cn-hud{top:max(6px,env(safe-area-inset-top))!important;padding:5px 10px!important;font-size:11.5px!important;gap:7px!important}
+  #hud-tr{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:4px}
+  #hud-tr .ib{width:30px;height:30px;border-radius:9px;font-size:13px;background:rgba(18,12,16,.6)}
+  #hud-tr .ib svg{width:14px;height:14px}
+  body.touch:not(.hud-clean) #hud-tr{grid-template-columns:repeat(5,32px);gap:5px;padding:5px;border-radius:12px}
+  body.touch #act,#act{right:max(14px,calc(env(safe-area-inset-right) + 8px));bottom:max(10px,calc(env(safe-area-inset-bottom) + 8px));display:grid;grid-template-columns:repeat(3,34px) 48px;grid-template-rows:34px 34px;gap:5px;align-items:end;justify-items:center}
+  .rb{width:34px;height:34px;font-size:14px;background:rgba(18,12,16,.56);border-color:rgba(235,200,155,.22)}
+  .rb svg{width:15px;height:15px}
+  #btn-action{grid-column:4;grid-row:1 / 3;align-self:end;width:48px;height:48px;font-size:20px;background:rgba(24,16,21,.68)}
+  #btn-action svg{width:20px;height:20px}
+  #joy{width:78px;height:78px;left:max(18px,calc(env(safe-area-inset-left) + 12px));bottom:max(12px,calc(env(safe-area-inset-bottom) + 10px));opacity:.52}
+  body.touch.playing.joying #joy{opacity:.92}
+  #joy-knob{width:32px;height:32px;margin:-16px 0 0 -16px}
+  #joy-hint{width:64px;height:64px;font-size:8.5px;left:max(18px,calc(env(safe-area-inset-left) + 12px));bottom:max(12px,calc(env(safe-area-inset-bottom) + 10px))}
+  #toast{top:max(6px,env(safe-area-inset-top));width:min(44vw,260px);gap:3px}
+  #toast.below-hunt{top:calc(max(6px,env(safe-area-inset-top)) + 32px)}
+  .toast-item{padding:3px 9px;font-size:10px;line-height:1.25;opacity:.9}
+  .bubble{max-width:140px;padding:3px 8px;font-size:10px;line-height:1.25;border-radius:11px}
+  #sl-hud,#sb-hud,#td-hud,#id-hud,#ir-hud,#hunt,#sb-score,#cn-hud{top:max(6px,env(safe-area-inset-top))!important;padding:3px 6px 3px 9px!important;font-size:11px!important;gap:6px!important;max-width:calc(100vw - 260px)!important}
+  #sb-bar,#sl-bar,#td-bar,#id-bar{width:46px!important;height:4px!important}
+  #sb-act,#td-act{padding:3px 9px!important;font-size:10.5px!important}
+  #sb-x,#sl-x,#td-x,#id-x,#ir-x,#hunt button{width:20px!important;height:20px!important;font-size:10px!important}
+  #sl-ctrl{bottom:max(10px,env(safe-area-inset-bottom))!important;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))!important}
+  #sl-ctrl button{min-width:46px!important;height:38px!important;font-size:13px!important}
+  #ir-pad{bottom:max(8px,env(safe-area-inset-bottom))!important;gap:10px!important}
+  .ir-btn{width:54px!important;height:54px!important;font-size:11px!important}
+  #cn-num{font-size:38px!important}
+  #cn-act{bottom:max(10px,env(safe-area-inset-bottom))!important}
+  #cn-go{padding:8px 18px!important;font-size:12.5px!important}
   #tk-panel{top:max(8px,env(safe-area-inset-top));max-height:calc(100dvh - 16px);overflow-y:auto}
   #wg{max-height:calc(100dvh - 16px);overflow-y:auto;padding:12px 14px}
   #ln-hud,#qz-hud{bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100dvh - 16px);overflow-y:auto;padding:9px 12px;gap:6px}
-  #prompt{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 10px)}
-  #prompt-btn{padding:8px 16px;font-size:12.5px}
+  body.touch #prompt,#prompt{bottom:max(8px,env(safe-area-inset-bottom))}
+  body.touch #prompt-btn,#prompt-btn{padding:5px 12px;font-size:11.5px;gap:6px}
+  #prompt-ic{width:15px;height:15px}
+  #prompt-ic svg{width:14px;height:14px}
   /* Compact Dance, Cinema, Tour, Chat & Vote overlays */
   #dance-hud{bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));gap:6px}
   #dance-step{font-size:19px;min-height:22px}
@@ -733,6 +768,7 @@ body.touch .ic-hint {display:none!important}
 </div>
 
 <!-- HUD -->
+<div id="gz-ui" class="hidden"><div id="gz-sub" class="glass hidden"><div class="gz-sub-lbl" id="gz-sub-lbl"></div><div class="gz-sub-txt" id="gz-sub-txt"></div><div class="gz-prog-track"><div class="gz-prog-fill" id="gz-prog-fill"></div></div></div><div id="gz-tease" class="glass hidden"></div><div id="gz-bar" class="glass"></div></div>
 <div id="hud">
   <div id="hud-tl" class="hc">
     <div id="mini" class="glass" title="Бүтэн газрын зураг нээх (M)"><canvas id="mini-c" width="200" height="200"></canvas><span class="mini-exp" aria-hidden="true">⤢</span></div>
@@ -1302,6 +1338,7 @@ function matchesMuseumContract(data) {
   if (!Object.entries(OPTIONAL_LOOK_LIMITS).every(([key, limit]) =>
     data.look[key] === undefined || (Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit))) return false;
   if (data.avatar !== undefined && !isAvatar(data.avatar, data.look)) return false;
+  if (data.speechAudio !== undefined && data.speechAudio !== null && data.speechAudio !== "" && !isMediaURL(data.speechAudio)) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");
@@ -1501,7 +1538,7 @@ function blobToDataURL(b) {
 /* =====================================================================
    2. DATA MODEL
    ===================================================================== */
-const ROOM_NAMES = { restaurant: 'Ле Кёр ресторан', rotunda: 'Төв Танхим', east: 'Анхны Мөчүүд', west: 'Хамтын Аялал', north: 'Сарны Дэнж', ice: 'Мөсөн нуур' };
+const ROOM_NAMES = { restaurant: 'Ле Кёр ресторан', rotunda: 'Төв Танхим', east: 'Анхны Мөчүүд', west: 'Хамтын Аялал', north: 'Сарны Дэнж', ice: 'Мөсөн нуур', gazebo: 'Сэтгэлийн Сүүдрэвч' };
 const DEFAULT_FRAMES = [
     { room: 'rotunda', theme: 'sunset', title: 'Анхны уулзалт', date: '2024.12.01', desc: 'Өвлийн тэр орой анх харц тулгарснаас хойш чамайг бодохгүй өнгөрсөн өдөр гэж үгүй.' },
     { room: 'rotunda', theme: 'snow_live', title: 'Анхны цас', date: '2024.12.20', desc: 'Анхны цас хаялаад, гудамжны гэрэл дор инээгээд зогсож байсан чинь одоо ч нүдэнд харагддаг.' },
@@ -2034,7 +2071,7 @@ function drawLiving(item, t) {
 /* Sample paintings only on the public demo; a couple's own museum shows a quiet panel in empty frames. */
 const SAMPLE_ART = new URLSearchParams(location.search).get('demo') === '1';
 const TRIAL_LOCKED = (() => { const p = new URLSearchParams(location.search); return p.get('slug') === null && (p.get('demo') === '1' || p.get('preview') === '1'); })();
-const TRIAL_LOCKED_PINS = new Set(['dine', 'ice', 'snowman', 'tree', 'market', 'lantern', 'sled', 'lookout']);
+const TRIAL_LOCKED_PINS = new Set(['dine', 'ice', 'snowman', 'tree', 'market', 'lantern', 'sled', 'lookout', 'gazebo']);
 const trialPinLabel = id => id === 'dine' ? 'Ле Кёр ресторан' : 'Мөсөн нуур болон өвлийн ертөнц';
 let _trialGateToast = 0;
 function trialLockMsg(feat) { showToast('🔒 ' + feat + ' зөвхөн бүтэн хувилбарт нээлттэй', 3200); }
@@ -3718,6 +3755,8 @@ function walkable(x, z) {
     if (x >= 43.5 && x <= 62 && z >= -16.0 && z <= -2.5) return true;    // sled hill yard & open gap from rink
     if (x >= 44.8 && x <= 62 && z >= -25.0 && z <= -2.5) return true;    // pine grove between lantern path and sled hill yard
     if (x >= 15.0 && x <= 41.0 && z >= -61.2 && z <= -41.5) return true; // Christmas market plaza
+    if (x >= 25.0 && x <= 31.0 && z >= -68.9 && z <= -60.8) return true; // Floral aisle to Wedding Gazebo
+    if ((x - 28.0) ** 2 + (z + 74.0) ** 2 <= 5.25 * 5.25) return true;   // Wedding Gazebo octagonal deck
     return false;
 }
 const BODY_R = 0.27;
@@ -3766,6 +3805,7 @@ function clearAt(x, z, R) {
     return true;
 }
 function roomAt(x, z) {
+    if (z < -61.5 && x > 18 && x < 38) return 'gazebo';
     if ((x > 9.6 && z < -7.5) || x > 30) return 'ice';
     if (x > 11.4) return 'east';
     if (x < -11.4) return 'west';
@@ -7290,6 +7330,9 @@ function updateCamera(dt, t) {
     } else if (Dine.fpOn()) {
         Dine.camTarget(_cp, _cl);
         k = 1 - Math.exp(-14 * dt); kl = 1 - Math.exp(-14 * dt);
+    } else if (typeof GazeboScene !== 'undefined' && GazeboScene.camActive()) {
+        GazeboScene.camTarget(_cp, _cl);
+        k = 1 - Math.exp(-10 * dt); kl = 1 - Math.exp(-12 * dt);
     } else if (Selfie.on) {
         Selfie.camTarget(_cp, _cl);
         k = 1 - Math.exp(-10 * dt); kl = 1 - Math.exp(-12 * dt);
@@ -7344,7 +7387,7 @@ function updateCamera(dt, t) {
 /* ---------- input ---------- */
 const Input = { keys: {}, joyId: null, joyOX: 0, joyOY: 0, jx: 0, jy: 0, lookId: null, lx: 0, ly: 0, lsx: 0, lsy: 0, lt0: 0, moved: false, pinchId: null, px: 0, py: 0, pd0: 1, distAtPinch: 4, mf: 0, mr: 0, moveMag: 0, run: false, btn: 0 };
 const playing = () => document.body.classList.contains('playing');
-const canMove = () => me && me.mode === 'loco' && !(typeof GuideModal !== 'undefined' && GuideModal.isOpen) && !Selfie.on && !Insp.on && !Letter.on && !Photo.on && !Dance.on && !Skill.on && !editorOpen && !MG.on && !Winter.cine && !(typeof ScopeView !== 'undefined' && ScopeView.on) && !(typeof WorldMap !== 'undefined' && WorldMap.open);
+const canMove = () => me && me.mode === 'loco' && !(typeof GuideModal !== 'undefined' && GuideModal.isOpen) && !Selfie.on && !Insp.on && !Letter.on && !Photo.on && !Dance.on && !Skill.on && !editorOpen && !MG.on && !Winter.cine && !(typeof ScopeView !== 'undefined' && ScopeView.on) && !(typeof WorldMap !== 'undefined' && WorldMap.open) && !(typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn());
 
 const isMouseLocked = () => !!(renderer && document.pointerLockElement === renderer.domElement);
 const unlockMouse = () => { if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (err) { } } };
@@ -7371,6 +7414,7 @@ function setupInput() {
         const dx = clamp(e.movementX || 0, -160, 160), dy = clamp(e.movementY || 0, -160, 160);
         if (!dx && !dy) return;
         if (Dine.fpOn()) { Dine.look(dx, dy); return; }
+        if (typeof GazeboScene !== 'undefined' && GazeboScene.fpOn()) { GazeboScene.look(dx, dy); return; }
         if (Insp.on || Letter.on || Photo.on || Cam.mode !== 'follow') { if (!Dance.on) return; }
         const sens = 0.0038;
         if (Dance.on) Cam.danceYaw -= dx * sens; else Cam.yaw -= dx * sens;
@@ -7428,6 +7472,7 @@ function onPMove(e) {
         if (Input.pinchId !== null) { pinchUpdate(); return; }
         if (!Input.moved) return;
         if (Dine.fpOn()) { Dine.look(dx * (e.pointerType === 'mouse' ? 1 : 1.3), dy); return; }
+        if (typeof GazeboScene !== 'undefined' && GazeboScene.fpOn()) { GazeboScene.look(dx * (e.pointerType === 'mouse' ? 1 : 1.3), dy); return; }
         const sens = e.pointerType === 'mouse' ? 0.0048 : 0.0065;
         if (Insp.on || Letter.on || Photo.on || Cam.mode !== 'follow') { if (!Dance.on) return; }
         if (Dance.on) Cam.danceYaw -= dx * sens; else Cam.yaw -= dx * sens;
@@ -7558,6 +7603,7 @@ function goBack() {
     if (typeof EmoteSys !== 'undefined' && EmoteSys.open) { EmoteSys.close(); return; }
     if ($('jb').classList.contains('on')) { Jukebox.close(); return; }
     if (Book.on) { Book.close(); return; }
+    if (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn()) { GazeboScene.leave(); return; }
     if (Dine.active) { Dine.leave(); return; }
     if (Tour.on) { stopTour(); }
     if (editorOpen) { closeEditor(); return; }
@@ -7827,6 +7873,8 @@ function promptSvg(ic, kind) {
     if (ic === '⛄') return S('<circle cx="12" cy="8" r="3"/><circle cx="12" cy="16" r="5"/>');
     if (ic === '🎄') return S('<polygon points="12 3 5 13 9 13 6 19 18 19 15 13 19 13 12 3"/><path d="M12 19v2"/>');
     if (ic === '🏮') return S('<path d="M9 4h6"/><rect x="7" y="7" width="10" height="11" rx="5"/><path d="M12 18v3"/>');
+    if (ic === '💐') return S('<circle cx="12" cy="8" r="3.2"/><circle cx="8.5" cy="10.5" r="2.4"/><circle cx="15.5" cy="10.5" r="2.4"/><path d="M12 11.5v9"/><path d="M9 15l3 2.5 3-2.5"/>');
+    if (ic === '🎙️') return S('<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/>');
     if (ic === '☕' || ic === '🎁' || ic === '🍬') return S('<path d="M4 10h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2"/><path d="M7 6v2"/><path d="M11 5v3"/>');
     return S('<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>');
 }
@@ -7928,6 +7976,16 @@ function drawMapScene(g, W, H, toX, toY, sc, detailed) {
         g.beginPath(); g.arc(mx + Math.cos(a) * mr * 0.74, my + Math.sin(a) * mr * 0.74, detailed ? 2.1 : 1.1, 0, TAU); g.fill();
     }
     g.fillStyle = '#f6d89c'; g.beginPath(); g.arc(mx, my, detailed ? 3.2 : 1.7, 0, TAU); g.fill();
+    // 6b. Wedding Gazebo & floral aisle north of the Market
+    const gx = toX(28), gy = toY(-74), gr = 5.8 * sc;
+    g.strokeStyle = 'rgba(255,244,230,0.48)'; g.lineWidth = Math.max(2, 2.2 * sc * 0.35);
+    g.beginPath(); g.moveTo(toX(28), toY(-60.6)); g.lineTo(toX(28), toY(-68.5)); g.stroke();
+    const gg = g.createRadialGradient(gx, gy, 1.5, gx, gy, gr * 1.25);
+    gg.addColorStop(0, 'rgba(255,242,232,0.42)'); gg.addColorStop(0.65, 'rgba(244,196,178,0.18)'); gg.addColorStop(1, 'rgba(244,196,178,0.02)');
+    g.fillStyle = gg; g.strokeStyle = 'rgba(255,232,202,0.72)'; g.lineWidth = detailed ? 1.45 : 1.0;
+    g.beginPath();
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + Math.PI / 8; const px = gx + Math.cos(a) * gr, py = gy + Math.sin(a) * gr; if (k === 0) g.moveTo(px, py); else g.lineTo(px, py); }
+    g.closePath(); g.fill(); g.stroke();
     g.restore();
     // 7. Stargazing Observatory (celestial astrolabe)
     g.save();
@@ -8045,6 +8103,7 @@ const WorldMap = {
         { id: 'ice', zGroup: 'garden', x: 14.5, z: -25.0, mx: 24.0, mz: -25.0, lp: 'b', ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
         { id: 'snowman', zGroup: 'garden', x: 15.8, z: -14.2, mx: 15.2, mz: -13.2, lp: 'b', ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
         { id: 'market', zGroup: 'garden', x: 28.0, z: -46.8, mx: 28.0, mz: -51.8, lp: 'b', ic: 'star', nm: 'Зул сарын зах', sub: 'Бэлэг · Какао · Чихэр' },
+        { id: 'gazebo', zGroup: 'garden', x: 28.0, z: -69.5, mx: 28.0, mz: -74.0, lp: 't', ic: 'gazebo', nm: 'Сэтгэлийн Сүүдрэвч', sub: 'Дуу хоолой · Цэцгийн баглаа' },
         { id: 'lantern', zGroup: 'garden', x: 36.2, z: -35.4, mx: 37.5, mz: -36.0, lp: 't', ic: 'lantern', nm: 'Хүслийн дэнлүү', sub: 'Тэнгэрт дэнлүү хөөргөх' },
         { id: 'tree', zGroup: 'garden', x: 35.0, z: -15.2, mx: 36.5, mz: -13.8, lp: 'b', ic: 'tree', nm: 'Сүлд мод', sub: 'Гацуур чимэглэх' },
         { id: 'sled', zGroup: 'garden', x: 52.3, z: -7.0, mx: 53.5, mz: -7.5, lp: 'b', ic: 'sled', nm: 'Чаргын толгод', sub: 'Уулнаас чаргаар гулгах' },
@@ -8054,9 +8113,9 @@ const WorldMap = {
     fit(W, H) {
         this.W = W; this.H = H;
         const padX = Math.max(24, W * 0.055), padY = Math.max(22, H * 0.075);
-        this._sc = Math.min((W - padX * 2) / 110, (H - padY * 2) / 93);
+        this._sc = Math.min((W - padX * 2) / 110, (H - padY * 2) / 114);
         this._ox = W * 0.5 - 23.0 * this._sc;
-        this._oy = H * 0.5 - (-17.5) * this._sc;
+        this._oy = H * 0.5 - (-27.0) * this._sc;
     },
     drawPinGlyph(g, type, x, y, col, s = 1) {
         g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.45; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -8071,6 +8130,7 @@ const WorldMap = {
         else if (type === 'lantern') { g.rect(-3, -3.5, 6, 7); g.moveTo(0, -5.2); g.lineTo(0, -3.5); g.moveTo(0, 3.5); g.lineTo(0, 5.2); g.stroke(); }
         else if (type === 'sled') { g.moveTo(-4.5, 2); g.lineTo(3.5, 2); g.lineTo(5, 0); g.moveTo(-3.5, -1); g.lineTo(3, -1); g.stroke(); }
         else if (type === 'scope') { g.moveTo(-4.5, 1.5); g.lineTo(4.5, -3); g.moveTo(0, -0.5); g.lineTo(-2.5, 4.5); g.moveTo(0.5, -0.8); g.lineTo(3, 4.5); g.stroke(); }
+        else if (type === 'gazebo') { g.moveTo(-5, -1); g.lineTo(0, -5.2); g.lineTo(5, -1); g.closePath(); g.moveTo(-3.6, -1); g.lineTo(-3.6, 4.5); g.moveTo(3.6, -1); g.lineTo(3.6, 4.5); g.moveTo(-5, 4.5); g.lineTo(5, 4.5); g.stroke(); }
         else { g.moveTo(0, -5); g.lineTo(1.5, -1.5); g.lineTo(5, 0); g.lineTo(1.5, 1.5); g.lineTo(0, 5); g.lineTo(-1.5, 1.5); g.lineTo(-5, 0); g.lineTo(-1.5, -1.5); g.closePath(); g.stroke(); }
         g.restore();
     },
@@ -12502,7 +12562,7 @@ const Winter = {
             if (Math.abs(this.lapSum) >= 3 * TAU) Tasks.hit('skate');
         } else if (me && !onIce(me.root.position.x, me.root.position.z)) { this.lapA = null; }
         if (this.spin) this.spinTick(dt);
-        MG.tick(dt); Guide.tick(dt, t); Hunt.tick(dt); SnowBuild.tick(dt, t); SledRide.tick(dt, t); TreeDeco.tick(dt, t); LanternSky.tick(dt, t); IceDraw.tick(dt, t); IceRhythm.tick(dt, t); CountSky.tick(dt, t); CoupleQuiz.tick(dt, t); Cocoa3D.tick(dt, t); Rewards.tick(t);
+        MG.tick(dt); Guide.tick(dt, t); Hunt.tick(dt); SnowBuild.tick(dt, t); SledRide.tick(dt, t); TreeDeco.tick(dt, t); LanternSky.tick(dt, t); IceDraw.tick(dt, t); IceRhythm.tick(dt, t); CountSky.tick(dt, t); CoupleQuiz.tick(dt, t); Cocoa3D.tick(dt, t); if (typeof GazeboScene !== 'undefined') GazeboScene.tick(dt, t); Rewards.tick(t);
         if (this.cine) { this.cine.t += dt; if (this.cine.t > this.cine.dur) { this.cine = null; document.body.classList.remove('cine'); } }
         if (this.shoot) this.shootTick(dt);
         this.heartsTick(t, dt);
@@ -12611,6 +12671,8 @@ const Winter = {
         INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Дурсамжийн карт авах'), act: () => { Winter.certificate(LanternSky.wish || ''); } });
         INTER.push({ kind: 'w', x: W_SPOT.mcocoa[0], z: W_SPOT.mcocoa[1], r: 2.0, label: L('☕', 'Захын какао'), act: () => this.cocoa() });
         INTER.push({ kind: 'w', x: W_SPOT.sweets[0], z: W_SPOT.sweets[1], r: 2.0, label: L('🍬', 'Чихэр хуваалцах'), act: () => { bubble(0, 'Чамд хамгийн амттайг нь 🍬'); setTimeout(() => bubble(1, 'Ммм… чи өөрөө илүү амттай 😘'), 1400); heartBurst(me.root.position.x, 1.9, me.root.position.z, 10); } });
+        INTER.push({ kind: 'w', x: 28.0, z: -72.85, r: 2.15, label: () => (typeof GazeboScene !== 'undefined' && !GazeboScene.isMeIn() && GazeboScene.listener !== me) ? ['💐', 'Буйдан дээр суух'] : null, act: () => { if (typeof GazeboScene !== 'undefined') GazeboScene.sitSofa(); } });
+        INTER.push({ kind: 'w', x: 28.0, z: -75.95, r: 2.15, label: () => (typeof GazeboScene !== 'undefined' && !GazeboScene.isMeIn() && GazeboScene.speaker !== me) ? ['🎙️', 'Индэр дээр гарах'] : null, act: () => { if (typeof GazeboScene !== 'undefined') GazeboScene.stepPodium(); } });
     },
     goto(where) { if (W_PLACES[where]) Guide.go(where); },
     askSpin() {
@@ -12925,6 +12987,7 @@ const Winter = {
         else if (d.t === 'w-ir') IceRhythm.onRemote(d);
         else if (d.t === 'w-cn') CountSky.onRemote(d);
         else if (d.t === 'w-qz') CoupleQuiz.onRemote(d);
+        else if (d.t === 'w-gz' && typeof GazeboScene !== 'undefined') GazeboScene.onRemote(d);
         else if (d.t === 'w-ht' && Number.isInteger(d.i)) this.gotHeart(d.i, true);
         else if (d.t === 'w-ln') this.launch(String(d.text || '').slice(0, 60), true);
         else if (d.t === 'w-gs' || d.t === 'w-qa' || d.t === 'w-cd') MG.onRemote(d);
@@ -13063,7 +13126,7 @@ const Winter = {
 .tk-st{font-style:normal;color:#ffd27a;letter-spacing:1px;font-size:11px;margin-left:3px}.tk-fast{padding:5px 8px!important}#tk-rw{color:#fff2dc}#tk-rw b{color:#ffd27a}
 .tk-row .tk-go+.tk-go{margin-left:-4px}
 @media (max-width:560px){#mg{width:100vw;height:100dvh;border-radius:0;padding:8px max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom))}#mg .mg-b{min-height:64px}.qz-o{grid-template-columns:1fr 1fr}}
-@media (max-height:480px){#mg{height:100dvh;width:min(760px,100vw)}#mg .mg-help{display:none}#mg .mg-b{min-height:48px}}
+@media (max-height:540px){#mg{height:100dvh;width:min(760px,100vw)}#mg .mg-help{display:none}#mg .mg-b{min-height:48px}#sl-hud,#sb-hud,#td-hud,#id-hud,#ir-hud,#hunt,#cn-hud{top:max(6px,env(safe-area-inset-top))!important;padding:3px 6px 3px 9px!important;font-size:11px!important;gap:6px!important;max-width:calc(100vw - 260px)!important}#sb-bar,#sl-bar,#td-bar,#id-bar{width:46px!important;height:4px!important}#sb-act,#td-act{padding:3px 9px!important;font-size:10.5px!important}#sb-x,#sl-x,#td-x,#id-x,#ir-x,#hunt button{width:20px!important;height:20px!important;font-size:10px!important}#sl-ctrl{bottom:max(10px,env(safe-area-inset-bottom))!important;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))!important}#sl-ctrl button{min-width:46px!important;height:38px!important;font-size:13px!important}#ir-pad{bottom:max(8px,env(safe-area-inset-bottom))!important;gap:10px!important}.ir-btn{width:54px!important;height:54px!important;font-size:11px!important}#cn-num{font-size:38px!important}#cn-act{bottom:max(10px,env(safe-area-inset-bottom))!important}#cn-go{padding:8px 18px!important;font-size:12.5px!important}}
 @media (max-width:560px){#tk-panel{top:auto;bottom:max(14px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}#wg .wg-o{grid-template-columns:1fr}}`;
         document.head.append(css);
         const bc = document.createElement('button'); bc.className = 'ib glass on'; bc.id = 'btn-cam'; bc.title = 'Камер солих (C)'; bc.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -13284,7 +13347,8 @@ const ESTATE_FENCE_SEGS = [
     [10.0, -8.2, 43.2, -8.2],     // South rink edge along palace
     [10.0, -42.2, 14.8, -42.2],   // Market SW connector
     [14.8, -42.2, 14.8, -61.8],   // Market west
-    [14.8, -61.8, 41.4, -61.8],   // Market north
+    [14.8, -61.8, 24.8, -61.8],   // Market north-west (leaves wide floral aisle open to Wedding Gazebo)
+    [31.2, -61.8, 41.4, -61.8],   // Market north-east
     [41.4, -61.8, 41.4, -42.2],   // Market east
     [41.4, -42.2, 44.3, -42.2],   // Market SE connector
     [44.3, -42.2, 44.3, -28.0],   // Rink east north of forest path
@@ -13634,7 +13698,887 @@ function buildWorld2(pine) {
       });
       // Framing winter spruces around the outer perimeter of the circular plaza
       pine(16.6, -59.5, 1.15); pine(39.4, -59.5, 1.2); pine(16.2, -44.2, 0.98); pine(39.8, -44.2, 1.05); }
+      GazeboScene.build();
 }
+
+/* =====================================================================
+   WEDDING GAZEBO ("Сэтгэлийн Сүүдрэвч") — Independent Entry, FP Listener,
+   Expressive Orator, Pre-recorded Voice + 20% BGM Ducking, Rose Bouquet
+   Reveal (Kneel / Give) & Playful "Авах / Болих" Twist.
+   ===================================================================== */
+const GazeboScene = {
+    CX: 28.0, CZ: -74.0,
+    SOFA_Z: -72.75, PODIUM_Z: -75.45, SPEAKER_Z: -76.15, PRESENT_Z: -73.92,
+    built: false,
+    active: false,
+    phase: 'idle', // 'idle' | 'ready' | 'speaking' | 'walkout' | 'choose' | 'presenting' | 'celebrating'
+    listener: null,
+    speaker: null,
+    heldBy: null,
+    presentMode: 'kneel', // 'kneel' | 'give'
+    teased: false,
+    t: 0, walkT: 0, presB: 0, speechT: 0, speechDur: 14,
+    yo: 0, po: 0,
+    audioEl: null, audioPlaying: false, audioNeedTap: false,
+    ducked: false, _prevVol: 0.26,
+    spotLight: null, petals: null, petalData: [], petalActive: false,
+    _subLines: [], _lastUiKey: '',
+
+    isMeIn() { return this.active && (this.listener === me || this.speaker === me); },
+    fpOn() { return this.active && this.listener === me && this.phase !== 'idle'; },
+    camActive() { return this.active && (this.listener === me || (this.speaker === me && this.phase !== 'idle')); },
+    look(dx, dy) {
+        this.yo = clamp(this.yo - dx * 0.0028, -0.52, 0.52);
+        this.po = clamp(this.po - dy * 0.0024, -0.26, 0.30);
+    },
+
+    build() {
+        if (this.built) return;
+        this.built = true;
+        const CX = this.CX, CZ = this.CZ;
+
+        // 1. Snow meadow extension north of Christmas Market (zero void behind gazebo)
+        const meadow = mesh(new THREE.PlaneGeometry(34, 24), MAT.snow, CX, 0.003, -72.5);
+        meadow.rotation.x = -Math.PI / 2; meadow.receiveShadow = true;
+
+        // Materials tailored to the white-rose cedar-roof wedding gazebo aesthetic
+        const matWhite = std({ color: 0xfaf7f2, roughness: 0.42, metalness: 0.04 });
+        const matCream = std({ color: 0xf4ece0, roughness: 0.52 });
+        const matWoodDeck = std({ color: 0xe6d6c2, roughness: 0.62 });
+        const cedarTex = canvasTex(256, 256, (c, w, h) => {
+            c.fillStyle = '#9c633b'; c.fillRect(0, 0, w, h);
+            for (let y = 0; y < h; y += 20) {
+                for (let x = 0; x < w; x += 28) {
+                    const shade = 0.86 + Math.random() * 0.28;
+                    c.fillStyle = `rgb(${Math.min(255, (156 * shade) | 0)},${Math.min(255, (98 * shade) | 0)},${Math.min(255, (58 * shade) | 0)})`;
+                    c.fillRect(x + ((y / 20) % 2 ? 12 : 0), y, 26, 18);
+                    c.strokeStyle = 'rgba(42,20,8,0.38)'; c.lineWidth = 1.5;
+                    c.strokeRect(x + ((y / 20) % 2 ? 12 : 0), y, 26, 18);
+                }
+            }
+        }, { repeat: [6, 3] });
+        const matCedar = std({ map: cedarTex, color: 0xc98a58, roughness: 0.72 });
+        const matChiffon = new THREE.MeshStandardMaterial({ color: 0xfffaf4, roughness: 0.75, transparent: true, opacity: 0.86, side: THREE.DoubleSide });
+        const matVelvet = std({ color: 0xf6ece4, roughness: 0.82 });
+        const matSofaFrame = std({ color: 0xdab674, roughness: 0.28, metalness: 0.78 });
+        const matFoliage = std({ color: 0x2b593c, roughness: 0.78 });
+        const matWhiteRose = std({ color: 0xfffaf4, roughness: 0.46 });
+        const matBlushRose = std({ color: 0xfbe5e8, roughness: 0.48 });
+
+        // Helper: lush white-rose & hydrangea floral cluster
+        const flowerDome = (x, y, z, s = 1) => {
+            const g = new THREE.Group(); g.position.set(x, y, z);
+            const leafBase = new THREE.Mesh(new THREE.SphereGeometry(0.32 * s, 10, 8), matFoliage);
+            leafBase.scale.set(1.15, 0.72, 1.15); leafBase.position.y = -0.05 * s; g.add(leafBase);
+            for (let i = 0; i < 9; i++) {
+                const a = (i / 9) * TAU, r = (i < 3 ? 0.08 : 0.22) * s, h = (i < 3 ? 0.16 : 0.04 + (i % 2) * 0.07) * s;
+                const b = new THREE.Mesh(new THREE.DodecahedronGeometry((0.11 + (i % 3) * 0.025) * s, 1), i % 3 === 0 ? matBlushRose : matWhiteRose);
+                b.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
+                g.add(b);
+            }
+            scene.add(g);
+        };
+
+        // 2. White-marble Floral Aisle from Christmas Market north arch to Gazebo
+        const aisle = mesh(new THREE.PlaneGeometry(3.4, 7.6), matCream, CX, 0.012, -64.8);
+        aisle.rotation.x = -Math.PI / 2; aisle.receiveShadow = true;
+        // Thin gold runner edges
+        [-1.62, 1.62].forEach(dx => {
+            const edge = mesh(new THREE.PlaneGeometry(0.08, 7.6), matSofaFrame, CX + dx, 0.014, -64.8);
+            edge.rotation.x = -Math.PI / 2;
+        });
+        // 6 Gold floral stands lining the aisle (matching the reference wedding aisle)
+        [-62.4, -65.0, -67.6].forEach(z => {
+            [-2.05, 2.05].forEach(dx => {
+                const sx = CX + dx;
+                boxM(0.32, 0.03, 0.32, matSofaFrame, sx, 0.02, z);
+                [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]].forEach(([px, pz]) => {
+                    cyl(0.012, 0.012, 1.12, 6, matSofaFrame, sx + px, 0.58, z + pz);
+                });
+                boxM(0.28, 0.025, 0.28, matSofaFrame, sx, 1.14, z);
+                flowerDome(sx, 1.24, z, 1.18);
+                glowS.add(sx, 0.35, z, 0.85, 0xffe4b8, 0.75, 0.9);
+                obstacles.push({ t: 'c', x: sx, z, r: 0.28 });
+            });
+        });
+
+        // 3. Octagonal Wedding Gazebo at (CX, CZ)
+        const R = 5.35;
+        // Flush octagonal deck (top y = 0.016 so avatar feet at y=0 never clip or float)
+        const deck = cyl(R + 0.35, R + 0.45, 0.024, 8, matWoodDeck, CX, 0.004, CZ);
+        deck.rotation.y = Math.PI / 8; deck.receiveShadow = true;
+        const rim = cyl(R + 0.42, R + 0.48, 0.018, 8, matWhite, CX, 0.002, CZ);
+        rim.rotation.y = Math.PI / 8;
+
+        // 8 White Octagonal Columns at k*PI/4 + PI/8 (leaves south entrance at +PI/2 wide open!)
+        const colPts = [];
+        for (let k = 0; k < 8; k++) {
+            const a = k * (Math.PI / 4) + Math.PI / 8;
+            const px = CX + Math.cos(a) * R, pz = CZ + Math.sin(a) * R;
+            colPts.push({ x: px, z: pz, a });
+            boxM(0.22, 3.65, 0.22, matWhite, px, 1.83, pz).rotation.y = -a;
+            boxM(0.32, 0.16, 0.32, matWhite, px, 0.09, pz).rotation.y = -a;
+            boxM(0.32, 0.14, 0.32, matWhite, px, 3.62, pz).rotation.y = -a;
+            obstacles.push({ t: 'c', x: px, z: pz, r: 0.24 });
+        }
+
+        // White balustrades & spindles on 7 sides (skip k=1 which connects front-east a=3PI/8 to front-west a=5PI/8 -> south entrance!)
+        for (let k = 0; k < 8; k++) {
+            if (k === 1) continue; // open south entrance!
+            const p0 = colPts[k], p1 = colPts[(k + 1) % 8];
+            const mx = (p0.x + p1.x) * 0.5, mz = (p0.z + p1.z) * 0.5;
+            const len = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+            const ry = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+            boxM(0.08, 0.07, len - 0.16, matWhite, mx, 0.94, mz).rotation.y = ry;
+            boxM(0.07, 0.06, len - 0.16, matWhite, mx, 0.16, mz).rotation.y = ry;
+            const spN = 9;
+            for (let s = 1; s < spN; s++) {
+                const u = s / spN;
+                boxM(0.04, 0.76, 0.04, matWhite, lerp(p0.x, p1.x, u), 0.55, lerp(p0.z, p1.z, u));
+            }
+        }
+
+        // White cornice fascia ring under the roof
+        const fascia = cyl(R + 0.26, R + 0.22, 0.28, 8, matWhite, CX, 3.74, CZ);
+        fascia.rotation.y = Math.PI / 8;
+
+        // 2-Tier Warm Cedar-Shingle Octagonal Roof + White Louvered Cupola (matching reference photo!)
+        const roof1 = new THREE.Mesh(new THREE.ConeGeometry(R + 0.85, 1.55, 8, 1, false), matCedar);
+        roof1.position.set(CX, 4.62, CZ); roof1.rotation.y = Math.PI / 8; scene.add(roof1);
+        const midDrum = cyl(2.65, 2.65, 0.52, 8, matWhite, CX, 5.18, CZ);
+        midDrum.rotation.y = Math.PI / 8;
+        const roof2 = new THREE.Mesh(new THREE.ConeGeometry(3.15, 1.25, 8, 1, false), matCedar);
+        roof2.position.set(CX, 5.95, CZ); roof2.rotation.y = Math.PI / 8; scene.add(roof2);
+        const cupola = cyl(0.95, 0.95, 0.68, 8, matWhite, CX, 6.62, CZ);
+        cupola.rotation.y = Math.PI / 8;
+        const cupolaCap = new THREE.Mesh(new THREE.ConeGeometry(1.18, 0.62, 8), matCedar);
+        cupolaCap.position.set(CX, 7.22, CZ); cupolaCap.rotation.y = Math.PI / 8; scene.add(cupolaCap);
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), matSofaFrame);
+        finial.position.set(CX, 7.58, CZ); scene.add(finial);
+
+        // Front Entrance Floral Arch Garland + Flowing White Chiffon Curtains (colPts[1] & colPts[2])
+        const cE = colPts[1], cW = colPts[2];
+        for (let i = 0; i <= 10; i++) {
+            const u = i / 10;
+            const gx = lerp(cW.x, cE.x, u), gz = lerp(cW.z, cE.z, u);
+            const gy = 3.52 - Math.sin(u * Math.PI) * 0.16;
+            flowerDome(gx, gy, gz, u < 0.2 || u > 0.8 ? 0.95 : 0.78);
+        }
+        // Asymmetric cascading floral vine down the west entrance pillar (like the reference photo)
+        for (let j = 0; j < 6; j++) {
+            flowerDome(cW.x + 0.16, 3.25 - j * 0.44, cW.z + 0.08, 0.72 - j * 0.05);
+        }
+        // Flowing chiffon drapes tied around the two front entrance columns
+        [cW, cE].forEach((c, idx) => {
+            const dir = idx === 0 ? 1 : -1;
+            const dTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.85, 8, 1, true), matChiffon);
+            dTop.position.set(c.x + dir * 0.18, 2.65, c.z - 0.04); scene.add(dTop);
+            const dBot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 1.75, 8, 1, true), matChiffon);
+            dBot.position.set(c.x + dir * 0.15, 0.88, c.z - 0.04); scene.add(dBot);
+        });
+
+        // Warm fairy lights around the interior gazebo eaves + chandelier glow
+        for (let i = 0; i < 24; i++) {
+            const a = (i / 24) * TAU;
+            glowS.add(CX + Math.cos(a) * (R - 0.18), 3.48, CZ + Math.sin(a) * (R - 0.18), 0.32, i % 2 ? 0xffe4b2 : 0xfff3d8, 0.95, 1.0);
+        }
+        glowS.add(CX, 3.65, CZ, 2.2, 0xffe2b4, 0.9, 1.2);
+        this.spotLight = new THREE.PointLight(0xffdfb4, 1.35, 16, 1.6);
+        this.spotLight.position.set(CX, 3.35, CZ - 0.4);
+        scene.add(this.spotLight);
+
+        // 4. Draped Ivory Podium (Индэр) at (CX, PODIUM_Z) — matching the reference photo's cocktail-draped pedestal
+        const PZ = this.PODIUM_Z;
+        const pDrapeTop = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.34, 16), matWhite);
+        pDrapeTop.rotation.x = Math.PI; pDrapeTop.position.set(CX, 0.82, PZ); scene.add(pDrapeTop);
+        const pDrapeBot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.44, 0.72, 16), matWhite);
+        pDrapeBot.position.set(CX, 0.36, PZ); scene.add(pDrapeBot);
+        const pRibbon = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 8, 18), matSofaFrame);
+        pRibbon.rotation.x = Math.PI / 2; pRibbon.position.set(CX, 0.68, PZ); scene.add(pRibbon);
+        const pTop = cyl(0.39, 0.37, 0.035, 20, matCream, CX, 0.99, PZ);
+        pTop.receiveShadow = true;
+        // Slim gold microphone stand on the podium
+        cyl(0.06, 0.07, 0.018, 12, matSofaFrame, CX + 0.14, 1.015, PZ + 0.08);
+        cyl(0.008, 0.008, 0.24, 8, matSofaFrame, CX + 0.14, 1.135, PZ + 0.08);
+        const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), std({ color: 0x2b2428, roughness: 0.3, metalness: 0.8 }));
+        micHead.position.set(CX + 0.14, 1.26, PZ + 0.05); scene.add(micHead);
+        obstacles.push({ t: 'c', x: CX, z: PZ, r: 0.44 });
+
+        // 5. Plush Ivory-Velvet & Gold Loveseat Sofa (Буйдан) directly in front of the podium
+        const SZ = this.SOFA_Z;
+        // Seat cushion top sits at y = 0.44m, cleanly matching poseSit(A, t)
+        boxM(1.96, 0.14, 0.74, matSofaFrame, CX, 0.19, SZ + 0.14);
+        boxM(1.90, 0.18, 0.72, matVelvet, CX, 0.35, SZ + 0.14);
+        // Backrest behind the listener (south side, z = SZ + 0.46)
+        boxM(2.04, 0.62, 0.16, matVelvet, CX, 0.68, SZ + 0.48);
+        boxM(2.08, 0.05, 0.18, matSofaFrame, CX, 1.00, SZ + 0.48);
+        // Padded left & right armrests + tapered gold legs
+        [-0.98, 0.98].forEach(dx => {
+            boxM(0.14, 0.46, 0.78, matVelvet, CX + dx, 0.48, SZ + 0.16);
+            boxM(0.16, 0.04, 0.80, matSofaFrame, CX + dx, 0.72, SZ + 0.16);
+            [-0.26, 0.36].forEach(dz => cyl(0.024, 0.016, 0.14, 8, matSofaFrame, CX + dx * 0.92, 0.07, SZ + 0.12 + dz));
+        });
+        // Two blush accent throw pillows at the sofa corners (clear of center seat!)
+        [-0.74, 0.74].forEach(dx => {
+            const pil = boxM(0.28, 0.26, 0.11, matBlushRose, CX + dx, 0.56, SZ + 0.34);
+            pil.rotation.set(-0.18, dx > 0 ? -0.35 : 0.35, 0);
+        });
+        obstacles.push({ t: 'b', x: CX, z: SZ + 0.18, hw: 1.12, hd: 0.46, ry: 0 });
+
+        // 6. Celebration Petal Rain Pool (90 fluttering rose petals around the Gazebo)
+        const pCount = 90;
+        const pGeo = new THREE.CircleGeometry(0.055, 6);
+        const pMat = new THREE.MeshBasicMaterial({ color: 0xffb3c8, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+        const pm = new THREE.InstancedMesh(pGeo, pMat, pCount);
+        pm.frustumCulled = false; pm.visible = false;
+        const pCols = [0xff8aa8, 0xffc6d4, 0xffeef2, 0xe84a6f, 0xffd7b0];
+        this.petalData = [];
+        for (let i = 0; i < pCount; i++) {
+            const a = Math.random() * TAU, r = Math.random() * 4.8;
+            this.petalData.push({
+                x: CX + Math.cos(a) * r,
+                y: 3.4 + Math.random() * 2.6,
+                z: CZ + Math.sin(a) * r,
+                vy: 0.42 + Math.random() * 0.45,
+                ph: Math.random() * TAU,
+                sp: 1.2 + Math.random() * 1.4,
+            });
+            pm.setColorAt(i, _c1.setHex(pCols[i % pCols.length]));
+        }
+        if (pm.instanceColor) pm.instanceColor.needsUpdate = true;
+        scene.add(pm);
+        this.petals = pm;
+    },
+
+    /* Lush 3D Rose Bouquet cleanly attached to avatar's right wrist (default hand stays last child!) */
+    ensureBouquet(A) {
+        if (!A) return null;
+        if (A.bouquetMesh) return A.bouquetMesh;
+        const g = new THREE.Group();
+        const matWrap = std({ color: 0xf7eee3, roughness: 0.62, side: THREE.DoubleSide });
+        const matInner = std({ color: 0xf4d8dc, roughness: 0.68, side: THREE.DoubleSide });
+        const matRibbon = std({ color: 0xdcb464, roughness: 0.28, metalness: 0.68 });
+        const matStem = std({ color: 0x264d32, roughness: 0.78 });
+        const matLeaf = std({ color: 0x245836, roughness: 0.72, side: THREE.DoubleSide });
+        const matPearl = std({ color: 0xfffaf4, roughness: 0.35 });
+        const roseMats = [
+            std({ color: 0xb81834, roughness: 0.42 }),
+            std({ color: 0x8f1028, roughness: 0.44 }),
+            std({ color: 0xd93856, roughness: 0.44 }),
+            std({ color: 0xf4a4b8, roughness: 0.46 }),
+            std({ color: 0xfff0ea, roughness: 0.45 }),
+        ];
+
+        // Stem handle (held inside the palm at local y = 0)
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.14, 8), matStem);
+        stem.position.y = 0.01; g.add(stem);
+
+        // Cream satin wrap cone + inner blush lining
+        const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.024, 0.21, 14, 1, true), matWrap);
+        wrap.position.y = 0.13; g.add(wrap);
+        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.022, 0.19, 14, 1, true), matInner);
+        inner.position.y = 0.135; g.add(inner);
+
+        // Gold satin ribbon collar & bow around the grip
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.008, 8, 16), matRibbon);
+        band.rotation.x = Math.PI / 2; band.position.y = 0.045; g.add(band);
+        [-1, 1].forEach(s => {
+            const loop = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0055, 6, 12), matRibbon);
+            loop.position.set(s * 0.022, 0.045, 0.026); loop.rotation.set(0.3, s * 0.5, 0); g.add(loop);
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.065, 0.002), matRibbon);
+            tail.position.set(s * 0.014, 0.012, 0.026); tail.rotation.z = s * 0.22; g.add(tail);
+        });
+
+        // 13 Sculpted 3D spiral roses arranged in a full dome
+        const spots = [
+            [0, 0.275, 0, 0.044, 0],
+            [0.055, 0.258, 0.032, 0.040, 1], [-0.055, 0.258, 0.032, 0.040, 2],
+            [0, 0.258, -0.062, 0.040, 0], [0.052, 0.252, -0.038, 0.038, 3], [-0.052, 0.252, -0.038, 0.038, 4],
+            [0, 0.250, 0.064, 0.039, 1],
+            [0.095, 0.228, 0.008, 0.036, 2], [-0.095, 0.228, 0.008, 0.036, 3],
+            [0.065, 0.226, 0.072, 0.035, 4], [-0.065, 0.226, 0.072, 0.035, 0],
+            [0.068, 0.226, -0.070, 0.035, 1], [-0.068, 0.226, -0.070, 0.035, 2],
+        ];
+        spots.forEach(([rx, ry, rz, rr, ci]) => {
+            const fl = rose(roseMats[ci], rr);
+            fl.position.set(rx, ry, rz);
+            // rose() faces +z; rotate so blossom faces outward & upward from dome center
+            fl.lookAt(rx * 2.2, ry + 0.22, rz * 2.2);
+            g.add(fl);
+        });
+
+        // Dark emerald eucalyptus leaves & tiny baby's-breath pearls around the rim
+        for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * TAU;
+            const lf = new THREE.Mesh(new THREE.CircleGeometry(0.032, 6), matLeaf);
+            lf.scale.set(0.65, 1.35, 1);
+            lf.position.set(Math.cos(a) * 0.112, 0.215, Math.sin(a) * 0.112);
+            lf.lookAt(Math.cos(a) * 0.3, 0.36, Math.sin(a) * 0.3);
+            g.add(lf);
+            const pr = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 5), matPearl);
+            pr.position.set(Math.cos(a + 0.3) * 0.095, 0.248 + (i % 2) * 0.015, Math.sin(a + 0.3) * 0.095);
+            g.add(pr);
+        }
+
+        // Clean grip alignment inside palm: fingers point -y along wrist; stem extends along +z/+y
+        g.position.set(0.0, -0.078, 0.042);
+        g.rotation.set(Math.PI * 0.42, 0, -0.08);
+        g.visible = false;
+        A.arms.R.wr.add(g);
+        // Keep default hand mesh as LAST child of wr (required by orientGrip & Selfie)
+        const ch = A.arms.R.wr.children; ch.splice(ch.indexOf(g), 1); ch.unshift(g);
+        A.bouquetMesh = g;
+        return g;
+    },
+
+    setBouquetOwner(owner) {
+        [HIM, HER].forEach(A => {
+            const bm = this.ensureBouquet(A);
+            if (bm) bm.visible = (A === owner);
+        });
+    },
+
+    /* Gentle BGM ducking to 20% volume (never mutes completely — soft piano stays underneath the voice!) */
+    duckBGM(on) {
+        if (this.ducked === on) return;
+        this.ducked = on;
+        if (Music.el && Music.on) {
+            if (on) {
+                this._prevVol = Music.vol;
+                Music.fade(Music.vol * 0.20, 650);
+            } else if (!Music.ducked) {
+                Music.fade(this._prevVol || Music.vol, 1100);
+            }
+        }
+        if (Audio.ready && Audio.music) {
+            Audio.music.gain.setTargetAtTime(on ? 0.12 : 1.0, Audio.ctx.currentTime, 0.45);
+        }
+    },
+
+    stopAudio() {
+        if (this.audioEl) {
+            try { this.audioEl.pause(); this.audioEl.src = ''; } catch { }
+            this.audioEl = null;
+        }
+        this.audioPlaying = false;
+        this.audioNeedTap = false;
+        this.duckBGM(false);
+    },
+
+    clearOtherModes() {
+        if (Dance.on) stopDance();
+        if (Skill.on) stopSkill(true);
+        if (Dine.active) Dine.leave(true);
+        if (Selfie.on) Selfie.close();
+        if (typeof EmoteSys !== 'undefined' && EmoteSys.open) EmoteSys.close();
+        if (me.mode === 'sit') standUp(true);
+    },
+
+    /* Independent Entry 1: Sit on the Sofa (Listener) — zero 2-person vote! */
+    sitSofa(fromRemote = false, who = null) {
+        const A = who || me;
+        if (!fromRemote) this.clearOtherModes();
+        if (this.speaker === A) this.speaker = null;
+        this.listener = A;
+        this.active = true;
+        A.mode = 'sit'; A.sitB = 1; A.seat = null; A.vel.set(0, 0, 0); A.speed = 0;
+        A.root.position.set(this.CX, 0, this.SOFA_Z);
+        A.heading = Math.PI; A.root.rotation.y = Math.PI;
+        if (A === me) { this.yo = 0; this.po = 0.04; unlockMouse(); }
+
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'sit', role: A === HIM ? 'him' : 'her' });
+
+        // Solo Gift Mode: partner automatically steps onto the podium and begins the heartfelt speech!
+        if (!MP.open && A === me) {
+            this.speaker = partner;
+            this.placeSpeakerAtPodium(partner);
+            this.startSpeech(false);
+        } else if (this.speaker) {
+            if (this.phase === 'idle') this.phase = 'ready';
+            this.renderUI(true);
+        } else {
+            this.phase = 'ready';
+            this.renderUI(true);
+        }
+    },
+
+    /* Independent Entry 2: Step onto the Podium (Speaker) — zero 2-person vote! */
+    stepPodium(fromRemote = false, who = null) {
+        const A = who || me;
+        if (!fromRemote) this.clearOtherModes();
+        if (this.listener === A) this.listener = null;
+        this.speaker = A;
+        this.active = true;
+        this.placeSpeakerAtPodium(A);
+        if (A === me) unlockMouse();
+
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'podium', role: A === HIM ? 'him' : 'her' });
+
+        // Solo Mode: partner automatically walks over & sits on the sofa so you can speak & gift the bouquet
+        if (!MP.open && A === me && !this.listener) {
+            this.listener = partner;
+            partner.mode = 'sit'; partner.sitB = 1; partner.seat = null; partner.vel.set(0, 0, 0); partner.speed = 0;
+            partner.root.position.set(this.CX, 0, this.SOFA_Z);
+            partner.heading = Math.PI; partner.root.rotation.y = Math.PI;
+        }
+        if (this.phase === 'idle') this.phase = 'ready';
+        this.renderUI(true);
+    },
+
+    placeSpeakerAtPodium(A) {
+        A.mode = 'loco'; A.sitB = 0; A.seat = null; A.vel.set(0, 0, 0); A.speed = 0;
+        A.root.position.set(this.CX, 0, this.SPEAKER_Z);
+        A.heading = 0; A.root.rotation.y = 0;
+        this.setBouquetOwner(A);
+    },
+
+    startSpeech(fromRemote = false) {
+        if (!this.speaker) return;
+        this.phase = 'speaking';
+        this.speechT = 0;
+        this.teased = false;
+        this.placeSpeakerAtPodium(this.speaker);
+        setExpr(this.speaker, 'happy');
+        if (this.listener) setExpr(this.listener, 'smile');
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'speech' });
+
+        // Build fallback subtitle lines from the couple's heartfelt letter
+        const rawLetter = String(data.letter || '').trim();
+        this._subLines = rawLetter
+            ? rawLetter.split(/(?<=[.!?…\n])\s+/).map(s => s.trim()).filter(Boolean)
+            : ['Чамтай учирсан мөч бүр миний амьдралын хамгийн гэрэлтэй дурсамж…', 'Үүрд хамтдаа алхая, хайрт минь.'];
+
+        this.stopAudio();
+        this.duckBGM(true);
+        const url = (data.speechAudio || '').trim();
+        if (url) {
+            const el = new window.Audio(url);
+            el.crossOrigin = 'anonymous';
+            el.preload = 'auto';
+            el.volume = 1.0;
+            el.addEventListener('loadedmetadata', () => {
+                if (Number.isFinite(el.duration) && el.duration > 1) this.speechDur = el.duration;
+            });
+            el.addEventListener('ended', () => {
+                this.audioPlaying = false;
+                if (this.phase === 'speaking') this.finishSpeech(false);
+            });
+            el.addEventListener('error', () => {
+                this.audioPlaying = false;
+                this.audioNeedTap = false;
+                this.speechDur = Math.max(10, this._subLines.length * 4.5);
+                this.renderUI(true);
+            });
+            this.audioEl = el;
+            const p = el.play();
+            if (p && p.then) {
+                p.then(() => { this.audioPlaying = true; this.audioNeedTap = false; this.renderUI(true); })
+                 .catch(() => { this.audioPlaying = false; this.audioNeedTap = true; this.renderUI(true); });
+            } else {
+                this.audioPlaying = true;
+            }
+            this.speechDur = 25; // updated once metadata loads
+        } else {
+            this.speechDur = clamp(this._subLines.length * 4.2, 10, 24);
+        }
+        this.renderUI(true);
+    },
+
+    tapPlayAudio() {
+        if (!this.audioEl) return;
+        const p = this.audioEl.play();
+        if (p && p.then) {
+            p.then(() => { this.audioPlaying = true; this.audioNeedTap = false; this.renderUI(true); }).catch(() => { });
+        }
+    },
+
+    finishSpeech(fromRemote = false) {
+        if (this.phase !== 'speaking' && this.phase !== 'ready') return;
+        this.stopAudio();
+        if (this.speaker) setFaceTalk(this.speaker, 0);
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'walkout' });
+        this.phase = 'walkout';
+        this.walkT = 0;
+        this.renderUI(true);
+    },
+
+    presentBouquet(mode, fromRemote = false) {
+        this.presentMode = mode === 'give' ? 'give' : 'kneel';
+        this.phase = 'presenting';
+        this.presB = 0;
+        this.teased = false;
+        if (this.speaker) {
+            this.speaker.root.position.set(this.CX, 0, this.PRESENT_Z);
+            this.speaker.heading = 0; this.speaker.root.rotation.y = 0;
+            this.setBouquetOwner(this.speaker);
+            setExpr(this.speaker, 'love');
+        }
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'present', mode: this.presentMode });
+        this.renderUI(true);
+    },
+
+    teaseReject(fromRemote = false) {
+        if (this.phase !== 'presenting') return;
+        this.teased = true;
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'tease' });
+        const box = $('gz-tease');
+        if (box) {
+            box.textContent = 'Юу гэж больдог юм, авна шүү дээ!';
+            box.classList.remove('hidden');
+        }
+        if (this.speaker) setExpr(this.speaker, 'happy');
+        this.renderUI(true);
+    },
+
+    acceptBouquet(fromRemote = false) {
+        if (this.phase !== 'presenting' && this.phase !== 'choose') return;
+        this.phase = 'celebrating';
+        this.t = 0;
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'accept' });
+        const box = $('gz-tease'); if (box) box.classList.add('hidden');
+
+        // Transfer bouquet to listener's right hand (persists even after standing up!)
+        if (this.listener) {
+            this.heldBy = this.listener;
+            this.setBouquetOwner(this.listener);
+            setExpr(this.listener, 'love');
+        }
+        if (this.speaker) setExpr(this.speaker, 'love');
+
+        // Emotional Climax FX: Petal rain + warm spotlight + hearts + Aurora + 3 Fireworks!
+        this.petalActive = true;
+        if (this.petals) this.petals.visible = true;
+        heartBurst(this.CX, 1.55, (this.SOFA_Z + this.PRESENT_Z) * 0.5, 32);
+        try {
+            if (typeof Rewards !== 'undefined' && !Rewards.on.has('aurora')) { Rewards.on.add('aurora'); Rewards.apply('aurora'); }
+        } catch { }
+        try {
+            if (typeof nyLaunch === 'function') {
+                nyLaunch(this.CX - 3.2, this.CZ - 3.0);
+                setTimeout(() => nyLaunch(this.CX + 3.4, this.CZ - 2.5), 650);
+                setTimeout(() => nyLaunch(this.CX, this.CZ - 4.2), 1350);
+            }
+        } catch { }
+        showToast('Сэтгэлийн баглаагаа хүлээн авлаа!', 4200);
+        this.renderUI(true);
+    },
+
+    leave(fromRemote = false) {
+        if (!this.active) return;
+        this.stopAudio();
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'leave' });
+        [this.listener, this.speaker].forEach(A => {
+            if (!A) return;
+            setFaceTalk(A, 0);
+            setExpr(A, null);
+            if (A.mode === 'sit') {
+                A.mode = 'loco'; A.sitB = 0; A.seat = null;
+                A.root.position.set(this.CX + (A === HIM ? 0.55 : -0.55), 0, this.SOFA_Z - 0.85);
+            }
+        });
+        this.active = false;
+        this.phase = 'idle';
+        this.listener = null;
+        this.speaker = null;
+        this.teased = false;
+        this.petalActive = false;
+        if (this.petals) this.petals.visible = false;
+        // Keep bouquet in the receiver's hand if accepted, otherwise hide it
+        this.setBouquetOwner(this.heldBy);
+        $('gz-ui').classList.add('hidden');
+        $('gz-tease').classList.add('hidden');
+        $('gz-sub').classList.add('hidden');
+    },
+
+    onRemote(d) {
+        const who = d.role === 'him' ? HIM : d.role === 'her' ? HER : partner;
+        if (d.act === 'sit') this.sitSofa(true, who);
+        else if (d.act === 'podium') this.stepPodium(true, who);
+        else if (d.act === 'speech') this.startSpeech(true);
+        else if (d.act === 'walkout') this.finishSpeech(true);
+        else if (d.act === 'present') this.presentBouquet(d.mode, true);
+        else if (d.act === 'tease') this.teaseReject(true);
+        else if (d.act === 'accept') this.acceptBouquet(true);
+        else if (d.act === 'leave') this.leave(true);
+    },
+
+    tick(dt, t) {
+        // Spotlight gentle warm breathing
+        if (this.spotLight) {
+            const targetI = this.phase === 'celebrating' ? 2.4 : this.phase === 'presenting' ? 1.95 : this.active ? 1.65 : 1.15;
+            this.spotLight.intensity = damp(this.spotLight.intensity, targetI + Math.sin(t * 2.2) * 0.08, 3.5, dt);
+        }
+        // Celebration rose petal rain
+        if (this.petalActive && this.petals) {
+            for (let i = 0; i < this.petalData.length; i++) {
+                const p = this.petalData[i];
+                p.y -= p.vy * dt;
+                if (p.y < 0.08) {
+                    p.y = 3.5 + Math.random() * 1.4;
+                    const a = Math.random() * TAU, r = Math.random() * 4.5;
+                    p.x = this.CX + Math.cos(a) * r; p.z = this.CZ + Math.sin(a) * r;
+                }
+                _o.position.set(p.x + Math.sin(t * p.sp + p.ph) * 0.22, p.y, p.z + Math.cos(t * p.sp * 0.8 + p.ph) * 0.18);
+                _o.rotation.set(t * p.sp + p.ph, t * 0.9, p.ph);
+                _o.scale.setScalar(1);
+                _o.updateMatrix();
+                this.petals.setMatrixAt(i, _o.matrix);
+            }
+            this.petals.instanceMatrix.needsUpdate = true;
+        }
+        if (!this.active) return;
+
+        this.t += dt;
+        if (this.phase === 'speaking') {
+            this.speechT = this.audioEl && this.audioPlaying ? this.audioEl.currentTime : (this.speechT + dt);
+            const prog = clamp(this.speechT / Math.max(1, this.speechDur), 0, 1);
+            const fill = $('gz-prog-fill'); if (fill) fill.style.width = (prog * 100).toFixed(1) + '%';
+            // Update subtitle text when using letter fallback (or show live voice status)
+            const txt = $('gz-sub-txt');
+            if (txt) {
+                if (this.audioEl && this.audioPlaying) {
+                    const m = Math.floor(this.speechT / 60), s = Math.floor(this.speechT % 60);
+                    txt.textContent = `Сэтгэлийн дуу хоолой эгшиглэж байна… (${m}:${String(s).padStart(2, '0')})`;
+                } else if (!this.audioEl && this._subLines.length) {
+                    const idx = Math.min(this._subLines.length - 1, Math.floor(prog * this._subLines.length));
+                    txt.textContent = `«${this._subLines[idx]}»`;
+                }
+            }
+            // Subtle orator lip-sync
+            if (this.speaker) {
+                const talkOn = this.audioEl ? this.audioPlaying : true;
+                const amp = talkOn ? (0.5 + 0.5 * Math.sin(t * 11.5) * Math.cos(t * 4.3)) : 0;
+                setFaceTalk(this.speaker, amp > 0.65 ? 2 : amp > 0.28 ? 1 : 0);
+            }
+            if (!this.audioEl && this.speechT >= this.speechDur) this.finishSpeech(false);
+        } else if (this.phase === 'walkout') {
+            this.walkT = Math.min(1, this.walkT + dt / 2.2);
+            const u = ease(this.walkT);
+            // Smooth arc around the right side of the podium to cleanly reach PRESENT_Z with zero podium collision!
+            const arcX = this.CX + Math.sin(u * Math.PI) * 0.92;
+            const arcZ = lerp(this.SPEAKER_Z, this.PRESENT_Z, u);
+            if (this.speaker) {
+                const dx = arcX - this.speaker.root.position.x, dz = arcZ - this.speaker.root.position.z;
+                this.speaker.root.position.set(arcX, 0, arcZ);
+                this.speaker.speed = this.walkT < 0.98 ? 1.15 : 0;
+                this.speaker.heading = this.walkT < 0.85 ? Math.atan2(dx, dz) : damp(this.speaker.heading, 0, 8, dt);
+                this.speaker.root.rotation.y = this.speaker.heading;
+            }
+            if (this.walkT >= 1) {
+                if (this.speaker) { this.speaker.speed = 0; this.speaker.heading = 0; this.speaker.root.rotation.y = 0; }
+                // Solo mode where user is listener: partner automatically kneels & presents the bouquet!
+                if (!MP.open && this.listener === me) {
+                    this.presentBouquet('kneel', false);
+                } else {
+                    this.phase = 'choose';
+                    this.renderUI(true);
+                }
+            }
+        } else if (this.phase === 'presenting') {
+            this.presB = Math.min(1, this.presB + dt * 1.45);
+        } else if (this.phase === 'celebrating') {
+            this.presB = Math.max(0, this.presB - dt * 1.6);
+        }
+    },
+
+    pose(t, dt) {
+        // Keep listener seated cleanly on the sofa
+        if (this.listener) {
+            const L = this.listener;
+            L.root.position.set(this.CX, 0, this.SOFA_Z);
+            L.heading = Math.PI; L.root.rotation.y = Math.PI;
+            poseSit(L, t);
+            if (this.speaker) {
+                this.speaker.head.getWorldPosition(L.lookT); L.lookW = 0.85;
+            }
+        }
+        // Speaker poses by phase (anatomically verified!)
+        if (this.speaker) {
+            const S = this.speaker, D = S.D;
+            if (this.phase === 'ready' || this.phase === 'speaking') {
+                S.root.position.set(this.CX, 0, this.SPEAKER_Z);
+                S.heading = 0; S.root.rotation.y = 0;
+                const sp = this.phase === 'speaking' ? 1 : 0;
+                const br = Math.sin(t * 2.0) * 0.014;
+                S.pelvis.position.y = D.pelvis;
+                S.pelvis.position.z = 0;
+                S.spine.rotation.x = 0.04 * sp + br;
+                S.spine.rotation.y = Math.sin(t * 1.15) * 0.08 * sp;
+                S.chest.rotation.x = 0.03 * sp;
+                S.chest.rotation.y = Math.sin(t * 1.45 + 0.5) * 0.09 * sp;
+                S.neck.rotation.x = Math.sin(t * 2.4) * 0.04 * sp;
+                S.head.rotation.x = Math.sin(t * 2.2 + 0.4) * 0.06 * sp;
+                S.head.rotation.z = Math.sin(t * 1.05) * 0.065 * sp;
+                ['L', 'R'].forEach(side => {
+                    const s = side === 'L' ? 1 : -1, F = S.ft[side];
+                    toWorld(S, s * 0.11, D.ankle, 0, F.p);
+                    F.yaw = S.heading + s * 0.08; F.pitch = 0;
+                    toWorld(S, s * 0.14, 0.6, 1.0, F.pole);
+                });
+                if (this.listener) { this.listener.head.getWorldPosition(S.lookT); S.lookW = 0.85; }
+            } else if (this.phase === 'choose' || this.phase === 'presenting' || this.phase === 'celebrating') {
+                S.root.position.set(this.CX, 0, this.PRESENT_Z);
+                S.heading = 0; S.root.rotation.y = 0;
+                const b = ease(this.presB), br = Math.sin(t * 2.0) * 0.012;
+                if (this.presentMode === 'kneel' && b > 0.001) {
+                    // Exact proven anatomical kneel from poseSkill (left foot planted forward, right knee cleanly on floor)
+                    S.pelvis.position.y = lerp(D.pelvis, 0.50, b);
+                    S.pelvis.position.z = -0.01 * b;
+                    S.spine.rotation.x = 0.10 * b + br;
+                    S.chest.rotation.x = 0.05 * b;
+                    S.neck.rotation.x = -0.06 * b;
+                    S.head.rotation.x = -0.10 * b; // looks warmly UP at seated listener's eyes!
+                    toWorld(S, lerp(0.11, 0.14, b), D.ankle, lerp(0, 0.32, b), S.ft.L.p);
+                    S.ft.L.yaw = S.heading + 0.12; S.ft.L.pitch = 0;
+                    toWorld(S, 0.16, lerp(0.6, 0.48, b), 0.95, S.ft.L.pole);
+                    toWorld(S, lerp(-0.11, -0.10, b), D.ankle + 0.02 * b, lerp(0, -0.44, b), S.ft.R.p);
+                    S.ft.R.yaw = S.heading - 0.04; S.ft.R.pitch = 1.25 * b;
+                    toWorld(S, -0.10, lerp(0.6, 0.04, b), lerp(1.0, 0.15, b), S.ft.R.pole);
+                } else {
+                    // Standing gentle bow to hand over the bouquet
+                    S.pelvis.position.y = D.pelvis;
+                    S.spine.rotation.x = 0.14 * b + br;
+                    S.chest.rotation.x = 0.06 * b;
+                    S.head.rotation.x = 0.08 * b;
+                    ['L', 'R'].forEach(side => {
+                        const s = side === 'L' ? 1 : -1, F = S.ft[side];
+                        toWorld(S, s * 0.11, D.ankle, 0, F.p);
+                        F.yaw = S.heading + s * 0.08; F.pitch = 0;
+                        toWorld(S, s * 0.14, 0.6, 1.0, F.pole);
+                    });
+                }
+                if (this.listener) { this.listener.head.getWorldPosition(S.lookT); S.lookW = 0.9; }
+            }
+        }
+    },
+
+    arms(t) {
+        // 1. Speaker arms inside Gazebo
+        if (this.active && this.speaker) {
+            const S = this.speaker;
+            if (this.phase === 'ready' || this.phase === 'speaking' || this.phase === 'walkout' || this.phase === 'choose') {
+                // Right arm secretly holds the rose bouquet BEHIND the back (zero torso clipping!)
+                S.ik.R.w = 1;
+                S.chest.localToWorld(S.ik.R.t.set(-0.08, -0.22, -0.25));
+                S.chest.localToWorld(S.ik.R.pole.set(-0.38, -0.28, -0.16));
+
+                // Left arm: expressive orator gestures while speaking!
+                if (this.phase === 'speaking') {
+                    const gx = 0.22 + Math.sin(t * 2.1) * 0.11;
+                    const gy = -0.02 + Math.sin(t * 3.1 + 0.6) * 0.09;
+                    const gz = 0.28 + Math.cos(t * 1.85) * 0.08;
+                    S.ik.L.w = 1;
+                    S.chest.localToWorld(S.ik.L.t.set(gx, gy, gz));
+                    S.chest.localToWorld(S.ik.L.pole.set(0.42, -0.36, 0.02));
+                }
+            } else if (this.phase === 'presenting') {
+                const b = ease(this.presB);
+                // Smoothly sweep bouquet from behind back -> forward toward listener!
+                S.ik.R.w = 1;
+                const rx = lerp(-0.08, -0.04, b);
+                const ry = lerp(-0.22, this.presentMode === 'kneel' ? 0.12 : 0.02, b);
+                const rz = lerp(-0.25, 0.44, b);
+                S.chest.localToWorld(S.ik.R.t.set(rx, ry, rz));
+                S.chest.localToWorld(S.ik.R.pole.set(-0.36, -0.36, lerp(-0.16, 0.12, b)));
+                if (this.presentMode === 'kneel') {
+                    S.ik.L.w = b;
+                    toWorld(S, 0.15, 0.49, 0.24, S.ik.L.t);
+                    S.chest.localToWorld(S.ik.L.pole.set(0.42, -0.48, 0.12));
+                }
+            }
+        }
+        // 2. Persistent Held Bouquet for the receiver (both on sofa & walking around the world!)
+        if (this.heldBy && (!this.active || this.phase === 'celebrating')) {
+            const H = this.heldBy;
+            const busyOther = Dance.on || Skill.on || Photo.on || Dine.active || (typeof SledRide !== 'undefined' && SledRide.on);
+            const bm = this.ensureBouquet(H);
+            if (bm) bm.visible = !busyOther;
+            if (!busyOther) {
+                H.ik.R.w = 0.92;
+                H.chest.localToWorld(H.ik.R.t.set(-0.14, -0.10, 0.26));
+                H.chest.localToWorld(H.ik.R.pole.set(-0.36, -0.38, 0.06));
+            }
+        }
+    },
+
+    hands() {
+        if (this.active && this.speaker && this.phase === 'speaking') {
+            // Open expressive orator left palm
+            this.speaker.arms.L.wr.rotation.set(-0.18 + Math.sin(this.t * 2.6) * 0.14, 0.25, 0.22);
+        }
+    },
+
+    camTarget(cp, cl) {
+        if (this.listener === me) {
+            // Listener First-Person View seated on the sofa, looking directly at the speaker on the podium / kneeling!
+            const eyeY = this.listener.D.seatY + 0.56;
+            cp.set(this.CX, eyeY, this.SOFA_Z - 0.06);
+            const tx = this.speaker ? this.speaker.root.position.x : this.CX;
+            const tz = this.speaker ? this.speaker.root.position.z : this.SPEAKER_Z;
+            const ty = this.phase === 'presenting' && this.presentMode === 'kneel' ? lerp(1.42, 1.05, ease(this.presB)) : 1.44;
+            const dx = tx - cp.x, dz = tz - cp.z, dist = Math.max(0.8, Math.hypot(dx, dz));
+            const baseYaw = Math.atan2(dx, dz) + this.yo;
+            const basePitch = Math.atan2(ty - cp.y, dist) + this.po;
+            cl.set(cp.x + Math.sin(baseYaw) * Math.cos(basePitch) * 3.0, cp.y + Math.sin(basePitch) * 3.0, cp.z + Math.cos(baseYaw) * Math.cos(basePitch) * 3.0);
+        } else if (this.speaker === me) {
+            // Speaker cinematic over-shoulder / 3/4 view framing both speaker & seated listener
+            const spZ = this.speaker.root.position.z;
+            cp.set(this.CX + 1.85, 1.65, lerp(spZ - 1.2, this.SOFA_Z - 0.3, this.phase === 'presenting' ? 0.55 : 0.2));
+            cl.set(this.CX, 1.15, (spZ + this.SOFA_Z) * 0.5);
+        }
+    },
+
+    renderUI(force = false) {
+        const ui = $('gz-ui'), bar = $('gz-bar'), sub = $('gz-sub'), lbl = $('gz-sub-lbl');
+        if (!this.isMeIn()) { ui.classList.add('hidden'); return; }
+        ui.classList.remove('hidden');
+
+        const isSp = this.speaker === me, isLi = this.listener === me;
+        const key = `${this.phase}|${isSp}|${isLi}|${this.teased}|${this.audioNeedTap}|${!!this.listener}|${!!this.speaker}`;
+        if (!force && key === this._lastUiKey) return;
+        this._lastUiKey = key;
+
+        if (this.phase === 'speaking') {
+            sub.classList.remove('hidden');
+            lbl.textContent = (this.speaker === HIM ? data.him : data.her) + ' · Сэтгэлийн үг';
+        } else {
+            sub.classList.add('hidden');
+        }
+
+        const btns = [];
+        if (this.phase === 'ready') {
+            if (isSp) {
+                btns.push(`<button class="gz-btn gold" onclick="GazeboScene.startSpeech(false)">Яриа эхлүүлэх</button>`);
+                btns.push(`<button class="gz-btn" onclick="GazeboScene.finishSpeech(false)">Шууд цэцэг өгөх</button>`);
+            } else if (isLi) {
+                btns.push(`<span style="font:500 12px Inter,sans-serif;color:#f3d6a4;padding:0 10px">${this.speaker ? 'Хайрт чинь индэр дээр бэлдэж байна…' : 'Хайртаа индэр дээр гарахыг хүлээж байна…'}</span>`);
+            }
+        } else if (this.phase === 'speaking') {
+            if (this.audioNeedTap) btns.push(`<button class="gz-btn gold pulse" onclick="GazeboScene.tapPlayAudio()">Дуу хоолой сонсох</button>`);
+            if (isSp) btns.push(`<button class="gz-btn gold" onclick="GazeboScene.finishSpeech(false)">Дуусгаад цэцэг өгөх</button>`);
+        } else if (this.phase === 'choose') {
+            if (isSp) {
+                btns.push(`<button class="gz-btn gold" onclick="GazeboScene.presentBouquet('kneel',false)">Өвдөг сөхрөөд өгөх</button>`);
+                btns.push(`<button class="gz-btn" onclick="GazeboScene.presentBouquet('give',false)">Шууд өгөх</button>`);
+            } else {
+                btns.push(`<span style="font:500 12px Inter,sans-serif;color:#f3d6a4;padding:0 10px">Хайрт чинь чам руу дөхөж байна…</span>`);
+            }
+        } else if (this.phase === 'presenting') {
+            if (isLi) {
+                btns.push(`<button class="gz-btn gold${this.teased ? ' pulse' : ''}" onclick="GazeboScene.acceptBouquet(false)">${this.teased ? 'За тэгье, цэцгээ авъя!' : 'Цэцэг авах'}</button>`);
+                if (!this.teased) btns.push(`<button class="gz-btn" onclick="GazeboScene.teaseReject(false)">Болих</button>`);
+            } else if (isSp) {
+                btns.push(`<span style="font:500 12px Inter,sans-serif;color:#f3d6a4;padding:0 10px">Хайрт чинь цэцгийн баглааг хүлээн авч байна…</span>`);
+                if (!MP.open) btns.push(`<button class="gz-btn gold" onclick="GazeboScene.acceptBouquet(false)">Бэлэглэх</button>`);
+            }
+        } else if (this.phase === 'celebrating') {
+            btns.push(`<button class="gz-btn gold" onclick="GazeboScene.leave(false)">Цэцгээ бариад алхах</button>`);
+            if (isSp || !MP.open) btns.push(`<button class="gz-btn" onclick="GazeboScene.startSpeech(false)">Дахин сонсох</button>`);
+        }
+        btns.push(`<button class="gz-btn" onclick="GazeboScene.leave(false)">Босох</button>`);
+        bar.innerHTML = btns.join('');
+    }
+};
 
 /* =====================================================================
    MINI-GAMES — one overlay runner (#mg), each game a small definition.
@@ -14437,11 +15381,12 @@ const W_PLACES = {
     draw: [W_SPOT.draw[0], W_SPOT.draw[1], 'Мөсөн дээр зурах'],
     sled: [W_SPOT.sled[0] - 1.2, W_SPOT.sled[1] - 1.4, 'Чаргын толгод'],
     market: [28, -46.8, 'Зул сарын зах'],
+    gazebo: [28.0, -69.5, 'Сэтгэлийн Сүүдрэвч'],
     lookout: [W_SPOT.scope[0] - 1.7, W_SPOT.scope[1], 'Одны ажиглах тавцан']
 };
 const Guide = {
     tgt: null, pts: null, visited: new Set(), grid: null, prints: null, near: 0, vt: 0, rt: 0, len: 0,
-    G: { x0: -31, z0: -62, s: 0.5, nx: 246, nz: 182 },
+    G: { x0: -31, z0: -84, s: 0.5, nx: 246, nz: 226 },
     buildGrid() {
         const { x0, z0, s, nx, nz } = this.G, g = new Uint8Array(nx * nz), c = 0.3;
         for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -16941,6 +17886,7 @@ function loop() {
     if (IceRhythm.on) IceRhythm.pose(t);
     if (CoupleQuiz.on) CoupleQuiz.pose(t);
     if (ScopeView.on) ScopeView.pose(t);
+    if (typeof GazeboScene !== 'undefined' && GazeboScene.active) GazeboScene.pose(t, dt);
     const bothSit = HIM.mode === 'sit' && HER.mode === 'sit' && HIM.seat && HER.seat && HIM.seat.bench === HER.seat.bench;
     const cuddle = bothSit ? ease(clamp(Math.min(HIM.sitB, HER.sitB) * 1.2 - 0.2, 0, 1)) : 0;
     HIM.eyesShut = Skill.on && Skill.b > 0.72;
@@ -16989,7 +17935,9 @@ function loop() {
         if (cuddle > 0) armAround(cuddle);
         if (EmoteSys.activeFor(HIM) || EmoteSys.activeFor(HER)) EmoteSys.arms(t, cuddle);
     }
+    if (typeof GazeboScene !== 'undefined' && (GazeboScene.active || GazeboScene.heldBy)) GazeboScene.arms(t);
     armIK(HIM); armIK(HER); orientGrip();
+    if (typeof GazeboScene !== 'undefined' && (GazeboScene.active || GazeboScene.heldBy)) GazeboScene.hands();
     if (Dance.on) {
         // Natural anatomical wrist flex (<= 30 deg) so hands curve smoothly from cuff/glove without snapping
         const bw = ramp * _P.hold.back;
@@ -17019,7 +17967,7 @@ function loop() {
         const fpWalk = Cam.mode === 'follow' && Cam.isFP();
         me.root.visible = !fpWalk;
         if (me.bodyMesh) me.bodyMesh.visible = !fpWalk;
-        me.head.visible = !Dine.fpOn();
+        me.head.visible = !Dine.fpOn() && !(typeof GazeboScene !== 'undefined' && GazeboScene.fpOn());
         if (partner) { partner.root.visible = true; if (partner.bodyMesh) partner.bodyMesh.visible = true; }
     }
     if (!IS_MOBILE || frameN % 2 === 0) animateWorld(IS_MOBILE ? dt * 2 : dt, t);

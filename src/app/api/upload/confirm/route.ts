@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { refuseCrossSite } from "@/lib/csrf";
 import { deleteObject, headObject, storageMode } from "@/lib/r2";
-import { MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
+import { MAX_AUDIO, MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 import { isMediaName, ownerCookieHeader } from "@/lib/media-guard";
 import { getMuseumTokenHash, hashToken, isReadOnly, READ_ONLY, releaseMedia } from "@/lib/supabase";
 import { logError } from "@/lib/ops";
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
       museumId?: string;
       editToken?: string;
       name?: string;
-      mediaType?: "image" | "video";
+      mediaType?: "image" | "video" | "audio";
       action?: "confirm" | "cancel";
     } | null;
     if (!body) return fail("Буруу хүсэлт байна.", 400);
@@ -53,7 +53,8 @@ export async function POST(req: Request) {
       head = await headObject(name);
     }
     const isVideo = body.mediaType === "video" || /\.(mp4|webm|mov)$/i.test(name);
-    const limit = isVideo ? MAX_VIDEO : MAX_IMAGE;
+    const isAudio = body.mediaType === "audio" || /\.(mp3|m4a|ogg|wav|weba)$/i.test(name);
+    const limit = isVideo ? MAX_VIDEO : isAudio ? MAX_AUDIO : MAX_IMAGE;
     if (!head || !Number.isFinite(head.bytes) || head.bytes <= 0) {
       await releaseMedia(name).catch(() => {});
       return fail("Файл хадгалагдсангүй. Дахин оролдоно уу.", 400);
@@ -61,10 +62,10 @@ export async function POST(req: Request) {
     if (head.bytes > limit) {
       await deleteObject(name).catch(() => {});
       await releaseMedia(name).catch(() => {});
-      return fail(isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.", 413);
+      return fail(isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : isAudio ? "Дуу хоолойн файлын хэмжээ 10MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.", 413);
     }
 
-    const res = NextResponse.json({ url: `/api/media/${name}`, mediaType: isVideo ? "video" : "image" });
+    const res = NextResponse.json({ url: `/api/media/${name}`, mediaType: isVideo ? "video" : isAudio ? "audio" : "image" });
     res.headers.append("Set-Cookie", ownerCookieHeader(museumId));
     return res;
   } catch (err: unknown) {

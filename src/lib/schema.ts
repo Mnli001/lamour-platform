@@ -30,6 +30,7 @@ export interface MuseumData {
   giftMode: boolean;
   look: Look;
   avatar?: Avatar;
+  speechAudio?: string | null;
   frames: Frame[];
   sculpt: Sculpture[];
 }

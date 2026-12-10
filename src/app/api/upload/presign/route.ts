@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { refuseCrossSite } from "@/lib/csrf";
 import { EXT_BY_MIME, isAllowedMediaMime, presignedPutUrl, storageMode } from "@/lib/r2";
-import { MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
+import { MAX_AUDIO, MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 import { newMediaName } from "@/lib/media-guard";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { getMuseumTokenHash, hashToken, isReadOnly, READ_ONLY, reserveMedia } from "@/lib/supabase";
@@ -11,6 +11,7 @@ import { logError } from "@/lib/ops";
 const MIME_BY_EXT: Record<string, string> = {
   ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
   ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif", ".avif": "image/avif", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".weba": "audio/webm", ".ogg": "audio/ogg", ".wav": "audio/wav",
 };
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -54,14 +55,15 @@ export async function POST(req: Request) {
       return fail("iPhone-ийн HEIC форматтай зураг дэмжигдэхгүй байна. Зургаа JPG/PNG болгох эсвэл скриншот авч оруулна уу.", 400);
     }
     const mime = isAllowedMediaMime(declaredType) ? declaredType : (MIME_BY_EXT[ext] || "");
-    if (!mime) return fail("Зөвхөн зураг эсвэл видео файл оруулна уу.", 400);
+    if (!mime) return fail("Зөвхөн зураг, видео эсвэл дуу хоолойн файл оруулна уу.", 400);
 
     const isVideo = mime.startsWith("video/");
-    const limit = isVideo ? MAX_VIDEO : MAX_IMAGE;
+    const isAudio = mime.startsWith("audio/");
+    const limit = isVideo ? MAX_VIDEO : isAudio ? MAX_AUDIO : MAX_IMAGE;
     const bytes = Number(body.bytes);
     if (!Number.isFinite(bytes) || bytes <= 0) return fail("Файлын хэмжээ тодорхойгүй байна.", 400);
     if (bytes > limit) {
-      return fail(isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.", 413);
+      return fail(isVideo ? "Бичлэгийн хэмжээ 35MB-аас ихгүй байх ёстой." : isAudio ? "Дуу хоолойн файлын хэмжээ 10MB-аас ихгүй байх ёстой." : "Зургийн хэмжээ 15MB-аас ихгүй байх ёстой.", 413);
     }
 
     const tokenHash = hashToken(editToken);
@@ -81,7 +83,7 @@ export async function POST(req: Request) {
       putUrl,
       name,
       mime,
-      mediaType: isVideo ? "video" : "image",
+      mediaType: isVideo ? "video" : isAudio ? "audio" : "image",
     });
   } catch (err: unknown) {
     await logError("Upload presign error:", err);

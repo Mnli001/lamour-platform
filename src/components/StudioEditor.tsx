@@ -8,6 +8,7 @@ import { createDefaultFrames, DEFAULT_LETTER, DEFAULT_LOOK, DEFAULT_SCULPT, STEP
 import { autoSlug, newMuseumId, publishChecklist } from "./studio/logic";
 import MemoriesStep from "./studio/MemoriesStep";
 import PublishStep from "./studio/PublishStep";
+import SpeechRecorder from "./studio/SpeechRecorder";
 import { CoupleFields, LetterEditor, ReviewStep, StepButtons, StepTitle, TierStep } from "./studio/steps";
 import { saveDraftToServer, useDraftPersistence } from "./studio/useDraftPersistence";
 import { useMediaUpload } from "./studio/useMediaUpload";
@@ -161,6 +162,7 @@ export default function StudioEditor({
                 locked={isPublished}
               />
               <LetterEditor letter={draft.letter} setDraft={setDraft} />
+              {draft.tier === "3d" && <SpeechRecorder draft={draft} setDraft={setDraft} editToken={editToken} notify={notify} />}
               <StepButtons back={{ label: "Буцах", onClick: () => setStep(1) }} next={{ label: "Дараах: 12 Зураг оруулах", onClick: () => setStep(3) }} />
             </div>
           )}
