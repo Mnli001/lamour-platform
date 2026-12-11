@@ -14425,22 +14425,19 @@ const GazeboScene = {
             this.speechDur = Math.max(10, this._subLines.length * 4.5);
             this.renderUI(true);
         });
-        // Unlock the persistent <audio> element on first user gesture so Safari/iOS/Chrome allow remote MP playback!
+        // Unlock the persistent <audio> element on first user gesture using ONLY a 1-sample silent WAV
+        // so data.speechAudio NEVER loads or plays until GazeboScene.startSpeech() is explicitly triggered.
+        const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
         const onGesture = () => {
-            if (this.phase === 'speaking' && this.audioNeedTap && this._el) {
-                this.tapPlayAudio();
+            if (this.phase === 'speaking') {
+                if (this.audioNeedTap && this._el) this.tapPlayAudio();
                 return;
             }
             if (this._unlocked || !this._el) return;
             this._unlocked = true;
-            const curUrl = (data.speechAudio || '').trim();
             try {
-                if (curUrl) {
-                    if (this._srcLoaded !== curUrl) { this._el.src = curUrl; this._srcLoaded = curUrl; }
-                } else {
-                    this._el.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-                    this._srcLoaded = '';
-                }
+                this._el.src = SILENT_WAV;
+                this._srcLoaded = '';
                 this._el.muted = true;
                 const p = this._el.play();
                 if (p && p.then) {
@@ -14454,16 +14451,15 @@ const GazeboScene = {
         };
         window.addEventListener('pointerdown', onGesture, { passive: true });
         window.addEventListener('keydown', onGesture, { passive: true });
-        if (data.speechAudio) this.preloadAudio(data.speechAudio);
     },
 
     preloadAudio(url) {
         this.initAudio();
         const u = String(url || '').trim();
-        if (!u || !this._el || this._srcLoaded === u) return;
-        this._srcLoaded = u;
-        this._el.src = u;
-        try { this._el.load(); } catch { }
+        // Never set el.src prematurely (can trigger playback on Safari unlock); just invalidate cache if URL changed.
+        if (this._srcLoaded && this._srcLoaded !== u) {
+            this._srcLoaded = '';
+        }
     },
 
     stopAudio() {
