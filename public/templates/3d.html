@@ -238,6 +238,7 @@ textarea.in{resize:vertical;min-height:62px;line-height:1.5}
 .small{font-size:11.5px;color:#8a7478;line-height:1.5;margin-top:6px}
 /* ---------- modals ---------- */
 .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#mp-modal{z-index:80}
 .mcard{width:100%;max-width:440px;border-radius:26px;padding:22px;position:relative;max-height:92vh;overflow:auto;touch-action:pan-y}
 .mcard h2{margin:0 0 6px;font-size:28px;font-weight:700}
 .mclose{position:absolute;top:16px;right:16px}
@@ -933,7 +934,7 @@ body.touch .ic-hint {display:none!important}
     <button class="cb mclose" id="mp-close">✕</button>
     <div class="eyebrow" style="color:#9e6a46">Шууд хамтдаа</div>
     <h2 class="serif">Хоёулаа хамт орох</h2>
-    <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 8 оронтой кодоор холбогдоод хамт алхаж, бүжиглэж, бие биедээ үг бичээрэй. (Интернэттэй байх шаардлагатай)</p>
+    <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 8 оронтой кодоор холбогдоорой. Хоёулаа бүрэн холбогдмогц музей, танилцуулга болон ая хамтдаа эхэлнэ.</p>
     <div class="box">
       <div class="row" style="align-items:center"><b style="font-size:13px">1. Өрөө үүсгэх</b><button class="pbtn dark" id="mp-create" style="max-width:130px;padding:8px">Код үүсгэх</button></div>
       <div id="mp-created" class="hidden" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><div><div class="small" style="margin:0">Таны код:</div><div id="mp-code" style="font-size:28px;font-weight:800;letter-spacing:.25em;color:#9e3b55">----</div></div><span id="mp-wait" class="chip">Хүлээж байна...</span></div>
@@ -2395,6 +2396,7 @@ const Music = {
             this.watchTm = setTimeout(() => { if (this.on && !this.ducked && (this.el.paused || this.el.readyState < 3)) this.fallback = true; }, 2500);
         });
         el.addEventListener('playing', () => {
+            if (!this.on) return;
             this.fails = 0; this.fallback = false; clearTimeout(this.watchTm);
             if (this.announced !== this.i) { this.announced = this.i; showToast('🎹 ' + TRACKS[this.i].name, 3400); }
         });
@@ -2403,6 +2405,28 @@ const Music = {
         window.addEventListener('keydown', wake, { passive: true });
         document.body.appendChild(el);
         this.load(this.i);
+    },
+    primed: false,
+    prime() {
+        if (this.primed || this.on) return;
+        this.init();
+        if (!this.el) return;
+        this.primed = true;
+        const el = this.el;
+        const prevSrc = el.src;
+        try {
+            el.muted = true;
+            el.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+            const p = el.play();
+            const restore = () => {
+                try { el.pause(); el.currentTime = 0; } catch {}
+                el.muted = false;
+                if (prevSrc) { el.src = prevSrc; el.load(); } else { this.load(this.i); }
+                if (this.on && !this.ducked) this.play();
+            };
+            if (p && p.then) p.then(restore).catch(() => { el.muted = false; this.primed = false; if (prevSrc) el.src = prevSrc; });
+            else restore();
+        } catch { el.muted = false; this.primed = false; }
     },
     urls(i) {
         const t = TRACKS[i], ogg = WM + t.h + '/' + encodeURI(t.f), mp3 = WM + 'transcoded/' + t.h + '/' + encodeURI(t.f) + '/' + encodeURI(t.f) + '.mp3';
@@ -7572,7 +7596,7 @@ function onKey(e) {
         return;
     }
     Input.keys[e.code] = true;
-    if (!playing()) { if (e.code === 'Enter' && !$('title').classList.contains('out')) enterMuseum(); return; }
+    if (!playing()) { if (e.code === 'Enter' && !$('title').classList.contains('out') && $('mp-modal').classList.contains('hidden') && $('voice-modal').classList.contains('hidden')) enterMuseum(); return; }
     if (e.repeat) return;
     if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
     switch (e.code) {
@@ -8756,9 +8780,13 @@ function mpAttach(conn) {
         MP.open = true;
         $('mp-pill').classList.remove('hidden'); $('chat-bar').classList.remove('hidden'); $('mp-dis-wrap').classList.remove('hidden'); $('btn-mp').classList.add('on');
         $('mp-modal').classList.add('hidden');
+        // Stayed on title screen while connecting: now that BOTH partners are connected, enter museum & start music together!
+        if (!$('title').classList.contains('out')) {
+            enterMuseum();
+        }
         MP.send({ t: 'hello', role: me === HIM ? 'him' : 'her' }); Winter.hello();
         partner.mode = 'loco';
-        showToast('💞 Хайрт чинь орж ирлээ!');
+        showToast('💞 Хоёулаа холбогдлоо — тавтай морил!');
     };
     if (conn.open) onOpen();
     else conn.on('open', onOpen);
@@ -8906,8 +8934,14 @@ function setupMP() {
             (et) => { $('mp-wait').textContent = 'Холболтын алдаа (' + et + ')'; showToast('Холболтын алдаа (' + et + '). Дахин оролдоно уу.'); }
         );
     };
+    const primeMpAudio = () => {
+        Audio.init();
+        if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
+        Music.prime();
+    };
     $('mp-create').onclick = () => {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
+        primeMpAudio();
         startHost(mpCode());
     };
     const startJoin = (code) => {
@@ -8930,8 +8964,10 @@ function setupMP() {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
         const code = $('mp-join-code').value.replace(/\D/g, '');
         if (!/^\d{8}$/.test(code)) { showToast('8 оронтой кодоо оруулна уу'); return; }
+        primeMpAudio();
         startJoin(code);
     };
+    $('mp-join-code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('mp-join').click(); } });
     $('mp-dis').onclick = () => { if (MP.conn) MP.conn.close(); if (MP.peer) { MP.peer.destroy(); mpReset(); } mpReset(); $('mp-modal').classList.add('hidden'); };
     $('chat-form').addEventListener('submit', e => {
         e.preventDefault();
@@ -11559,8 +11595,8 @@ function setupUI() {
     $('role-him').onclick = () => pickRole('him');
     $('role-her').onclick = () => pickRole('her');
     $('btn-enter').onclick = enterMuseum;
-    // enter, then open the 4-digit code window so the two can join each other
-    $('btn-enter-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } ensurePeerJS(); enterMuseum(); setTimeout(() => $('mp-modal').classList.remove('hidden'), 600); };
+    // Open MP lobby modal ON TOP of title screen; only enter museum + start intro/music once BOTH partners connect!
+    $('btn-enter-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } if (!$('loading').classList.contains('out')) return; ensurePeerJS(); Audio.init(); if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {}); Music.prime(); $('mp-modal').classList.remove('hidden'); };
     $('btn-sound').onclick = () => setSound(!Audio.enabled);
     $('btn-skill').onclick = triggerSkill;
     if ($('btn-emote')) $('btn-emote').onclick = () => EmoteSys.toggle();
