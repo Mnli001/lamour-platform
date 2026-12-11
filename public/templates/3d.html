@@ -10936,9 +10936,9 @@ const Selfie = {
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'cute':
-                // Clear cheek-poke poses with forward-tucked inner elbows so arms never collide
-                arm(O, 'L', at(hO, 0.18, -0.10, 0.14), 0.22, -0.56, 0.24, 'point', dir(-0.60, 0.76, -0.16), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.18, -0.10, 0.14), -0.36, -0.58, 0.14, 'point', dir(0.60, 0.76, -0.16), dir(0, 0, 1));
+                // Clear outer-cheek poses (fingers rest cleanly beside cheeks, never crossing nose/eyes)
+                arm(O, 'L', at(hO, 0.22, -0.12, 0.16), 0.24, -0.56, 0.24, 'point', dir(-0.42, 0.88, -0.12), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.22, -0.12, 0.16), -0.38, -0.58, 0.14, 'point', dir(0.42, 0.88, -0.12), dir(0, 0, 1));
                 arm(H, 'R', at(hH, -0.14, -0.15, 0.19), -0.24, -0.58, 0.22, 'open', dir(0.45, 0.85, -0.12), dir(0.2, 0.2, -1));
                 if (friend) arm(H, 'L', at(hH, 0.14, -0.15, 0.19), 0.36, -0.58, 0.16, 'open', dir(-0.45, 0.85, -0.12), dir(-0.2, 0.2, -1));
                 break;
@@ -14278,7 +14278,14 @@ const GazeboScene = {
         const dustGeo = new THREE.BufferGeometry();
         dustGeo.setAttribute('position', new THREE.BufferAttribute(dustArr, 3));
         this._dustPos = dustArr;
-        this.speechDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe7b2, size: 0.055, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        const dustTex = canvasTex(64, 64, (ctx, w, h) => {
+            const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+            g.addColorStop(0, 'rgba(255,244,210,1)');
+            g.addColorStop(0.35, 'rgba(255,222,155,0.65)');
+            g.addColorStop(1, 'rgba(255,200,120,0)');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        });
+        this.speechDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: dustTex, color: 0xffe7b2, size: 0.12, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
         this.speechDust.position.set(CX, 0, this.SPEAKER_Z);
         this.speechDust.visible = false;
         scene.add(this.speechDust);
