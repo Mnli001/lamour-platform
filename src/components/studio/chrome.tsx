@@ -209,7 +209,7 @@ export function PreviewPanel({
             <strong className="text-[#d9b872] uppercase">{tier}</strong>
           </span>
           {step === 2 && tier === "3d" && previewZoom !== "museum" && (
-            <span className="hidden xl:inline text-xs text-[#cbb5ae]">• Чирээд эргүүлж харна уу</span>
+            <span className="hidden xl:inline text-xs text-[#cbb5ae]">Чирээд эргүүлж харна уу</span>
           )}
         </div>
         <div className="flex items-center gap-1.5">

@@ -49,12 +49,12 @@ input, textarea { font-family: inherit; }
   box-shadow: 0 0 10px rgba(226, 193, 138, 0.55);
 }
 .glass {
-  background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--line); box-shadow: 0 14px 38px rgba(3, 8, 13, 0.55);
+  background: rgba(15, 10, 13, 0.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 193, 138, 0.18); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
 }
 .paper {
-  background: linear-gradient(180deg, #fffaf3, #f5e9da); color: var(--paper-ink);
-  border: 1px solid rgba(201, 158, 107, 0.6); box-shadow: 0 28px 70px rgba(4, 9, 14, 0.6);
+  background: #f8f2e8; color: var(--paper-ink);
+  border: 1px solid rgba(180, 142, 94, 0.42); box-shadow: 0 20px 52px rgba(4, 9, 14, 0.5);
 }
 
 /* =====================================================================
@@ -63,16 +63,14 @@ input, textarea { font-family: inherit; }
 #loading {
   position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column;
   align-items: center; justify-content: center; padding: 24px; text-align: center;
-  background: radial-gradient(80% 60% at 50% 38%, #26121b, #0d080b 74%);
+  background: #0e080b;
   transition: opacity 0.4s ease, visibility 0.4s;
 }
 #loading.out { opacity: 0; visibility: hidden; pointer-events: none; }
 .crest {
-  width: 68px; height: 68px; border-radius: 50%; border: 1px solid rgba(226, 193, 138, 0.5);
-  display: flex; align-items: center; justify-content: center; font-size: 28px;
-  background: radial-gradient(circle, rgba(217, 181, 124, 0.14), transparent 70%);
-  box-shadow: 0 0 44px rgba(217, 181, 124, 0.22); margin-bottom: 18px;
-  animation: crestGlow 2.4s ease-in-out infinite;
+  width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(226, 193, 138, 0.35);
+  display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 20px; letter-spacing: 0.08em; color: var(--gold2); margin-bottom: 16px;
 }
 @keyframes crestGlow { 50% { box-shadow: 0 0 68px rgba(217, 181, 124, 0.42); transform: scale(1.03); } }
 .eyebrow { font-size: 10.5px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
@@ -815,7 +813,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 
 <!-- Loading Overlay -->
 <div id="loading">
-  <div class="crest" data-off="♡">✦</div>
+  <div class="crest" data-off="♡"></div>
   <div class="eyebrow" data-off="L'AMOUR • Хайрын Дурсамжийн Музей">L'AMOUR • Шинэ Жилийн Хайрын Музей</div>
   <div id="load-names" class="serif">Бат &amp; Сараа</div>
   <div id="load-status" data-off="Дурсамжийн гэрлийг асааж байна...">Шинэ жилийн гэрлэн чимэглэлийг асааж байна...</div>
@@ -827,7 +825,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 <section id="cover" aria-label="Нүүр хуудас">
   <canvas id="winter-view" aria-hidden="true"></canvas>
   <div class="cover-card">
-    <div class="winter-badge" data-off="✦ L’AMOUR · Хайрын Үдэш ✦">✦ L’AMOUR · Шинэ Жилийн Үдэш ✦</div>
+    <div class="winter-badge" data-off="L’AMOUR · Хайрын Үдэш ">L’AMOUR · Шинэ Жилийн Үдэш </div>
     <h1 id="cover-names" class="serif">Бат &amp; Сараа</h1>
     <div id="cover-since" class="serif">2024.12.01 — Хамтдаа 0 өдөр</div>
     <div class="counter-grid" aria-label="Хамтдаа өнгөрүүлсэн хугацаа">
@@ -837,7 +835,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       <div class="c-box"><div class="c-num" id="c-s">00</div><div class="c-lbl">Секунд</div></div>
     </div>
     <div id="cover-gift" class="paper hidden"></div>
-    <button id="btn-enter" class="cta-enter">Дурсамжаараа аялах ✦</button>
+    <button id="btn-enter" class="cta-enter">Дурсамжаараа аялах </button>
     <div class="cover-hint">Дуутайгаар үзэхэд хамгийн гоё • 4 Танхим • 12 Дурсамж • Баярын Салют</div>
   </div>
 </section>
@@ -846,7 +844,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 <header id="hud">
   <div class="hud-pill glass">
     <div class="hud-names"><span class="hud-dot"></span><span id="hud-nm">Бат &amp; Сараа</span></div>
-    <div class="hud-sub-row"><div id="hud-room">✦ Төв Танхим</div><span id="hud-progress" title="Үзсэн дурсамж">✦ 0/12</span></div>
+    <div class="hud-sub-row"><div id="hud-room">Төв Танхим</div><span id="hud-progress" title="Үзсэн дурсамж">0/12</span></div>
   </div>
   <nav class="room-nav glass" aria-label="Танхим сонгох">
     <button class="r-tab active" data-target="room-rotunda">Төв Танхим</button>
@@ -870,7 +868,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow" data-off="I • Төв Танхим ✦">I • Төв Танхим ✦</div>
+        <div class="eyebrow" data-off="I • Төв Танхим ">I • Төв Танхим </div>
         <h2 class="serif">Анхны Харц ба Гэрэлт Үдэш</h2>
         <p data-off="Дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.">Шинэ жилийн дулаан гэрэл дор өлгөгдсөн бидний хамгийн анхны нандин мөчүүд.</p>
       </div>
@@ -879,14 +877,14 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     </div>
   </section>
 
-  <div class="arch-divider"><span class="arch-badge">✦ Анхны Мөчүүд рүү ✦</span></div>
+  <div class="arch-divider"><span class="arch-badge">Анхны Мөчүүд рүү </span></div>
 
   <!-- ROOM 2: EAST WING -->
   <section id="room-east" class="room-section" data-room="Анхны Мөчүүд">
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">II • Зүүн Жигүүр ✦</div>
+        <div class="eyebrow">II • Зүүн Жигүүр </div>
         <h2 class="serif">Анхны Мөчүүд</h2>
         <p>Халуун кофе, хаврын интоор, намрын алхалт — өдөр бүрийн дулаан дурсамжууд.</p>
       </div>
@@ -895,31 +893,31 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     </div>
   </section>
 
-  <div class="arch-divider"><span class="arch-badge">✦ Хамтын Аялал руу ✦</span></div>
+  <div class="arch-divider"><span class="arch-badge">Хамтын Аялал руу </span></div>
 
   <!-- ROOM 3: WEST WING -->
   <section id="room-west" class="room-section" data-room="Хамтын Аялал">
     <div class="fairy-garland"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow">III • Баруун Жигүүр ✦</div>
+        <div class="eyebrow">III • Баруун Жигүүр </div>
         <h2 class="serif">Хамтын Аялал</h2>
         <p>Тэнгэрийн дэнлүү, одтой нуур, тал нутгийн сүүн зам дорх мөнхийн аяллууд.</p>
       </div>
       <div class="mood-bar" aria-label="Уур амьсгал сонгох">
         <div class="mood-group glass">
-          <button type="button" class="mood-btn active" data-mood="piano">✦ Төгөлдөр хуур</button>
-          <button type="button" class="mood-btn" data-mood="fire">✦ Ил гал ба цас</button>
-          <button type="button" class="mood-btn" data-mood="rain">✦ Шөнийн бороо</button>
+          <button type="button" class="mood-btn active" data-mood="piano">Төгөлдөр хуур</button>
+          <button type="button" class="mood-btn" data-mood="fire">Ил гал ба цас</button>
+          <button type="button" class="mood-btn" data-mood="rain">Шөнийн бороо</button>
         </div>
-        <button type="button" id="btn-lantern" class="lantern-btn">✦ Хүслийн дэнлүү хөөргөх</button>
+        <button type="button" id="btn-lantern" class="lantern-btn">Хүслийн дэнлүү хөөргөх</button>
       </div>
       <div class="gallery-grid" id="grid-west"></div>
       <div class="sculpture-showcase glass" id="sculpt-card-2"></div>
     </div>
   </section>
 
-  <div class="arch-divider"><span class="arch-badge">✦ Сарны Дэнж рүү ✦</span></div>
+  <div class="arch-divider"><span class="arch-badge">Сарны Дэнж рүү </span></div>
 
   <!-- ROOM 4: NORTH MOON TERRACE -->
   <section id="room-north" class="room-section" data-room="Сарны Дэнж">
@@ -928,13 +926,13 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
     <div class="steppe-hills"></div>
     <div class="room-inner">
       <div class="room-header">
-        <div class="eyebrow" data-off="IV • Одот Хүрээлэн ✦">IV • Шинэ Жилийн Одот Хүрээлэн ✦</div>
+        <div class="eyebrow" data-off="IV • Одот Хүрээлэн ">IV • Шинэ Жилийн Одот Хүрээлэн </div>
         <h2 class="serif">Сарны Дэнж</h2>
         <p data-off="Одтой энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.">Цас бударсан шинэ жилийн энэ үдэш чамдаа хэлэх гэсэн сэтгэлийн үгээ энд үлдээлээ.</p>
       </div>
       <div class="coupons-section">
         <div class="coupons-head">
-          <div class="eyebrow">✦ Чамдаа зориулсан бэлэг ✦</div>
+          <div class="eyebrow">Чамдаа зориулсан бэлэг </div>
           <h3 class="serif">Хайрын 3 Эрх</h3>
           <p>Дуртай картаа дарж эргүүлээд өөрийн болгоорой</p>
         </div>
@@ -944,12 +942,12 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
               <div class="coupon-face coupon-front">
                 <span class="coupon-num">ЭРХ I</span>
                 <div class="coupon-title serif">Оройн болзоо</div>
-                <span class="coupon-tap">Дарж нээх ✦</span>
+                <span class="coupon-tap">Дарж нээх </span>
               </div>
               <div class="coupon-face coupon-back">
                 <span class="coupon-num">I • ОРОЙН БОЛЗОО</span>
                 <p class="coupon-desc">Чиний сонгосон газар, зөвхөн хоёулаа дулаахан үдшийг өнгөрүүлнэ.</p>
-                <span class="coupon-stamp">Хүлээж авлаа ✦</span>
+                <span class="coupon-stamp">Хүлээж авлаа </span>
               </div>
             </div>
           </button>
@@ -958,12 +956,12 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
               <div class="coupon-face coupon-front">
                 <span class="coupon-num">ЭРХ II</span>
                 <div class="coupon-title serif">Нэг хүсэл биелүүлэх</div>
-                <span class="coupon-tap">Дарж нээх ✦</span>
+                <span class="coupon-tap">Дарж нээх </span>
               </div>
               <div class="coupon-face coupon-back">
                 <span class="coupon-num">II • ХҮСЛИЙН ЭРХ</span>
                 <p class="coupon-desc">Хэзээ ч, ямар ч хүсэл байсан — эргэлзэхгүйгээр 100% зөвшөөрнө.</p>
-                <span class="coupon-stamp">Хүлээж авлаа ✦</span>
+                <span class="coupon-stamp">Хүлээж авлаа </span>
               </div>
             </div>
           </button>
@@ -972,19 +970,19 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
               <div class="coupon-face coupon-front">
                 <span class="coupon-num">ЭРХ III</span>
                 <div class="coupon-title serif">Кино ба тэврэлт</div>
-                <span class="coupon-tap">Дарж нээх ✦</span>
+                <span class="coupon-tap">Дарж нээх </span>
               </div>
               <div class="coupon-face coupon-back">
                 <span class="coupon-num">III • ДУЛААН ҮДЭШ</span>
                 <p class="coupon-desc">Утсаа унтраагаад, дулаан хөнжил дор хамтдаа дуртай киногоо үзнэ.</p>
-                <span class="coupon-stamp">Хүлээж авлаа ✦</span>
+                <span class="coupon-stamp">Хүлээж авлаа </span>
               </div>
             </div>
           </button>
         </div>
       </div>
       <div class="monument-wrap">
-        <div class="eyebrow">✦ Мөнхийн Хайрын Дурсгал ✦</div>
+        <div class="eyebrow">Мөнхийн Хайрын Дурсгал </div>
         <div id="monu-names" class="serif monu-names">Бат &amp; Сараа</div>
         <div id="monu-meta" class="monu-meta">2024.12.01 • Хамтдаа 0 өдөр</div>
         <div id="seal-closed">
@@ -995,14 +993,14 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
           <div id="l-to" class="serif">Хайрт Сараа минь,</div>
           <div id="l-body"></div>
           <div id="l-from">— Үүрд чинийх, Бат</div>
-          <div id="l-days">Хамтдаа 0 өдөр • Үүрд хамтдаа</div>
+          <div id="l-days">Хамтдаа 0 өдөр</div>
         </div>
         <div class="ny-toast-bar" data-off="-">
-          <button id="btn-ny-celebrate" class="ny-toast-btn">✦ Шинэ оны баярын салют буудуулах ✦</button>
-          <button id="btn-story-poster" class="story-cta-btn">✦ Story постер хадгалах</button>
+          <button id="btn-ny-celebrate" class="ny-toast-btn">Шинэ оны баярын салют буудуулах </button>
+          <button id="btn-story-poster" class="story-cta-btn">Story постер хадгалах</button>
         </div>
       </div>
-      <div class="footer-credit" data-off="✦ L'AMOUR • Хайрын Дурсамжийн 1D Музей ✦">✦ L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей ✦</div>
+      <div class="footer-credit" data-off="L'AMOUR • Хайрын Дурсамжийн 1D Музей ">L'AMOUR • Шинэ Жилийн Хайрын Дурсамжийн 1D Музей </div>
     </div>
   </section>
 </main>
@@ -1025,7 +1023,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       <div id="i-date">2024.12.01</div>
       <div class="rule"></div>
       <p id="i-desc"></p>
-      <button class="pbtn soft hidden" id="i-sound">🔇 Бичлэгийн дууг нээх</button>
+      <button class="pbtn soft hidden" id="i-sound">Бичлэгийн дууг нээх</button>
       <button class="pbtn dark" id="i-back">Галерей руу буцах</button>
     </div>
   </div>
@@ -1035,11 +1033,11 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
 <div id="snap-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="snap-title">
   <div class="snap-card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <strong id="snap-title" class="serif" style="font-size:20px; color:#faf4ec;" data-off="Дурсамжийн постер ✦">Story Постер ✦</strong>
+      <strong id="snap-title" class="serif" style="font-size:20px; color:#faf4ec;" data-off="Дурсамжийн постер ">Story Постер </strong>
       <button class="cb" id="snap-close" aria-label="Хаах">✕</button>
     </div>
     <div id="snap-preview"></div>
-    <button class="pbtn gold" id="snap-save">✦ Постерыг хадгалах (9:16 PNG)</button>
+    <button class="pbtn gold" id="snap-save">Постерыг хадгалах (9:16 PNG)</button>
   </div>
 </div>
 
@@ -1055,7 +1053,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
   </div>
   <div class="ed-body" id="ed-body"></div>
   <div class="ed-foot">
-    <button class="pbtn gold" id="ed-gift">🎁 Бэлэг болгон татах</button>
+    <button class="pbtn gold" id="ed-gift">Бэлэг болгон татах</button>
     <button class="pbtn dark" id="ed-done" style="max-width:105px;">Болсон</button>
   </div>
 </aside>
@@ -2253,7 +2251,7 @@ function drawChampagneToast(ctx, w, h, t) {
 
   ctx.fillStyle = 'rgba(244, 214, 162, 0.88)';
   ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('✦ 2027 ✦', cx, 206);
+  ctx.fillText('2027 ', cx, 206);
   ctx.restore();
 }
 
@@ -2312,7 +2310,7 @@ function renderNewYearRituals() {
       spawnHeartBurst(NYRituals.treeStage === 3 ? 22 : 10);
       if (NYRituals.treeStage === 3) {
         launchFireworks(3);
-        showToast('🎄 Сүлд мод бүрэн гэрэлтлээ! Шинэ оны мэнд ✨');
+        showToast('Сүлд мод бүрэн гэрэлтлээ! Шинэ оны мэнд');
       }
     };
     $('btn-ritual-tree').addEventListener('click', advanceTree);
@@ -2386,7 +2384,7 @@ function renderNewYearRituals() {
       Piano.chime(true);
       launchFireworks(4);
       spawnHeartBurst(20);
-      showToast(`🥂 ${getNextNewYearTarget().year} оны төлөө! Хамтдаа аз жаргалтай байя ✨`);
+      showToast(`${getNextNewYearTarget().year} оны төлөө! Хамтдаа аз жаргалтай байя`);
     };
     $('btn-ritual-toast').addEventListener('click', clinkToast);
     $('ritual-wrap-toast').addEventListener('click', clinkToast);
@@ -2444,7 +2442,7 @@ const Music = {
     });
     el.addEventListener('playing', () => {
       this.fails = 0; this.fallback = false; clearTimeout(this.watchTm);
-      if (this.announced !== this.i) { this.announced = this.i; showToast('🎹 ' + TRACKS[this.i].name, 3400); }
+      if (this.announced !== this.i) { this.announced = this.i; showToast('' + TRACKS[this.i].name, 3400); }
     });
     const wake = () => { if (this.on && !this.ducked && this.el && this.el.paused) this.play(); };
     window.addEventListener('pointerdown', wake, { passive: true });
@@ -2713,13 +2711,13 @@ const Mood = {
     if (m === 'piano') {
       this.stopNoise();
       if (!Piano.on) Piano.setOn(true);
-      showToast('✦ Төгөлдөр хуурын зөөлөн ая');
+      showToast('Төгөлдөр хуурын зөөлөн ая');
     } else if (m === 'fire') {
       this.startNoise('fire');
-      showToast('✦ Ил гал ба өвлийн дулаан уур амьсгал');
+      showToast('Ил гал ба өвлийн дулаан уур амьсгал');
     } else if (m === 'rain') {
       this.startNoise('rain');
-      showToast('✦ Шөнийн намуухан бороо');
+      showToast('Шөнийн намуухан бороо');
     }
   }
 };
@@ -2738,7 +2736,7 @@ function releaseLanterns(count = 5) {
     });
   }
   Piano.chime(true);
-  showToast('✦ Хүслийн дэнлүү тэнгэр өөд хөөрлөө');
+  showToast('Хүслийн дэнлүү хөөрлөө.');
 }
 
 /* =====================================================================
@@ -2827,7 +2825,7 @@ function renderMuseum() {
       <div class="spot-lamp"></div>
       <div class="gold-frame">
         <div class="frame-mat">
-          <div class="frame-viewport" id="vp-${idx}">${isRotunda ? '<span class="light-cue">✦ Гэрэл асаах</span>' : ''}</div>
+          <div class="frame-viewport" id="vp-${idx}">${isRotunda ? '<span class="light-cue">Гэрэл асаах</span>' : ''}</div>
         </div>
       </div>
       <div class="placard">
@@ -2881,7 +2879,7 @@ function renderMuseum() {
       fctx.strokeRect(14, 14, 452, 242);
       fctx.textAlign = 'center'; fctx.fillStyle = '#f3dcb3';
       fctx.font = '600 18px "Cormorant Garamond", Georgia, serif';
-      fctx.fillText('✦  Нууц Дурсамж  ✦', 240, 124);
+      fctx.fillText('Нууц Дурсамж  ', 240, 124);
       fctx.fillStyle = 'rgba(245, 236, 226, 0.78)';
       fctx.font = '500 13px Inter, sans-serif';
       fctx.fillText('Хуруугаараа арчиж нээгээрэй', 240, 154);
@@ -2904,7 +2902,7 @@ function renderMuseum() {
           fv.classList.add('cleared');
           Piano.chime(true);
           spawnHeartBurst(16);
-          showToast('✦ Нууц дурсамж нээгдлээ');
+          showToast('Нууц дурсамж нээгдлээ');
         }
       };
       fv.addEventListener('pointerdown', ev => { ev.stopPropagation(); down = true; fv.setPointerCapture(ev.pointerId); scratch(ev); });
@@ -2934,7 +2932,7 @@ function renderMuseum() {
         liveArtCanvases.push({ canvas: c, theme: def.theme, frameIdx: idx });
         visCanvasObs.observe(c);
         vp.appendChild(c);
-        vp.insertAdjacentHTML('beforeend', '<span class="live-pill">✦ Амьд дурсамж</span>');
+        vp.insertAdjacentHTML('beforeend', '<span class="live-pill">Амьд дурсамж</span>');
       } else {
         paintStaticTheme(c.getContext('2d'), def.theme, 512, 384);
         vp.appendChild(c);
@@ -2957,7 +2955,7 @@ let allVisitedCelebrated = false;
 
 function updateVisitedHUD() {
   const el = $('hud-progress');
-  if (el) el.textContent = `✦ ${visitedExhibits.size}/${EXHIBITS.length}`;
+  if (el) el.textContent = `${visitedExhibits.size}/${EXHIBITS.length}`;
 }
 function syncHeartUI(exIdx) {
   const liked = likedExhibits.has(exIdx);
@@ -2989,7 +2987,7 @@ function openInspect(exIdx) {
     allVisitedCelebrated = true;
     launchFireworks(6);
     spawnHeartBurst(36);
-    showToast('✨ Бүх 12 дурсамжийг үзэж дууслаа! Хайр мөнх оршиг! 💛');
+    showToast('Бүх 12 дурсамжийг үзэж дууслаа.');
   }
   if (activeInspectVideo) { activeInspectVideo.pause(); activeInspectVideo = null; }
   activeInspectAnim = null;
@@ -3023,12 +3021,12 @@ function openInspect(exIdx) {
       });
       v.addEventListener('volumechange', () => {
         Piano.setDuck(!v.muted && !v.paused);
-        sndBtn.textContent = v.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
+        sndBtn.textContent = v.muted ? 'Бичлэгийн дууг нээх' : 'Бичлэгийн дууг хаах';
       });
       mediaBox.appendChild(v);
       activeInspectVideo = v;
       sndBtn.classList.remove('hidden');
-      sndBtn.textContent = v.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
+      sndBtn.textContent = v.muted ? 'Бичлэгийн дууг нээх' : 'Бичлэгийн дууг хаах';
     } else {
       const c = document.createElement('canvas'); c.width = 640; c.height = 480;
       const tNow = performance.now() / 1000;
@@ -3098,7 +3096,7 @@ async function generateKeepsake() {
   g.strokeStyle = 'rgba(226, 193, 138, 0.34)'; g.lineWidth = 1.2; g.strokeRect(64, 64, 952, 1792);
 
   g.textAlign = 'center'; g.fillStyle = '#e2c18a'; g.font = '600 22px Inter, sans-serif';
-  g.fillText("✦  L'AMOUR  •  ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ  ✦", 540, 152);
+  g.fillText("L'AMOUR  •  ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ  ", 540, 152);
   g.fillStyle = '#faf4ec'; g.font = '700 94px "Cormorant Garamond", Georgia, serif';
   g.fillText(coupleNames(), 540, 266);
   g.fillStyle = '#f3dcb3'; g.font = 'italic 600 38px "Cormorant Garamond", Georgia, serif';
@@ -3141,7 +3139,7 @@ async function generateKeepsake() {
 
   // Bottom champagne seal
   g.fillStyle = '#e2c18a'; g.font = '600 24px Inter, sans-serif';
-  g.fillText("✦  Үүрд хамтдаа  •  L'AMOUR  ✦", 540, 1786);
+  g.fillText("Үүрд хамтдаа  •  L'AMOUR  ", 540, 1786);
 
   lastSnapUrl = c.toDataURL('image/png');
   $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Story Дурсамжийн Постер">`;
@@ -3236,7 +3234,7 @@ function buildEditor() {
     renderMuseum();
     buildEditor();
     scheduleSave(i);
-    showToast(`Жааз №${i + 1} шинэчлэгдлээ ✨`);
+    showToast(`Жааз №${i + 1} шинэчлэгдлээ`);
   }));
 
   b.querySelectorAll('[data-rst]').forEach(el => el.addEventListener('click', () => {
@@ -3289,11 +3287,11 @@ async function exportGift() {
     a.href = URL.createObjectURL(blob);
     a.download = `LAMOUR-NewYear-${(data.him + '-' + data.her).replace(/[^a-zA-Z0-9а-яА-ЯөүёӨҮЁ]+/g, '-')}-beleg.html`;
     a.click();
-    showToast(`🎁 Бэлэг файл бэлэн боллоо (${(blob.size / 1048576).toFixed(1)} MB)`);
+    showToast(`Бэлэг файл бэлэн боллоо (${(blob.size / 1048576).toFixed(1)} MB)`);
   } catch (e) {
     showToast('Бэлэг үүсгэхэд алдаа гарлаа');
   } finally {
-    btn.disabled = false; btn.textContent = '🎁 Бэлэг болгон татах';
+    btn.disabled = false; btn.textContent = 'Бэлэг болгон татах';
   }
 }
 
@@ -3613,7 +3611,7 @@ function setupScrollSpy() {
     if (activeId !== lastActive) {
       lastActive = activeId;
       const secEl = $(activeId);
-      if (secEl) $('hud-room').textContent = '✦ ' + secEl.dataset.room;
+      if (secEl) $('hud-room').textContent = '' + secEl.dataset.room;
       tabs.forEach(t => t.classList.toggle('active', t.dataset.target === activeId));
     }
   };
@@ -3655,7 +3653,7 @@ function startStoryTour() {
   tourStartedAt = performance.now();
   const btn = $('btn-tour');
   if (btn) { btn.classList.add('on'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
-  showToast('✨ Хөтөчтэй аялал эхэллээ — дэлгэцэнд хүрвэл зогсоно');
+  showToast('Хөтөчтэй аялал эхэллээ — дэлгэцэнд хүрвэл зогсоно');
   let tourY = getScrollY();
   let lastTs = performance.now();
   const speedPxPerSec = 76;
@@ -3665,7 +3663,7 @@ function startStoryTour() {
     lastTs = now;
     if (curInspect < 0 && !$('editor').classList.contains('on')) {
       const maxY = Math.max(0, scroller.scrollHeight - window.innerHeight);
-      if (tourY >= maxY - 2) { stopStoryTour(true); showToast('✨ Бүх танхимаар аялж дууслаа 💛'); return; }
+      if (tourY >= maxY - 2) { stopStoryTour(true); showToast('Бүх танхимаар аялж дууслаа'); return; }
       tourY = Math.min(maxY, tourY + speedPxPerSec * dt);
       setScrollY(tourY);
     } else {
@@ -3700,7 +3698,7 @@ function bindEvents() {
       if (wasFlipped) {
         Piano.chime(true);
         spawnHeartBurst(14);
-        showToast('✦ Хайрын эрхээ хүлээж авлаа');
+        showToast('Хайрын эрхээ хүлээж авлаа');
       }
     });
   });
@@ -3713,12 +3711,12 @@ function bindEvents() {
   }, { passive: true });
   $('btn-fireworks').addEventListener('click', () => {
     launchFireworks(5);
-    showToast('🎆 Шинэ оны мэнд хүргэе! 🥂');
+    showToast('Шинэ оны мэнд хүргэе!');
   });
   $('btn-ny-celebrate').addEventListener('click', () => {
     launchFireworks(6);
     spawnHeartBurst(30);
-    showToast('🥂 Шинэ ондоо аз жаргал, хайраар дүүрэн байг! 🎆');
+    showToast('Шинэ ондоо аз жаргал, хайраар дүүрэн байг!');
   });
   $('btn-music').addEventListener('click', () => Piano.setOn(!Piano.on));
   $('btn-snap').addEventListener('click', generateKeepsake);
@@ -3770,7 +3768,7 @@ function bindEvents() {
     if (!activeInspectVideo) return;
     activeInspectVideo.muted = !activeInspectVideo.muted;
     Piano.setDuck(!activeInspectVideo.muted);
-    $('i-sound').textContent = activeInspectVideo.muted ? '🔇 Бичлэгийн дууг нээх' : '🔊 Бичлэгийн дууг хаах';
+    $('i-sound').textContent = activeInspectVideo.muted ? 'Бичлэгийн дууг нээх' : 'Бичлэгийн дууг хаах';
   });
   const openEd = () => { if (host.locked() || data.giftMode) return; buildEditor(); $('editor').classList.add('on'); $('ed-back').classList.add('on'); };
   const closeEd = () => { $('editor').classList.remove('on'); $('ed-back').classList.remove('on'); saveNow(); };

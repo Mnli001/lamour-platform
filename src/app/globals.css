@@ -53,30 +53,23 @@ html {
 
 /* ---------- Gallery wall ---------- */
 .wall {
-  background-color: var(--color-wall);
-  background-image:
-    radial-gradient(65% 50% at 75% 18%, rgba(143, 34, 66, 0.28), transparent 68%),
-    radial-gradient(45% 40% at 15% 8%, rgba(217, 184, 114, 0.10), transparent 65%),
-    radial-gradient(55% 45% at 50% 100%, rgba(107, 21, 36, 0.24), transparent 70%);
+  background-color: #12080d;
+  background-image: radial-gradient(70% 42% at 50% 0%, rgba(120, 32, 56, 0.11), transparent 70%);
 }
 .wall-deep {
-  background-color: var(--color-wall-deep);
-  background-image:
-    radial-gradient(55% 65% at 22% 40%, rgba(143, 34, 66, 0.20), transparent 70%),
-    radial-gradient(40% 45% at 85% 80%, rgba(217, 184, 114, 0.06), transparent 65%);
+  background-color: #0c0508;
 }
 
-/* Luxury glass card surface for modern editorial landing */
+/* Quiet matte editorial surface */
 .lux-card {
-  background: linear-gradient(180deg, rgba(255, 248, 240, 0.045) 0%, rgba(255, 248, 240, 0.015) 100%);
-  border: 1px solid rgba(234, 212, 155, 0.16);
-  box-shadow:
-    0 1px 0 rgba(255, 248, 235, 0.08) inset,
-    0 32px 70px -28px rgba(0, 0, 0, 0.85);
-  transition: border-color 0.35s var(--ease-curtain), transform 0.35s var(--ease-curtain), box-shadow 0.35s var(--ease-curtain);
+  background: rgba(255, 248, 240, 0.022);
+  border: 1px solid rgba(234, 212, 155, 0.14);
+  box-shadow: 0 20px 48px -32px rgba(0, 0, 0, 0.78);
+  transition: border-color 0.3s var(--ease-curtain), background-color 0.3s var(--ease-curtain);
 }
 .lux-card:hover {
-  border-color: rgba(234, 212, 155, 0.34);
+  border-color: rgba(234, 212, 155, 0.28);
+  background: rgba(255, 248, 240, 0.032);
 }
 
 /* Sleek cinema viewport replacing thick vintage gold frames on landing */
@@ -107,8 +100,8 @@ html {
 .picture-light::before {
   content: "";
   position: absolute;
-  inset: -10% -6% -4%;
-  background: radial-gradient(50% 50% at 50% 42%, rgba(234, 212, 155, 0.14), rgba(143, 34, 66, 0.14) 48%, transparent 72%);
+  inset: -6% -3% -2%;
+  background: radial-gradient(55% 45% at 50% 35%, rgba(234, 212, 155, 0.06), transparent 68%);
   pointer-events: none;
 }
 
@@ -141,10 +134,7 @@ html {
 .field:focus { border-color: var(--color-gilt-hi); background: rgba(0, 0, 0, 0.6); }
 
 .text-gilt-grad {
-  background: linear-gradient(180deg, #f6e7bd 0%, #d9b872 60%, #b89048 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-gilt-hi);
 }
 
 /* Trailer stage: stacked films that cross-fade; the tab under the active one fills as it plays. */

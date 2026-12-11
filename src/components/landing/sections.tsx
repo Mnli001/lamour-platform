@@ -259,13 +259,13 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
 
         {/* Flagship 3D Card */}
         <Reveal className="mt-14">
-          <article className="lux-card rounded-3xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <article className="lux-card rounded-2xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-7">
               <FramedTrailer tier="3d" hold={demoOpen} onOpen={openDemo} aspect="aspect-[16/10]" />
             </div>
             <div className="lg:col-span-5">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/35 bg-gilt/10 px-3.5 py-1 text-[11px] tracking-[0.16em] uppercase text-gilt-hi">
-                ✦ Хамгийн их сонгогддог
+                Хамгийн их сонгогддог
               </span>
               <div className="mt-4 flex items-baseline justify-between gap-4">
                 <h3 className="font-display text-3xl sm:text-4xl text-ivory">{flagship.name}</h3>
@@ -278,7 +278,7 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
               <ul className="mt-6 space-y-2.5 text-sm text-ivory/85 border-t border-gilt/15 pt-5">
                 {flagship.features.map((f) => (
                   <li key={f} className="flex items-start gap-3">
-                    <span className="text-gilt-hi mt-0.5 text-xs" aria-hidden="true">✦</span>
+                    <span className="text-gilt-hi/75 mt-0.5 text-xs" aria-hidden="true">—</span>
                     <span>{f}</span>
                   </li>
                 ))}
@@ -309,7 +309,7 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
             const price = `${PRICES_MNT[t].toLocaleString("en-US")}₮`;
             return (
               <Reveal key={t}>
-                <article className="lux-card rounded-3xl p-5 sm:p-7 h-full flex flex-col">
+                <article className="lux-card rounded-2xl p-5 sm:p-7 h-full flex flex-col">
                   <FramedTrailer tier={t} hold={demoOpen} onOpen={openDemo} aspect="aspect-[16/10]" />
                   <div className="mt-6 flex-1 flex flex-col">
                     <div className="flex items-baseline justify-between gap-4">
@@ -321,7 +321,7 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
                     <ul className="mt-5 space-y-2 text-sm text-ivory/80 border-t border-gilt/12 pt-4">
                       {ex.features.map((f) => (
                         <li key={f} className="flex items-start gap-2.5">
-                          <span className="text-gilt-hi/80 mt-0.5 text-xs" aria-hidden="true">✦</span>
+                          <span className="text-gilt-hi/70 mt-0.5 text-xs" aria-hidden="true">—</span>
                           <span>{f}</span>
                         </li>
                       ))}
@@ -350,7 +350,7 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
 
         {/* Sleek Future Edition Banner */}
         <Reveal className="mt-8">
-          <article className="lux-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+          <article className="lux-card rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
             <figure className="relative lg:col-span-5 aspect-video lg:aspect-auto lg:h-full overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -394,7 +394,7 @@ export const HowSection = memo(function HowSection() {
         <ol className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
           {STEPS.map((s, i) => (
             <Reveal key={s.title}>
-              <li className="lux-card rounded-3xl p-7 sm:p-8 h-full flex flex-col justify-between">
+              <li className="lux-card rounded-2xl p-7 sm:p-8 h-full flex flex-col justify-between">
                 <div>
                   <span className="font-display text-5xl sm:text-6xl text-gilt-grad leading-none" aria-hidden="true">
                     0{i + 1}
