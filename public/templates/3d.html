@@ -317,16 +317,16 @@ body.selfie #selfie{display:flex}
 #sf-count.kimchi{font-size:min(15vw,78px);color:#ffd60a}
 @keyframes sfPop{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.08)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.92)}}
 #sf-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:70}
-#selfie .sf-bot{flex:none;background:rgba(10,9,13,.96);border-top:1px solid rgba(255,255,255,.08);padding:10px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;align-items:center}
+#selfie .sf-bot{flex:none;background:rgba(10,9,13,.96);border-top:1px solid rgba(255,255,255,.08);padding:8px 16px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:5px;align-items:center}
 #selfie .sf-row{display:flex;align-items:center;gap:6px;width:min(100%,760px);overflow-x:auto;scrollbar-width:none;padding:1px 2px}
 #selfie .sf-row:empty{display:none}
 #selfie .sf-row::-webkit-scrollbar{display:none}
-#selfie .sf-lbl{font-size:11px;font-weight:600;color:#9d9da6;white-space:nowrap;flex:0 0 80px;text-align:right;margin-right:4px}
-#selfie .sf-chip{flex:none;height:32px;min-width:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#f4e6d2;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .12s,background .15s,border-color .15s}
+#selfie .sf-lbl{font-size:11px;font-weight:600;color:#9d9da6;white-space:nowrap;flex:0 0 88px;text-align:right;margin-right:4px}
+#selfie .sf-chip{flex:none;height:30px;min-width:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#f4e6d2;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .12s,background .15s,border-color .15s}
 #selfie .sf-chip:hover{background:rgba(255,255,255,.15)}
 #selfie .sf-chip svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #selfie .sf-chip span{font-size:11.5px;font-weight:600;white-space:nowrap}
-@media (max-width:480px) and (orientation:portrait){#selfie .sf-row .sf-lbl{flex:0 0 48px;font-size:10.5px}#selfie .sf-row .sf-chip{height:30px;min-width:30px;padding:0 8px}#selfie .sf-bot .sf-row{gap:4px}#sf-row-pose .sf-chip span{display:none}}
+@media (max-width:480px) and (orientation:portrait){#selfie .sf-row .sf-lbl{flex:0 0 54px;font-size:10px}#selfie .sf-row .sf-chip{height:28px;min-width:28px;padding:0 7px}#selfie .sf-bot .sf-row{gap:4px}#sf-row-pose .sf-chip span,#sf-row-pose-him .sf-chip span,#sf-row-pose-her .sf-chip span{display:none}}
 #selfie .sf-chip:active{transform:scale(.94)}
 #selfie .sf-chip.on{border-color:#ffd60a;background:rgba(255,214,10,.2);color:#ffe89c}
 #selfie .sf-modes{display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.1)}
@@ -399,7 +399,7 @@ body.selfie #selfie{display:grid;grid-template-columns:minmax(0,1fr) min(38vw,27
 #selfie .sf-lbl{min-width:100%;text-align:center;margin:0;font-size:11px}
 #selfie .sf-chip{height:30px;min-width:30px;font-size:14px;padding:0 7px}
 #selfie .sf-mode{display:none}
-#selfie .sf-bot>:first-child{margin-top:auto}#selfie .sf-bot>:last-child{margin-bottom:auto}#sf-row-pose .sf-chip span{display:none}
+#selfie .sf-bot>:first-child{margin-top:auto}#selfie .sf-bot>:last-child{margin-bottom:auto}#sf-row-pose .sf-chip span,#sf-row-pose-him .sf-chip span,#sf-row-pose-her .sf-chip span{display:none}
 #sf-shutter{width:56px;height:56px}
 }
 body.selfie #photo-modal{z-index:80}
@@ -1201,6 +1201,8 @@ body.touch .ic-hint {display:none!important}
     <div class="sf-row" id="sf-row-me"></div>
     <div class="sf-row" id="sf-row-pt"></div>
     <div class="sf-row" id="sf-row-pose"></div>
+    <div class="sf-row" id="sf-row-pose-him"></div>
+    <div class="sf-row" id="sf-row-pose-her"></div>
     <div class="sf-mode" id="sf-badge-t">УРД КАМЕР</div>
     <div class="sf-shoot">
       <button type="button" id="sf-thumb" aria-label="Сүүлд авсан зураг" disabled></button>
@@ -2729,7 +2731,7 @@ function buildSkyAndLights() {
     const sc = dirLight.shadow.camera; sc.near = 1; sc.far = 50; sc.left = -9; sc.right = 9; sc.top = 9; sc.bottom = -9;
     dirLight.shadow.bias = -0.0004; dirLight.shadow.normalBias = 0.02;
     scene.add(dirLight); scene.add(dirLight.target);
-    [[0, 7.6, 0, 0xffd2a0, 1.3, 26], [20, 6.0, 0, 0xffd7a8, 1.15, 22], [-20, 6.0, 0, 0xffc3b4, 1.1, 22], [0, 5.5, -19.5, 0xffc8d4, 0.95, 22]].forEach(([x, y, z, c, i, d]) => {
+    [[0, 7.6, 0, 0xffd2a0, 1.35, 28], [16.5, 5.4, 0, 0xffdcb2, 1.15, 22], [23.5, 5.4, 0, 0xffdcb2, 1.1, 22], [-16.5, 5.4, 0, 0xffd6b8, 1.55, 24], [-23.5, 5.4, 0, 0xffd6b8, 1.5, 24], [0, 5.5, -19.5, 0xffc8d4, 1.0, 22]].forEach(([x, y, z, c, i, d]) => {
         const pl = new THREE.PointLight(c, i, d, 1.5); pl.position.set(x, y, z); scene.add(pl);
     });
     danceSpot = new THREE.SpotLight(0xffd9a8, 0, 16, Math.PI / 6, 0.6, 1.2);
@@ -3498,38 +3500,63 @@ function buildRestaurant() {
     restChair(T.x - 1.24, T.z, Math.PI / 2); restChair(T.x + 1.24, T.z, -Math.PI / 2);
     obstacles.push({ t: 'c', x: T.x, z: T.z, r: 1.6 });
     const tg = new THREE.Group(); scene.add(tg);
-    // centre: a three-flame candelabra and a low bowl of roses (no plates: those arrive with the food)
-    lathe([[0.001, 0], [0.07, 0], [0.075, 0.012], [0.02, 0.03], [0.014, 0.2], [0.03, 0.22], [0.001, 0.22]], 20, MAT.gold, tg).position.set(T.x, 0.752, T.z - 0.02);
-    const bar = cyl(0.008, 0.008, 0.24, 8, MAT.gold, T.x, 0.93, T.z - 0.02, tg); bar.rotation.x = Math.PI / 2;
-    [[0, 0.975], [-0.12, 0.94], [0.12, 0.94]].forEach(([dz, y]) => { cyl(0.022, 0.012, 0.02, 10, MAT.gold, T.x, y, T.z - 0.02 + dz, tg); candle(T.x, y + 0.01, T.z - 0.02 + dz, 0.13); });
-    cyl(0.07, 0.045, 0.05, 20, MAT.crystalGlass, T.x + 0.02, 0.777, T.z + 0.24, tg);
-    [[0, 0], [0.035, 0.02], [-0.03, 0.025], [0.005, -0.035], [-0.02, -0.02]].forEach(([dx, dz]) => addRose(T.x + 0.02 + dx, 0.815, T.z + 0.24 + dz, 0.02, 0));
+    // Off-center low candelabra (T.z - 0.34) so flames frame the couple warmly without ever blocking their faces
+    const cdlZ = T.z - 0.34;
+    lathe([[0.001, 0], [0.06, 0], [0.064, 0.01], [0.018, 0.026], [0.012, 0.13], [0.026, 0.145], [0.001, 0.145]], 20, MAT.gold, tg).position.set(T.x, 0.752, cdlZ);
+    const bar = cyl(0.007, 0.007, 0.22, 8, MAT.gold, T.x, 0.875, cdlZ, tg); bar.rotation.z = Math.PI / 2;
+    [[0, 0.905], [-0.11, 0.885], [0.11, 0.885]].forEach(([dx, y]) => { cyl(0.02, 0.011, 0.018, 10, MAT.gold, T.x + dx, y, cdlZ, tg); candle(T.x + dx, y + 0.008, cdlZ, 0.088); });
+    // Low crystal rose centerpiece & romantic reservation card on opposite edge
+    cyl(0.068, 0.044, 0.046, 20, MAT.crystalGlass, T.x, 0.775, T.z + 0.14, tg);
+    [[0, 0], [0.032, 0.018], [-0.028, 0.022], [0.005, -0.03], [-0.02, -0.018]].forEach(([dx, dz]) => addRose(T.x + dx, 0.81, T.z + 0.14 + dz, 0.02, 0));
+    // Fine-dining place settings: gold-rimmed charger plates, neatly folded velvet napkins with gold ring, bright silver cutlery
     const napM = MAT.napkin;
+    const chargerM = new THREE.MeshStandardMaterial({ color: 0xf8f3eb, roughness: 0.25, metalness: 0.08 });
+    const brightSilver = new THREE.MeshStandardMaterial({ color: 0xe8ecf0, roughness: 0.18, metalness: 0.88 });
     [-1, 1].forEach(s => {
-        const px = T.x + s * 0.46;
-        const nap = mesh(new THREE.ConeGeometry(0.045, 0.12, 4), napM, px, 0.812, T.z + s * 0.17, tg); nap.rotation.y = 0.6;
-        const fork = boxM(0.012, 0.003, 0.15, MAT.silver, px, 0.755, T.z - s * 0.2, tg); fork.rotation.y = Math.PI / 2;
-        const knife = boxM(0.014, 0.003, 0.17, MAT.silver, px + s * 0.03, 0.755, T.z - s * 0.2, tg); knife.rotation.y = Math.PI / 2;
+        const px = T.x + s * 0.45;
+        // Gold-rimmed charger plate
+        cyl(0.155, 0.142, 0.007, 32, chargerM, px, 0.755, T.z, tg);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.0045, 8, 36), MAT.gold); rim.rotation.x = Math.PI / 2; rim.position.set(px, 0.759, T.z); tg.add(rim);
+        // Neat folded linen napkin + gold ring beside plate
+        const nz = T.z + s * 0.21;
+        boxM(0.11, 0.012, 0.058, napM, px, 0.759, nz, tg);
+        const nring = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0032, 8, 18), MAT.gold); nring.rotation.y = Math.PI / 2; nring.position.set(px, 0.761, nz); tg.add(nring);
+        // Silver fork & knife clearly placed on either side
+        const fz = T.z - s * 0.20, kz = T.z + s * 0.195;
+        boxM(0.15, 0.004, 0.011, brightSilver, px, 0.756, fz, tg);
+        boxM(0.036, 0.004, 0.021, brightSilver, px - s * 0.068, 0.756, fz, tg);
+        boxM(0.16, 0.004, 0.013, brightSilver, px, 0.756, kz - s * 0.045, tg);
     });
     const card = canvasTex(256, 128, (g, w, h) => {
         g.fillStyle = '#fbf6ee'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b58a3c'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
         g.fillStyle = '#6b1524'; g.textAlign = 'center'; g.font = 'italic 600 30px Georgia, serif'; g.fillText('Захиалгатай', w / 2, 52);
         g.fillStyle = '#3a1a20'; g.font = '600 22px Georgia, serif'; g.fillText(coupleNames(), w / 2, 92, w - 30);
     });
-    const tent = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshStandardMaterial({ map: card, roughness: 0.6, side: THREE.DoubleSide })); tent.position.set(T.x - 0.02, 0.785, T.z - 0.3); tent.rotation.set(-0.3, Math.PI, 0); tg.add(tent);
+    const tent = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshStandardMaterial({ map: card, roughness: 0.6, side: THREE.DoubleSide })); tent.position.set(T.x, 0.784, T.z + 0.34); tent.rotation.set(0.3, 0, 0); tg.add(tent);
     const gl = { him: wineGlass(tg), her: wineGlass(tg) };
     gl.him.g.position.set(T.x - 0.3, 0.754, T.z + 0.27); gl.her.g.position.set(T.x + 0.3, 0.754, T.z + 0.27);
+    // 3D silver forks for interactive eating animation
+    const mkFork = () => {
+        const fg = new THREE.Group();
+        boxM(0.008, 0.004, 0.125, brightSilver, 0, 0, 0, fg);
+        [-0.007, 0, 0.007].forEach(ox => boxM(0.003, 0.003, 0.042, brightSilver, ox, 0, 0.08, fg));
+        const bite = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd98a4a, roughness: 0.55 }));
+        bite.position.set(0, 0.006, 0.095); bite.visible = false; fg.add(bite);
+        fg.visible = false; scene.add(fg);
+        return { g: fg, bite };
+    };
+    const forks = { him: mkFork(), her: mkFork() };
     // the light that singles this table out
-    const spot = new THREE.SpotLight(0xffd9a8, QUALITY === 'high' ? 3.6 : 2.8, 9, 0.4, 0.7, 1.2);
+    const spot = new THREE.SpotLight(0xffd9a8, QUALITY === 'high' ? 3.8 : 3.0, 9, 0.42, 0.7, 1.2);
     spot.position.set(T.x, H - 0.05, T.z); spot.target.position.set(T.x, 0.75, T.z); scene.add(spot); scene.add(spot.target);
     const beamT = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,226,180,0)'); gr.addColorStop(0.18, 'rgba(255,220,165,0.28)'); gr.addColorStop(0.65, 'rgba(255,205,145,0.08)'); gr.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.42, H - 0.8, 40, 1, true), new THREE.MeshBasicMaterial({ map: beamT, transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     beam.position.set(T.x, 0.8 + (H - 0.8) / 2, T.z); scene.add(beam);
     lathe([[0.001, 0.14], [0.1, 0.14], [0.2, 0.02], [0.21, 0], [0.19, 0], [0.09, 0.12], [0.001, 0.12]], 28, MAT.gold).position.set(T.x, H - 0.16, T.z);
     glowS.add(T.x, H - 0.16, T.z, 0.9, 0xffe0b0, 0.0, 0.6);
-    { const p = new THREE.PointLight(0xffb27a, 1.35, 22, 1.4); p.position.set(0, 4.6, 18.5); scene.add(p); }
+    { const p = new THREE.PointLight(0xffb880, 1.55, 24, 1.35); p.position.set(0, 4.6, 18.5); scene.add(p); }
     for (let i = 0; i < 30; i++) { const a = rand(0, TAU), r = rand(1.5, 2.4); addRose(T.x + Math.cos(a) * r, 0.03, T.z + Math.sin(a) * r, 0.03, 0); }
-    dyn.rest = { gl, tg, spot, beam, cart: restCart(), bottle: restBottle(), note: restPad(), menus: { him: menuBookMesh(), her: menuBookMesh() }, plates: { him: plateSet(), her: plateSet() } };
+    dyn.rest = { gl, tg, forks, spot, beam, cart: restCart(), bottle: restBottle(), note: restPad(), menus: { him: menuBookMesh(), her: menuBookMesh() }, plates: { him: plateSet(), her: plateSet() } };
 }
 
 function wingShell(sign) {
@@ -6186,8 +6213,10 @@ function shapeHandGeo(s, sc, kind) {
         c([0, -0.012, fz[i] * 0.45], K, 0.0135, 0.0118);
         let Mi, T;
         if (kind === 'cup') {
-            Mi = [K[0] - s * L * 0.4, K[1] - L * 0.38, K[2]];
-            T = [Mi[0] - s * L * 0.5, Mi[1] + L * 0.04, K[2]];
+            // True half-heart arch: fingers rise to form the rounded top lobe then dip cleanly inward into the center cleft
+            const fzC = fz[i] * 0.72;
+            Mi = [-s * 0.016, -0.128, fzC];
+            T = [-s * 0.056, -0.106, fzC * 0.85];
         } else if (i === 0 && kind !== 'fist') {
             Mi = [K[0] - s * 0.002, K[1] - L * 0.55, K[2]];
             T = [Mi[0] - s * 0.002, Mi[1] - L * 0.45, K[2]];
@@ -6198,8 +6227,9 @@ function shapeHandGeo(s, sc, kind) {
         c(K, Mi, 0.0098, 0.0088); c(Mi, T, 0.0088, 0.0074);
     }
     if (kind === 'cup') {
-        // thumb opens away from the fingers, closing the bottom of the C
-        c([-s * 0.004, -0.022, 0.024], [-s * 0.03, -0.05, 0.036], 0.0135, 0.0115); c([-s * 0.03, -0.05, 0.036], [-s * 0.05, -0.066, 0.026], 0.0112, 0.009);
+        // Thumb extends cleanly down-inward in the heart plane to meet partner's thumb at a crisp bottom V-tip
+        c([-s * 0.008, -0.022, 0.016], [-s * 0.048, -0.024, 0.014], 0.0132, 0.0112);
+        c([-s * 0.048, -0.024, 0.014], [-s * 0.088, -0.024, 0.010], 0.0110, 0.0086);
     } else {
         c([-s * 0.004, -0.022, 0.024], [-s * 0.026, -0.058, 0.02], 0.0135, 0.0115); c([-s * 0.026, -0.058, 0.02], [-s * 0.034, -0.078, -0.004], 0.0112, 0.009);
     }
@@ -8185,19 +8215,19 @@ const WorldMap = {
     open: false, built: false, sel: null, hover: null, art: null, artReady: false,
     W: 780, H: 520, _sc: 5.0, _ox: 270, _oy: 350,
     PINS: [
-        { id: 'rotunda', zGroup: 'palace', x: 0, z: 7.5, mx: 0, mz: 0, lp: 'b', ic: 'dome', nm: 'Төв Танхим', sub: 'Ордны гол танхим' },
-        { id: 'west', zGroup: 'palace', x: -16.6, z: 0.6, mx: -20.0, mz: 0, lp: 'b', ic: 'frame', nm: 'Баруун жигүүр', sub: 'Дурсамжийн галерей' },
-        { id: 'east', zGroup: 'palace', x: 16.6, z: 0.6, mx: 20.0, mz: 0, lp: 'b', ic: 'frame', nm: 'Зүүн жигүүр', sub: 'Дурсамжийн галерей' },
-        { id: 'north', zGroup: 'palace', x: 0, z: -15.6, mx: 0, mz: -19.2, lp: 't', ic: 'moon', nm: 'Сарны Дэнж', sub: 'Том дэлгэц, захидал ба зургийн арк' },
-        { id: 'dine', zGroup: 'palace', x: 0, z: 18.5, mx: 0, mz: 18.8, lp: 'b', ic: 'dine', nm: 'Оройн зоог', sub: 'Романтик ресторан' },
-        { id: 'ice', zGroup: 'garden', x: 14.5, z: -25.0, mx: 24.0, mz: -25.0, lp: 'b', ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
-        { id: 'snowman', zGroup: 'garden', x: 15.8, z: -14.2, mx: 15.2, mz: -13.2, lp: 'b', ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
-        { id: 'market', zGroup: 'garden', x: 28.0, z: -46.8, mx: 28.0, mz: -51.8, lp: 'b', ic: 'star', nm: 'Зул сарын зах', sub: 'Бэлэг · Какао · Чихэр' },
-        { id: 'gazebo', zGroup: 'garden', x: 28.0, z: -69.5, mx: 28.0, mz: -74.0, lp: 't', ic: 'gazebo', nm: 'Сэтгэлийн Сүүдрэвч', sub: 'Дуу хоолой · Цэцгийн баглаа' },
-        { id: 'lantern', zGroup: 'garden', x: 36.2, z: -35.4, mx: 37.5, mz: -36.0, lp: 't', ic: 'lantern', nm: 'Хүслийн дэнлүү', sub: 'Тэнгэрт дэнлүү хөөргөх' },
-        { id: 'tree', zGroup: 'garden', x: 35.0, z: -15.2, mx: 36.5, mz: -13.8, lp: 'b', ic: 'tree', nm: 'Сүлд мод', sub: 'Гацуур чимэглэх' },
-        { id: 'sled', zGroup: 'garden', x: 52.3, z: -7.0, mx: 53.5, mz: -7.5, lp: 'b', ic: 'sled', nm: 'Чаргын толгод', sub: 'Уулнаас чаргаар гулгах' },
-        { id: 'lookout', zGroup: 'garden', x: 71.4, z: -25.0, mx: 70.0, mz: -25.0, lp: 'b', ic: 'scope', nm: 'Одны тавцан', sub: 'Дурангаар одод ажиглах' }
+        { id: 'rotunda', zGroup: 'palace', x: 0, z: 8.8, yaw: Math.PI, mx: 0, mz: 0, lp: 'b', ic: 'dome', nm: 'Төв Танхим', sub: 'Ордны гол танхим' },
+        { id: 'west', zGroup: 'palace', x: -12.6, z: 0, yaw: -Math.PI / 2, mx: -20.0, mz: 0, lp: 'b', ic: 'frame', nm: 'Баруун жигүүр', sub: 'Дурсамжийн галерей' },
+        { id: 'east', zGroup: 'palace', x: 12.6, z: 0, yaw: Math.PI / 2, mx: 20.0, mz: 0, lp: 'b', ic: 'frame', nm: 'Зүүн жигүүр', sub: 'Дурсамжийн галерей' },
+        { id: 'north', zGroup: 'palace', x: 0, z: -15.6, yaw: Math.PI, mx: 0, mz: -19.2, lp: 't', ic: 'moon', nm: 'Сарны Дэнж', sub: 'Том дэлгэц, захидал ба зургийн арк' },
+        { id: 'dine', zGroup: 'palace', x: 0, z: 14.2, yaw: 0, mx: 0, mz: 18.8, lp: 'b', ic: 'dine', nm: 'Оройн зоог', sub: 'Романтик ресторан' },
+        { id: 'ice', zGroup: 'garden', x: 14.5, z: -25.0, yaw: Math.PI / 2, mx: 24.0, mz: -25.0, lp: 'b', ic: 'ice', nm: 'Мөсөн нуур', sub: 'Уран гулгалт ба зүрх зурах' },
+        { id: 'snowman', zGroup: 'garden', x: 15.8, z: -14.2, yaw: -0.54, mx: 15.2, mz: -13.2, lp: 'b', ic: 'snow', nm: 'Цасан хүн', sub: 'Хамт цасан хүн бүтээх' },
+        { id: 'market', zGroup: 'garden', x: 28.0, z: -46.8, yaw: Math.PI, mx: 28.0, mz: -51.8, lp: 'b', ic: 'star', nm: 'Зул сарын зах', sub: 'Бэлэг · Какао · Чихэр' },
+        { id: 'gazebo', zGroup: 'garden', x: 28.0, z: -69.5, yaw: Math.PI, mx: 28.0, mz: -74.0, lp: 't', ic: 'gazebo', nm: 'Сэтгэлийн Сүүдрэвч', sub: 'Дуу хоолой · Цэцгийн баглаа' },
+        { id: 'lantern', zGroup: 'garden', x: 36.2, z: -35.4, yaw: 2.0, mx: 37.5, mz: -36.0, lp: 't', ic: 'lantern', nm: 'Хүслийн дэнлүү', sub: 'Тэнгэрт дэнлүү хөөргөх' },
+        { id: 'tree', zGroup: 'garden', x: 35.0, z: -15.2, yaw: 0.82, mx: 36.5, mz: -13.8, lp: 'b', ic: 'tree', nm: 'Сүлд мод', sub: 'Гацуур чимэглэх' },
+        { id: 'sled', zGroup: 'garden', x: 52.3, z: -7.0, yaw: 1.97, mx: 53.5, mz: -7.5, lp: 'b', ic: 'sled', nm: 'Чаргын толгод', sub: 'Уулнаас чаргаар гулгах' },
+        { id: 'lookout', zGroup: 'garden', x: 71.4, z: -25.0, yaw: -Math.PI / 2, mx: 70.0, mz: -25.0, lp: 'b', ic: 'scope', nm: 'Одны тавцан', sub: 'Дурангаар одод ажиглах' }
     ],
     loadArt() {},
     fit(W, H) {
@@ -8301,6 +8331,7 @@ const WorldMap = {
             if (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn()) GazeboScene.leave(false);
             if (me.mode === 'sit') standUp(true);
             me.root.position.set(p.x, 0, p.z); me.vel.set(0, 0, 0);
+            if (typeof p.yaw === 'number') { me.heading = p.yaw; Cam.yaw = p.yaw + Math.PI; Cam.pitch = 0.14; }
             if (!MP.open) { partner.mode = 'loco'; const [sx, sz] = slotFor(me, partner); partner.root.position.set(sx, 0, sz); partner.heading = me.heading; }
             Cam.snap = true;
             showToast(`${p.nm} руу шилжлээ`);
@@ -9074,7 +9105,7 @@ const _qa = new Q4(), _qb = new Q4(), _dn = new V3(0, -1, 0), _up = new V3(0, 1,
 
 const Dine = {
     active: false, phase: 'idle', t0: 0, fp: true, yo: 0, po: 0, lookAt: 0, W: null, orders: { him: null, her: null }, pick: { him: {}, her: {} },
-    cheersT: -1, said: {}, COOK_READY: 68.5, autoTm: null,
+    cheersT: -1, eatT: { him: -1, her: -1 }, bites: { him: 0, her: 0 }, MAX_BITES: 4, _eatCounted: { him: false, her: false }, said: {}, COOK_READY: 68.5, autoTm: null,
     auth() { return !MP.open || MP.host; },
     myRole() { return me === HER ? 'her' : 'him'; },
     seatOf(A) { const T = REST.table, s = A === HIM ? -1 : 1; return { x: T.x + s * 1.1, z: T.z, yaw: A === HIM ? Math.PI / 2 : -Math.PI / 2, bench: 'dine-' + (A === HIM ? 'him' : 'her') }; },
@@ -9123,14 +9154,21 @@ const Dine = {
     },
     resetTable() {
         const R = dyn.rest;
-        ['him', 'her'].forEach(r => { const G = R.gl[r], h = this.glassHome(r); G.fill = 0; G.liq.visible = false; G.liq.scale.y = 0.001; G.g.position.set(h[0], 0.754, h[1]); R.plates[r].g.visible = false; R.menus[r].visible = false; });
+        this.eatT = { him: -1, her: -1 }; this.bites = { him: 0, her: 0 }; this._eatCounted = { him: false, her: false };
+        ['him', 'her'].forEach(r => {
+            const G = R.gl[r], h = this.glassHome(r); G.fill = 0; G.liq.visible = false; G.liq.scale.y = 0.001; G.g.position.set(h[0], 0.754, h[1]);
+            R.plates[r].g.visible = false; R.menus[r].visible = false;
+            if (R.forks && R.forks[r]) { R.forks[r].g.visible = false; R.forks[r].bite.visible = false; }
+            ['main', 'starter', 'dessert'].forEach(k => { const f = R.plates[r][k] && R.plates[r][k].food; if (f) { f.visible = true; f.scale.setScalar(1); } });
+        });
         R.cart.g.visible = false; R.bottle.visible = false; R.note.pad.visible = false; R.note.pen.visible = false; R.note.drawn = -1;
     },
     go(ph, extra = {}) { if (this.auth()) MP.send({ t: 'dn-ph', ph, ...extra }); this.enter(ph, extra); },
     enter(ph, extra) {
         this.phase = ph; this.t0 = performance.now() / 1000; this.said = {};
         if (ph === 'arrive') { this.resetTable(); this.orders = { him: null, her: null }; this.pick = { him: {}, her: {} }; }
-        if (ph === 'take') { if (extra.orders) this.orders = extra.orders; Book.close(true); this.dressPlates(); }
+        if (ph === 'menu') { this.orders = { him: null, her: null }; this.pick = { him: {}, her: {} }; this.bites = { him: 0, her: 0 }; this.eatT = { him: -1, her: -1 }; }
+        if (ph === 'take') { if (extra.orders) this.orders = extra.orders; Book.close(true); this.bites = { him: 0, her: 0 }; this.eatT = { him: -1, her: -1 }; this.dressPlates(); }
         this.renderBar(); this.renderCard();
     },
     /* timeline clock. After the drinks the waiter used to stand at the bar for 19 s; most of that idle stretch is
@@ -9146,6 +9184,7 @@ const Dine = {
         else if (d.t === 'dn-ord') { this.orders[d.role === 'her' ? 'her' : 'him'] = this.cleanOrder(d.o); Book.redraw(); this.renderBar(); this.renderCard(); this.maybeTake(); }
         else if (d.t === 'dn-leave') this.leave(true);
         else if (d.t === 'dn-cheers') this.cheers(true);
+        else if (d.t === 'dn-eat') this.eat(d.role === 'her' ? 'her' : 'him', true);
     },
     cleanOrder(o) {
         const out = {}; if (!o) return null;
@@ -9404,28 +9443,97 @@ const Dine = {
         const b = $('bubble-w');
         W.head.getWorldPosition(_v1); _v1.y += 0.3; _v1.project(camera); b.style.display = _v1.z > 1 ? 'none' : 'block'; b.style.left = ((_v1.x * 0.5 + 0.5) * innerWidth) + 'px'; b.style.top = ((-_v1.y * 0.5 + 0.5) * innerHeight) + 'px';
         if (this.cheersT >= 0) { this.cheersT += dt; if (this.cheersT > 3.2) { this.cheersT = -1; this.resetGlassPos(); } }
+        ['him', 'her'].forEach(r => {
+            if (this.eatT[r] < 0) return;
+            this.eatT[r] += dt;
+            const A = r === 'him' ? HIM : HER;
+            if (this.eatT[r] >= 1.22 && !this._eatCounted[r]) {
+                this._eatCounted[r] = true;
+                this.bites[r] = Math.min(this.MAX_BITES, (this.bites[r] || 0) + 1);
+                const rem = Math.max(0, 1 - this.bites[r] / this.MAX_BITES);
+                const P = dyn.rest.plates[r];
+                ['main', 'starter', 'dessert'].forEach(k => {
+                    const f = P[k] && P[k].food;
+                    if (!f) return;
+                    if (rem <= 0.01) f.visible = false;
+                    else { f.visible = true; f.scale.setScalar(0.32 + 0.68 * rem); }
+                });
+                A.talkUntil = performance.now() / 1000 + 0.85;
+                setExpr(A, this.bites[r] >= this.MAX_BITES ? 'laugh' : 'smile');
+                const mp = A.head.getWorldPosition(_v1);
+                heartBurst(mp.x, mp.y + 0.14, mp.z, 7);
+                const lines = ['Үнэхээр амттай байна! 😋', 'Ямар гоё амт вэ ✨', 'Хамт хооллох хамгийн сайхан 💕', 'Сайхан цадлаа, баярлалаа 🕯️'];
+                bubble(r === 'him' ? 0 : 1, lines[Math.min(this.bites[r] - 1, lines.length - 1)]);
+                this.renderCard(); this.renderBar();
+            }
+            if (this.eatT[r] > 2.5) {
+                this.eatT[r] = -1; this._eatCounted[r] = false;
+                if (dyn.rest.forks && dyn.rest.forks[r]) { dyn.rest.forks[r].g.visible = false; dyn.rest.forks[r].bite.visible = false; }
+            }
+        });
         if (this.active && frameN % 15 === 0) this.renderCard();
     },
     /* ---------- first person ---------- */
     fpOn() { return this.active && this.fp && me.mode === 'sit' && me.sitB > 0.6; },
     camTarget(cp, cl) {
         me.head.getWorldPosition(cp);
-        const yaw = me.heading + this.yo, pitch = -0.3 + this.po;
-        cp.x += Math.sin(me.heading) * 0.06; cp.z += Math.cos(me.heading) * 0.06; cp.y += 0.02;
+        const yaw = me.heading + this.yo, pitch = -0.14 + this.po;
+        cp.x += Math.sin(me.heading) * 0.06; cp.z += Math.cos(me.heading) * 0.06; cp.y += 0.04;
         cl.set(cp.x + Math.sin(yaw) * Math.cos(pitch), cp.y + Math.sin(pitch), cp.z + Math.cos(yaw) * Math.cos(pitch));
     },
     look(dx, dy) { if (Book.shown()) return; this.lookAt = performance.now(); this.yo = clamp(this.yo - dx * 0.004, -1.6, 1.6); this.po = clamp(this.po - dy * 0.003, -0.5, 0.55); },
-    /* ---------- hands at the table: holding the menu, or raising a glass ---------- */
-    armsActive() { return this.active && (Book.shown() || this.cheersT >= 0); },
+    /* ---------- hands at the table: holding the menu, raising a glass, or eating with a fork ---------- */
+    armsActive() { return this.active && (Book.shown() || this.cheersT >= 0 || this.eatT.him >= 0 || this.eatT.her >= 0); },
     arms() {
         if (Book.shown()) { Book.hands(); return; }
-        const u = this.cheersT, up = smooth(0, 1.0, u) * (1 - smooth(2.4, 3.2, u)), R = dyn.rest, T = REST.table;
-        [[HIM, 'him', 'R'], [HER, 'her', 'L']].forEach(([A, r, sd]) => {
-            const G = R.gl[r], home = this.glassHome(r);
-            const tx = lerp(home[0], T.x + (r === 'him' ? -0.045 : 0.045), up), tz = lerp(home[1], T.z + 0.2, up), ty = 0.754 + up * 0.36;
-            G.g.position.set(tx, ty, tz);
-            A.ik[sd].t.set(tx, ty + 0.07, tz); A.chest.localToWorld(A.ik[sd].pole.set(sd === 'L' ? 0.5 : -0.5, -0.5, -0.2)); A.ik[sd].w = up;
+        const R = dyn.rest, T = REST.table;
+        if (this.cheersT >= 0) {
+            const u = this.cheersT, up = smooth(0, 1.0, u) * (1 - smooth(2.4, 3.2, u));
+            [[HIM, 'him', 'R'], [HER, 'her', 'L']].forEach(([A, r, sd]) => {
+                const G = R.gl[r], home = this.glassHome(r);
+                const tx = lerp(home[0], T.x + (r === 'him' ? -0.045 : 0.045), up), tz = lerp(home[1], T.z + 0.2, up), ty = 0.754 + up * 0.36;
+                G.g.position.set(tx, ty, tz);
+                A.ik[sd].t.set(tx, ty + 0.07, tz); A.chest.localToWorld(A.ik[sd].pole.set(sd === 'L' ? 0.5 : -0.5, -0.5, -0.2)); A.ik[sd].w = up;
+            });
+            return;
+        }
+        // Interactive eating animation: dip fork to plate -> lift bite to mouth -> return smoothly
+        [[HIM, 'him', 'R'], [HER, 'her', 'R']].forEach(([A, r, sd]) => {
+            const et = this.eatT[r];
+            const fk = R.forks && R.forks[r];
+            if (et < 0) { if (fk) { fk.g.visible = false; fk.bite.visible = false; } return; }
+            const plateP = _v1.set(T.x + (r === 'him' ? -0.45 : 0.45), 0.79, T.z);
+            const mouthP = A.head.getWorldPosition(_v2);
+            const fx = Math.sin(A.heading), fz = Math.cos(A.heading);
+            mouthP.x += fx * 0.14; mouthP.z += fz * 0.14; mouthP.y -= 0.075;
+            const dip = smooth(0.0, 0.55, et);
+            const lift = smooth(0.60, 1.25, et) * (1 - smooth(1.55, 2.25, et));
+            const w = smooth(0.0, 0.35, et) * (1 - smooth(2.05, 2.5, et));
+            const tx = lerp(plateP.x, mouthP.x, lift), ty = lerp(plateP.y, mouthP.y, lift) + Math.sin(lift * Math.PI) * 0.04, tz = lerp(plateP.z, mouthP.z, lift);
+            A.ik[sd].t.set(tx, ty, tz);
+            A.chest.localToWorld(A.ik[sd].pole.set(sd === 'L' ? 0.42 : -0.42, -0.55, 0.12));
+            A.ik[sd].w = w;
+            if (fk) {
+                fk.g.visible = w > 0.05;
+                fk.g.position.set(tx, ty, tz);
+                fk.g.lookAt(lift > 0.35 ? mouthP : plateP);
+                fk.bite.visible = et > 0.52 && et < 1.28;
+            }
         });
+    },
+    eat(role, fromRemote) {
+        if (this.phase !== 'eating') return;
+        const r = role || this.myRole();
+        if (this.eatT[r] >= 0 || this.cheersT >= 0) return;
+        if (this.bites[r] >= this.MAX_BITES) { showToast('🍽️ Хоолоо амтархан идэж дууслаа! «Дахин захиалах» дарж шинэ хоол сонгоорой', 4000); return; }
+        this.eatT[r] = 0; this._eatCounted[r] = false;
+        if (!fromRemote && MP.open) MP.send({ t: 'dn-eat', role: r });
+        if (!fromRemote && !MP.open) {
+            const other = r === 'him' ? 'her' : 'him';
+            if (this.bites[other] < this.MAX_BITES && this.eatT[other] < 0) {
+                setTimeout(() => { if (this.active && this.phase === 'eating' && this.eatT[other] < 0) { this.eatT[other] = 0; this._eatCounted[other] = false; } }, 280);
+            }
+        }
     },
     resetGlassPos() { ['him', 'her'].forEach(r => { const h = this.glassHome(r); dyn.rest.gl[r].g.position.set(h[0], 0.754, h[1]); }); },
     cheers(fromRemote) {
@@ -9450,25 +9558,29 @@ const Dine = {
             const left = this.cookLeft();
             line = el < 5 ? '✍️ Зөөгч захиалгыг бичиж байна' : el < 33 ? '🍷 Ундаа тань ирж байна' : left > 0 ? '👨‍🍳 Тогооч хоолыг тань бэлтгэж байна' : '🛎️ Хоол тань ирлээ';
             if (left > 0 && left <= 20) big = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-        } else if (ph === 'eating') line = 'Сайхан хооллоорой 💕';
+        } else if (ph === 'eating') line = this.bites[me_] >= this.MAX_BITES ? 'Хоолоо амтархан идэж дууслаа 💕' : `Сайхан хооллоорой · ${this.bites[me_]}/${this.MAX_BITES} амталгаа`;
         $('dn-line').textContent = line; $('dn-big').textContent = big; $('dn-big').hidden = !big;
         const list = $('dn-list'), key = ph + JSON.stringify(this.orders);
         if (list.dataset.k !== key) {
             list.dataset.k = key; list.textContent = '';
             if (ph === 'take' || ph === 'eating') ['him', 'her'].forEach(r => { const o = this.orders[r]; if (!o) return; MENU_ORDER.forEach(k => { if (!o[k]) return; const img = document.createElement('img'); img.alt = menuItem(o[k])[2]; img.title = img.alt; img.src = dishCanvas(o[k]).toDataURL('image/png'); list.append(img); }); });
         }
-        const sig = ph + (Book.shown() ? 'b' : '') + (this.orders[me_] ? 'o' : '') + (dyn.rest.gl.him.fill > 0.5 ? 'g' : '') + (this.fp ? 'f' : '');
+        const sig = ph + (Book.shown() ? 'b' : '') + (this.orders[me_] ? 'o' : '') + (dyn.rest.gl.him.fill > 0.5 ? 'g' : '') + (this.fp ? 'f' : '') + this.bites[me_];
         if (sig !== this._barSig) this.renderBar();
     },
     renderBar() {
         const bar = $('dn-bar'); if (!this.active) { bar.classList.remove('on'); return; }
         const me_ = this.myRole();
-        this._barSig = this.phase + (Book.shown() ? 'b' : '') + (this.orders[me_] ? 'o' : '') + (dyn.rest.gl.him.fill > 0.5 ? 'g' : '') + (this.fp ? 'f' : '');
+        this._barSig = this.phase + (Book.shown() ? 'b' : '') + (this.orders[me_] ? 'o' : '') + (dyn.rest.gl.him.fill > 0.5 ? 'g' : '') + (this.fp ? 'f' : '') + this.bites[me_];
         bar.classList.add('on'); bar.textContent = '';
         const btn = (txt, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.onclick = fn; bar.append(b); };
         if (Book.shown()) { btn('‹ Өмнөх', () => Book.turn(-1)); btn('Дараах ›', () => Book.turn(1), 'gold'); btn('Цэсээ тавих', () => Book.close()); return; }
         if (this.phase === 'menu' && !this.orders[me_]) btn('📖 Цэс харах', () => Book.open(), 'gold');
-        if (dyn.rest.gl.him.fill > 0.5) btn('🥂 Хундага тулгах', () => this.cheers(), this.phase === 'eating' ? 'gold' : '');
+        if (this.phase === 'eating') {
+            if (this.bites[me_] < this.MAX_BITES) btn('🍽️ Хоол идэх', () => this.eat(me_), 'gold');
+            else btn('📖 Дахин захиалах', () => this.go('menu'), 'gold');
+        }
+        if (dyn.rest.gl.him.fill > 0.5) btn('🥂 Хундага тулгах', () => this.cheers(), this.phase === 'eating' && this.bites[me_] >= this.MAX_BITES ? 'gold' : '');
         btn(this.fp ? '🎥 Гаднаас харах' : '👁️ Өөрийн нүдээр', () => { this.fp = !this.fp; this.renderBar(); });
         btn('Ширээнээс босох', () => this.leave());
     }
@@ -9881,6 +9993,16 @@ const SF_POSE = [
     ['peace', 'peace', 'Хоёр хуруу'], ['lean', 'lean', 'Наалдах'], ['lens', 'lens', 'Гарын зүрх'],
     ['bunny', 'bunny', 'Туулайн чих'], ['cute', 'cute', 'Хацар'], ['strong', 'strong', 'Хүчтэй']
 ];
+const SF_POSE_HIM = [
+    ['hug', 'lean', 'Тэврэх'], ['heart', 'lens', 'Зүрх'], ['peace', 'peace', 'Хоёр хуруу'],
+    ['cool', 'cool', 'Тайван'], ['strong', 'strong', 'Хүчтэй'], ['wave', 'wave', 'Даллах']
+];
+const SF_POSE_HER = [
+    ['lean', 'lean', 'Наалдах'], ['heart', 'lens', 'Зүрх'], ['cheek', 'cute', 'Хацар'],
+    ['peace', 'peace', 'Хоёр хуруу'], ['bunny', 'bunny', 'Туулайн чих'], ['kiss', 'kiss', 'Үнсэлт']
+];
+const SF_POSE_FACE_HIM = { hug: 'smile', heart: 'laugh', peace: 'smile', cool: 'wink', strong: 'laugh', wave: 'laugh' };
+const SF_POSE_FACE_HER = { lean: 'shy', heart: 'wink', cheek: 'wink', peace: 'laugh', bunny: 'wink', kiss: 'kiss' };
 const EM_POSE = [
     ['none', 'none', 'Энгийн'], ['peace', 'peace', 'Хоёр хуруу'], ['wave', 'wave', 'Даллах'],
     ['heart', 'heart', 'Зүрх'], ['cheer', 'cheer', 'Баярлах'], ['cheek', 'cheek', 'Хацар'], ['cool', 'cool', 'Тайван']
@@ -9891,9 +10013,8 @@ const SF_FILTERS = [
     ['dreamy', 'Мөрөөдлийн', 'saturate(1.18) brightness(1.09) contrast(0.94) hue-rotate(-8deg)'],
     ['bw', 'Сонгодог', 'grayscale(1) contrast(1.14) brightness(1.03)']
 ];
-const SF_POSE_FACE = { peace: null, lean: ['smile', 'shy'], lens: ['laugh', 'wink'], bunny: ['wink', 'wink'], cute: ['wow', 'kiss'], strong: ['angry', 'wow'] };
-// Anatomically verified non-overlapping couple separation (HIM outer shoulder 0.237m + HER outer shoulder/skirt 0.28m)
-const SF_POSE_GAP = { peace: 0.56, lean: 0.54, lens: 0.56, bunny: 0.52, cute: 0.58, strong: 0.62 };
+const SF_POSE_FACE = { peace: null, lean: ['smile', 'shy'], lens: ['laugh', 'wink'], bunny: ['wink', 'wink'], cute: ['wow', 'kiss'], strong: ['laugh', 'wink'] };
+const SF_POSE_GAP = { peace: 0.35, lean: 0.33, lens: 0.35, bunny: 0.36, cute: 0.35, strong: 0.36 };
 const _ps = { sh: new V3(), d: new V3(), hd: new V3(), ch: new V3(), pv: new V3(), o: new V3(), q: new Q4() };
 function safeArmTarget(A, side, rawTgt, out, avoidA) {
     const D = A.D, sPos = A.arms[side].sh.getWorldPosition(_ps.sh);
@@ -10659,7 +10780,7 @@ const PianoSys = {
 };
 
 const Selfie = {
-    on: false, cam: 'solo', coupleSub: 'arm', pose: 'peace', filter: 'none', zoom: 1, timer: 0,
+    on: false, cam: 'solo', coupleSub: 'arm', pose: 'peace', poseHim: 'hug', poseHer: 'lean', filter: 'none', zoom: 1, timer: 0,
     aimYaw: 0, aimPitch: 0.02, holder: null, other: null, cx: 0, cz: 0, yaw: 0,
     counting: false, captureNext: false, shots: [], fov0: 55, handT: new V3(), _hangIdx: 0,
     toggle() { if (this.on) this.close(); else if (playing() && !editorOpen) this.open(); },
@@ -10724,28 +10845,45 @@ const Selfie = {
     },
     placeCouple() {
         const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-        const half = (SF_POSE_GAP[this.pose] || 0.44) / 2, back = this.pose === 'bunny' ? 0.22 : this.pose === 'strong' ? 0.14 : this.pose === 'lean' ? 0.10 : 0.055;
+        const cozy = this.poseHim === 'hug' || this.poseHer === 'lean';
+        const bunny = this.poseHer === 'bunny';
+        const half = (cozy ? 0.33 : bunny ? 0.36 : 0.35) / 2;
+        const backHim = cozy ? 0.055 : 0.025, backHer = bunny ? 0.08 : 0;
+        const turnIn = cozy ? 0.18 : 0.13;
         const place = (A, side, b) => {
             let x = this.cx + rx * half * side - fx * b, z = this.cz + rz * half * side - fz * b;
             const ok = (x, z) => ENGINE_MODE || walkable(x, z);
             if (!ok(x, z)) { x = this.cx + rx * half * side; z = this.cz + rz * half * side; }
             if (!ok(x, z)) { x = A.root.position.x; z = A.root.position.z; }
-            A.root.position.set(x, 0, z); A.heading = this.yaw; A.mode = 'selfie'; A.speed = 0; A.mb = 0; A.vel.set(0, 0, 0);
+            A.root.position.set(x, 0, z); A.heading = this.yaw - side * turnIn; A.mode = 'selfie'; A.speed = 0; A.mb = 0; A.vel.set(0, 0, 0);
         };
-        place(this.holder, 1, back); place(this.other, -1, 0);
+        // Always place HIM on screen-left (-R) and HER on screen-right (+R) so masculine/feminine poses never swap
+        place(HIM, -1, backHim); place(HER, 1, backHer);
     },
-    setPose(id, fromRemote) {
-        if (!SF_POSE.some(p => p[0] === id)) id = 'peace';
-        this.pose = id;
+    setPoseFor(who, id, fromRemote) {
+        const isHim = who === 'him';
+        const list = isHim ? SF_POSE_HIM : SF_POSE_HER;
+        if (!list.some(p => p[0] === id)) id = list[0][0];
+        if (isHim) this.poseHim = id; else this.poseHer = id;
         if (this.cam === 'couple') {
             this.placeCouple();
-            const faces = SF_POSE_FACE[id];
-            if (faces) {
-                const mine = me === this.holder ? faces[0] : faces[1], theirs = me === this.holder ? faces[1] : faces[0];
-                setExpr(me, mine);
-                if (!MP.open) setExpr(partner, theirs);
-                else if (!fromRemote) MP.send({ t: 'sf-expr', ex: mine });
+            const targetA = isHim ? HIM : HER;
+            const face = (isHim ? SF_POSE_FACE_HIM : SF_POSE_FACE_HER)[id];
+            if (face && (!MP.open || targetA === me)) {
+                setExpr(targetA, face);
+                if (!fromRemote && MP.open && targetA === me) MP.send({ t: 'sf-expr', ex: face });
             }
+            if (!fromRemote && MP.open) MP.send({ t: 'sf-pose', who, pose: id });
+        }
+        this.render();
+    },
+    setPose(id, fromRemote) {
+        const map = { peace: ['peace', 'peace'], lean: ['hug', 'lean'], lens: ['heart', 'heart'], bunny: ['cool', 'bunny'], cute: ['hug', 'cheek'], strong: ['strong', 'peace'] };
+        const pair = map[id] || ['hug', 'lean'];
+        this.pose = id; this.poseHim = pair[0]; this.poseHer = pair[1];
+        if (this.cam === 'couple') {
+            this.placeCouple();
+            if (!MP.open) { setExpr(HIM, SF_POSE_FACE_HIM[pair[0]] || 'smile'); setExpr(HER, SF_POSE_FACE_HER[pair[1]] || 'smile'); }
             if (!fromRemote && MP.open) MP.send({ t: 'sf-pose', pose: id });
         }
         this.render();
@@ -10767,7 +10905,7 @@ const Selfie = {
         if (d.t === 'sf-open') this.open({ cx: d.cx, cz: d.cz, yaw: d.yaw, holder: d.holder, couple: 1 }, true);
         else if (d.t === 'sf-close') { if (this.cam === 'couple') this.close(true); }
         else if (d.t === 'sf-expr') { setExpr(partner, d.ex); }
-        else if (d.t === 'sf-pose') this.setPose(d.pose, true);
+        else if (d.t === 'sf-pose') { if (d.who) this.setPoseFor(d.who, d.pose, true); else this.setPose(d.pose, true); }
         else if (d.t === 'sf-shot') { if (this.cam === 'couple') this.shoot(true); }
     },
     render() {
@@ -10797,27 +10935,35 @@ const Selfie = {
             });
         }
         const v = $('sf-view'); if (v) v.classList.toggle('aim', this.cam === 'rear' || this.cam === 'solo');
-        const rowMe = $('sf-row-me'), rowPt = $('sf-row-pt'), rowPose = $('sf-row-pose');
+        const rowMe = $('sf-row-me'), rowPt = $('sf-row-pt'), rowPose = $('sf-row-pose'), rowHim = $('sf-row-pose-him'), rowHer = $('sf-row-pose-her');
         if (this.cam === 'rear') {
-            if (rowMe) rowMe.style.display = 'none';
-            if (rowPt) rowPt.style.display = 'none';
-            if (rowPose) rowPose.style.display = 'none';
+            [rowMe, rowPt, rowPose, rowHim, rowHer].forEach(r => { if (r) r.style.display = 'none'; });
             $('sf-badge-t').textContent = 'АРЫН КАМЕР · ХАЙРТДАА ЗУРАГ ДАРАХ';
         } else if (this.cam === 'solo') {
             if (rowMe) rowMe.style.display = '';
             if (rowPt) rowPt.style.display = 'none';
             if (rowPose) rowPose.style.display = '';
+            if (rowHim) rowHim.style.display = 'none';
+            if (rowHer) rowHer.style.display = 'none';
             chips('sf-row-me', 'Миний царай', SF_EXPR, me.expr || 'smile', id => EmoteSys.setMyExpr(id), false);
             chips('sf-row-pose', 'Поз', EM_POSE, me.freePose || 'none', id => EmoteSys.setMyPose(id), true);
             $('sf-badge-t').textContent = 'УРД КАМЕР · СЕЛФИ';
         } else {
             if (rowMe) rowMe.style.display = '';
-            if (rowPose) rowPose.style.display = '';
+            if (rowPose) rowPose.style.display = 'none';
             const myName = me === HIM ? data.him : data.her, ptName = partner === HIM ? data.him : data.her;
             chips('sf-row-me', MP.open ? 'Миний царай' : (myName || 'Би'), SF_EXPR, me.expr || 'smile', id => { setExpr(me, id); MP.send({ t: 'sf-expr', ex: id }); this.render(); }, false);
-            if (MP.open) rowPt.style.display = 'none';
-            else { rowPt.style.display = ''; chips('sf-row-pt', ptName || 'Хайрт', SF_EXPR, partner.expr || 'smile', id => { setExpr(partner, id); this.render(); }, false); }
-            chips('sf-row-pose', 'Байрлал', SF_POSE, this.pose, id => this.setPose(id), true);
+            if (MP.open) {
+                if (rowPt) rowPt.style.display = 'none';
+                if (rowHim) rowHim.style.display = me === HIM ? '' : 'none';
+                if (rowHer) rowHer.style.display = me === HER ? '' : 'none';
+                if (me === HIM) chips('sf-row-pose-him', (data.him || 'Эрэгтэй') + ' поз', SF_POSE_HIM, this.poseHim, id => this.setPoseFor('him', id), true);
+                else chips('sf-row-pose-her', (data.her || 'Эмэгтэй') + ' поз', SF_POSE_HER, this.poseHer, id => this.setPoseFor('her', id), true);
+            } else {
+                if (rowPt) { rowPt.style.display = ''; chips('sf-row-pt', ptName || 'Хайрт', SF_EXPR, partner.expr || 'smile', id => { setExpr(partner, id); this.render(); }, false); }
+                if (rowHim) { rowHim.style.display = ''; chips('sf-row-pose-him', (data.him || 'Эрэгтэй') + ' поз', SF_POSE_HIM, this.poseHim, id => this.setPoseFor('him', id), true); }
+                if (rowHer) { rowHer.style.display = ''; chips('sf-row-pose-her', (data.her || 'Эмэгтэй') + ' поз', SF_POSE_HER, this.poseHer, id => this.setPoseFor('her', id), true); }
+            }
             $('sf-badge-t').textContent = this.coupleSub === 'arm' ? 'ХАМТ · СЕЛФИ' : 'ХАМТ · БҮТЭН БИЕ';
         }
     },
@@ -10866,16 +11012,15 @@ const Selfie = {
         }
         const F = _v3.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), M = this.headMid(_cl2);
         if (this.coupleSub === 'arm') {
-            const S = this.holder.arms.L.sh.getWorldPosition(_v4);
+            const S = HER.arms.L.sh.getWorldPosition(_v4);
             const R = _v6.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-            const tall = this.pose === 'strong' || this.pose === 'bunny' ? 0.07 : 0;
-            cp.copy(M).addScaledVector(F, 1.0 + tall * 1.2).addScaledVector(R, 0.08); cp.y += 0.1 + tall * 0.7;
-            // Angle holder's camera-arm gently down-forward below viewfinder so hand never blocks bottom-right frame
-            this.handT.copy(S).addScaledVector(R, 0.14).addScaledVector(F, 0.30);
-            this.handT.y -= 0.34;
-            cl.copy(M); cl.y += tall;
+            const tall = this.poseHer === 'bunny' || this.poseHim === 'strong' ? 0.05 : 0;
+            cp.copy(M).addScaledVector(F, 1.22 + tall * 1.1).addScaledVector(R, 0.01); cp.y += 0.05 + tall * 0.5;
+            this.handT.copy(S).addScaledVector(R, 0.14).addScaledVector(F, 0.28);
+            this.handT.y -= 0.36;
+            cl.copy(M); cl.y += tall - 0.05;
         } else {
-            const tallF = this.pose === 'strong' || this.pose === 'bunny' ? 0.16 : 0;
+            const tallF = this.poseHer === 'bunny' || this.poseHim === 'strong' ? 0.14 : 0;
             const wantD = 3.05 + tallF * 1.4;
             cl.copy(M); cl.y -= 0.18 - tallF * 0.85;
             _v4.copy(F).multiplyScalar(wantD); _v4.y = (M.y - 0.06 + tallF * 0.35) - cl.y;
@@ -10886,19 +11031,18 @@ const Selfie = {
     },
     arms() {
         if (this.cam !== 'couple') return;
-        const H = this.holder, O = this.other;
         const F = this._F || (this._F = new V3()), R = this._R || (this._R = new V3()), U = this._U || (this._U = new V3(0, 1, 0));
         F.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); R.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-        const pool = this._pool || (this._pool = Array.from({ length: 56 }, () => new V3())); let pi = 0;
+        const pool = this._pool || (this._pool = Array.from({ length: 64 }, () => new V3())); let pi = 0;
         const v = () => pool[pi++].set(0, 0, 0);
-        const head = A => A.head.getWorldPosition(v()), shoulder = (A, s) => A.arms[s].sh.getWorldPosition(v());
+        const head = A => A.head.getWorldPosition(v()), chest = A => A.chest.getWorldPosition(v()), shoulder = (A, s) => A.arms[s].sh.getWorldPosition(v());
         const at = (base, r, u, f) => v().copy(base).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, f);
         const dir = (r, u, f) => v().set(0, 0, 0).addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, f);
         const shapes = [], aims = [];
-        [H, O].forEach(A => { A.ik.L.w = 0; A.ik.R.w = 0; });
-        const arm = (A, s, target, pr, pu, pf, shape, finger, palm) => {
-            const k = A.ik[s], other = A === H ? O : H;
-            safeArmTarget(A, s, target, k.t, other);
+        [HIM, HER].forEach(A => { A.ik.L.w = 0; A.ik.R.w = 0; });
+        const arm = (A, s, target, pr, pu, pf, shape, finger, palm, raw) => {
+            const k = A.ik[s], other = A === HIM ? HER : HIM;
+            if (raw) k.t.copy(target); else safeArmTarget(A, s, target, k.t, other);
             k.w = 1;
             const sh = shoulder(A, s);
             if (pr == null) {
@@ -10911,55 +11055,75 @@ const Selfie = {
             if (shape) shapes.push([A, s, shape]);
             if (finger) aims.push([A, s, finger, palm]);
         };
-        const hH = head(H), hO = head(O), mid = v().addVectors(hH, hO).multiplyScalar(0.5);
-        const friend = this.coupleSub !== 'arm';
-        const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * (friend ? 0.20 : 0.16), -0.02, 0.16), out * 0.34, -0.58, 0.12, 'peace', dir(out * 0.14, 1, 0.05), dir(0, 0, 1));
-        switch (this.pose) {
-            case 'lean':
-                // Zero-clipping romantic lean: H rests inner R hand softly at O's near back-waist edge; O rests inner L hand gently forward on H's near shoulder/chest edge
-                arm(H, 'R', at(O.chest.getWorldPosition(v()), 0.16, -0.14, -0.14), -0.20, -0.48, -0.28, 'open', dir(-0.55, -0.35, 0.55), dir(0, 0, 1));
-                arm(O, 'L', at(H.chest.getWorldPosition(v()), -0.13, -0.08, 0.20), 0.18, -0.52, 0.26, 'open', dir(0.55, 0.52, -0.42), dir(0, 0, -1));
-                vSign(O, 'R', hO, -1);
-                if (friend) vSign(H, 'L', hH, 1);
+        const hHim = head(HIM), hHer = head(HER), chHim = chest(HIM), chHer = chest(HER);
+        const chMid = v().addVectors(chHim, chHer).multiplyScalar(0.5);
+        // Exact shared couple heart center cleanly below both chins & in front of both chests
+        const heartP = at(chMid, 0, 0.08, 0.31);
+
+        // --- HIM (standing screen-LEFT at -R; L = inner arm toward HER, R = outer arm on screen-LEFT) ---
+        switch (this.poseHim) {
+            case 'hug':
+                // Warm gentlemanly embrace: HIM wraps inner L arm cleanly behind HER's shoulder
+                arm(HIM, 'L', at(chHer, 0.06, 0.05, -0.19), -0.06, -0.44, -0.22, 'open', dir(0.65, -0.20, 0.50), dir(0, 0, 1));
                 break;
-            case 'lens': {
-                // Crisp, unmistakable two-hand couple heart cleanly forward of both chests with flared elbows (zero rib clipping)
-                const P = at(mid, 0, -0.05, 0.28);
-                arm(H, 'R', at(P, 0.058, -0.01, 0), -0.28, -0.48, 0.24, 'cup', dir(-0.58, 0.80, 0.06), dir(-0.85, -0.45, 0.15));
-                arm(O, 'L', at(P, -0.058, -0.01, 0), 0.28, -0.48, 0.24, 'cup', dir(0.58, 0.80, 0.06), dir(0.85, -0.45, 0.15));
+            case 'heart':
+                // Analytical left half-heart: natural low-out elbow avoids wrist kink; fingertips & thumb meet HER at center
+                arm(HIM, 'L', at(heartP, -0.088, 0, 0), -0.20, -0.52, 0.18, 'cup', dir(0.38, 0.92, 0.05), dir(0.92, -0.38, 0.05), true);
                 break;
-            }
-            case 'bunny':
-                // High-arcing elbow pole so H's forearm clears cleanly BEHIND & ABOVE O's head without touching shoulder/hair
-                arm(H, 'R', at(hO, 0.03, 0.20, -0.12), -0.32, -0.16, -0.14, 'peace', dir(0, 1, 0.05), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.18, -0.10, 0.14), -0.36, -0.58, 0.14, 'point', dir(0.60, 0.76, -0.16), dir(0, 0, 1));
-                if (friend) vSign(H, 'L', hH, 1);
+            case 'peace':
+                // Natural low-elbow masculine peace sign cleanly inside left frame
+                arm(HIM, 'R', at(hHim, -0.16, -0.05, 0.20), -0.18, -0.66, 0.10, 'peace', dir(-0.08, 1, 0.06), dir(0, 0, 1));
                 break;
-            case 'cute':
-                // Clear outer-cheek poses (fingers rest cleanly beside cheeks, never crossing nose/eyes)
-                arm(O, 'L', at(hO, 0.22, -0.12, 0.16), 0.24, -0.56, 0.24, 'point', dir(-0.42, 0.88, -0.12), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.22, -0.12, 0.16), -0.38, -0.58, 0.14, 'point', dir(0.42, 0.88, -0.12), dir(0, 0, 1));
-                arm(H, 'R', at(hH, -0.14, -0.15, 0.19), -0.24, -0.58, 0.22, 'open', dir(0.45, 0.85, -0.12), dir(0.2, 0.2, -1));
-                if (friend) arm(H, 'L', at(hH, 0.14, -0.15, 0.19), 0.36, -0.58, 0.16, 'open', dir(-0.45, 0.85, -0.12), dir(-0.2, 0.2, -1));
+            case 'cool':
+                // Confident gentleman hand resting cleanly near his bow-tie/lapel
+                arm(HIM, 'R', at(chHim, -0.04, 0.08, 0.22), -0.26, -0.52, 0.16, 'open', dir(0.65, 0.72, -0.15), dir(0.2, 0.1, -1));
                 break;
             case 'strong':
-                // Clean side flex with generous separation between H's bicep and O's shoulder
-                arm(H, 'R', at(shoulder(H, 'R'), -0.05, 0.15, 0.20), -0.14, -0.30, 0.22, 'fist', dir(0.25, 0.94, 0.15), dir(0.92, -0.25, 0.2));
-                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.22, 0.16, 0.12), 0.46, -0.24, 0.10, 'fist', dir(-0.25, 0.94, 0.15), dir(-0.92, -0.25, 0.2));
-                arm(O, 'R', at(hO, -0.18, -0.12, 0.17), -0.34, -0.58, 0.14, 'open', dir(0.42, 0.88, -0.12), dir(0.15, 0.15, -1));
+                // Natural anatomical fist flex: elbow hangs low-forward, fist pulls inward inside bright frame (no L-bracket)
+                arm(HIM, 'R', at(shoulder(HIM, 'R'), 0.02, 0.10, 0.22), -0.16, -0.56, 0.16, 'fist', dir(0.22, 0.96, 0.12), dir(0.88, -0.25, 0.38));
                 break;
-            default:
-                arm(H, 'R', at(hH, -0.14, -0.11, 0.22), -0.26, -0.58, 0.20, 'peace', dir(-0.12, 1, 0.05), dir(0, 0, 1));
-                vSign(O, 'R', hO, -1);
-                if (friend) vSign(H, 'L', hH, 1);
+            case 'wave':
+                // Natural relaxed wave: elbow stays low close to ribs, hand comfortably inside left frame
+                arm(HIM, 'R', at(hHim, -0.15, -0.02, 0.20), -0.14, -0.68, -0.06, 'open', dir(-0.12, 0.98, 0.08), dir(0, 0, 1));
+                break;
         }
-        if (!friend) {
-            const k = H.ik.L;
-            safeArmTarget(H, 'L', this.handT, k.t, O);
+
+        // --- HER (standing screen-RIGHT at +R; R = inner arm toward HIM, L = outer arm on screen-RIGHT) ---
+        switch (this.poseHer) {
+            case 'lean':
+                // Sweet romantic lean: HER rests inner R hand gently on HIM's chest/lapel
+                arm(HER, 'R', at(chHim, 0.10, 0.03, 0.21), 0.14, -0.48, 0.20, 'open', dir(-0.48, 0.76, -0.28), dir(0, 0, -1));
+                break;
+            case 'heart':
+                // Analytical right half-heart (scaled 0.86 to match HIM 1.0): seamless top cleft & bottom V-point
+                arm(HER, 'R', at(heartP, 0.077, 0.008, 0), 0.20, -0.52, 0.18, 'cup', dir(-0.38, 0.92, 0.05), dir(-0.92, -0.38, 0.05), true);
+                break;
+            case 'cheek':
+                // Cute single-hand cheek poke with soft natural elbow
+                arm(HER, 'L', at(hHer, 0.16, -0.08, 0.15), 0.20, -0.64, 0.12, 'point', dir(-0.55, 0.80, -0.15), dir(0, 0, 1));
+                break;
+            case 'peace':
+                // Cute feminine peace sign with relaxed natural elbow
+                arm(HER, 'L', at(hHer, 0.16, -0.04, 0.18), 0.18, -0.64, 0.12, 'peace', dir(0.10, 1, 0.06), dir(0, 0, 1));
+                break;
+            case 'bunny':
+                // Playful bunny ears: elbow stays low & behind shoulders so arm arcs smoothly without jagged elbow bend
+                arm(HER, 'R', at(hHim, 0.05, 0.14, -0.14), 0.06, -0.56, -0.34, 'peace', dir(0, 1, 0.05), dir(0, 0, 1));
+                break;
+            case 'kiss':
+                // Graceful blowing-a-kiss pose: natural wrist alignment, palm tilted gently up-forward below lips
+                arm(HER, 'L', at(hHer, 0.08, -0.12, 0.22), 0.16, -0.64, 0.22, 'open', dir(-0.22, 0.62, 0.75), dir(-0.25, 0.78, -0.56));
+                break;
+        }
+
+        // Only hold invisible camera arm when HER's outer L arm isn't already posing
+        if (this.coupleSub === 'arm' && HER.ik.L.w === 0) {
+            const k = HER.ik.L;
+            safeArmTarget(HER, 'L', this.handT, k.t, HIM);
             k.w = 1;
-            H.arms.L.sh.getWorldPosition(k.pole);
+            HER.arms.L.sh.getWorldPosition(k.pole);
             k.pole.addScaledVector(R, 0.34).addScaledVector(U, -0.58).addScaledVector(F, 0.14);
-            aims.push([H, 'L', dir(-0.15, 0.95, 0.15), dir(-0.25, -0.15, -1)]);
+            aims.push([HER, 'L', dir(-0.15, 0.95, 0.15), dir(-0.25, -0.15, -1)]);
         }
         this.shapes = shapes; this.aims = aims;
     },
@@ -10982,16 +11146,20 @@ const Selfie = {
             }
         }));
         (this.aims || []).forEach(([A, s, fd, pd]) => aimHand(A, s, fd, pd));
-        if (this.coupleSub === 'arm') { const w = this.holder.arms.L.wr, d = w.children[w.children.length - 1]; if (d && d.morphTargetInfluences) d.morphTargetInfluences[0] = 0.72; }
+        if (this.coupleSub === 'arm' && !shapes.some(([B, t]) => B === HER && t === 'L')) {
+            const w = HER.arms.L.wr, d = w.children[w.children.length - 1];
+            if (d && d.morphTargetInfluences) d.morphTargetInfluences[0] = 0.72;
+        }
     },
     lean() {
         if (this.cam !== 'couple') return;
-        // Calibrated warm head/torso lean that keeps shoulders & heads safely clear of intersection
-        const H = this.holder, O = this.other, k = { lean: 0.38, lens: 0.28, bunny: 0.22, cute: 0.22, strong: 0.14 }[this.pose] ?? 0.28;
-        H.spine.rotation.z += 0.032 * k; H.chest.rotation.z += 0.025 * k; H.neck.rotation.z += 0.05 * k; H.head.rotation.z += 0.095 * k;
-        O.spine.rotation.z -= 0.036 * k; O.chest.rotation.z -= 0.028 * k; O.neck.rotation.z -= 0.055 * k; O.head.rotation.z -= 0.105 * k;
-        H.chest.rotation.y -= 0.07 * k; O.chest.rotation.y += 0.08 * k;
-        if (this.coupleSub === 'arm') { H.chest.rotation.y -= 0.05; H.head.rotation.x -= 0.03; O.head.rotation.x -= 0.03; }
+        // Explicit HIM (-R) & HER (+R) warm inward couple lean so they always tilt lovingly toward each other
+        const kHim = this.poseHim === 'hug' ? 1.05 : this.poseHim === 'heart' ? 0.75 : 0.62;
+        const kHer = this.poseHer === 'lean' ? 1.40 : this.poseHer === 'heart' ? 0.80 : (this.poseHer === 'cheek' || this.poseHer === 'kiss') ? 0.72 : 0.62;
+        HIM.spine.rotation.z -= 0.036 * kHim; HIM.chest.rotation.z -= 0.034 * kHim; HIM.neck.rotation.z -= 0.055 * kHim; HIM.head.rotation.z -= 0.095 * kHim;
+        HER.spine.rotation.z += 0.048 * kHer; HER.chest.rotation.z += 0.044 * kHer; HER.neck.rotation.z += 0.078 * kHer; HER.head.rotation.z += 0.135 * kHer;
+        HIM.chest.rotation.y += 0.08 * kHim; HER.chest.rotation.y -= 0.09 * kHer;
+        if (this.coupleSub === 'arm') { HIM.head.rotation.x -= 0.025; HER.head.rotation.x -= 0.025; }
     },
     shoot(fromRemote) {
         if (!this.on || this.counting) return;
@@ -14269,10 +14437,18 @@ const GazeboScene = {
         this.speechHalo.visible = false;
         scene.add(this.speechHalo);
 
-        // 32 floating golden dust motes inside the spotlight cone (1 draw call)
-        const dustN = 32, dustArr = new Float32Array(dustN * 3);
+        // Warm cinema rim-light + rose-gold facial key light on the speaker
+        this.speechRim = new THREE.PointLight(0xffc978, 0, 5.5, 1.4);
+        this.speechRim.position.set(CX, 2.25, this.SPEAKER_Z - 0.65);
+        scene.add(this.speechRim);
+        this.speechKey = new THREE.PointLight(0xffe7cc, 0, 5.0, 1.5);
+        this.speechKey.position.set(CX + 0.55, 1.72, this.SPEAKER_Z + 0.85);
+        scene.add(this.speechKey);
+
+        // 48 floating golden bokeh orbs inside the spotlight cone (1 draw call)
+        const dustN = 48, dustArr = new Float32Array(dustN * 3);
         for (let i = 0; i < dustN; i++) {
-            const a = Math.random() * TAU, r = Math.random() * 0.85;
+            const a = Math.random() * TAU, r = Math.random() * 1.15;
             dustArr[i * 3] = Math.cos(a) * r; dustArr[i * 3 + 1] = 0.2 + Math.random() * 3.1; dustArr[i * 3 + 2] = Math.sin(a) * r;
         }
         const dustGeo = new THREE.BufferGeometry();
@@ -14280,12 +14456,12 @@ const GazeboScene = {
         this._dustPos = dustArr;
         const dustTex = canvasTex(64, 64, (ctx, w, h) => {
             const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-            g.addColorStop(0, 'rgba(255,244,210,1)');
-            g.addColorStop(0.35, 'rgba(255,222,155,0.65)');
-            g.addColorStop(1, 'rgba(255,200,120,0)');
+            g.addColorStop(0, 'rgba(255,248,224,1)');
+            g.addColorStop(0.35, 'rgba(255,220,148,0.68)');
+            g.addColorStop(1, 'rgba(255,190,110,0)');
             ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
         });
-        this.speechDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: dustTex, color: 0xffe7b2, size: 0.12, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        this.speechDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: dustTex, color: 0xffe8b5, size: 0.14, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
         this.speechDust.position.set(CX, 0, this.SPEAKER_Z);
         this.speechDust.visible = false;
         scene.add(this.speechDust);
@@ -14846,36 +15022,50 @@ const GazeboScene = {
             if (typeof dirLight !== 'undefined' && dirLight) this._baseDir = dirLight.intensity;
             if (scene.fog) this._baseFog = scene.fog.density;
         }
-        this.dimT = damp(this.dimT, drama ? 1 : 0, 2.4, dt);
+        // Subtle cinema letterbox bars during gazebo speech (never fights Dance/Intro)
+        const wantCine = drama && this.camActive() && !Selfie.on;
+        if (wantCine !== !!this._gzCine) {
+            this._gzCine = wantCine;
+            document.body.classList.toggle('cine', wantCine);
+        }
+        this.dimT = damp(this.dimT, drama ? 1 : 0, 2.6, dt);
         if (this.dimT > 0.002 || prevDim > 0.002) {
             const k = this.dimT;
-            if (dyn.hemi) dyn.hemi.intensity = lerp(this._baseHemi, this._baseHemi * 0.34, k);
-            if (typeof dirLight !== 'undefined' && dirLight) dirLight.intensity = lerp(this._baseDir, this._baseDir * 0.20, k);
-            if (scene.fog) scene.fog.density = lerp(this._baseFog, this._baseFog + 0.0022, k);
+            if (dyn.hemi) dyn.hemi.intensity = lerp(this._baseHemi, this._baseHemi * 0.10, k);
+            if (typeof dirLight !== 'undefined' && dirLight) dirLight.intensity = lerp(this._baseDir, this._baseDir * 0.06, k);
+            if (scene.fog) scene.fog.density = lerp(this._baseFog, this._baseFog + 0.0085, k);
         }
         const spX = this.speaker ? this.speaker.root.position.x : this.CX;
         const spZ = this.speaker ? this.speaker.root.position.z : this.SPEAKER_Z;
         if (this.speechSpot) {
-            this.speechSpot.position.set(damp(this.speechSpot.position.x, spX, 4, dt), 3.95, damp(this.speechSpot.position.z, spZ + 0.52, 4, dt));
-            this.speechSpot.target.position.set(damp(this.speechSpot.target.position.x, spX, 5, dt), this.phase === 'presenting' && this.presentMode === 'kneel' ? 0.92 : 1.28, damp(this.speechSpot.target.position.z, spZ, 5, dt));
+            this.speechSpot.position.set(damp(this.speechSpot.position.x, spX, 4, dt), 3.95, damp(this.speechSpot.position.z, spZ + 0.55, 4, dt));
+            this.speechSpot.target.position.set(damp(this.speechSpot.target.position.x, spX, 5, dt), this.phase === 'presenting' && this.presentMode === 'kneel' ? 0.92 : 1.32, damp(this.speechSpot.target.position.z, spZ, 5, dt));
             this.speechSpot.target.updateMatrixWorld();
-            const spotTarget = drama ? (5.2 + Math.sin(t * 2.4) * 0.25) : 0;
+            const spotTarget = drama ? (6.8 + Math.sin(t * 2.4) * 0.3) : 0;
             this.speechSpot.intensity = damp(this.speechSpot.intensity, spotTarget, 3.2, dt);
+        }
+        if (this.speechRim) {
+            this.speechRim.position.set(damp(this.speechRim.position.x, spX, 5, dt), 2.25, damp(this.speechRim.position.z, spZ - 0.65, 5, dt));
+            this.speechRim.intensity = damp(this.speechRim.intensity, drama ? 2.4 : 0, 3.0, dt);
+        }
+        if (this.speechKey) {
+            this.speechKey.position.set(damp(this.speechKey.position.x, spX + 0.55, 5, dt), 1.72, damp(this.speechKey.position.z, spZ + 0.85, 5, dt));
+            this.speechKey.intensity = damp(this.speechKey.intensity, drama ? 1.75 : 0, 3.0, dt);
         }
         if (this.speechBeam) {
             this.speechBeam.position.set(damp(this.speechBeam.position.x, spX, 5, dt), 1.98, damp(this.speechBeam.position.z, spZ, 5, dt));
-            const bOp = drama ? (0.22 + Math.sin(t * 1.9) * 0.025) : 0;
+            const bOp = drama ? (0.30 + Math.sin(t * 1.9) * 0.03) : 0;
             this.speechBeam.material.opacity = damp(this.speechBeam.material.opacity, bOp, 3.0, dt);
             this.speechBeam.visible = this.speechBeam.material.opacity > 0.005;
         }
         if (this.speechHalo) {
             this.speechHalo.position.set(this.speechBeam ? this.speechBeam.position.x : spX, 0.028, this.speechBeam ? this.speechBeam.position.z : spZ);
-            this.speechHalo.material.opacity = damp(this.speechHalo.material.opacity, drama ? 0.44 : 0, 3.0, dt);
+            this.speechHalo.material.opacity = damp(this.speechHalo.material.opacity, drama ? 0.52 : 0, 3.0, dt);
             this.speechHalo.visible = this.speechHalo.material.opacity > 0.005;
         }
         if (this.speechDust && this._dustPos) {
             this.speechDust.position.set(this.speechBeam ? this.speechBeam.position.x : spX, 0, this.speechBeam ? this.speechBeam.position.z : spZ);
-            this.speechDust.material.opacity = damp(this.speechDust.material.opacity, drama ? 0.72 : 0, 2.8, dt);
+            this.speechDust.material.opacity = damp(this.speechDust.material.opacity, drama ? 0.88 : 0, 2.8, dt);
             this.speechDust.visible = this.speechDust.material.opacity > 0.01;
             if (this.speechDust.visible) {
                 const arr = this._dustPos;
@@ -14889,15 +15079,15 @@ const GazeboScene = {
         }
         // Smooth cinema portrait FOV inside Gazebo (restores to 55 cleanly when leaving, never fights Selfie)
         if (typeof camera !== 'undefined' && !Selfie.on && !ENGINE_MODE) {
-            const wantFov = this.camActive() ? (this.listener === me ? (this.phase === 'presenting' ? 46 : 42) : 44) : 55;
+            const wantFov = this.camActive() ? (this.listener === me ? (this.phase === 'presenting' ? 44 : 37) : 42) : 55;
             if (Math.abs(camera.fov - wantFov) > 0.08) {
                 camera.fov = damp(camera.fov, wantFov, 4.2, dt);
                 camera.updateProjectionMatrix();
             }
         }
-        // Pavilion ambient chandelier light dims slightly during speech so the spotlight steals the show
+        // Pavilion ambient chandelier light dims deeply during speech so the golden spotlight steals the show
         if (this.spotLight) {
-            const targetI = this.phase === 'celebrating' ? 2.5 : drama ? 0.72 : this.active ? 1.55 : 1.15;
+            const targetI = this.phase === 'celebrating' ? 2.5 : drama ? 0.28 : this.active ? 1.55 : 1.15;
             this.spotLight.intensity = damp(this.spotLight.intensity, targetI + Math.sin(t * 2.2) * 0.06, 3.5, dt);
         }
         // Celebration rose petal rain
@@ -15106,15 +15296,16 @@ const GazeboScene = {
 
     camTarget(cp, cl) {
         if (this.listener === me) {
-            // Intimate, cinematic eye-level Sofa POV (closer warm framing looking gently UP at the spotlighted speaker!)
+            // Intimate, cinematic medium-closeup Sofa POV with gentle slow breathing drift
             const isPres = this.phase === 'presenting' || this.phase === 'choose';
             const isWalk = this.phase === 'walkout';
-            const zOff = isPres ? 0.16 : isWalk ? 0.40 : 0.72;
-            const eyeY = isPres ? 1.05 : 1.09;
-            cp.set(this.CX, eyeY, this.SOFA_Z - zOff);
+            const zOff = isPres ? 0.16 : isWalk ? 0.45 : 0.92;
+            const eyeY = isPres ? 1.05 : 1.14;
+            const swayX = this.phase === 'speaking' ? Math.sin(this.t * 0.45) * 0.08 : 0;
+            cp.set(this.CX + swayX, eyeY, this.SOFA_Z - zOff);
             const tx = this.speaker ? this.speaker.root.position.x : this.CX;
             const tz = this.speaker ? this.speaker.root.position.z : this.SPEAKER_Z;
-            const ty = this.phase === 'presenting' && this.presentMode === 'kneel' ? lerp(1.44, 1.00, ease(this.presB)) : 1.46;
+            const ty = this.phase === 'presenting' && this.presentMode === 'kneel' ? lerp(1.44, 1.00, ease(this.presB)) : 1.45;
             const dx = tx - cp.x, dz = tz - cp.z, dist = Math.max(0.8, Math.hypot(dx, dz));
             const baseYaw = Math.atan2(dx, dz) + this.yo;
             const basePitch = Math.atan2(ty - cp.y, dist) + this.po;
