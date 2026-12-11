@@ -143,7 +143,7 @@ body:not(.playing) #hud>*{pointer-events:none}
 #prompt{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 52px);transform:translate(-50%,14px);opacity:0;pointer-events:none!important;transition:opacity .25s,transform .35s cubic-bezier(.22,1,.36,1)}
 #prompt.show{opacity:1;transform:translate(-50%,0);pointer-events:auto!important}
 #prompt-btn{display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border-radius:999px;font-size:14.5px;font-weight:500;white-space:nowrap;border:1px solid rgba(232,195,142,.65);box-shadow:0 10px 30px rgba(232,195,142,.22)}
-body.touch #prompt-btn{padding:10px 18px}
+body.touch #prompt-btn{min-height:44px;padding:11px 20px}
 kbd{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 9px;border-radius:9px;background:linear-gradient(180deg,#fff6e6,#e8cf9f);color:#22161a;font:700 14px Inter,sans-serif;box-shadow:0 3px 0 #9c7a4e}
 body.touch kbd{display:none}
 #prompt-ic{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:var(--gold2)}
@@ -156,7 +156,7 @@ body.touch #help{display:none}
 body.touch.playing #joy{display:block}
 body.touch.playing.joying #joy{opacity:1}
 body.cine #joy,body.insp #joy,body.lett #joy,body.dancing #joy,body.cinema-open #joy,body.piano-open #joy,body.emote-open #joy,body.sledding #joy,body.mg-ctrl #joy,body.ln-open #joy,body.qz-open #joy,body.voice-open #joy,body.jb-open #joy,body.cn-open #joy,body.tk-open #joy,body.gz-open #joy{opacity:0!important;pointer-events:none!important;display:none!important}
-body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.sledding #hud-tl,body.sledding #hud-tr,body.sledding .bubble,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar,body.mg-ctrl .bubble,body.cinema-open #act,body.piano-open #act,body.emote-open #act,body.ln-open #act,body.qz-open #act,body.voice-open #act,body.jb-open #act,body.cn-open #act,body.tk-open #act,body.gz-open #act,body.gz-open #prompt,body.gz-open #chat-bar,body.selfie .bubble,body.cinema-open .bubble,body.dancing .bubble{opacity:0!important;pointer-events:none!important;display:none!important}
+body.sledding #act,body.sledding #prompt,body.sledding #chat-bar,body.sledding #hud-tl,body.sledding #hud-tr,body.sledding .bubble,body.mg-ctrl #act,body.mg-ctrl #prompt,body.mg-ctrl #chat-bar,body.mg-ctrl .bubble,body.cinema-open #act,body.piano-open #act,body.emote-open #act,body.ln-open #act,body.qz-open #act,body.voice-open #act,body.jb-open #act,body.cn-open #act,body.tk-open #act,body.gz-open #act,body.gz-open #prompt,body.gz-open #chat-bar,body.gz-open #help,body.selfie .bubble,body.cinema-open .bubble,body.dancing .bubble{opacity:0!important;pointer-events:none!important;display:none!important}
 #joy-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(232,195,142,.52);background:radial-gradient(circle,rgba(24,16,21,.22),rgba(24,16,21,.56));box-shadow:inset 0 0 18px rgba(232,195,142,.1),0 8px 24px rgba(0,0,0,.32)}
 #joy-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(232,195,142,.22);pointer-events:none}
 #joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5e2,#e6bf8c 55%,#a8704f);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 2px rgba(255,255,255,.55);transition:transform .12s ease-out}
@@ -452,10 +452,11 @@ body.dining #prompt,body.dining #joy,body.dining #act,body.dining #help,body.din
 #dn-list img{width:34px;height:34px;border-radius:50%;border:1px solid rgba(240,207,150,.5);background:#1c0d12}
 #dn-bar{position:fixed;z-index:40;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translate(-50%,20px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:94vw;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s cubic-bezier(.22,1,.36,1)}
 #dn-bar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-#dn-bar button{border:1px solid rgba(240,207,150,.45);border-radius:999px;padding:10px 16px;background:rgba(22,10,15,.86);color:#fff4e6;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#dn-bar button{min-height:44px;border:1px solid rgba(240,207,150,.45);border-radius:999px;padding:10px 18px;background:rgba(22,10,15,.86);color:#fff4e6;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .12s,filter .15s,background .15s}
+#dn-bar button:active{transform:scale(.96)}
 #dn-bar button.gold{background:linear-gradient(180deg,#f6dfae,#d8ad62);color:#2a1218;border-color:transparent}
 
-@media (max-height:620px){#selfie .sf-bot{gap:6px;padding-top:6px}#sf-shutter{width:62px;height:62px}#selfie .sf-chip{height:34px}}
+@media (max-height:620px){#selfie .sf-bot{gap:3px;padding:5px 10px calc(6px + env(safe-area-inset-bottom))}#sf-shutter{width:54px;height:54px}#selfie .sf-chip{height:26px;padding:0 8px;font-size:11px}}
 @media (prefers-reduced-motion:reduce){#sf-count.pop{animation-duration:.01ms}}
 
 /* ---------- Welcome Game Guide Popup (#guide-modal) ---------- */
@@ -564,7 +565,7 @@ body.touch.cinema-open #act{opacity:0!important;pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){.rl-ic svg{animation:none}}
 body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
-#gz-ui{position:fixed;inset:0;z-index:38;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 16px max(22px,env(safe-area-inset-bottom));gap:10px}
+#gz-ui{position:fixed;inset:0;z-index:58;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 16px max(22px,env(safe-area-inset-bottom));gap:10px}
 #gz-ui.hidden,body.selfie #gz-ui{display:none!important}
 #gz-sub{pointer-events:none;max-width:min(520px,92vw);padding:12px 18px;border-radius:16px;text-align:center;border:1px solid rgba(235,200,138,.36);background:rgba(18,9,15,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.42)}
 #gz-sub.hidden{display:none}
@@ -575,8 +576,8 @@ body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.t
 #gz-tease{pointer-events:none;max-width:min(400px,88vw);padding:11px 18px;border-radius:999px;font:600 13.5px/1.3 Inter,sans-serif;color:#fff4e2;background:linear-gradient(135deg,rgba(166,40,68,.92),rgba(116,22,46,.92));border:1px solid rgba(246,208,148,.58);box-shadow:0 10px 28px rgba(130,20,48,.48);animation:gzPop .36s cubic-bezier(.2,1.3,.4,1)}
 #gz-tease.hidden{display:none}
 @keyframes gzPop{0%{transform:scale(.82) translateY(8px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
-#gz-bar{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border-radius:999px;border:1px solid rgba(235,200,138,.32);background:rgba(18,9,15,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.48)}
-.gz-btn{pointer-events:auto;cursor:pointer;border:1px solid rgba(244,237,225,.2);background:rgba(255,248,240,.08);color:#f7eee2;font:600 12.5px/1 Inter,sans-serif;padding:10px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;transition:transform .16s,background .18s,border-color .18s}
+#gz-bar{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border-radius:999px;border:1px solid rgba(235,200,138,.32);background:rgba(18,9,15,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.48)}
+.gz-btn{pointer-events:auto;touch-action:manipulation;cursor:pointer;border:1px solid rgba(244,237,225,.2);background:rgba(255,248,240,.08);color:#f7eee2;font:600 12.5px/1 Inter,sans-serif;padding:10px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;transition:transform .16s,background .18s,border-color .18s}
 .gz-btn:hover{background:rgba(255,248,240,.15);border-color:rgba(235,200,138,.48)}
 .gz-btn:active{transform:scale(.96)}
 .gz-btn.gold{background:linear-gradient(135deg,#c99568,#f1d29c 58%,#ffefd2);color:#1f1116;border-color:rgba(255,236,196,.7);box-shadow:0 6px 20px rgba(232,192,132,.32)}
@@ -584,6 +585,10 @@ body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.t
 .gz-btn.rose{background:linear-gradient(135deg,#b52a4c,#d94e6e);color:#fff7f0;border-color:rgba(255,206,216,.48)}
 .gz-btn.pulse{animation:gzPulse 1.4s ease-in-out infinite}
 @keyframes gzPulse{0%,100%{box-shadow:0 0 0 0 rgba(243,214,164,.55)}50%{box-shadow:0 0 0 9px rgba(243,214,164,0)}}
+#btn-drop-bq{position:fixed;z-index:36;right:max(18px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 64px);min-height:42px;padding:9px 16px;border-radius:999px;border:1px solid rgba(240,207,150,.55);background:rgba(20,11,16,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#ffe9c2;font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;box-shadow:0 10px 26px rgba(0,0,0,.42);transition:transform .14s,background .18s,opacity .22s}
+#btn-drop-bq:hover{background:rgba(38,20,28,.92)}
+#btn-drop-bq:active{transform:scale(.96)}
+#btn-drop-bq.hidden,body.selfie #btn-drop-bq,body.dining #btn-drop-bq,body.gz-open #btn-drop-bq,body.dancing #btn-drop-bq,body.sledding #btn-drop-bq{display:none!important}
 </style>
 
 <style>
@@ -786,6 +791,7 @@ body.touch .ic-hint {display:none!important}
 
 <!-- HUD -->
 <div id="gz-ui" class="hidden"><div id="gz-sub" class="glass hidden"><div class="gz-sub-lbl" id="gz-sub-lbl"></div><div class="gz-sub-txt" id="gz-sub-txt"></div><div class="gz-prog-track"><div class="gz-prog-fill" id="gz-prog-fill"></div></div></div><div id="gz-tease" class="glass hidden"></div><div id="gz-bar" class="glass"></div></div>
+<button type="button" id="btn-drop-bq" class="hidden" title="Цэцгийн баглааг тавих">💐 Цэцэг тавих</button>
 <div id="hud">
   <div id="hud-tl" class="hc">
     <div id="mini" class="glass" title="Бүтэн газрын зураг нээх (M)"><canvas id="mini-c" width="200" height="200"></canvas><span class="mini-exp" aria-hidden="true">⤢</span></div>
@@ -2383,6 +2389,67 @@ const Audio = {
         if (!this.enabled || !this.ctx) return;
         const t = this.ctx.currentTime;
         [83, 88, 91].forEach((m, i) => this.piano(m, t + i * 0.08, 1.2, 0.28));
+    },
+    smooch() {
+        if (!this.enabled || !this.ctx) return;
+        const ctx = this.ctx;
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const t = ctx.currentTime + 0.01;
+        const sr = ctx.sampleRate;
+        const mkNoise = (dur) => {
+            const len = Math.max(1, Math.floor(sr * dur));
+            const buf = ctx.createBuffer(1, len, sr);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            return src;
+        };
+        // 1) Зөөлөн амьсгаа татах (lip suction)
+        const n1 = mkNoise(0.075);
+        const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.Q.value = 5.2;
+        f1.frequency.setValueAtTime(900, t);
+        f1.frequency.exponentialRampToValueAtTime(2350, t + 0.055);
+        const g1 = ctx.createGain();
+        g1.gain.setValueAtTime(0.0001, t);
+        g1.gain.linearRampToValueAtTime(0.22, t + 0.032);
+        g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        n1.connect(f1); f1.connect(g1); g1.connect(this.sfx);
+        n1.start(t);
+
+        // 2) Уруул салах зөөлөн «чмок» поп (resonant pop)
+        const popT = t + 0.052;
+        const osc = ctx.createOscillator(); osc.type = "sine";
+        osc.frequency.setValueAtTime(440, popT);
+        osc.frequency.exponentialRampToValueAtTime(1520, popT + 0.016);
+        osc.frequency.exponentialRampToValueAtTime(520, popT + 0.055);
+        const gPop = ctx.createGain();
+        gPop.gain.setValueAtTime(0.0001, popT);
+        gPop.gain.linearRampToValueAtTime(0.32, popT + 0.008);
+        gPop.gain.exponentialRampToValueAtTime(0.0001, popT + 0.058);
+        osc.connect(gPop); gPop.connect(this.sfx); gPop.connect(this.verb);
+        osc.start(popT); osc.stop(popT + 0.065);
+
+        const nPop = mkNoise(0.032);
+        const fPop = ctx.createBiquadFilter(); fPop.type = "bandpass"; fPop.frequency.value = 2500; fPop.Q.value = 3.2;
+        const gNPop = ctx.createGain();
+        gNPop.gain.setValueAtTime(0.28, popT);
+        gNPop.gain.exponentialRampToValueAtTime(0.0001, popT + 0.03);
+        nPop.connect(fPop); fPop.connect(gNPop); gNPop.connect(this.sfx);
+        nPop.start(popT);
+
+        // 3) Дулаахан «мваа» амьсгал гаргалт (airy release)
+        const relT = t + 0.088;
+        const n2 = mkNoise(0.16);
+        const f2 = ctx.createBiquadFilter(); f2.type = "bandpass"; f2.Q.value = 2.6;
+        f2.frequency.setValueAtTime(1350, relT);
+        f2.frequency.exponentialRampToValueAtTime(620, relT + 0.14);
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.0001, relT);
+        g2.gain.linearRampToValueAtTime(0.14, relT + 0.024);
+        g2.gain.exponentialRampToValueAtTime(0.0001, relT + 0.15);
+        n2.connect(f2); f2.connect(g2); g2.connect(this.sfx); g2.connect(this.verb);
+        n2.start(relT);
     },
     setFountain() { }
 };
@@ -7057,6 +7124,9 @@ function doSkill() {
     beginSkill(kind, cx, cz, yaw, false);
 }
 function beginSkill(kind, cx, cz, yaw, fromRemote) {
+    if (!Number.isFinite(cx)) cx = (me && Number.isFinite(me.root.position.x)) ? me.root.position.x : 0;
+    if (!Number.isFinite(cz)) cz = (me && Number.isFinite(me.root.position.z)) ? me.root.position.z : 0;
+    if (!Number.isFinite(yaw)) yaw = (me && Number.isFinite(me.heading)) ? me.heading : 0;
     if (Dance.on) stopDance(true);
     if (Insp.on) closeInspect();
     if (Letter.on) closeLetter();
@@ -7096,6 +7166,7 @@ function updateSkill(dt) {
     HER.heading = dampA(HER.heading, Skill.yaw + Math.PI, 9, dt);
     if (!Skill.hearted && t > 1.45) {
         Skill.hearted = true;
+        Audio.smooch();
         heartBurst(Skill.cx, Skill.kind === 'kneel' ? 1.15 : 1.62, Skill.cz, 24);
     }
     if (t >= dur) stopSkill(false);
@@ -7514,7 +7585,7 @@ const unlockMouse = () => { if (document.pointerLockElement) { try { document.ex
 function toggleMouseLock() {
     const cv = renderer && renderer.domElement; if (!cv) return;
     if (document.pointerLockElement === cv) { unlockMouse(); return; }
-    if (!playing() || editorOpen || Selfie.on || Insp.on || Letter.on || Photo.on || MG.on || (typeof WorldMap !== 'undefined' && WorldMap.open) || (typeof EmoteSys !== 'undefined' && EmoteSys.open) || (typeof ScopeView !== 'undefined' && ScopeView.on)) return;
+    if (!playing() || editorOpen || Selfie.on || Insp.on || Letter.on || Photo.on || MG.on || (typeof WorldMap !== 'undefined' && WorldMap.open) || (typeof EmoteSys !== 'undefined' && EmoteSys.open) || (typeof ScopeView !== 'undefined' && ScopeView.on) || (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn())) return;
     try {
         const p = cv.requestPointerLock && cv.requestPointerLock();
         if (p && typeof p.catch === 'function') p.catch(() => { Input.wantLock = performance.now(); });
@@ -7715,12 +7786,15 @@ function stopTour(silent) {
 }
 function goBack() {
     if (typeof GuideModal !== 'undefined' && GuideModal.isOpen) { GuideModal.close(); return; }
+    if (typeof WorldMap !== 'undefined' && WorldMap.open) { WorldMap.close(); return; }
     if (typeof Film !== 'undefined' && Film.focus) { Film.setFocus(false); return; }
     if (Selfie.on) { Selfie.close(); return; }
+    if (typeof VoiceSys !== 'undefined' && VoiceSys.panelOpen) { VoiceSys.togglePanel(false); return; }
     if (typeof WishSys !== 'undefined' && WishSys.isOpen) { WishSys.close(); return; }
     if (typeof CapsuleSys !== 'undefined' && CapsuleSys.isOpen) { CapsuleSys.close(); return; }
     if (typeof PianoSys !== 'undefined' && PianoSys.isOpen) { PianoSys.close(); return; }
     if (typeof EmoteSys !== 'undefined' && EmoteSys.open) { EmoteSys.close(); return; }
+    if (typeof Cocoa3D !== 'undefined' && Cocoa3D.on) { Cocoa3D.cleanup(); return; }
     if ($('jb').classList.contains('on')) { Jukebox.close(); return; }
     if (Book.on) { Book.close(); return; }
     if (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn()) { GazeboScene.leave(); return; }
@@ -8327,7 +8401,16 @@ const WorldMap = {
         if (TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id)) { trialLockMsg(trialPinLabel(p.id)); return; }
         this.close();
         if (Insp.on) closeInspect(); if (Letter.on) closeLetter(); if (Guide.tgt) Guide.stop();
+        if (Selfie.on) Selfie.close();
+        if (typeof PianoSys !== 'undefined' && PianoSys.isOpen) PianoSys.close();
+        if (typeof Cocoa3D !== 'undefined' && Cocoa3D.on) Cocoa3D.cleanup();
+        if (typeof CoupleQuiz !== 'undefined' && CoupleQuiz.on) CoupleQuiz.stop(true);
+        if (typeof LanternSky !== 'undefined' && LanternSky.on) LanternSky.stop(true);
+        if (typeof IceRhythm !== 'undefined' && IceRhythm.on) IceRhythm.stop(true);
+        if (typeof ScopeView !== 'undefined' && ScopeView.on) ScopeView.stop();
+        if (typeof SledRide !== 'undefined' && SledRide.on) SledRide.stop(true);
         fadeThen(() => {
+            if (typeof Dine !== 'undefined' && Dine.active) Dine.leave(false);
             if (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn()) GazeboScene.leave(false);
             if (me.mode === 'sit') standUp(true);
             me.root.position.set(p.x, 0, p.z); me.vel.set(0, 0, 0);
@@ -8863,7 +8946,16 @@ function mpReset() {
     MP.open = false; MP.conn = null; MP.state = null; MP.hello = false; MP.off = 0; MP.rtt = null; MP.ping = 0;
     Vote.clear();
     $('mp-pill').classList.add('hidden'); $('chat-bar').classList.add('hidden'); $('mp-dis-wrap').classList.add('hidden'); $('btn-mp').classList.remove('on');
-    if (was) showToast('Хайрт чинь гарлаа');
+    if (was) {
+        if (Dance.on && Dance.remote) stopDance(true);
+        if (typeof Dine !== 'undefined' && Dine.active && Dine.phase === 'order') {
+            const myRole = me === HIM ? 'him' : 'her', oth = myRole === 'him' ? 'her' : 'him';
+            if (Dine.orders[myRole] && !Dine.orders[oth]) { Dine.orders[oth] = { main: 'm1', drink: 'w1' }; Dine.go('wait'); }
+        }
+        if (typeof GazeboScene !== 'undefined' && GazeboScene.active && GazeboScene.speaker === partner) GazeboScene.leave(true);
+        if (Selfie.on && Selfie.cam === 'couple' && Selfie.buildUI) Selfie.buildUI();
+        showToast('Хайрт чинь гарлаа — ганцаарчилсан горимд шилжлээ');
+    }
 }
 let _peerLoad = null;
 function ensurePeerJS() {
@@ -10096,6 +10188,7 @@ const EmoteSys = {
     },
     setMyExpr(id) {
         setExpr(me, id);
+        if (id === 'kiss') Audio.smooch();
         if (MP.open) MP.send({ t: 'em-expr', ex: id });
         this.render();
         if (Selfie.on) Selfie.render();
@@ -11908,6 +12001,7 @@ function setupUI() {
             if (typeof Film !== 'undefined' && Film.m && !Film.m.el.paused) { Film._hidPaused = true; Film.m.el.pause(); }
             saveNow();
         } else {
+            PERF.last = 0; PERF.acc = 0; PERF.n = 0;
             if (typeof Film !== 'undefined' && Film._hidPaused && Film.m && !Film.userPaused) { Film._hidPaused = false; Film.m.el.play().catch(() => { }); }
             if (MP.peer && MP.peer.disconnected && !MP.peer.destroyed) { try { MP.peer.reconnect(); } catch (e) {} }
         }
@@ -14100,7 +14194,7 @@ function buildWorld2(pine) {
    ===================================================================== */
 const GazeboScene = {
     CX: 28.0, CZ: -74.0,
-    SOFA_Z: -72.75, PODIUM_Z: -75.45, SPEAKER_Z: -76.28, PRESENT_Z: -73.92,
+    SOFA_Z: -72.75, PODIUM_Z: -75.45, SPEAKER_Z: -76.28, PRESENT_Z: -74.65,
     built: false,
     active: false,
     phase: 'idle', // 'idle' | 'ready' | 'speaking' | 'walkout' | 'choose' | 'presenting' | 'celebrating'
@@ -14114,6 +14208,7 @@ const GazeboScene = {
     audioEl: null, audioPlaying: false, audioNeedTap: false,
     ducked: false, _prevVol: 0.26,
     spotLight: null, speechSpot: null, speechBeam: null, speechHalo: null, speechDust: null, _dustPos: null,
+    memGroup: null, memCards: [], memFade: 0,
     dimT: 0, _baseHemi: 0.38, _baseDir: 0.55, _baseFog: 0.0065,
     petals: null, petalData: [], petalActive: false,
     _subLines: [], _lastUiKey: '',
@@ -14625,9 +14720,9 @@ const GazeboScene = {
             g.add(pr);
         }
 
-        // Clean grip alignment inside palm: fingers point -y along wrist; stem extends along +z/+y
-        g.position.set(0.0, -0.078, 0.042);
-        g.rotation.set(Math.PI * 0.42, 0, -0.08);
+        // Clean ergonomic grip inside right palm: angled gently forward & outward so it NEVER clips the chest
+        g.position.set(0.015, -0.052, 0.058);
+        g.rotation.set(Math.PI * 0.14, 0.16, -0.22);
         g.visible = false;
         A.arms.R.wr.add(g);
         // Keep default hand mesh as LAST child of wr (required by orientGrip & Selfie)
@@ -14641,6 +14736,68 @@ const GazeboScene = {
             const bm = this.ensureBouquet(A);
             if (bm) bm.visible = (A === owner);
         });
+    },
+
+    dropBouquet(fromRemote = false) {
+        if (!this.heldBy) return;
+        this.heldBy = null;
+        this.setBouquetOwner(null);
+        const btn = $('btn-drop-bq'); if (btn) btn.classList.add('hidden');
+        if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'drop' });
+        if (!fromRemote) showToast('💐 Цэцгийн баглааг тавилаа');
+    },
+
+    /* Floating 3D Couple Memory Gallery flanking the speaker during Gazebo Cinema */
+    buildMemories() {
+        if (this.memGroup) return;
+        const grp = new THREE.Group();
+        grp.visible = false;
+        scene.add(grp);
+        this.memGroup = grp;
+        this.memOrder = [];
+        // Single featured gilded memory card that appears ONE AT A TIME, alternating Left & Right close to the listener!
+        const W = 0.78, H = 0.56;
+        const card = new THREE.Group();
+        card.position.set(this.CX - 0.72, 1.46, this.SPEAKER_Z + 0.32);
+        const borderMat = new THREE.MeshStandardMaterial({
+            color: 0xefd098, emissive: 0x6b4720, emissiveIntensity: 0.5,
+            roughness: 0.26, metalness: 0.74, transparent: true, opacity: 0
+        });
+        const border = new THREE.Mesh(new THREE.BoxGeometry(W + 0.044, H + 0.044, 0.02), borderMat);
+        card.add(border);
+        const picMat = new THREE.MeshBasicMaterial({
+            color: 0xffffff, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide
+        });
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(W, H), picMat);
+        pic.position.z = 0.013;
+        card.add(pic);
+        const backMat = new THREE.MeshBasicMaterial({
+            color: 0xffd599, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.20, H + 0.20), backMat);
+        halo.position.z = -0.014;
+        card.add(halo);
+        grp.add(card);
+        this.memCards = [{ card, borderMat, picMat, backMat, baseY: 1.46, frameIdx: 0 }];
+    },
+
+    syncMemoryTextures() {
+        this.buildMemories();
+        if (typeof FRAMES === 'undefined' || !FRAMES.length) return;
+        // Show uploaded real photos/videos first (if any exist, cycle only through them; otherwise cycle all frames)
+        const withMedia = [], rest = [];
+        for (let i = 0; i < FRAMES.length; i++) {
+            const hasReal = (typeof media !== 'undefined' && media[i]) || (data.frames && data.frames[i] && data.frames[i].mediaUrl);
+            (hasReal ? withMedia : rest).push(i);
+        }
+        this.memOrder = withMedia.length ? withMedia : rest;
+        const mc = this.memCards[0];
+        if (mc && this.memOrder.length) {
+            const fi = this.memOrder[0];
+            mc.frameIdx = fi;
+            const tex = FRAMES[fi] && FRAMES[fi].picMat ? FRAMES[fi].picMat.map : null;
+            if (tex && mc.picMat.map !== tex) { mc.picMat.map = tex; mc.picMat.needsUpdate = true; }
+        }
     },
 
     /* Gentle BGM ducking to 20% volume (never mutes completely — soft piano stays underneath the voice!) */
@@ -14781,7 +14938,7 @@ const GazeboScene = {
         A.mode = 'sit'; A.sitB = 1; A.seat = null; A.vel.set(0, 0, 0); A.speed = 0;
         A.root.position.set(this.CX, 0, this.SOFA_Z);
         A.heading = Math.PI; A.root.rotation.y = Math.PI;
-        if (A === me) { this.yo = 0; this.po = 0.04; unlockMouse(); }
+        if (A === me) { this.yo = 0; this.po = 0.04; Input.wantLock = 0; Input.lookId = null; unlockMouse(); }
 
         if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'sit', role: A === HIM ? 'him' : 'her' });
 
@@ -14807,7 +14964,7 @@ const GazeboScene = {
         this.speaker = A;
         this.active = true;
         this.placeSpeakerAtPodium(A);
-        if (A === me) unlockMouse();
+        if (A === me) { Input.wantLock = 0; Input.lookId = null; unlockMouse(); }
 
         if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'podium', role: A === HIM ? 'him' : 'her' });
 
@@ -14835,6 +14992,8 @@ const GazeboScene = {
         this.speechT = 0;
         this.teased = false;
         this.placeSpeakerAtPodium(this.speaker);
+        this.syncMemoryTextures();
+        try { if (typeof unlockFrameVideos === 'function') unlockFrameVideos(); } catch { }
         setExpr(this.speaker, 'happy');
         if (this.listener) setExpr(this.listener, 'smile');
         const url = (data.speechAudio || remoteUrl || '').trim();
@@ -14992,6 +15151,7 @@ const GazeboScene = {
         if (this.petals) this.petals.visible = false;
         // Keep bouquet in the receiver's hand if accepted, otherwise hide it
         this.setBouquetOwner(this.heldBy);
+        if (this._gzCine) { this._gzCine = false; document.body.classList.remove('cine'); }
         document.body.classList.remove('gz-open');
         $('gz-ui').classList.add('hidden');
         $('gz-tease').classList.add('hidden');
@@ -15010,17 +15170,47 @@ const GazeboScene = {
         else if (d.act === 'present') this.presentBouquet(d.mode, true);
         else if (d.act === 'tease') this.teaseReject(true);
         else if (d.act === 'accept') this.acceptBouquet(true);
+        else if (d.act === 'drop') this.dropBouquet(true);
         else if (d.act === 'leave') this.leave(true);
     },
 
     tick(dt, t) {
-        // Cinema Speech Atmosphere: smoothly dim outside world & shine dramatic golden volumetric spotlight on the speaker!
+        // Cinema Speech Atmosphere: warm readable dimming + golden spotlight + one-by-one floating couple memory!
         const drama = this.active && (this.phase === 'speaking' || this.phase === 'walkout' || this.phase === 'choose' || this.phase === 'presenting');
+        const showMem = this.active && this.phase === 'speaking';
         const prevDim = this.dimT;
         if (!drama && prevDim <= 0.002) {
             if (dyn.hemi) this._baseHemi = dyn.hemi.intensity;
             if (typeof dirLight !== 'undefined' && dirLight) this._baseDir = dirLight.intensity;
             if (scene.fog) this._baseFog = scene.fog.density;
+        }
+        // One-by-one alternating Left/Right close-up Memory Card during voice speech (clears out when kneeling!)
+        this.memFade = damp(this.memFade, showMem ? 1 : 0, 3.0, dt);
+        if (this.memGroup && this.memCards.length) {
+            const mc = this.memCards[0];
+            const SLIDE_DUR = 4.2;
+            const slot = Math.floor(Math.max(0, this.speechT) / SLIDE_DUR);
+            const u = (Math.max(0, this.speechT) % SLIDE_DUR) / SLIDE_DUR;
+            const slideAlpha = u < 0.16 ? ease(u / 0.16) : u > 0.84 ? ease((1 - u) / 0.16) : 1;
+            const mf = this.memFade * slideAlpha;
+            const vis = mf > 0.01;
+            this.memGroup.visible = vis;
+            if (vis) {
+                const order = (this.memOrder && this.memOrder.length) ? this.memOrder : [0];
+                const fi = order[slot % order.length];
+                mc.frameIdx = fi;
+                const fr = (typeof FRAMES !== 'undefined') ? FRAMES[fi] : null;
+                const liveTex = fr && fr.picMat ? fr.picMat.map : null;
+                if (liveTex && mc.picMat.map !== liveTex) { mc.picMat.map = liveTex; mc.picMat.needsUpdate = true; }
+                const side = (slot % 2 === 0) ? -1 : 1;
+                const enterLift = (1 - slideAlpha) * 0.08;
+                mc.card.position.set(this.CX + side * 0.72, mc.baseY - enterLift + Math.sin(t * 0.9) * 0.032, this.SPEAKER_Z + 0.32);
+                mc.card.rotation.y = -side * 0.22 + Math.sin(t * 0.45) * 0.025;
+                mc.card.rotation.z = Math.sin(t * 0.55) * 0.016;
+                mc.borderMat.opacity = mf * 0.95;
+                mc.picMat.opacity = mf * 0.98;
+                mc.backMat.opacity = mf * (0.14 + Math.sin(t * 1.4) * 0.03);
+            }
         }
         // Subtle cinema letterbox bars during gazebo speech (never fights Dance/Intro)
         const wantCine = drama && this.camActive() && !Selfie.on;
@@ -15031,9 +15221,9 @@ const GazeboScene = {
         this.dimT = damp(this.dimT, drama ? 1 : 0, 2.6, dt);
         if (this.dimT > 0.002 || prevDim > 0.002) {
             const k = this.dimT;
-            if (dyn.hemi) dyn.hemi.intensity = lerp(this._baseHemi, this._baseHemi * 0.10, k);
-            if (typeof dirLight !== 'undefined' && dirLight) dirLight.intensity = lerp(this._baseDir, this._baseDir * 0.06, k);
-            if (scene.fog) scene.fog.density = lerp(this._baseFog, this._baseFog + 0.0085, k);
+            if (dyn.hemi) dyn.hemi.intensity = lerp(this._baseHemi, Math.max(0.22, this._baseHemi * 0.36), k);
+            if (typeof dirLight !== 'undefined' && dirLight) dirLight.intensity = lerp(this._baseDir, Math.max(0.18, this._baseDir * 0.28), k);
+            if (scene.fog) scene.fog.density = lerp(this._baseFog, this._baseFog + 0.0032, k);
         }
         const spX = this.speaker ? this.speaker.root.position.x : this.CX;
         const spZ = this.speaker ? this.speaker.root.position.z : this.SPEAKER_Z;
@@ -15079,7 +15269,7 @@ const GazeboScene = {
         }
         // Smooth cinema portrait FOV inside Gazebo (restores to 55 cleanly when leaving, never fights Selfie)
         if (typeof camera !== 'undefined' && !Selfie.on && !ENGINE_MODE) {
-            const wantFov = this.camActive() ? (this.listener === me ? (this.phase === 'presenting' ? 44 : 37) : 42) : 55;
+            const wantFov = this.camActive() ? (this.listener === me ? (this.phase === 'presenting' ? 44 : 37) : 48) : 55;
             if (Math.abs(camera.fov - wantFov) > 0.08) {
                 camera.fov = damp(camera.fov, wantFov, 4.2, dt);
                 camera.updateProjectionMatrix();
@@ -15273,17 +15463,33 @@ const GazeboScene = {
                 }
             }
         }
-        // 2. Persistent Held Bouquet for the receiver (both on sofa & walking around the world!)
+        // 2. Persistent Held Bouquet for the receiver (auto-hides during Selfie & ALL activities so poses never break!)
+        const dropBtn = $('btn-drop-bq');
         if (this.heldBy && (!this.active || this.phase === 'celebrating')) {
             const H = this.heldBy;
-            const busyOther = Dance.on || Skill.on || Photo.on || Dine.active || (typeof SledRide !== 'undefined' && SledRide.on);
+            const busyOther = Selfie.on || Dance.on || Skill.on || Photo.on || Dine.active
+                || (typeof PianoSys !== 'undefined' && PianoSys.isOpen)
+                || (typeof EmoteSys !== 'undefined' && EmoteSys.open)
+                || (typeof SledRide !== 'undefined' && SledRide.on)
+                || (typeof Cocoa3D !== 'undefined' && Cocoa3D.on)
+                || (typeof IceRhythm !== 'undefined' && IceRhythm.on)
+                || (typeof CoupleQuiz !== 'undefined' && CoupleQuiz.on)
+                || (typeof ScopeView !== 'undefined' && ScopeView.on)
+                || (typeof LanternSky !== 'undefined' && LanternSky.on)
+                || (typeof SnowBuild !== 'undefined' && SnowBuild.on)
+                || (typeof TreeDeco !== 'undefined' && TreeDeco.on)
+                || (typeof IceDraw !== 'undefined' && IceDraw.on);
             const bm = this.ensureBouquet(H);
             if (bm) bm.visible = !busyOther;
+            if (dropBtn) dropBtn.classList.toggle('hidden', H !== me || this.active || busyOther);
             if (!busyOther) {
-                H.ik.R.w = 0.92;
-                H.chest.localToWorld(H.ik.R.t.set(-0.14, -0.10, 0.26));
-                H.chest.localToWorld(H.ik.R.pole.set(-0.36, -0.38, 0.06));
+                H.ik.R.w = 0.88;
+                // Natural relaxed forearm carry slightly away from torso — zero dress/chest clipping!
+                H.chest.localToWorld(H.ik.R.t.set(-0.24, -0.14, 0.34));
+                H.chest.localToWorld(H.ik.R.pole.set(-0.42, -0.36, 0.05));
             }
+        } else if (dropBtn && !dropBtn.classList.contains('hidden')) {
+            dropBtn.classList.add('hidden');
         }
     },
 
@@ -15296,48 +15502,83 @@ const GazeboScene = {
 
     camTarget(cp, cl) {
         if (this.listener === me) {
-            // Intimate, cinematic medium-closeup Sofa POV with gentle slow breathing drift
-            const isPres = this.phase === 'presenting' || this.phase === 'choose';
+            // Zero-clip cinematic Sofa POV: frames speaker + floating memory gallery cleanly at >= 1.85m!
+            const isPres = this.phase === 'presenting' || this.phase === 'choose' || this.phase === 'celebrating';
             const isWalk = this.phase === 'walkout';
-            const zOff = isPres ? 0.16 : isWalk ? 0.45 : 0.92;
-            const eyeY = isPres ? 1.05 : 1.14;
-            const swayX = this.phase === 'speaking' ? Math.sin(this.t * 0.45) * 0.08 : 0;
-            cp.set(this.CX + swayX, eyeY, this.SOFA_Z - zOff);
+            const zPos = isPres ? (this.SOFA_Z + 0.16) : isWalk ? (this.SOFA_Z + 0.10) : (this.SOFA_Z - 0.12);
+            const eyeY = isPres ? 1.18 : isWalk ? 1.22 : 1.24;
+            const swayX = this.phase === 'speaking' ? Math.sin(this.t * 0.42) * 0.07 : 0;
             const tx = this.speaker ? this.speaker.root.position.x : this.CX;
             const tz = this.speaker ? this.speaker.root.position.z : this.SPEAKER_Z;
-            const ty = this.phase === 'presenting' && this.presentMode === 'kneel' ? lerp(1.44, 1.00, ease(this.presB)) : 1.45;
-            const dx = tx - cp.x, dz = tz - cp.z, dist = Math.max(0.8, Math.hypot(dx, dz));
+            // Hard anti-clip safety: never allow camera closer than 1.68m to the speaker!
+            const safeZ = Math.max(zPos, tz + 1.68);
+            cp.set(this.CX + swayX, eyeY, safeZ);
+            const ty = this.phase === 'presenting' && this.presentMode === 'kneel' ? lerp(1.42, 1.06, ease(this.presB)) : 1.44;
+            const dx = tx - cp.x, dz = tz - cp.z, dist = Math.max(1.2, Math.hypot(dx, dz));
             const baseYaw = Math.atan2(dx, dz) + this.yo;
             const basePitch = Math.atan2(ty - cp.y, dist) + this.po;
             cl.set(cp.x + Math.sin(baseYaw) * Math.cos(basePitch) * 3.0, cp.y + Math.sin(basePitch) * 3.0, cp.z + Math.cos(baseYaw) * Math.cos(basePitch) * 3.0);
         } else if (this.speaker === me) {
-            // Intimate eye-level romantic 3/4 cinema framing (no high bird's-eye angle!)
+            // Over-the-shoulder romantic two-shot: frames BOTH speaker on podium AND seated listener on sofa!
             const spZ = this.speaker.root.position.z;
-            const isPres = this.phase === 'presenting' || this.phase === 'choose';
-            cp.set(this.CX + 1.16, isPres ? 1.12 : 1.24, lerp(spZ + 1.15, this.SOFA_Z - 0.42, isPres ? 0.62 : 0.25));
-            cl.set(this.CX, isPres ? 1.05 : 1.28, lerp(spZ, this.SOFA_Z, isPres ? 0.45 : 0.32));
+            const isPres = this.phase === 'presenting' || this.phase === 'choose' || this.phase === 'celebrating';
+            const isWalk = this.phase === 'walkout';
+            if (isPres) {
+                cp.set(this.CX + 1.85, 1.24, spZ - 0.65);
+                cl.set(this.CX, 1.08, lerp(spZ, this.SOFA_Z, 0.58));
+            } else if (isWalk) {
+                cp.set(this.CX + 1.72, 1.40, spZ - 1.05);
+                cl.set(this.CX - 0.05, 1.14, lerp(spZ, this.SOFA_Z, 0.65));
+            } else {
+                cp.set(this.CX + 1.55, 1.56, spZ - 1.35);
+                cl.set(this.CX - 0.10, 1.18, lerp(spZ, this.SOFA_Z, 0.72));
+            }
         }
     },
 
     _uiBound: false,
+    _lastActT: 0,
+    _lastAct: '',
+    handleAction(act) {
+        if (!act) return;
+        const now = performance.now();
+        if (act === this._lastAct && now - this._lastActT < 260) return;
+        this._lastAct = act;
+        this._lastActT = now;
+        if (act === 'startSpeech') this.startSpeech(false);
+        else if (act === 'finishSpeech') this.finishSpeech(false);
+        else if (act === 'tapPlay') this.tapPlayAudio();
+        else if (act === 'kneel') this.presentBouquet('kneel', false);
+        else if (act === 'give') this.presentBouquet('give', false);
+        else if (act === 'accept') this.acceptBouquet(false);
+        else if (act === 'tease') this.teaseReject(false);
+        else if (act === 'leave') this.leave(false);
+    },
     bindUI() {
         if (this._uiBound) return;
         const bar = $('gz-bar'); if (!bar) return;
         this._uiBound = true;
-        bar.addEventListener('pointerdown', (e) => e.stopPropagation());
-        bar.addEventListener('click', (e) => {
-            const btn = e.target && e.target.closest ? e.target.closest('[data-gz]') : null;
+        const dropBtn = $('btn-drop-bq');
+        if (dropBtn) dropBtn.addEventListener('click', (e) => { e.stopPropagation(); this.dropBouquet(false); });
+        const findBtn = (t) => {
+            const el = t && t.nodeType === 3 ? t.parentElement : t;
+            return el && el.closest ? el.closest('[data-gz]') : null;
+        };
+        const fire = (e) => {
+            const btn = findBtn(e.target);
             if (!btn) return;
-            const act = btn.getAttribute('data-gz');
-            if (act === 'startSpeech') this.startSpeech(false);
-            else if (act === 'finishSpeech') this.finishSpeech(false);
-            else if (act === 'tapPlay') this.tapPlayAudio();
-            else if (act === 'kneel') this.presentBouquet('kneel', false);
-            else if (act === 'give') this.presentBouquet('give', false);
-            else if (act === 'accept') this.acceptBouquet(false);
-            else if (act === 'tease') this.teaseReject(false);
-            else if (act === 'leave') this.leave(false);
+            e.preventDefault();
+            e.stopPropagation();
+            this.handleAction(btn.getAttribute('data-gz'));
+        };
+        bar.addEventListener('pointerdown', (e) => {
+            if (findBtn(e.target)) e.stopPropagation();
         });
+        bar.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            fire(e);
+        });
+        bar.addEventListener('click', fire);
     },
 
     renderUI(force = false) {
@@ -18636,14 +18877,17 @@ function animateWorld(dt, t) {
     if (dyn.crystal) { dyn.crystal.rotation.y = t * 0.28; dyn.crystal.position.y = 2.75 + Math.sin(t * 1.2) * 0.07; }
     if (dyn.ribbon) { dyn.ribbon.rotation.y = t * 0.15; dyn.ribbonHeart.rotation.y = t * 0.9; dyn.ribbonHeart.scale.setScalar(1 + Math.sin(t * 2.4) * 0.06); }
     dyn.astro.forEach((r, i) => { r.rotation.x += dt * (0.28 + i * 0.12); r.rotation.y += dt * (0.2 + i * 0.08); });
-    dyn.balloons.forEach(b => {
-        b.m.position.y = b.by + Math.sin(t * 0.6 + b.ph) * 0.18; b.m.rotation.y = Math.sin(t * 0.4 + b.ph) * 0.5;
-        const ln = b.m.userData.line, pa = ln.geometry.attributes.position;
-        pa.setXYZ(0, b.m.position.x, b.m.position.y - 0.32, b.m.position.z); pa.needsUpdate = true;
-    });
+    const nearPalace = !camera || (camera.position.x * camera.position.x + camera.position.z * camera.position.z) < 2025;
+    if (nearPalace) {
+        dyn.balloons.forEach(b => {
+            b.m.position.y = b.by + Math.sin(t * 0.6 + b.ph) * 0.18; b.m.rotation.y = Math.sin(t * 0.4 + b.ph) * 0.5;
+            const ln = b.m.userData.line, pa = ln.geometry.attributes.position;
+            pa.setXYZ(0, b.m.position.x, b.m.position.y - 0.32, b.m.position.z); pa.needsUpdate = true;
+        });
+    }
     if (dustPts) dustPts.rotation.y = t * 0.01;
     const fp = dyn.fallPetals;
-    if (fp) {
+    if (fp && nearPalace) {
         for (let i = 0; i < fp.arr.length; i++) {
             const p = fp.arr[i];
             p.y -= p.sp * dt; if (p.y < 0.05) p.y = rand(6, 8.5);
