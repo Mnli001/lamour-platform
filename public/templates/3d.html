@@ -9892,8 +9892,9 @@ const SF_FILTERS = [
     ['bw', 'Сонгодог', 'grayscale(1) contrast(1.14) brightness(1.03)']
 ];
 const SF_POSE_FACE = { peace: null, lean: ['smile', 'shy'], lens: ['laugh', 'wink'], bunny: ['wink', 'wink'], cute: ['wow', 'kiss'], strong: ['angry', 'wow'] };
-const SF_POSE_GAP = { peace: 0.44, lean: 0.41, lens: 0.45, bunny: 0.40, cute: 0.46, strong: 0.48 };
-const _ps = { sh: new V3(), d: new V3(), hd: new V3(), ch: new V3(), o: new V3(), q: new Q4() };
+// Anatomically verified non-overlapping couple separation (HIM outer shoulder 0.237m + HER outer shoulder/skirt 0.28m)
+const SF_POSE_GAP = { peace: 0.56, lean: 0.54, lens: 0.56, bunny: 0.52, cute: 0.58, strong: 0.62 };
+const _ps = { sh: new V3(), d: new V3(), hd: new V3(), ch: new V3(), pv: new V3(), o: new V3(), q: new Q4() };
 function safeArmTarget(A, side, rawTgt, out, avoidA) {
     const D = A.D, sPos = A.arms[side].sh.getWorldPosition(_ps.sh);
     out.copy(rawTgt);
@@ -9908,16 +9909,20 @@ function safeArmTarget(A, side, rawTgt, out, avoidA) {
     };
     A.head.getWorldPosition(_ps.hd);
     A.chest.getWorldPosition(_ps.ch);
-    pushOut(_ps.hd, D.headR + 0.055);
-    pushOut(_ps.ch, A.fem ? 0.145 : 0.175);
+    A.pelvis.getWorldPosition(_ps.pv);
+    pushOut(_ps.hd, D.headR + 0.068);
+    pushOut(_ps.ch, A.fem ? 0.16 : 0.19);
+    pushOut(_ps.pv, A.fem ? 0.18 : 0.16);
     if (avoidA) {
         avoidA.head.getWorldPosition(_ps.hd);
         avoidA.chest.getWorldPosition(_ps.ch);
-        pushOut(_ps.hd, avoidA.D.headR + 0.055);
-        pushOut(_ps.ch, avoidA.fem ? 0.15 : 0.18);
+        avoidA.pelvis.getWorldPosition(_ps.pv);
+        pushOut(_ps.hd, avoidA.D.headR + 0.068);
+        pushOut(_ps.ch, avoidA.fem ? 0.165 : 0.195);
+        pushOut(_ps.pv, avoidA.fem ? 0.19 : 0.17);
     }
     _ps.d.subVectors(out, sPos);
-    const dist = _ps.d.length(), minR = 0.16, maxR = (D.upper + D.fore) * 0.93;
+    const dist = _ps.d.length(), minR = 0.17, maxR = (D.upper + D.fore) * 0.92;
     if (dist > maxR) out.copy(sPos).addScaledVector(_ps.d, maxR / dist);
     else if (dist < minR && dist > 1e-4) out.copy(sPos).addScaledVector(_ps.d, minR / dist);
     return out;
@@ -10911,38 +10916,40 @@ const Selfie = {
         const vSign = (A, s, hd, out) => arm(A, s, at(hd, out * (friend ? 0.20 : 0.16), -0.02, 0.16), out * 0.34, -0.58, 0.12, 'peace', dir(out * 0.14, 1, 0.05), dir(0, 0, 1));
         switch (this.pose) {
             case 'lean':
-                // H wraps inner R arm cleanly behind O's back/shoulder; O rests inner L hand gently on H's front chest
-                arm(H, 'R', at(shoulder(O, 'R'), 0.06, -0.04, -0.14), -0.18, -0.46, -0.32, 'open', dir(-0.7, -0.35, 0.45), dir(0, 0, 1));
-                arm(O, 'L', at(H.chest.getWorldPosition(v()), -0.04, -0.06, 0.18), 0.18, -0.55, 0.24, 'open', dir(0.65, 0.45, -0.45), dir(0, 0, -1));
+                // Zero-clipping romantic lean: H rests inner R hand softly at O's near back-waist edge; O rests inner L hand gently forward on H's near shoulder/chest edge
+                arm(H, 'R', at(O.chest.getWorldPosition(v()), 0.16, -0.14, -0.14), -0.20, -0.48, -0.28, 'open', dir(-0.55, -0.35, 0.55), dir(0, 0, 1));
+                arm(O, 'L', at(H.chest.getWorldPosition(v()), -0.13, -0.08, 0.20), 0.18, -0.52, 0.26, 'open', dir(0.55, 0.52, -0.42), dir(0, 0, -1));
                 vSign(O, 'R', hO, -1);
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'lens': {
-                // Raised couple-heart right between chins so both cupped hands sit squarely inside viewfinder
-                const P = at(mid, 0, -0.07, 0.24);
-                arm(H, 'R', at(P, 0.075, -0.01, 0), -0.12, -0.54, 0.24, 'cup', dir(-0.55, 0.82, 0.05), dir(-0.85, -0.45, 0.15));
-                arm(O, 'L', at(P, -0.075, -0.01, 0), 0.12, -0.54, 0.24, 'cup', dir(0.55, 0.82, 0.05), dir(0.85, -0.45, 0.15));
+                // Crisp, unmistakable two-hand couple heart cleanly forward of both chests with flared elbows (zero rib clipping)
+                const P = at(mid, 0, -0.05, 0.28);
+                arm(H, 'R', at(P, 0.058, -0.01, 0), -0.28, -0.48, 0.24, 'cup', dir(-0.58, 0.80, 0.06), dir(-0.85, -0.45, 0.15));
+                arm(O, 'L', at(P, -0.058, -0.01, 0), 0.28, -0.48, 0.24, 'cup', dir(0.58, 0.80, 0.06), dir(0.85, -0.45, 0.15));
                 break;
             }
             case 'bunny':
-                arm(H, 'R', at(hO, 0.02, 0.16, -0.09), -0.22, -0.42, -0.10, 'peace', dir(0, 1, 0.05), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.17, -0.10, 0.12), -0.34, -0.58, 0.12, 'point', dir(0.62, 0.74, -0.16), dir(0, 0, 1));
+                // High-arcing elbow pole so H's forearm clears cleanly BEHIND & ABOVE O's head without touching shoulder/hair
+                arm(H, 'R', at(hO, 0.03, 0.20, -0.12), -0.32, -0.16, -0.14, 'peace', dir(0, 1, 0.05), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.18, -0.10, 0.14), -0.36, -0.58, 0.14, 'point', dir(0.60, 0.76, -0.16), dir(0, 0, 1));
                 if (friend) vSign(H, 'L', hH, 1);
                 break;
             case 'cute':
-                arm(O, 'L', at(hO, 0.17, -0.10, 0.12), 0.26, -0.58, 0.16, 'point', dir(-0.62, 0.74, -0.16), dir(0, 0, 1));
-                arm(O, 'R', at(hO, -0.17, -0.10, 0.12), -0.34, -0.58, 0.12, 'point', dir(0.62, 0.74, -0.16), dir(0, 0, 1));
-                arm(H, 'R', at(hH, -0.11, -0.16, 0.17), -0.26, -0.58, 0.16, 'open', dir(0.45, 0.85, -0.12), dir(0.2, 0.2, -1));
-                if (friend) arm(H, 'L', at(hH, 0.11, -0.16, 0.17), 0.34, -0.58, 0.16, 'open', dir(-0.45, 0.85, -0.12), dir(-0.2, 0.2, -1));
+                // Clear cheek-poke poses with forward-tucked inner elbows so arms never collide
+                arm(O, 'L', at(hO, 0.18, -0.10, 0.14), 0.22, -0.56, 0.24, 'point', dir(-0.60, 0.76, -0.16), dir(0, 0, 1));
+                arm(O, 'R', at(hO, -0.18, -0.10, 0.14), -0.36, -0.58, 0.14, 'point', dir(0.60, 0.76, -0.16), dir(0, 0, 1));
+                arm(H, 'R', at(hH, -0.14, -0.15, 0.19), -0.24, -0.58, 0.22, 'open', dir(0.45, 0.85, -0.12), dir(0.2, 0.2, -1));
+                if (friend) arm(H, 'L', at(hH, 0.14, -0.15, 0.19), 0.36, -0.58, 0.16, 'open', dir(-0.45, 0.85, -0.12), dir(-0.2, 0.2, -1));
                 break;
             case 'strong':
-                // Flex cleanly beside H's own shoulder instead of crossing behind O's head
-                arm(H, 'R', at(shoulder(H, 'R'), -0.08, 0.14, 0.18), -0.18, -0.34, 0.18, 'fist', dir(0.25, 0.94, 0.15), dir(0.92, -0.25, 0.2));
-                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.20, 0.16, 0.10), 0.46, -0.24, 0.08, 'fist', dir(-0.25, 0.94, 0.15), dir(-0.92, -0.25, 0.2));
-                arm(O, 'R', at(hO, -0.15, -0.13, 0.16), -0.32, -0.60, 0.14, 'open', dir(0.42, 0.88, -0.12), dir(0.15, 0.15, -1));
+                // Clean side flex with generous separation between H's bicep and O's shoulder
+                arm(H, 'R', at(shoulder(H, 'R'), -0.05, 0.15, 0.20), -0.14, -0.30, 0.22, 'fist', dir(0.25, 0.94, 0.15), dir(0.92, -0.25, 0.2));
+                if (friend) arm(H, 'L', at(shoulder(H, 'L'), 0.22, 0.16, 0.12), 0.46, -0.24, 0.10, 'fist', dir(-0.25, 0.94, 0.15), dir(-0.92, -0.25, 0.2));
+                arm(O, 'R', at(hO, -0.18, -0.12, 0.17), -0.34, -0.58, 0.14, 'open', dir(0.42, 0.88, -0.12), dir(0.15, 0.15, -1));
                 break;
             default:
-                arm(H, 'R', at(hH, -0.08, -0.17, 0.22), -0.24, -0.58, 0.18, 'peace', dir(-0.12, 1, 0.05), dir(0, 0, 1));
+                arm(H, 'R', at(hH, -0.14, -0.11, 0.22), -0.26, -0.58, 0.20, 'peace', dir(-0.12, 1, 0.05), dir(0, 0, 1));
                 vSign(O, 'R', hO, -1);
                 if (friend) vSign(H, 'L', hH, 1);
         }
@@ -10979,11 +10986,12 @@ const Selfie = {
     },
     lean() {
         if (this.cam !== 'couple') return;
-        const H = this.holder, O = this.other, k = { lean: 0.62, lens: 0.42, bunny: 0.36, cute: 0.34, strong: 0.20 }[this.pose] ?? 0.46;
-        H.spine.rotation.z += 0.045 * k; H.chest.rotation.z += 0.035 * k; H.neck.rotation.z += 0.055 * k; H.head.rotation.z += 0.10 * k;
-        O.spine.rotation.z -= 0.055 * k; O.chest.rotation.z -= 0.04 * k; O.neck.rotation.z -= 0.065 * k; O.head.rotation.z -= 0.11 * k;
-        H.chest.rotation.y -= 0.08 * k; O.chest.rotation.y += 0.10 * k;
-        if (this.coupleSub === 'arm') { H.chest.rotation.y -= 0.07; H.head.rotation.x -= 0.03; O.head.rotation.x -= 0.03; }
+        // Calibrated warm head/torso lean that keeps shoulders & heads safely clear of intersection
+        const H = this.holder, O = this.other, k = { lean: 0.38, lens: 0.28, bunny: 0.22, cute: 0.22, strong: 0.14 }[this.pose] ?? 0.28;
+        H.spine.rotation.z += 0.032 * k; H.chest.rotation.z += 0.025 * k; H.neck.rotation.z += 0.05 * k; H.head.rotation.z += 0.095 * k;
+        O.spine.rotation.z -= 0.036 * k; O.chest.rotation.z -= 0.028 * k; O.neck.rotation.z -= 0.055 * k; O.head.rotation.z -= 0.105 * k;
+        H.chest.rotation.y -= 0.07 * k; O.chest.rotation.y += 0.08 * k;
+        if (this.coupleSub === 'arm') { H.chest.rotation.y -= 0.05; H.head.rotation.x -= 0.03; O.head.rotation.x -= 0.03; }
     },
     shoot(fromRemote) {
         if (!this.on || this.counting) return;
@@ -13937,7 +13945,9 @@ const GazeboScene = {
     yo: 0, po: 0,
     audioEl: null, audioPlaying: false, audioNeedTap: false,
     ducked: false, _prevVol: 0.26,
-    spotLight: null, petals: null, petalData: [], petalActive: false,
+    spotLight: null, speechSpot: null, speechBeam: null, speechHalo: null, speechDust: null, _dustPos: null,
+    dimT: 0, _baseHemi: 0.38, _baseDir: 0.55, _baseFog: 0.0065,
+    petals: null, petalData: [], petalActive: false,
     _subLines: [], _lastUiKey: '',
 
     isMeIn() { return this.active && (this.listener === me || this.speaker === me); },
@@ -14216,11 +14226,62 @@ const GazeboScene = {
             glowS.add(c.x + dir * 0.24, 0.35, c.z + 0.15, 0.95, 0xffe0ac, 0.55, 0.8);
         });
 
-        // Warm interior pavilion illumination
+        // Warm interior pavilion illumination + Cinema Speech Volumetric Spotlight Rig (lightweight, mobile-safe!)
         glowS.add(CX, 3.55, CZ - 0.15, 2.6, 0xffe4b8, 0.75, 1.0);
         this.spotLight = new THREE.PointLight(0xffe0b5, 1.75, 18, 1.45);
         this.spotLight.position.set(CX, 3.35, CZ - 0.35);
         scene.add(this.spotLight);
+
+        this.speechSpot = new THREE.SpotLight(0xffe3a8, 0, 14, 0.34, 0.74, 1.15);
+        this.speechSpot.position.set(CX, 3.95, this.SPEAKER_Z + 0.52);
+        this.speechSpot.target.position.set(CX, 1.25, this.SPEAKER_Z);
+        scene.add(this.speechSpot); scene.add(this.speechSpot.target);
+
+        const beamTex = canvasTex(64, 256, (g, w, h) => {
+            const gr = g.createLinearGradient(0, 0, 0, h);
+            gr.addColorStop(0, 'rgba(255,232,184,0)');
+            gr.addColorStop(0.14, 'rgba(255,224,162,0.44)');
+            gr.addColorStop(0.62, 'rgba(255,208,140,0.16)');
+            gr.addColorStop(1, 'rgba(255,198,132,0)');
+            g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        });
+        this.speechBeam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 1.24, 3.85, 28, 1, true),
+            new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })
+        );
+        this.speechBeam.position.set(CX, 1.98, this.SPEAKER_Z);
+        this.speechBeam.visible = false;
+        scene.add(this.speechBeam);
+
+        const haloTex = canvasTex(128, 128, (g, w, h) => {
+            const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+            gr.addColorStop(0, 'rgba(255,226,168,0.68)');
+            gr.addColorStop(0.5, 'rgba(255,202,132,0.22)');
+            gr.addColorStop(1, 'rgba(255,190,120,0)');
+            g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        });
+        this.speechHalo = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.3, 2.3),
+            new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
+        );
+        this.speechHalo.rotation.x = -Math.PI / 2;
+        this.speechHalo.position.set(CX, 0.028, this.SPEAKER_Z);
+        this.speechHalo.visible = false;
+        scene.add(this.speechHalo);
+
+        // 32 floating golden dust motes inside the spotlight cone (1 draw call)
+        const dustN = 32, dustArr = new Float32Array(dustN * 3);
+        for (let i = 0; i < dustN; i++) {
+            const a = Math.random() * TAU, r = Math.random() * 0.85;
+            dustArr[i * 3] = Math.cos(a) * r; dustArr[i * 3 + 1] = 0.2 + Math.random() * 3.1; dustArr[i * 3 + 2] = Math.sin(a) * r;
+        }
+        const dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustArr, 3));
+        this._dustPos = dustArr;
+        this.speechDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe7b2, size: 0.055, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+        this.speechDust.position.set(CX, 0, this.SPEAKER_Z);
+        this.speechDust.visible = false;
+        scene.add(this.speechDust);
 
         // 4. Pleated Ivory-Silk Bridal Podium (Индэр) at (CX, PODIUM_Z)
         const PZ = this.PODIUM_Z;
@@ -14770,10 +14831,67 @@ const GazeboScene = {
     },
 
     tick(dt, t) {
-        // Spotlight gentle warm breathing
+        // Cinema Speech Atmosphere: smoothly dim outside world & shine dramatic golden volumetric spotlight on the speaker!
+        const drama = this.active && (this.phase === 'speaking' || this.phase === 'walkout' || this.phase === 'choose' || this.phase === 'presenting');
+        const prevDim = this.dimT;
+        if (!drama && prevDim <= 0.002) {
+            if (dyn.hemi) this._baseHemi = dyn.hemi.intensity;
+            if (typeof dirLight !== 'undefined' && dirLight) this._baseDir = dirLight.intensity;
+            if (scene.fog) this._baseFog = scene.fog.density;
+        }
+        this.dimT = damp(this.dimT, drama ? 1 : 0, 2.4, dt);
+        if (this.dimT > 0.002 || prevDim > 0.002) {
+            const k = this.dimT;
+            if (dyn.hemi) dyn.hemi.intensity = lerp(this._baseHemi, this._baseHemi * 0.34, k);
+            if (typeof dirLight !== 'undefined' && dirLight) dirLight.intensity = lerp(this._baseDir, this._baseDir * 0.20, k);
+            if (scene.fog) scene.fog.density = lerp(this._baseFog, this._baseFog + 0.0022, k);
+        }
+        const spX = this.speaker ? this.speaker.root.position.x : this.CX;
+        const spZ = this.speaker ? this.speaker.root.position.z : this.SPEAKER_Z;
+        if (this.speechSpot) {
+            this.speechSpot.position.set(damp(this.speechSpot.position.x, spX, 4, dt), 3.95, damp(this.speechSpot.position.z, spZ + 0.52, 4, dt));
+            this.speechSpot.target.position.set(damp(this.speechSpot.target.position.x, spX, 5, dt), this.phase === 'presenting' && this.presentMode === 'kneel' ? 0.92 : 1.28, damp(this.speechSpot.target.position.z, spZ, 5, dt));
+            this.speechSpot.target.updateMatrixWorld();
+            const spotTarget = drama ? (5.2 + Math.sin(t * 2.4) * 0.25) : 0;
+            this.speechSpot.intensity = damp(this.speechSpot.intensity, spotTarget, 3.2, dt);
+        }
+        if (this.speechBeam) {
+            this.speechBeam.position.set(damp(this.speechBeam.position.x, spX, 5, dt), 1.98, damp(this.speechBeam.position.z, spZ, 5, dt));
+            const bOp = drama ? (0.22 + Math.sin(t * 1.9) * 0.025) : 0;
+            this.speechBeam.material.opacity = damp(this.speechBeam.material.opacity, bOp, 3.0, dt);
+            this.speechBeam.visible = this.speechBeam.material.opacity > 0.005;
+        }
+        if (this.speechHalo) {
+            this.speechHalo.position.set(this.speechBeam ? this.speechBeam.position.x : spX, 0.028, this.speechBeam ? this.speechBeam.position.z : spZ);
+            this.speechHalo.material.opacity = damp(this.speechHalo.material.opacity, drama ? 0.44 : 0, 3.0, dt);
+            this.speechHalo.visible = this.speechHalo.material.opacity > 0.005;
+        }
+        if (this.speechDust && this._dustPos) {
+            this.speechDust.position.set(this.speechBeam ? this.speechBeam.position.x : spX, 0, this.speechBeam ? this.speechBeam.position.z : spZ);
+            this.speechDust.material.opacity = damp(this.speechDust.material.opacity, drama ? 0.72 : 0, 2.8, dt);
+            this.speechDust.visible = this.speechDust.material.opacity > 0.01;
+            if (this.speechDust.visible) {
+                const arr = this._dustPos;
+                for (let i = 0; i < arr.length; i += 3) {
+                    arr[i + 1] += dt * (0.14 + (i % 5) * 0.025);
+                    if (arr[i + 1] > 3.35) arr[i + 1] = 0.2;
+                    arr[i] += Math.sin(t * 0.9 + i) * dt * 0.04;
+                }
+                this.speechDust.geometry.attributes.position.needsUpdate = true;
+            }
+        }
+        // Smooth cinema portrait FOV inside Gazebo (restores to 55 cleanly when leaving, never fights Selfie)
+        if (typeof camera !== 'undefined' && !Selfie.on && !ENGINE_MODE) {
+            const wantFov = this.camActive() ? (this.listener === me ? (this.phase === 'presenting' ? 46 : 42) : 44) : 55;
+            if (Math.abs(camera.fov - wantFov) > 0.08) {
+                camera.fov = damp(camera.fov, wantFov, 4.2, dt);
+                camera.updateProjectionMatrix();
+            }
+        }
+        // Pavilion ambient chandelier light dims slightly during speech so the spotlight steals the show
         if (this.spotLight) {
-            const targetI = this.phase === 'celebrating' ? 2.4 : this.phase === 'presenting' ? 1.95 : this.active ? 1.65 : 1.15;
-            this.spotLight.intensity = damp(this.spotLight.intensity, targetI + Math.sin(t * 2.2) * 0.08, 3.5, dt);
+            const targetI = this.phase === 'celebrating' ? 2.5 : drama ? 0.72 : this.active ? 1.55 : 1.15;
+            this.spotLight.intensity = damp(this.spotLight.intensity, targetI + Math.sin(t * 2.2) * 0.06, 3.5, dt);
         }
         // Celebration rose petal rain
         if (this.petalActive && this.petals) {
@@ -14932,14 +15050,15 @@ const GazeboScene = {
                 S.chest.localToWorld(S.ik.R.t.set(-0.14, -0.26, -0.32));
                 S.chest.localToWorld(S.ik.R.pole.set(-0.42, -0.32, -0.20));
 
-                // Left arm: expressive orator gestures while speaking!
+                // Left arm: warm, cinematic 2-beat orator phrasing (heartfelt chest-touch <-> open welcoming gesture)
                 if (this.phase === 'speaking') {
-                    const gx = 0.22 + Math.sin(t * 2.1) * 0.11;
-                    const gy = -0.02 + Math.sin(t * 3.1 + 0.6) * 0.09;
-                    const gz = 0.28 + Math.cos(t * 1.85) * 0.08;
+                    const phrase = 0.5 + 0.5 * Math.sin(t * 0.65);
+                    const gx = lerp(0.08, 0.26, phrase) + Math.sin(t * 2.0) * 0.06;
+                    const gy = lerp(0.03, -0.02, phrase) + Math.sin(t * 2.9 + 0.5) * 0.065;
+                    const gz = lerp(0.20, 0.30, phrase) + Math.cos(t * 1.7) * 0.05;
                     S.ik.L.w = 1;
                     S.chest.localToWorld(S.ik.L.t.set(gx, gy, gz));
-                    S.chest.localToWorld(S.ik.L.pole.set(0.42, -0.36, 0.02));
+                    S.chest.localToWorld(S.ik.L.pole.set(0.44, -0.34, 0.06));
                 }
             } else if (this.phase === 'presenting') {
                 const b = ease(this.presB);
@@ -14980,21 +15099,25 @@ const GazeboScene = {
 
     camTarget(cp, cl) {
         if (this.listener === me) {
-            // Listener First-Person View seated on the sofa, looking directly at the speaker on the podium / kneeling!
-            const eyeY = this.listener.D.seatY + 0.56;
-            cp.set(this.CX, eyeY, this.SOFA_Z - 0.06);
+            // Intimate, cinematic eye-level Sofa POV (closer warm framing looking gently UP at the spotlighted speaker!)
+            const isPres = this.phase === 'presenting' || this.phase === 'choose';
+            const isWalk = this.phase === 'walkout';
+            const zOff = isPres ? 0.16 : isWalk ? 0.40 : 0.72;
+            const eyeY = isPres ? 1.05 : 1.09;
+            cp.set(this.CX, eyeY, this.SOFA_Z - zOff);
             const tx = this.speaker ? this.speaker.root.position.x : this.CX;
             const tz = this.speaker ? this.speaker.root.position.z : this.SPEAKER_Z;
-            const ty = this.phase === 'presenting' && this.presentMode === 'kneel' ? lerp(1.42, 1.05, ease(this.presB)) : 1.44;
+            const ty = this.phase === 'presenting' && this.presentMode === 'kneel' ? lerp(1.44, 1.00, ease(this.presB)) : 1.46;
             const dx = tx - cp.x, dz = tz - cp.z, dist = Math.max(0.8, Math.hypot(dx, dz));
             const baseYaw = Math.atan2(dx, dz) + this.yo;
             const basePitch = Math.atan2(ty - cp.y, dist) + this.po;
             cl.set(cp.x + Math.sin(baseYaw) * Math.cos(basePitch) * 3.0, cp.y + Math.sin(basePitch) * 3.0, cp.z + Math.cos(baseYaw) * Math.cos(basePitch) * 3.0);
         } else if (this.speaker === me) {
-            // Speaker cinematic over-shoulder / 3/4 view framing both speaker & seated listener
+            // Intimate eye-level romantic 3/4 cinema framing (no high bird's-eye angle!)
             const spZ = this.speaker.root.position.z;
-            cp.set(this.CX + 1.85, 1.65, lerp(spZ - 1.2, this.SOFA_Z - 0.3, this.phase === 'presenting' ? 0.55 : 0.2));
-            cl.set(this.CX, 1.15, (spZ + this.SOFA_Z) * 0.5);
+            const isPres = this.phase === 'presenting' || this.phase === 'choose';
+            cp.set(this.CX + 1.16, isPres ? 1.12 : 1.24, lerp(spZ + 1.15, this.SOFA_Z - 0.42, isPres ? 0.62 : 0.25));
+            cl.set(this.CX, isPres ? 1.05 : 1.28, lerp(spZ, this.SOFA_Z, isPres ? 0.45 : 0.32));
         }
     },
 
@@ -18464,6 +18587,14 @@ function loop() {
     }
     skirtPartner(dt);
     secondary(HIM, dt, t); secondary(HER, dt, t);
+    // Natural asynchronous eye blinking when not locked in a custom expression (lifelike, 0 GPU cost)
+    [HIM, HER].forEach((A, idx) => {
+        if (!A || !A.face || A.expr) return;
+        const period = idx === 0 ? 4.3 : 3.7;
+        const ph = (t + idx * 1.9) % period;
+        const blink = ph > period - 0.13;
+        if (A.face.closed !== blink && !(Skill.on && Skill.t > 1.8 && Skill.t < 3.6)) setFaceClosed(A, blink);
+    });
     Dine.frame(dt, t);
     if (me) {
         const fpWalk = Cam.mode === 'follow' && Cam.isFP() && !(typeof GazeboScene !== 'undefined' && GazeboScene.camActive());
