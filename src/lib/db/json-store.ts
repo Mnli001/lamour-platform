@@ -4,6 +4,7 @@ import type { MuseumData, Tier } from "../schema";
 import { DATA_DIR, dailyBackup } from "../ops";
 import type { MediaRow } from "./media";
 import type { CouponRow } from "./coupons";
+import type { SiteVisitRow } from "./visits";
 
 /* --------------------------------------------------------------------------
    Local JSON store (development, and production until the Supabase cutover)
@@ -52,6 +53,8 @@ export interface LocalStore {
   adminSessions?: Record<string, { created_at: string; expires_at: string; revoked_at?: string | null }>;
   /** Promo / discount coupon codes keyed by uppercase code. */
   coupons?: Record<string, CouponRow>;
+  /** Lightweight first-party pageview log for /admin. */
+  visits?: SiteVisitRow[];
 }
 
 // LAMOUR_DATA_DIR points at a persistent volume in production (e.g. Railway volume at /data).
