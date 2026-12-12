@@ -23,7 +23,38 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
   );
 }
 
-/** Floating translucent velvet-glass navigation bar. */
+const PROMO_CODE = "WELCOME20";
+
+function PromoCopyButton({ compact = false }: { compact?: boolean }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard?.writeText(PROMO_CODE).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      title="Купон кодыг хуулах"
+      className={`inline-flex items-center gap-1.5 rounded-full border border-gilt/50 bg-wall-deep/70 text-gilt-hi font-mono font-semibold tracking-wider hover:border-gilt-hi hover:bg-gilt/20 transition-colors cursor-pointer ${
+        compact ? "px-2.5 py-0.5 text-[11px]" : "px-3.5 py-1 text-xs"
+      }`}
+    >
+      <span>{copied ? "Хуулагдлаа ✓" : PROMO_CODE}</span>
+      {!copied && (
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="opacity-80">
+          <rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M11 3.5V3A1.5 1.5 0 0 0 9.5 1.5H3A1.5 1.5 0 0 0 1.5 3v6.5A1.5 1.5 0 0 0 3 11h.5" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/** Floating translucent velvet-glass navigation bar with December 20% promo bar. */
 export function SiteHeader({ resume }: { resume: Resume }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -43,6 +74,21 @@ export function SiteHeader({ resume }: { resume: Resume }) {
           : "bg-gradient-to-b from-wall-deep/75 to-transparent border-b border-transparent"
       }`}
     >
+      {/* December 20% OFF promo strip */}
+      <div className="bg-gradient-to-r from-[#2c0916] via-[#54132a] to-[#2c0916] border-b border-gilt/25 px-3 py-1.5 text-center">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] sm:text-xs text-ivory/95">
+          <span>
+            <span className="text-gilt-hi mr-1" aria-hidden="true">✦</span>
+            12-р сарыг дуустал <strong className="text-gilt-hi font-semibold">20% хямдралтай</strong>
+          </span>
+          <span className="hidden sm:inline text-gilt/40" aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="text-blush/90">Код:</span>
+            <PromoCopyButton compact />
+          </span>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
         <a href="#top" aria-label="L'AMOUR нүүр хуудас" className="shrink-0">
           <LamourLogo size="md" withSubtitle hideSubtitleOnMobile />
@@ -115,8 +161,8 @@ export function HeroSection({
     <section id="top" className="relative min-h-[92svh] flex flex-col justify-between bg-wall-deep overflow-hidden">
       <HeroBackdropVideo tier={heroTier} onTier={setHeroTier} hold={demoOpen} />
 
-      {/* Top spacer for fixed header */}
-      <div className="h-20 sm:h-24 shrink-0" aria-hidden="true" />
+      {/* Top spacer for fixed header + promo bar */}
+      <div className="h-28 sm:h-32 shrink-0" aria-hidden="true" />
 
       {/* Centered editorial headline + primary CTAs */}
       <div className="relative z-30 max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 text-center">
@@ -255,6 +301,16 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
           <p className="text-sm sm:text-base text-blush/85 max-w-md leading-relaxed">
             Зураг, захиагаа нэг удаа оруулахад гурвууланд нь шууд таарна. Хийж байхдаа аль нь таалагдсанаа сольж үзээд сонгоорой.
           </p>
+        </Reveal>
+
+        <Reveal className="mt-8">
+          <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gilt/30 bg-gradient-to-r from-[#3a0c1d]/75 via-[#280814]/85 to-[#3a0c1d]/75 px-4 sm:px-5 py-3 text-xs sm:text-sm text-ivory/95">
+            <span className="text-gilt-hi" aria-hidden="true">✦</span>
+            <span>
+              12-р сарыг дуустал төлбөр дээрээ <strong className="text-gilt-hi font-semibold">20% хямдрал</strong> аваарай:
+            </span>
+            <PromoCopyButton />
+          </div>
         </Reveal>
 
         {/* Flagship 3D Card */}
