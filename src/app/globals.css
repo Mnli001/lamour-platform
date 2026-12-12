@@ -275,6 +275,9 @@ html {
 .museum-dialog iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--color-night); }
 .museum-dialog:fullscreen,
 .museum-dialog:-webkit-full-screen { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
+@media (max-width: 640px) {
+  .museum-dialog { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border: 0; }
+}
 
 /* ---------- Accordion (FAQ) ---------- */
 .faq-accordion-content {

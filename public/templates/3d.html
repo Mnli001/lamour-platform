@@ -14720,9 +14720,10 @@ const GazeboScene = {
             g.add(pr);
         }
 
-        // Clean ergonomic grip inside right palm: angled gently forward & outward so it NEVER clips the chest
-        g.position.set(0.015, -0.052, 0.058);
-        g.rotation.set(Math.PI * 0.14, 0.16, -0.22);
+        // Anatomically centered inside the curled right palm: stem runs along local +Z (pinky -> thumb/index)
+        const sc = A.fem ? 0.90 : 1.0;
+        g.position.set(0.022 * sc, -0.088 * sc, 0.004 * sc);
+        g.rotation.set(Math.PI / 2 - 0.14, 0, 0.06);
         g.visible = false;
         A.arms.R.wr.add(g);
         // Keep default hand mesh as LAST child of wr (required by orientGrip & Selfie)
@@ -14740,8 +14741,12 @@ const GazeboScene = {
 
     dropBouquet(fromRemote = false) {
         if (!this.heldBy) return;
+        const prev = this.heldBy;
         this.heldBy = null;
         this.setBouquetOwner(null);
+        const wr = prev.arms && prev.arms.R && prev.arms.R.wr;
+        const hd = wr && wr.children[wr.children.length - 1];
+        if (hd && hd.morphTargetInfluences) hd.morphTargetInfluences[0] = 0;
         const btn = $('btn-drop-bq'); if (btn) btn.classList.add('hidden');
         if (!fromRemote && MP.open) MP.send({ t: 'w-gz', act: 'drop' });
         if (!fromRemote) showToast('Цэцгийн баглааг тавилаа');
@@ -15432,10 +15437,10 @@ const GazeboScene = {
         if (this.active && this.speaker) {
             const S = this.speaker;
             if (this.phase === 'ready' || this.phase === 'speaking' || this.phase === 'walkout' || this.phase === 'choose') {
-                // Right arm secretly holds the rose bouquet cleanly BEHIND the lower back (zero torso clipping!)
+                // Right arm secretly tucks the rose bouquet squarely BEHIND the center of the lower back
                 S.ik.R.w = 1;
-                S.chest.localToWorld(S.ik.R.t.set(-0.14, -0.26, -0.32));
-                S.chest.localToWorld(S.ik.R.pole.set(-0.42, -0.32, -0.20));
+                S.chest.localToWorld(S.ik.R.t.set(-0.11, -0.28, -0.25));
+                S.chest.localToWorld(S.ik.R.pole.set(-0.36, -0.30, -0.22));
 
                 // Left arm: warm, cinematic 2-beat orator phrasing (heartfelt chest-touch <-> open welcoming gesture)
                 if (this.phase === 'speaking') {
@@ -15451,9 +15456,9 @@ const GazeboScene = {
                 const b = ease(this.presB);
                 // Smoothly sweep bouquet from behind back -> gracefully offered below chin/shoulder (never blocks face!)
                 S.ik.R.w = 1;
-                const rx = lerp(-0.14, -0.20, b);
-                const ry = lerp(-0.26, this.presentMode === 'kneel' ? -0.12 : -0.14, b);
-                const rz = lerp(-0.32, 0.34, b);
+                const rx = lerp(-0.14, -0.13, b);
+                const ry = lerp(-0.26, this.presentMode === 'kneel' ? -0.10 : -0.12, b);
+                const rz = lerp(-0.32, 0.38, b);
                 S.chest.localToWorld(S.ik.R.t.set(rx, ry, rz));
                 S.chest.localToWorld(S.ik.R.pole.set(-0.40, -0.38, lerp(-0.20, 0.08, b)));
                 if (this.presentMode === 'kneel') {
@@ -15483,10 +15488,10 @@ const GazeboScene = {
             if (bm) bm.visible = !busyOther;
             if (dropBtn) dropBtn.classList.toggle('hidden', H !== me || this.active || busyOther);
             if (!busyOther) {
-                H.ik.R.w = 0.88;
-                // Natural relaxed forearm carry slightly away from torso — zero dress/chest clipping!
-                H.chest.localToWorld(H.ik.R.t.set(-0.24, -0.14, 0.34));
-                H.chest.localToWorld(H.ik.R.pole.set(-0.42, -0.36, 0.05));
+                H.ik.R.w = 0.92;
+                // Natural relaxed bouquet carry right in front of waist/chest — zero torso/dress clipping
+                H.chest.localToWorld(H.ik.R.t.set(-0.20, -0.18, 0.30));
+                H.chest.localToWorld(H.ik.R.pole.set(-0.42, -0.38, 0.04));
             }
         } else if (dropBtn && !dropBtn.classList.contains('hidden')) {
             dropBtn.classList.add('hidden');
@@ -15497,6 +15502,36 @@ const GazeboScene = {
         if (this.active && this.speaker && this.phase === 'speaking') {
             // Open expressive orator left palm
             this.speaker.arms.L.wr.rotation.set(-0.18 + Math.sin(this.t * 2.6) * 0.14, 0.25, 0.22);
+        }
+        const gripBouquet = (A, mode) => {
+            if (!A || !A.bouquetMesh || !A.bouquetMesh.visible) return;
+            const h = A.heading || 0;
+            const fx = Math.sin(h), fz = Math.cos(h);
+            const lx = Math.cos(h), lz = -Math.sin(h);
+            const fDir = new THREE.Vector3();
+            const pDir = new THREE.Vector3();
+            if (mode === 'behind') {
+                // Bouquet (+Z = fDir x pDir) points INWARD behind spine (+left) & slightly down/back — hidden from front!
+                fDir.set(-fx * 0.40 - lx * 0.25, -0.88, -fz * 0.40 - lz * 0.25).normalize();
+                pDir.set(-fx * 0.92, 0.40, -fz * 0.92).normalize();
+            } else if (mode === 'present') {
+                fDir.set(fx * 0.88 + lx * 0.36, -0.12, fz * 0.88 + lz * 0.36).normalize();
+                pDir.set(lx * 0.85 - fx * 0.30, 0.15, lz * 0.85 - fz * 0.30).normalize();
+            } else {
+                // Natural upright carry tilted slightly forward so blossoms face outward
+                fDir.set(fx * 0.78 + lx * 0.52, -0.22, fz * 0.78 + lz * 0.52).normalize();
+                pDir.set(lx * 0.72 - fx * 0.42, 0.25, lz * 0.72 - fz * 0.42).normalize();
+            }
+            aimHand(A, 'R', fDir, pDir);
+            const wr = A.arms.R.wr, hd = wr.children[wr.children.length - 1];
+            if (hd && hd.morphTargetInfluences) hd.morphTargetInfluences[0] = 0.94;
+        };
+        if (this.active && this.speaker && this.speaker.bouquetMesh && this.speaker.bouquetMesh.visible) {
+            const behind = (this.phase === 'ready' || this.phase === 'speaking' || this.phase === 'walkout' || this.phase === 'choose');
+            gripBouquet(this.speaker, behind ? 'behind' : 'present');
+        }
+        if (this.heldBy && this.heldBy.bouquetMesh && this.heldBy.bouquetMesh.visible && (!this.active || this.phase === 'celebrating')) {
+            gripBouquet(this.heldBy, 'carry');
         }
     },
 

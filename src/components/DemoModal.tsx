@@ -33,10 +33,20 @@ export default function DemoModal({ tier, onClose }: { tier: Tier; onClose: () =
   useEffect(() => {
     const dialog = box.current;
     if (dialog && !dialog.open) {
-      dialog.showModal();
+      try {
+        dialog.showModal();
+      } catch {
+        dialog.setAttribute("open", "");
+      }
     }
     return () => {
-      if (dialog?.open) dialog.close();
+      if (dialog?.open) {
+        try {
+          dialog.close();
+        } catch {
+          dialog.removeAttribute("open");
+        }
+      }
     };
   }, []);
 
@@ -158,7 +168,7 @@ export default function DemoModal({ tier, onClose }: { tier: Tier; onClose: () =
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="px-3.5 py-1.5 text-xs text-[#ead49b] border border-[#d9b872]/35 hover:border-[#d9b872]/75 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex px-3.5 py-1.5 text-xs text-[#ead49b] border border-[#d9b872]/35 hover:border-[#d9b872]/75 transition-colors cursor-pointer"
           >
             {isFullscreen ? "Бүтэн дэлгэцээс гарах" : "Бүтэн дэлгэцээр"}
           </button>

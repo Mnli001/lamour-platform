@@ -30,11 +30,5 @@ export function detectInAppBrowser(): InAppEnv | null {
 }
 
 export function isInAppOverlayActive(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    if (sessionStorage.getItem(IN_APP_DISMISSED_KEY) === "1") return false;
-  } catch {
-    // ignore restricted storage
-  }
-  return detectInAppBrowser() !== null;
+  return false;
 }
