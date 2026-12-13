@@ -129,9 +129,10 @@ export default function QPayCheckout({
     setError("Төлбөрийн хугацаа дууссан тул нэхэмжлэх цуцлагдлаа. Доорх товчоор шинээр төлнө үү.");
   }, [poll.status, pendingKey]);
 
-  async function applyCoupon() {
-    const code = couponInput.trim().toUpperCase();
+  async function applyCoupon(overrideCode?: string) {
+    const code = (overrideCode ?? couponInput).trim().toUpperCase();
     if (!code) return;
+    if (overrideCode) setCouponInput(code);
     setCouponError("");
     setCouponLoading(true);
     try {
@@ -316,34 +317,45 @@ export default function QPayCheckout({
                 </button>
               </div>
             ) : (
-              <div className="flex gap-2">
-                <input
-                  id="coupon-code"
-                  type="text"
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={couponInput}
-                  onChange={(e) => {
-                    setCouponInput(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""));
-                    if (couponError) setCouponError("");
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyCoupon();
-                    }
-                  }}
-                  placeholder="Код оруулах"
-                  className={`${INPUT} font-mono uppercase`}
-                />
+              <div className="space-y-2.5">
+                <div className="flex gap-2">
+                  <input
+                    id="coupon-code"
+                    type="text"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""));
+                      if (couponError) setCouponError("");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        applyCoupon();
+                      }
+                    }}
+                    placeholder="WELCOME20"
+                    className={`${INPUT} font-mono uppercase`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => applyCoupon()}
+                    disabled={couponLoading || !couponInput.trim()}
+                    className="btn btn-line px-4 py-3 text-sm shrink-0"
+                  >
+                    {couponLoading ? "Шалгаж байна…" : "Хэрэглэх"}
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={applyCoupon}
-                  disabled={couponLoading || !couponInput.trim()}
-                  className="btn btn-line px-4 py-3 text-sm shrink-0"
+                  disabled={couponLoading}
+                  onClick={() => applyCoupon("WELCOME20")}
+                  className="inline-flex items-center gap-2 rounded-full border border-gilt/40 bg-gilt/10 px-3.5 py-1.5 text-xs text-gilt-hi hover:bg-gilt/20 transition-colors cursor-pointer"
                 >
-                  {couponLoading ? "Шалгаж байна…" : "Хэрэглэх"}
+                  <span aria-hidden="true">✦</span>
+                  <span>12-р сарын 20% хямдрал: <strong className="font-mono">WELCOME20</strong> шууд ашиглах</span>
                 </button>
               </div>
             )}

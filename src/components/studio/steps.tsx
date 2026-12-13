@@ -39,6 +39,9 @@ export function StepButtons({ back, next }: { back?: { label: string; onClick: (
   );
 }
 
+const PROMO_DISCOUNT_PCT = 20;
+const PROMO_CODE = "WELCOME20";
+
 /** Step 1: museum configuration (the tier). A published museum's tier is locked. */
 export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void }) {
   const activeTier = TIER_CARDS.find((t) => t.id === draft.tier) ?? TIER_CARDS[1];
@@ -46,6 +49,16 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
   return (
     <div className="space-y-5">
       <StepTitle title="Музейн загвараа сонгоорой" sub="Оруулсан мэдээлэл чинь устахгүй тул аль ч загварыг сольж үзэж болно." />
+
+      {!isPublished && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gilt/35 bg-gradient-to-r from-[#3a0c1d]/80 via-[#2b0915]/90 to-[#3a0c1d]/80 px-4 py-2.5 text-xs sm:text-sm text-ivory">
+          <span>
+            <span className="text-gilt-hi mr-1.5" aria-hidden="true">✦</span>
+            12-р сарыг дуустал <strong className="text-gilt-hi font-semibold">{PROMO_DISCOUNT_PCT}% хямдралтай</strong> — төлбөр дээр{" "}
+            <code className="font-mono text-gilt-hi bg-black/40 px-1.5 py-0.5 rounded">{PROMO_CODE}</code> кодоо ашиглаарай.
+          </span>
+        </div>
+      )}
 
       {isPublished && (
         <p className="text-sm text-blush border-l border-gilt/50 pl-4">
@@ -56,6 +69,8 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
       <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {TIER_CARDS.map((tc) => {
           const selected = draft.tier === tc.id;
+          const origPrice = PRICES_MNT[tc.id];
+          const promoPrice = Math.round((origPrice * (100 - PROMO_DISCOUNT_PCT)) / 100);
           return (
             <button
               key={tc.id}
@@ -79,8 +94,13 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
                 <span className="block text-xs text-mute leading-relaxed">{tc.blurb}</span>
               </span>
               <span className="mt-4 pt-3 border-t border-white/10 flex items-baseline justify-between gap-2 w-full">
-                <span className={`font-serif text-lg ${selected ? "text-gilt-hi" : "text-ivory"}`}>
-                  {PRICES_MNT[tc.id].toLocaleString("en-US")}₮
+                <span className="flex items-baseline gap-2">
+                  <span className={`font-serif text-lg tabular-nums ${selected ? "text-gilt-hi" : "text-ivory"}`}>
+                    {promoPrice.toLocaleString("en-US")}₮
+                  </span>
+                  <span className="text-xs text-mute line-through tabular-nums">
+                    {origPrice.toLocaleString("en-US")}₮
+                  </span>
                 </span>
                 <span className={`text-xs ${selected ? "text-gilt-hi font-medium" : "text-mute"}`}>
                   {selected ? "✓ Сонгосон" : "Сонгох"}
