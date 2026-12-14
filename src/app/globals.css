@@ -16,8 +16,8 @@
   --color-gilt: #d9b872;
   --color-gilt-hi: #ead49b;
   --color-gilt-lo: #9c7a3c;
-  --color-blush: #e3c2ba;
-  --color-mute: #b39a93;
+  --color-blush: #ebd0c8;
+  --color-mute: #c7b0a9;
 
   --font-display: var(--font-display), "Forum", Georgia, serif;
   --font-serif: var(--font-display), "Forum", Georgia, serif;
@@ -53,15 +53,46 @@ html {
 
 /* ---------- Gallery wall ---------- */
 .wall {
-  background-color: var(--color-wall);
-  background-image:
-    radial-gradient(60% 55% at 72% 30%, rgba(143, 34, 66, 0.42), transparent 70%),
-    radial-gradient(45% 45% at 12% 10%, rgba(217, 184, 114, 0.14), transparent 70%),
-    radial-gradient(60% 50% at 40% 100%, rgba(107, 21, 36, 0.35), transparent 72%);
+  background-color: #12080d;
+  background-image: radial-gradient(70% 42% at 50% 0%, rgba(120, 32, 56, 0.11), transparent 70%);
 }
 .wall-deep {
-  background-color: var(--color-wall-deep);
-  background-image: radial-gradient(55% 70% at 25% 45%, rgba(143, 34, 66, 0.3), transparent 72%);
+  background-color: #0c0508;
+}
+
+/* Quiet matte editorial surface */
+.lux-card {
+  background: rgba(255, 248, 240, 0.022);
+  border: 1px solid rgba(234, 212, 155, 0.14);
+  box-shadow: 0 20px 48px -32px rgba(0, 0, 0, 0.78);
+  transition: border-color 0.3s var(--ease-curtain), background-color 0.3s var(--ease-curtain);
+}
+.lux-card:hover {
+  border-color: rgba(234, 212, 155, 0.28);
+  background: rgba(255, 248, 240, 0.032);
+}
+
+/* Sleek cinema viewport replacing thick vintage gold frames on landing */
+.cinema-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #0d0408;
+  border: 1px solid rgba(234, 212, 155, 0.22);
+  box-shadow:
+    0 1px 0 rgba(255, 248, 235, 0.14) inset,
+    0 36px 80px -26px rgba(0, 0, 0, 0.92);
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.8s var(--ease-curtain), transform 0.8s var(--ease-curtain);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
 }
 
 /* Warm halo a picture light throws on the wall behind a frame. */
@@ -69,8 +100,8 @@ html {
 .picture-light::before {
   content: "";
   position: absolute;
-  inset: -12% -8% -6%;
-  background: radial-gradient(50% 50% at 50% 42%, rgba(234, 212, 155, 0.22), rgba(143, 34, 66, 0.18) 45%, transparent 72%);
+  inset: -6% -3% -2%;
+  background: radial-gradient(55% 45% at 50% 35%, rgba(234, 212, 155, 0.06), transparent 68%);
   pointer-events: none;
 }
 
@@ -85,12 +116,14 @@ html {
 .panel {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
   border: 1px solid rgba(234, 212, 155, 0.32);
+  border-radius: 0.75rem;
   box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.9);
 }
 .field {
   width: 100%;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.5rem;
   padding: 0.8rem 0.9rem;
   font-size: 1rem;
   color: var(--color-ivory);
@@ -101,10 +134,7 @@ html {
 .field:focus { border-color: var(--color-gilt-hi); background: rgba(0, 0, 0, 0.6); }
 
 .text-gilt-grad {
-  background: linear-gradient(180deg, #f6e7bd 0%, #d9b872 60%, #b89048 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-gilt-hi);
 }
 
 /* Trailer stage: stacked films that cross-fade; the tab under the active one fills as it plays. */
@@ -167,6 +197,7 @@ html {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  border-radius: 0.5rem;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.14s var(--ease-curtain), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
@@ -177,6 +208,7 @@ html {
 .btn-gilt, .btn-couture-gold {
   background: linear-gradient(180deg, #efdcab 0%, #d3ae63 100%);
   color: var(--color-ink);
+  border-radius: 0.5rem;
   font-weight: 600;
   box-shadow: 0 1px 0 rgba(255, 250, 230, 0.7) inset, 0 8px 18px -8px rgba(20, 3, 6, 0.8);
   transition: transform 0.14s var(--ease-curtain), filter 0.16s ease, box-shadow 0.16s ease;
@@ -194,6 +226,7 @@ html {
   background: transparent;
   color: var(--color-ivory);
   border: 1px solid rgba(234, 212, 155, 0.45);
+  border-radius: 0.5rem;
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease-curtain);
 }
 .btn-line:hover, .btn-couture-glass:hover { background: rgba(234, 212, 155, 0.1); border-color: var(--color-gilt-hi); }
@@ -240,7 +273,11 @@ html {
 .museum-dialog::backdrop { background: rgba(20, 4, 8, 0.86); }
 .museum-dialog[open] { display: flex; flex-direction: column; animation: riseIn 0.3s var(--ease-curtain); }
 .museum-dialog iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--color-night); }
-.museum-dialog:fullscreen { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
+.museum-dialog:fullscreen,
+.museum-dialog:-webkit-full-screen { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }
+@media (max-width: 640px) {
+  .museum-dialog { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border: 0; }
+}
 
 /* ---------- Accordion (FAQ) ---------- */
 .faq-accordion-content {

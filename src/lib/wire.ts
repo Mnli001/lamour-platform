@@ -3,6 +3,7 @@ import {
   beginPaymentAttempt,
   cancelPaymentAttempt,
   confirmQPayPaymentAndPublish,
+  getSettledPaymentAttempt,
   PaymentRefusal,
 } from "./supabase";
 import type { Tier } from "./schema";
@@ -117,6 +118,13 @@ export type PaymentState =
  */
 export async function verifyWirePaymentAndPublish(paymentIntentId: string): Promise<PaymentState> {
   if (!wireKey() || !/^pi_[A-Za-z0-9_]+$/.test(paymentIntentId)) return { paid: false, state: "pending" };
+  // Fast DB path: once webhook or an earlier poll settles the invoice, answer immediately with 0 Wire API calls.
+  const settled = await getSettledPaymentAttempt(paymentIntentId);
+  if (settled) {
+    return settled.state === "paid"
+      ? { paid: true, state: "paid", slug: settled.slug, museumId: settled.museumId, tier: settled.tier }
+      : { paid: false, state: "cancelled" };
+  }
   const pi = await wireRequest<PaymentIntent>(`/payment_intents/${encodeURIComponent(paymentIntentId)}`);
   if (pi.id !== paymentIntentId) throw new Error("Wire.mn returned a different payment intent");
   const invoiceId = typeof pi.metadata?.invoice_id === "string" ? pi.metadata.invoice_id : undefined;
@@ -139,6 +147,30 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
     paidAmountMnt: pi.amount,
     invoiceId,
   });
+  const kind = pi.metadata?.kind === "renew" ? "renew" : "publish";
+  void import("./telegram")
+    .then((m) =>
+      m.notifyTelegramSale({
+        dedupeKey: pi.id,
+        slug: result.slug,
+        tier: result.tier,
+        amountMnt: pi.amount as number,
+        kind,
+      }),
+    )
+    .catch(() => {});
+  void import("./email")
+    .then((m) =>
+      m.notifyCustomerEmail({
+        dedupeKey: pi.id,
+        museumId: result.museumId,
+        slug: result.slug,
+        tier: result.tier,
+        amountMnt: pi.amount as number,
+        kind,
+      }),
+    )
+    .catch(() => {});
   return { paid: true, state: "paid", ...result };
 }
 
@@ -149,10 +181,12 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
  * land on the same Wire payment; a new purchase is possible once it is paid, cancelled or 50 min old.
  */
 export async function startPaymentAttempt(p: {
-  museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; slug: string; description: string; appUrl: string;
+  museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; slug: string; description: string; appUrl: string; couponCode?: string | null;
 }): Promise<{ providerInvoiceId: string; qrText: string | null; banks: BankLink[]; alreadyPaid?: boolean }> {
   for (let round = 0; round < 2; round++) {
-    const attempt = await beginPaymentAttempt({ museumId: p.museumId, tier: p.tier, kind: p.kind, amountMnt: p.amountMnt, reuseMinutes: REUSE_MINUTES });
+    const attempt = await beginPaymentAttempt({
+      museumId: p.museumId, tier: p.tier, kind: p.kind, amountMnt: p.amountMnt, reuseMinutes: REUSE_MINUTES, couponCode: p.couponCode ?? null,
+    });
 
     if (!wireKey()) {
       if (!canSimulatePayments()) throw new WireError(0, "not_configured");

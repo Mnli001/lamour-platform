@@ -1,12 +1,12 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { MuseumData, Role } from "@/lib/schema";
+import { PRICES_MNT, type MuseumData, type Role } from "@/lib/schema";
 import { LETTER_PRESETS, TIER_CARDS } from "./constants";
 import { renameCouple, type CheckItem } from "./logic";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
 
-const input = "w-full bg-black/50 border border-white/15 px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none";
+const input = "w-full bg-black/50 border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none";
 const fieldLabel = "block text-xs font-semibold text-[#f4ede1] mb-1.5";
 
 /** "n / max" once a field nears its server limit; silent before that. */
@@ -26,33 +26,51 @@ export function StepTitle({ title, sub }: { title: string; sub?: string }) {
 
 export function StepButtons({ back, next }: { back?: { label: string; onClick: () => void }; next: { label: string; onClick: () => void } }) {
   return (
-    <div className={`pt-4 flex ${back ? "justify-between" : "justify-end"}`}>
+    <div className={`pt-4 hidden lg:flex ${back ? "justify-between" : "justify-end"}`}>
       {back && (
-        <button onClick={back.onClick} className="btn-couture-glass px-5 py-3 text-xs sm:text-sm font-medium text-[#e3c2ba] hover:text-white">
+        <button onClick={back.onClick} className="btn-couture-glass px-5 py-3 text-sm font-medium text-[#ebd0c8] hover:text-white">
           {back.label}
         </button>
       )}
-      <button onClick={next.onClick} className="btn-couture-gold px-7 py-3.5 text-xs sm:text-sm font-semibold tracking-wide shadow-lg">
+      <button onClick={next.onClick} className="btn-couture-gold px-7 py-3.5 text-sm font-semibold tracking-wide shadow-lg">
         {next.label}
       </button>
     </div>
   );
 }
 
+const PROMO_DISCOUNT_PCT = 20;
+const PROMO_CODE = "WELCOME20";
+
 /** Step 1: museum configuration (the tier). A published museum's tier is locked. */
 export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void }) {
+  const activeTier = TIER_CARDS.find((t) => t.id === draft.tier) ?? TIER_CARDS[1];
+
   return (
-    <div className="space-y-6">
-      <StepTitle title="Өөрт тохирох музейн загвараа сонгоорой" sub="Та хүссэн үедээ мэдээллээ алдахгүйгээр загвараа сольж үзэх боломжтой." />
+    <div className="space-y-5">
+      <StepTitle title="Музейн загвараа сонгоорой" sub="Оруулсан мэдээлэл чинь устахгүй тул аль ч загварыг сольж үзэж болно." />
+
+      {!isPublished && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gilt/35 bg-gradient-to-r from-[#3a0c1d]/80 via-[#2b0915]/90 to-[#3a0c1d]/80 px-4 py-2.5 text-xs sm:text-sm text-ivory">
+          <span>
+            <span className="text-gilt-hi mr-1.5" aria-hidden="true">✦</span>
+            12-р сарыг дуустал <strong className="text-gilt-hi font-semibold">{PROMO_DISCOUNT_PCT}% хямдралтай</strong> — төлбөр дээр{" "}
+            <code className="font-mono text-gilt-hi bg-black/40 px-1.5 py-0.5 rounded">{PROMO_CODE}</code> кодоо ашиглаарай.
+          </span>
+        </div>
+      )}
 
       {isPublished && (
         <p className="text-sm text-blush border-l border-gilt/50 pl-4">
-          Музей тань нийтлэгдсэн тул загвар нь түгжигдсэн. Зураг, захидал, дүр төрхөө чөлөөтэй засаарай.
+          Музей нийтлэгдсэн тул загвар, дүр хоёр түгжигдсэн. Зураг, бичлэг, захидлаа бол хэдийд ч засаж болно.
         </p>
       )}
+
       <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {TIER_CARDS.map((tc) => {
           const selected = draft.tier === tc.id;
+          const origPrice = PRICES_MNT[tc.id];
+          const promoPrice = Math.round((origPrice * (100 - PROMO_DISCOUNT_PCT)) / 100);
           return (
             <button
               key={tc.id}
@@ -61,21 +79,64 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
               aria-checked={selected}
               disabled={isPublished && !selected}
               onClick={() => setDraft((p) => ({ ...p, tier: tc.id }))}
-              className={`p-5 text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
-                selected ? "bg-gilt/12 border-gilt" : "bg-black/25 border-white/12 hover:border-gilt/60"
+              className={`p-4 rounded-xl text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
+                selected
+                  ? "bg-gilt/12 border-gilt shadow-[0_0_0_1px_rgba(217,184,114,0.22)]"
+                  : "bg-black/25 border-white/12 hover:border-gilt/50"
               }`}
             >
-              <span className="block space-y-2">
-                <span className="block text-xs text-blush">{tc.kind}</span>
+              <span className="block space-y-1.5">
+                <span className="flex items-center justify-between gap-2">
+                  <span className={`text-xs font-semibold tracking-wider ${selected ? "text-gilt-hi" : "text-blush"}`}>{tc.kind}</span>
+                  <span className="text-[11px] text-mute">{tc.features.length} боломж</span>
+                </span>
                 <span className="block font-serif text-xl text-ivory">{tc.name}</span>
-                <span className="block text-sm text-mute leading-relaxed">{tc.blurb}</span>
+                <span className="block text-xs text-mute leading-relaxed">{tc.blurb}</span>
               </span>
-              <span className="mt-4 pt-3 border-t border-white/10 flex items-center justify-end w-full">
-                <span className={`text-xs ${selected ? "text-gilt-hi" : "text-mute"}`}>{selected ? "Сонгосон" : "Сонгох"}</span>
+              <span className="mt-4 pt-3 border-t border-white/10 flex items-baseline justify-between gap-2 w-full">
+                <span className="flex items-baseline gap-2">
+                  <span className={`font-serif text-lg tabular-nums ${selected ? "text-gilt-hi" : "text-ivory"}`}>
+                    {promoPrice.toLocaleString("en-US")}₮
+                  </span>
+                  <span className="text-xs text-mute line-through tabular-nums">
+                    {origPrice.toLocaleString("en-US")}₮
+                  </span>
+                </span>
+                <span className={`text-xs ${selected ? "text-gilt-hi font-medium" : "text-mute"}`}>
+                  {selected ? "✓ Сонгосон" : "Сонгох"}
+                </span>
               </span>
             </button>
           );
         })}
+      </div>
+
+      <div className="rounded-xl border border-gilt/25 bg-black/30 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-white/10">
+          <div className="flex items-baseline gap-2.5">
+            <span className="text-xs font-semibold tracking-wider uppercase text-gilt-hi">
+              {activeTier.kind} {activeTier.name}
+            </span>
+            <span className="text-xs text-mute">— юу хийж болох вэ?</span>
+          </div>
+          <span className="text-xs text-blush">{activeTier.features.length} боломж</span>
+        </div>
+
+        <ul className="mt-3.5 space-y-2.5">
+          {activeTier.features.map((feat, idx) => (
+            <li key={idx} className="flex items-start gap-2.5 text-sm text-[#efe4dc] leading-relaxed">
+              <svg
+                aria-hidden="true"
+                className="w-4 h-4 text-gilt-hi shrink-0 mt-0.5"
+                viewBox="0 0 16 16"
+                fill="none"
+              >
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>{feat}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <StepButtons next={{ label: "Дараах: Мэдээлэл оруулах", onClick: onNext }} />
@@ -102,14 +163,14 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={fieldLabel}>Дурсамж эхэлсэн огноо *</label>
+          <label className={fieldLabel}>Танилцсан өдөр *</label>
           <input type="date" value={draft.start} onChange={(e) => setDraft((p) => ({ ...p, start: e.target.value }))} className={input} />
         </div>
         <div>
-          <label className={fieldLabel}>Бэлэглэгч нь хэн бэ?</label>
+          <label className={fieldLabel}>Хэн нь бэлэглэж байгаа вэ?</label>
           <select value={draft.creatorRole} onChange={(e) => setDraft((p) => ({ ...p, creatorRole: e.target.value as Role }))} className={input}>
-            <option value="him">Залуу нь бэлэглэж байна</option>
-            <option value="her">Бүсгүй нь бэлэглэж байна</option>
+            <option value="him">Залуу нь өгч байна</option>
+            <option value="her">Бүсгүй нь өгч байна</option>
           </select>
         </div>
       </div>
@@ -120,19 +181,19 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
 export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: SetDraft }) {
   return (
     <div>
-      <label className={fieldLabel}>Сэтгэлийн захидал (Музейн төв хэсэгт нээгдэнэ) *</label>
+      <label className={fieldLabel}>Захидал (Музейн голд нээгдэнэ) *</label>
       <textarea
         rows={5}
         value={letter}
         maxLength={TEXT_LIMITS.letter}
         onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
-        className="w-full bg-black/50 border border-white/15 p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
-        placeholder="Хайртай хүндээ зориулан чин сэтгэлийн үгээ бичээрэй..."
+        className="w-full bg-black/50 border border-white/15 rounded-lg p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
+        placeholder="Хэлмээр байгаа үгээ чөлөөтэй бичээрэй..."
       />
       <LimitCount value={letter} max={TEXT_LIMITS.letter} />
       <div className="mt-3">
         <div className="text-[11px] font-semibold text-[#d9b872] mb-1.5 flex items-center gap-1.5">
-          <span>Захидлын бэлэн санаанууд (дарж сонгох):</span>
+          <span>Бэлэн санаанууд (дарвал шууд орно):</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {LETTER_PRESETS.map((lp, idx) => (
@@ -159,7 +220,7 @@ export function ReviewStep({
 }) {
   return (
     <div className="space-y-6">
-      <StepTitle title="Нийтлэхийн өмнө шалгана" sub="Музейд орж, зураг, захидлаа яг хайртынхаа харах байдлаар үзээрэй." />
+      <StepTitle title="Нийтлэхээс өмнө шалгая" sub="Яг л хайртын чинь нүдээр яаж харагдахыг орж шалгаад үзээрэй." />
 
       <ul className="border-t border-white/12">
         {checklist.map((item) => (

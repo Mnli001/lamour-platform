@@ -9,14 +9,20 @@ import { mutateStore, saveLocalStore } from "./json-store";
  * The open payment attempt for this museum, tier and kind, or a new one. Concurrent calls for one
  * museum get the same attempt (row lock in Postgres, the store queue in JSON).
  */
-export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; reuseMinutes: number }):
+export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; reuseMinutes: number; couponCode?: string | null }):
   Promise<{ id: string; providerInvoiceId: string | null; checkoutUrl: string | null; reused: boolean }> {
+  const couponCode = p.couponCode ?? null;
   const sb = getSupabase();
   if (sb) {
-    const { data, error } = await sb.rpc("begin_payment_attempt", {
+    const rpcArgs: Record<string, unknown> = {
       p_museum_id: p.museumId, p_tier: p.tier, p_kind: p.kind, p_amount: p.amountMnt, p_reuse_minutes: p.reuseMinutes,
-    });
-    if (error) dbError(error);
+    };
+    if (couponCode) rpcArgs.p_coupon_code = couponCode;
+    const { data, error } = await sb.rpc("begin_payment_attempt", rpcArgs);
+    if (error) {
+      if (CONFIRM_ERRORS[error.message]) throw new PaymentRefusal(CONFIRM_ERRORS[error.message]);
+      dbError(error);
+    }
     const row = Array.isArray(data) ? data[0] : data;
     return { id: row.id, providerInvoiceId: row.provider_invoice_id ?? null, checkoutUrl: row.checkout_url ?? null, reused: row.reused };
   }
@@ -25,13 +31,28 @@ export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kin
     const since = Date.now() - p.reuseMinutes * 60_000;
     const open = Object.values(store.invoices)
       .filter(i => i.museum_id === p.museumId && (i.kind ?? "publish") === p.kind && i.tier === p.tier && i.amount_mnt === p.amountMnt
+        && (i.coupon_code ?? null) === couponCode
         && i.state === "pending" && Date.parse(i.created_at) > since)
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     if (open) return { id: open.id, providerInvoiceId: open.provider_invoice_id ?? null, checkoutUrl: open.checkout_url ?? null, reused: true };
+    if (couponCode) {
+      const cpn = store.coupons?.[couponCode];
+      if (!cpn) throw new PaymentRefusal(CONFIRM_ERRORS.coupon_not_found);
+      if (cpn.disabled) throw new PaymentRefusal(CONFIRM_ERRORS.coupon_disabled);
+      if (cpn.expires_at && Date.parse(cpn.expires_at) <= Date.now()) throw new PaymentRefusal(CONFIRM_ERRORS.coupon_expired);
+      if (cpn.max_uses !== null) {
+        const activePending = Object.values(store.invoices).filter(
+          i => i.coupon_code === couponCode && i.state === "pending" && i.museum_id !== p.museumId && Date.parse(i.created_at) > since,
+        ).length;
+        if (cpn.used_count + activePending >= cpn.max_uses) throw new PaymentRefusal(CONFIRM_ERRORS.coupon_used);
+      }
+    }
     const id = randomUUID();
     store.invoices[id] = {
       id, museum_id: p.museumId, tier: p.tier, amount_mnt: p.amountMnt, state: "pending",
-      ...(p.kind === "renew" ? { kind: "renew" as const } : {}), created_at: new Date().toISOString(),
+      ...(p.kind === "renew" ? { kind: "renew" as const } : {}),
+      ...(couponCode ? { coupon_code: couponCode } : {}),
+      created_at: new Date().toISOString(),
     };
     await saveLocalStore(store);
     return { id, providerInvoiceId: null, checkoutUrl: null, reused: false };
@@ -77,18 +98,55 @@ export async function cancelPaymentAttempt(p: { providerInvoiceId: string; invoi
   });
 }
 
-function assertPublishable(params: { invTier: Tier; draft: MuseumData | undefined; slug: string | null | undefined }) {
-  const { invTier, draft, slug } = params;
-  if (!draft || !slug) throw new PaymentRefusal(CONFIRM_ERRORS.museum_not_ready);
-  if (draft.tier !== invTier) {
-    throw new PaymentRefusal("Төлбөр төлсний дараа багц өөрчлөгдсөн байна. Дэмжлэгтэй холбогдоно уу.");
+/** Fast DB-only check for an already-settled (paid or cancelled) payment attempt to avoid unnecessary Wire API calls. */
+export async function getSettledPaymentAttempt(providerInvoiceId: string): Promise<
+  | { state: "paid"; slug: string; museumId: string; tier: Tier }
+  | { state: "cancelled" }
+  | null
+> {
+  const sb = getSupabase();
+  if (sb) {
+    const { data: inv, error } = await sb
+      .from("qpay_invoices")
+      .select("id, museum_id, tier, kind, state")
+      .eq("provider_invoice_id", providerInvoiceId)
+      .maybeSingle();
+    if (error) dbError(error);
+    if (!inv || inv.state === "pending") return null;
+    if (inv.state === "cancelled") return { state: "cancelled" };
+    if (inv.state === "paid") {
+      const q = sb.from("published_museums").select("slug");
+      const { data: pub, error: pubErr } = inv.kind === "renew"
+        ? await q.eq("museum_id", inv.museum_id).maybeSingle()
+        : await q.eq("invoice_id", inv.id).maybeSingle();
+      if (pubErr) dbError(pubErr);
+      if (pub?.slug) return { state: "paid", slug: pub.slug, museumId: inv.museum_id, tier: inv.tier as Tier };
+    }
+    return null;
   }
+  const { getLocalStore } = await import("./json-store");
+  const store = await getLocalStore();
+  const inv = Object.values(store.invoices).find(i => i.provider_invoice_id === providerInvoiceId);
+  if (!inv || inv.state === "pending") return null;
+  if (inv.state === "cancelled") return { state: "cancelled" };
+  if (inv.state === "paid") {
+    const pub = inv.kind === "renew"
+      ? Object.values(store.published).find(p => p.museum_id === inv.museum_id)
+      : Object.values(store.published).find(p => p.invoice_id === inv.id);
+    if (pub) return { state: "paid", slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
+  }
+  return null;
+}
+
+function assertPublishable(params: { draft: MuseumData | undefined; slug: string | null | undefined }) {
+  const { draft, slug } = params;
+  if (!draft || !slug) throw new PaymentRefusal(CONFIRM_ERRORS.museum_not_ready);
 }
 
 /** A payment the rules refuse (wrong amount, other invoice...): its message is safe to show the customer. */
 export class PaymentRefusal extends Error {}
 
-/** Messages for the reasons confirm_payment() refuses, same wording as the JSON path. */
+/** Messages for the reasons confirm_payment() / begin_payment_attempt() refuse, same wording as the JSON path. */
 const CONFIRM_ERRORS: Record<string, string> = {
   invoice_not_found: "Төлбөрийн нэхэмжлэх олдсонгүй.",
   invoice_cancelled: "Нэхэмжлэх цуцлагдсан байна.",
@@ -99,6 +157,10 @@ const CONFIRM_ERRORS: Record<string, string> = {
   invoice_mismatch: "Төлбөр өөр нэхэмжлэхэд зориулагдсан байна.",
   tier_changed: "Төлбөр төлсний дараа багц өөрчлөгдсөн байна. Дэмжлэгтэй холбогдоно уу.",
   slug_taken: "Энэ холбоос өмнө нь ашиглагдсан байна.",
+  coupon_not_found: "Ийм хөнгөлөлтийн код олдсонгүй.",
+  coupon_disabled: "Энэ хөнгөлөлтийн код идэвхгүй болсон байна.",
+  coupon_expired: "Энэ хөнгөлөлтийн кодын хугацаа дууссан байна.",
+  coupon_used: "Энэ хөнгөлөлтийн кодыг аль хэдийн ашигласан байна.",
 };
 
 export async function confirmQPayPaymentAndPublish(params: {
@@ -150,6 +212,11 @@ export async function confirmQPayPaymentAndPublish(params: {
         inv.provider_payment_id = providerPaymentId;
         inv.paid_at = now;
         pub.paid_until = extendedUntil(pub);
+        if (inv.coupon_code && store.coupons?.[inv.coupon_code]) {
+          store.coupons[inv.coupon_code].used_count += 1;
+          store.coupons[inv.coupon_code].last_used_at = now;
+          store.coupons[inv.coupon_code].last_museum_slug = pub.slug;
+        }
         await saveLocalStore(store);
       }
       return { slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
@@ -162,12 +229,17 @@ export async function confirmQPayPaymentAndPublish(params: {
 
     const mus = store.museums[inv.museum_id];
     if (paidAmountMnt !== undefined && paidAmountMnt !== inv.amount_mnt) throw new PaymentRefusal(CONFIRM_ERRORS.amount_mismatch);
-    assertPublishable({ invTier: inv.tier, draft: mus?.draft, slug: mus?.slug });
+    assertPublishable({ draft: mus?.draft, slug: mus?.slug });
 
     if (inv.state !== "paid") {
       inv.state = "paid";
       inv.provider_payment_id = providerPaymentId;
       inv.paid_at = now;
+      if (inv.coupon_code && store.coupons?.[inv.coupon_code]) {
+        store.coupons[inv.coupon_code].used_count += 1;
+        store.coupons[inv.coupon_code].last_used_at = now;
+        store.coupons[inv.coupon_code].last_museum_slug = mus.slug;
+      }
     }
 
     store.published[mus.slug] = {
@@ -176,7 +248,8 @@ export async function confirmQPayPaymentAndPublish(params: {
       invoice_id: inv.id,
       tier: inv.tier,
       payment_state: "paid",
-      config: { ...mus.draft, giftMode: true, slug: mus.slug },
+      // Always force tier to the paid invoice tier so a mid-checkout draft edit never strands a paid customer or grants a higher tier.
+      config: { ...mus.draft, tier: inv.tier, giftMode: true, slug: mus.slug },
       published_at: now,
     };
 

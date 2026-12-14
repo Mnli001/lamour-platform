@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Forum, Golos_Text } from "next/font/google";
 import "./globals.css";
@@ -17,9 +17,16 @@ const sans = Golos_Text({
   display: "swap",
 });
 
-const title = "L'AMOUR — Хосуудын Хувийн Дижитал Музей";
+const title = "L'AMOUR — Хосуудын хувийн дурсамжийн музей";
 const description =
-  "Хайртай хүндээ зориулан хамтын дурсамж, бичлэг, сэтгэлийн захидлаа 1D, 2D эсвэл 3D хувийн музей болгон бэлэглээрэй.";
+  "Хайртай хүнтэйгээ хамт авахуулсан зураг, бичлэг, сэтгэлийн үгээ 1D, 2D, 3D хувийн музей болгоод бэлэглээрэй.";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#1d090d",
+};
 
 // og:image / twitter:image come from app/opengraph-image.png automatically.
 export const metadata: Metadata = {
@@ -30,11 +37,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
 };
 
+import Analytics from "@/components/Analytics";
+import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="mn" className={`${display.variable} ${sans.variable}`}>
       <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/40 selection:text-ivory">
+        <InAppBrowserBanner />
         {children}
+        <Analytics />
       </body>
     </html>
   );

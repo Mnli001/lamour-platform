@@ -38,7 +38,11 @@ async function setOwnerCookie(res: NextResponse, museumId: string): Promise<void
 
 /** The gift as a recipient receives it: each file link signed for a few hours. */
 function withSignedMedia(m: MuseumData): MuseumData {
-  return { ...m, frames: m.frames.map(f => (f.mediaUrl ? { ...f, mediaUrl: signMediaUrl(f.mediaUrl) } : f)) } as MuseumData;
+  return {
+    ...m,
+    frames: m.frames.map(f => (f.mediaUrl ? { ...f, mediaUrl: signMediaUrl(f.mediaUrl) } : f)),
+    ...(m.speechAudio ? { speechAudio: signMediaUrl(m.speechAudio) } : {}),
+  } as MuseumData;
 }
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { bodyErrorResponse, readJson } from "@/lib/http";
@@ -61,7 +65,7 @@ export async function GET(req: Request) {
     if (slug) {
       if (await isRateLimited(req, "gift-open", 120, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const published = await getPublishedMuseumBySlug(slug);
-      if (published) return NextResponse.json(withSignedMedia(published), { headers: { "Cache-Control": "private, no-store" } });
+      if (published) return NextResponse.json(withSignedMedia(published), { headers: { "Cache-Control": "private, max-age=120, stale-while-revalidate=300" } });
       return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
     }
 

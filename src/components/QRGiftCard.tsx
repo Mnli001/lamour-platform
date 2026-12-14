@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
+import { CARD_THEMES, renderGiftCardDataUrl, type CardTheme, type CardThemeId } from "@/lib/gift-card-render";
 
 interface QRGiftCardProps {
   slug: string;
@@ -8,26 +8,14 @@ interface QRGiftCardProps {
   her: string;
   start?: string;
   tier?: string;
+  email?: string;
   /** Private link that reopens this museum in the studio. */
   editUrl?: string;
 }
 
-const W = 1500;
-const H = 1000;
-
-/** Shrinks the font until the text fits the given width. */
-function fitText(ctx: CanvasRenderingContext2D, text: string, family: string, max: number, maxWidth: number): number {
-  let size = max;
-  do {
-    ctx.font = `${size}px ${family}`;
-    if (ctx.measureText(text).width <= maxWidth) break;
-    size -= 4;
-  } while (size > 40);
-  return size;
-}
-
-export default function QRGiftCard({ slug, him, her, start, editUrl }: QRGiftCardProps) {
+export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl }: QRGiftCardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [themeId, setThemeId] = useState<CardThemeId>("ivory");
   const [dataUrl, setDataUrl] = useState("");
   const [copied, setCopied] = useState<"gift" | "edit" | null>(null);
   const [origin, setOrigin] = useState("");
@@ -38,88 +26,42 @@ export default function QRGiftCard({ slug, him, her, start, editUrl }: QRGiftCar
   useEffect(() => {
     if (!giftUrl) return;
     let cancelled = false;
-
-    (async () => {
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext("2d");
-      if (!canvas || !ctx) return;
-      canvas.width = W;
-      canvas.height = H;
-
-      // Use the site's own typefaces on the card; wait so the first render isn't a fallback font.
-      const css = getComputedStyle(document.documentElement);
-      const display = `${css.getPropertyValue("--font-display").trim() || "Georgia"}, Georgia, serif`;
-      const sans = `${css.getPropertyValue("--font-sans").trim() || "sans-serif"}, sans-serif`;
-      try {
-        await document.fonts.ready;
-      } catch {}
-
-      const ink = "#23090e";
-      const wall = "#6b1524";
-      const gilt = "#9c7a3c";
-
-      // Ivory stock: prints cleanly on any printer and doesn't drown it in ink.
-      ctx.fillStyle = "#fbf7ef";
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = gilt;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(42, 42, W - 84, H - 84);
-      ctx.lineWidth = 1;
-      ctx.strokeRect(56, 56, W - 112, H - 112);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "rgba(35,9,14,0.62)";
-      ctx.font = `30px ${sans}`;
-      ctx.fillText("L'AMOUR, хайрын дурсамжийн музей", 120, 170);
-
-      const names = `${him || "…"} & ${her || "…"}`;
-      const size = fitText(ctx, names, display, 150, W - 240);
-      ctx.fillStyle = ink;
-      ctx.font = `${size}px ${display}`;
-      ctx.fillText(names, 116, 170 + size * 1.02);
-
-      if (start) {
-        ctx.fillStyle = wall;
-        ctx.font = `34px ${display}`;
-        ctx.fillText(`${start.replaceAll("-", ".")} өдрөөс хамтдаа`, 120, 170 + size * 1.02 + 70);
-      }
-
-      // QR, bottom right
-      const qrSize = 330;
-      const qrX = W - 120 - qrSize;
-      const qrY = H - 120 - qrSize;
-      const qr = await QRCode.toDataURL(giftUrl, { width: qrSize, margin: 0, errorCorrectionLevel: "M", color: { dark: ink, light: "#fbf7ef" } });
-      const img = new Image();
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error("QR image failed"));
-        img.src = qr;
-      });
-      if (cancelled) return;
-      ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
-
-      // Invitation, bottom left
-      ctx.fillStyle = ink;
-      ctx.font = `44px ${display}`;
-      ctx.fillText("Камераараа уншуулаад", 120, H - 290);
-      ctx.fillText("бидний музейд зочлоорой.", 120, H - 234);
-      ctx.fillStyle = "rgba(35,9,14,0.62)";
-      ctx.font = `28px ${sans}`;
-      ctx.fillText(giftUrl.replace(/^https?:\/\//, ""), 120, H - 130);
-
-      setDataUrl(canvas.toDataURL("image/png"));
-    })().catch((err) => console.error("Gift card render failed", err));
-
+    renderGiftCardDataUrl({
+      qrUrl: giftUrl,
+      title: `${him || "Бат"} & ${her || "Сараа"}`,
+      start,
+      tier,
+      themeId,
+      canvas: canvasRef.current,
+    })
+      .then((url) => {
+        if (!cancelled && url) setDataUrl(url);
+      })
+      .catch((err) => console.error("Gift card render failed", err));
     return () => {
       cancelled = true;
     };
-  }, [giftUrl, him, her, start]);
+  }, [giftUrl, him, her, start, tier, themeId]);
 
-  function downloadPNG() {
+  async function downloadPNG() {
     if (!dataUrl) return;
+    const fileName = `lamour-${slug || "museum"}-${themeId}.png`;
+    const isTouch = typeof navigator !== "undefined" && ((navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window);
+    if (isTouch && typeof navigator.share === "function" && typeof File === "function") {
+      try {
+        const blob = await fetch(dataUrl).then((r) => r.blob());
+        const file = new File([blob], fileName, { type: blob.type || "image/png" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `${him || "L'AMOUR"} & ${her || "Музей"}` });
+          return;
+        }
+      } catch (err) {
+        if (err && typeof err === "object" && "name" in err && err.name === "AbortError") return;
+      }
+    }
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `lamour-${slug || "museum"}.png`;
+    a.download = fileName;
     a.click();
   }
 
@@ -129,8 +71,8 @@ export default function QRGiftCard({ slug, him, her, start, editUrl }: QRGiftCar
     if (!win) return;
     win.document.write(
       `<!DOCTYPE html><html><head><title>L'AMOUR бэлгийн карт</title><style>` +
-        `@page{margin:12mm}body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh}` +
-        `img{width:150mm;height:auto}</style></head><body><img src="${dataUrl}" onload="window.print()" /></body></html>`
+        `@page{margin:10mm}body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff}` +
+        `img{width:160mm;height:auto}</style></head><body><img src="${dataUrl}" onload="window.print()" /></body></html>`
     );
     win.document.close();
   }
@@ -157,27 +99,76 @@ export default function QRGiftCard({ slug, him, her, start, editUrl }: QRGiftCar
     copy("gift", giftUrl);
   }
 
+  const cleanEmail = email?.trim() || "";
+
   return (
-    <div className="space-y-8 max-w-2xl">
-      <div>
-        <h3 className="font-serif text-3xl text-ivory">Музей тань нийтлэгдлээ</h3>
-        <p className="mt-2 text-base text-blush leading-relaxed">
-          Картаа хэвлээд бэлэгтэйгээ хамт өгөх эсвэл холбоосыг нь илгээгээрэй.
+    <div className="space-y-7 max-w-2xl">
+      <div role="status" className="border border-emerald-400/40 bg-emerald-500/12 px-4 py-3.5 text-sm text-emerald-100 space-y-1">
+        <div className="font-medium text-emerald-200">
+          {cleanEmail
+            ? `✓ Төлбөр баталгаажлаа — ${cleanEmail} хаяг руу шууд илгээлээ!`
+            : "✓ Төлбөр амжилттай баталгаажлаа!"}
+        </div>
+        <p className="text-xs text-emerald-200/80">
+          {cleanEmail
+            ? "Бэлгийн холбоос болон засах линк и-мэйл рүү очсон (Spam хавтсаа давхар шалгаарай). Найдвартай байхын тулд доорх хоёр холбоосыг одоо шууд хуулж эсвэл скриншот авч хадгалаарай."
+            : "Найдвартай байхын тулд доорх бэлгийн холбоос болон засах линкийг одоо шууд хуулж эсвэл скриншот авч хадгалаарай."}
         </p>
+      </div>
+
+      <div>
+        <h3 className="font-serif text-3xl text-ivory">Музей бэлэн боллоо!</h3>
+        <p className="mt-2 text-base text-blush leading-relaxed">
+          Дуртай загвараа сонгоод картаа хэвлэж бэлэгтэйгээ өгөөрэй, эсвэл шууд холбоосоор нь явуулж болно.
+        </p>
+      </div>
+
+      {/* 3 Luxury Stationery Themes */}
+      <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Картны загвар сонгох">
+        {(Object.values(CARD_THEMES) as CardTheme[]).map((t) => {
+          const active = t.id === themeId;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setThemeId(t.id)}
+              className={`flex items-center gap-2.5 px-4 py-2.5 text-sm border transition-all cursor-pointer ${
+                active
+                  ? "border-gilt-hi bg-gilt/15 text-ivory shadow-[0_0_20px_rgba(217,184,114,0.18)]"
+                  : "border-white/15 bg-white/5 text-blush hover:border-gilt/50 hover:text-ivory"
+              }`}
+            >
+              <span
+                className="w-4 h-4 rounded-full border border-white/30 shrink-0"
+                style={{ background: t.swatch }}
+                aria-hidden="true"
+              />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <canvas ref={canvasRef} className="hidden" />
 
       {dataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={dataUrl} alt={`${him} & ${her} музейн QR бэлгийн карт`} className="w-full max-w-xl shadow-[0_24px_50px_-18px_rgba(0,0,0,0.9)]" />
+        <img
+          src={dataUrl}
+          alt={`${him} & ${her} музейн QR бэлгийн карт`}
+          className="w-full max-w-2xl rounded-lg shadow-[0_28px_60px_-18px_rgba(0,0,0,0.92)]"
+        />
       ) : (
-        <div className="w-full max-w-xl aspect-[3/2] bg-paper/10 flex items-center justify-center text-sm text-blush">Карт бэлтгэж байна…</div>
+        <div className="w-full max-w-2xl aspect-[3/2] bg-paper/10 flex items-center justify-center text-sm text-blush">
+          Урилгын карт урлаж байна…
+        </div>
       )}
 
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={downloadPNG} disabled={!dataUrl} className="btn btn-gilt px-5 py-3 text-sm">
-          Картыг татах
+          Картыг татах (HD PNG)
         </button>
         <button type="button" onClick={printCard} disabled={!dataUrl} className="btn btn-line px-5 py-3 text-sm">
           Хэвлэх
@@ -197,10 +188,9 @@ export default function QRGiftCard({ slug, him, her, start, editUrl }: QRGiftCar
         </div>
         {editUrl && (
           <div className="py-4 border-b border-white/12">
-            <dt className="text-mute">Засварлах хувийн холбоос</dt>
+            <dt className="text-mute">Засах хувийн холбоос • Дараа нь ч зураг нэмж болно</dt>
             <dd className="mt-1 text-blush leading-relaxed">
-              Энэ холбоосоор дараа нь ямар ч төхөөрөмжөөс орж зураг, захидлаа шинэчилнэ. Зөвхөн өөртөө хадгалаарай: холбоостой хүн бүр
-              музейг засаж чадна.
+              Шинэ зураг, дурсамж нэмэх бол аль ч утас, компьютерээс энэ холбоосоор ороод засаж болно. Холбоостой хүн бүр өөрчилж чадах тул зөвхөн өөртөө хадгалаарай.
             </dd>
             <dd className="mt-3">
               <button type="button" onClick={() => copy("edit", editUrl)} className="btn btn-line px-4 py-2.5 text-sm">

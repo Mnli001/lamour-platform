@@ -34,6 +34,15 @@ function createMuseumHost(tier, embedded) {
     link.target = "_top";
     link.textContent = "Туршилтын хувилбар — Өөрийнхийгөө бүтээх →";
     document.body.append(link);
+
+    if (!framed) {
+      const back = document.createElement("a");
+      back.className = "lamour-demo-back";
+      back.href = "/";
+      back.target = "_top";
+      back.textContent = "← Нүүр хуудас";
+      document.body.append(back);
+    }
   }
 
   const lock = gift => document.documentElement.toggleAttribute("data-lamour-locked", isolated || gift === true);

@@ -51,6 +51,7 @@ export default function PublishStep({
           her={draft.her}
           start={draft.start}
           tier={draft.tier}
+          email={email}
           editUrl={typeof window !== "undefined" ? editLink(window.location.origin, draft.id, editToken) : ""}
         />
       )}

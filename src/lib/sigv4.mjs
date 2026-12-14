@@ -37,10 +37,10 @@ export function signV4({ method, url, headers = {}, payloadHash, accessKeyId, se
 }
 
 /**
- * A pre-signed GET URL (SigV4 query authentication) valid for `expiresSeconds`, for private objects.
- * Only the host header is signed and the payload is unsigned, as S3/R2 expect for presigned reads.
+ * A pre-signed GET or PUT URL (SigV4 query authentication) valid for `expiresSeconds`, for private objects.
+ * Only the host header is signed and the payload is unsigned, as S3/R2 expect for presigned requests.
  */
-export function presignV4({ url, accessKeyId, secretAccessKey, region, expiresSeconds, service = "s3", date = new Date() }) {
+export function presignV4({ method = "GET", url, accessKeyId, secretAccessKey, region, expiresSeconds, service = "s3", date = new Date() }) {
   const u = new URL(url);
   const amzDate = date.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const day = amzDate.slice(0, 8);
@@ -54,7 +54,7 @@ export function presignV4({ url, accessKeyId, secretAccessKey, region, expiresSe
     "X-Amz-SignedHeaders": "host",
   };
   const query = Object.keys(params).sort().map(k => `${enc(k)}=${enc(params[k])}`).join("&");
-  const canonicalRequest = ["GET", u.pathname, query, `host:${u.host}\n`, "host", "UNSIGNED-PAYLOAD"].join("\n");
+  const canonicalRequest = [method, u.pathname, query, `host:${u.host}\n`, "host", "UNSIGNED-PAYLOAD"].join("\n");
   const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256Hex(canonicalRequest)].join("\n");
   const signingKey = hmac(hmac(hmac(hmac(`AWS4${secretAccessKey}`, day), region), service), "aws4_request");
   const signature = createHmac("sha256", signingKey).update(stringToSign).digest("hex");

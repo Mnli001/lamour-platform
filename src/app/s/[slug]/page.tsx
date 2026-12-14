@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getPublishedMuseumBySlug, getPublishedStatus } from "@/lib/supabase";
 import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
@@ -6,6 +7,8 @@ import { logError } from "@/lib/ops";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
 import { headers } from "next/headers";
 import { isRateLimited } from "@/lib/rate-limit";
+import GiftCornerBadge from "@/components/GiftCornerBadge";
+import GiftMuseumFrame from "@/components/GiftMuseumFrame";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -14,17 +17,21 @@ interface Props {
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace(/\/$/, "");
 
+// Deduplicates the Supabase read shared by generateMetadata() and RecipientGiftPage() within one request.
+const loadPublishedMuseum = cache((slug: string) => getPublishedMuseumBySlug(slug));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   // the page itself reports a database failure (error.tsx); the head falls back to the generic title
-  const museum = await getPublishedMuseumBySlug(slug).catch(() => null);
+  const museum = await loadPublishedMuseum(slug).catch(() => null);
 
   const title = museum
     ? `${museum.him} & ${museum.her} — Хайрын Дурсамжийн Музей`
     : "L'AMOUR — Хайрын Дурсамжийн Музей";
   const description = museum
-    ? `${museum.him} & ${museum.her} хоёрын нандин дурсамжуудаар бүтээсэн интерактив виртуал музейд зочлоорой.`
+    ? `${museum.him} & ${museum.her} хоёрын нандин дурсамжуудаар бүтээсэн хувийн музейд зочлоорой.`
     : "Монголын анхны интерактив дижитал бэлгийн платформ";
+  const previewImage = museum ? `${APP_URL}/videos/poster-${museum.tier}.jpg` : `${APP_URL}/opengraph-image.png`;
 
   return {
     title,
@@ -37,21 +44,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "L'AMOUR",
       locale: "mn_MN",
       type: "website",
+      images: [{ url: previewImage, width: 1280, height: 800, alt: title }],
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [previewImage],
+    },
   };
 }
 
-function PendingPayment({ slug }: { slug: string }) {
+function PendingPayment({ slug, pi }: { slug: string; pi: string }) {
+  const retryHref = `/s/${slug}?pi=${encodeURIComponent(pi)}`;
   return (
     <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
       <div className="max-w-md text-center space-y-4">
-                <h1 className="font-serif text-3xl">Төлбөрийг баталгаажуулж байна</h1>
+        <h1 className="font-serif text-3xl">Төлбөрийг баталгаажуулж байна</h1>
         <p className="text-sm text-[#e3c2ba]">
           Банкнаас баталгаажуулалт ирэхэд хэдэн секунд шаардагдаж магадгүй. Хуудас автоматаар шинэчлэгдэнэ.
         </p>
-        <meta httpEquiv="refresh" content="4" />
-        <a href={`/s/${slug}`} className="inline-block text-xs text-[#d9b872] underline">Одоо шинэчлэх</a>
+        <meta httpEquiv="refresh" content={`4;url=${retryHref}`} />
+        <a href={retryHref} className="inline-block text-xs text-[#d9b872] underline">Одоо шинэчлэх</a>
       </div>
     </main>
   );
@@ -101,9 +115,11 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
     }
   }
 
-  const museum = await getPublishedMuseumBySlug(slug);
-  const status = await getPublishedStatus(slug);
-  if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} />;
+  const [museum, status] = await Promise.all([
+    paidJustNow ? getPublishedMuseumBySlug(slug) : loadPublishedMuseum(slug),
+    getPublishedStatus(slug),
+  ]);
+  if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} pi={pi} />;
   // Published once and now past its storage period: say so, rather than "not found".
   if (!museum && status) return <Closed slug={slug} deleted={status.deleted} />;
   if (!museum || !status) notFound();
@@ -111,33 +127,13 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
   const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}`;
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-[#1d090d] overflow-hidden select-none">
-      <iframe
+    <div className="min-h-[100dvh] w-full bg-[#1d090d] select-none">
+      <GiftMuseumFrame
         src={templateSrc}
-        className="w-full h-full border-0 absolute inset-0 z-0"
         title={`${museum.him} & ${museum.her} Музей`}
-        allow="autoplay; fullscreen; xr-spatial-tracking"
-        allowFullScreen
       />
 
-      <div className="fixed bottom-4 right-4 z-50 pointer-events-auto flex flex-col items-end gap-2">
-        {status.daysLeft <= 5 && (
-          <a
-            href={`/renew/${slug}`}
-            className="px-3.5 py-2 bg-gilt text-ink text-xs font-medium hover:bg-gilt-hi transition-colors"
-          >
-            {status.daysLeft <= 1 ? "Музей маргааш хаагдана" : `Музей ${status.daysLeft} хоногийн дараа хаагдана`}. Сунгах
-          </a>
-        )}
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-3.5 py-2 bg-night/85 border border-gilt/50 text-xs text-gilt-hi hover:border-gilt-hi transition-colors flex items-center gap-1.5"
-        >
-          <span>L&apos;AMOUR-аар бүтээв. Өөрийнхөө музейг бүтээх</span>
-        </a>
-      </div>
+      <GiftCornerBadge slug={slug} daysLeft={status.daysLeft} />
     </div>
   );
 }

@@ -15,7 +15,7 @@ const templateCsp = (wasm: boolean) => [
   `media-src 'self' data: blob: ${R2} https://upload.wikimedia.org https://tonejs.github.io`,
   `connect-src 'self' data: blob: ${R2} https://tonejs.github.io https://upload.wikimedia.org https://0.peerjs.com wss://0.peerjs.com`,
   "worker-src 'self' blob:",
-  ...(wasm ? ["frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com"] : []),
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -26,15 +26,33 @@ const TEMPLATE_CSP = templateCsp(false);
 const TEMPLATE_3D_CSP = templateCsp(true);
 
 // The Next.js pages (landing, studio, gift page, admin): their own scripts and styles, the templates in
-// same-origin iframes, nothing from other sites. Inline scripts are Next's own bootstrap.
+// same-origin iframes, plus optional GA4 / Meta Pixel domains only when those env vars are explicitly enabled.
+const GA_ENABLED = Boolean(process.env.NEXT_PUBLIC_GA_ID?.trim());
+const PIXEL_ENABLED = Boolean(process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim());
+
+const APP_SCRIPT_EXTRA = [
+  GA_ENABLED ? "https://www.googletagmanager.com" : "",
+  PIXEL_ENABLED ? "https://connect.facebook.net" : "",
+].filter(Boolean).join(" ");
+
+const APP_CONNECT_EXTRA = [
+  GA_ENABLED ? "https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com" : "",
+  PIXEL_ENABLED ? "https://www.facebook.com https://connect.facebook.net" : "",
+].filter(Boolean).join(" ");
+
+const APP_IMG_EXTRA = [
+  GA_ENABLED ? "https://www.google-analytics.com" : "",
+  PIXEL_ENABLED ? "https://www.facebook.com" : "",
+].filter(Boolean).join(" ");
+
 const APP_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'" + (dev ? " 'unsafe-eval'" : ""),
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}${APP_SCRIPT_EXTRA ? ` ${APP_SCRIPT_EXTRA}` : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  `img-src 'self' data: blob: ${R2}`,
+  `img-src 'self' data: blob: ${R2}${APP_IMG_EXTRA ? ` ${APP_IMG_EXTRA}` : ""}`,
   `media-src 'self' data: blob: ${R2}`,
-  "connect-src 'self'" + (dev ? " ws: wss:" : ""),
+  `connect-src 'self' ${R2}${dev ? " ws: wss:" : ""}${APP_CONNECT_EXTRA ? ` ${APP_CONNECT_EXTRA}` : ""}`,
   "frame-src 'self'",
   "frame-ancestors 'self'",
   "object-src 'none'",

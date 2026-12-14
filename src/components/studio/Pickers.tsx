@@ -5,11 +5,13 @@ export function ColorSwatchPicker({
   swatches,
   value,
   onChange,
+  disabled = false,
 }: {
   label: string;
   swatches: Swatch[];
   value: number;
   onChange: (idx: number) => void;
+  disabled?: boolean;
 }) {
   const active = swatches[value] ?? swatches[0];
   return (
@@ -25,10 +27,11 @@ export function ColorSwatchPicker({
             <button
               key={idx}
               type="button"
+              disabled={disabled}
               title={sw.label}
               aria-label={`${label}: ${sw.label}`}
               onClick={() => onChange(idx)}
-              className={`group relative w-8 h-8 rounded-full transition-all flex items-center justify-center ${
+              className={`group relative w-8 h-8 rounded-full transition-all flex items-center justify-center disabled:opacity-45 disabled:cursor-not-allowed ${
                 selected
                   ? "ring-2 ring-[#d9b872] ring-offset-2 ring-offset-[#1d090d] scale-110 shadow-[0_0_12px_rgba(217,184,114,0.45)]"
                   : "border border-white/25 hover:scale-105 hover:border-white/60"
@@ -54,12 +57,14 @@ export function StyleOptionPicker({
   value,
   onChange,
   variant = "hair",
+  disabled = false,
 }: {
   label: string;
   options: string[];
   value: number;
   onChange: (idx: number) => void;
   variant?: "hair" | "brow";
+  disabled?: boolean;
 }) {
   return (
     <div>
@@ -71,8 +76,9 @@ export function StyleOptionPicker({
             <button
               key={idx}
               type="button"
+              disabled={disabled}
               onClick={() => onChange(idx)}
-              className={`px-2 py-2 border text-[11px] font-medium transition-all flex flex-col items-center gap-1 text-center ${
+              className={`px-2 py-2 border text-[11px] font-medium transition-all flex flex-col items-center gap-1 text-center disabled:opacity-45 disabled:cursor-not-allowed ${
                 selected
                   ? "border-[#d9b872] bg-[#d9b872]/15 text-[#f4ede1] shadow-[0_0_10px_rgba(217,184,114,0.2)]"
                   : "border-white/10 bg-white/[0.03] text-[#b39a93] hover:border-white/25 hover:text-[#f4ede1]"

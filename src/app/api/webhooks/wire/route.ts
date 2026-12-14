@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { bodyErrorResponse, readBytes } from "@/lib/http";
+import { PaymentRefusal } from "@/lib/supabase";
 import { verifyWirePaymentAndPublish, wireSignatureValid } from "@/lib/wire";
 import { logError } from "@/lib/ops";
 
@@ -52,7 +53,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, state: result.state });
   } catch (err) {
     await logError("Wire webhook error:", err);
-    // 500: Wire retries later (e.g. database briefly unavailable); the polling path also recovers it.
+    // Permanent business-rule refusals (wrong amount, cancelled invoice, etc.) should be acknowledged so Wire
+    // does not retry them for hours; only transient DB/network errors return 500 to trigger Wire retries.
+    if (err instanceof PaymentRefusal) {
+      return NextResponse.json({ ok: true, refused: true });
+    }
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

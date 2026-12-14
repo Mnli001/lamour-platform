@@ -32,8 +32,30 @@ export const EXT_BY_MIME: Record<string, string> = {
   "video/mp4": ".mp4",
   "video/webm": ".webm",
   "video/quicktime": ".mov",
+  "audio/mpeg": ".mp3",
+  "audio/mp4": ".m4a",
+  "audio/x-m4a": ".m4a",
+  "audio/aac": ".m4a",
+  "audio/webm": ".weba",
+  "audio/ogg": ".ogg",
+  "audio/wav": ".wav",
+  "audio/x-wav": ".wav",
 };
-export const MIME_BY_EXT: Record<string, string> = Object.fromEntries(Object.entries(EXT_BY_MIME).map(([m, e]) => [e, m]));
+export const MIME_BY_EXT: Record<string, string> = {
+  ".webp": "image/webp",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".avif": "image/avif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".weba": "audio/webm",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
+};
 
 export function isAllowedMediaMime(mime: string): boolean {
   return mime in EXT_BY_MIME;
@@ -73,7 +95,7 @@ export async function describeLocalFile(name: string): Promise<{ mime: string; b
   return { mime, bytes, sha256: hash.digest("hex") };
 }
 
-/** Stores a validated temp file under `name`, streaming it (never fully in memory). */
+/** Stores a validated temp file under `name`, streaming it (never fully in memory), with bounded retries on transient R2 errors. */
 export async function storeObject(p: { name: string; filePath: string; mime: string; bytes: number; sha256: string }): Promise<void> {
   if (storageMode() === "local") {
     await fs.mkdir(LOCAL_DIR, { recursive: true });
@@ -82,16 +104,28 @@ export async function storeObject(p: { name: string; filePath: string; mime: str
     return;
   }
   const url = objectUrl(p.name);
-  const headers = signV4({
-    method: "PUT", url, payloadHash: "UNSIGNED-PAYLOAD", ...auth,
-    headers: { "content-type": p.mime, "content-length": String(p.bytes), "x-amz-meta-sha256": p.sha256 },
-  });
-  const res = await fetch(url, {
-    method: "PUT", headers: { ...headers, "content-length": String(p.bytes) },
-    body: Readable.toWeb(createReadStream(p.filePath)) as ReadableStream, duplex: "half",
-    signal: AbortSignal.timeout(120_000),
-  } as RequestInit);
-  if (!res.ok) throw new Error(`R2 upload failed (${res.status})`);
+  let lastErr: Error = new Error("R2 upload failed");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise(r => setTimeout(r, 400 * 2 ** (attempt - 1) + Math.random() * 200));
+    const headers = signV4({
+      method: "PUT", url, payloadHash: "UNSIGNED-PAYLOAD", ...auth,
+      headers: { "content-type": p.mime, "content-length": String(p.bytes), "x-amz-meta-sha256": p.sha256 },
+    });
+    try {
+      const res = await fetch(url, {
+        method: "PUT", headers: { ...headers, "content-length": String(p.bytes) },
+        body: Readable.toWeb(createReadStream(p.filePath)) as ReadableStream, duplex: "half",
+        signal: AbortSignal.timeout(120_000),
+      } as RequestInit);
+      if (res.ok) return;
+      lastErr = new Error(`R2 upload failed (${res.status})`);
+      if (res.status !== 408 && res.status !== 429 && res.status < 500) throw lastErr;
+    } catch (err) {
+      if (err === lastErr) throw err;
+      lastErr = err instanceof Error ? err : new Error(String(err));
+    }
+  }
+  throw lastErr;
 }
 
 /** Size and recorded checksum of an R2 object, or null when it is not there. */
@@ -106,6 +140,11 @@ export async function headObject(name: string): Promise<{ bytes: number; sha256:
 /** A pre-signed read URL for a private object, valid `seconds`. */
 export function presignedGetUrl(name: string, seconds: number): string {
   return presignV4({ url: objectUrl(name), ...auth, expiresSeconds: seconds });
+}
+
+/** A pre-signed PUT URL for direct browser-to-R2 uploads, valid `seconds`. */
+export function presignedPutUrl(name: string, seconds: number): string {
+  return presignV4({ method: "PUT", url: objectUrl(name), ...auth, expiresSeconds: seconds });
 }
 
 /** Removes a file from wherever it is (cleanup only). */

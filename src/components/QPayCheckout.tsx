@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Tier } from "@/lib/schema";
+import { PRICES_MNT, type Tier } from "@/lib/schema";
 import { STORAGE_DAYS } from "@/lib/site";
 import { loadPending, savePending, usePaymentPoll, type BankLink } from "@/lib/use-payment-poll";
 import QPayInvoice from "./QPayInvoice";
@@ -29,12 +29,20 @@ interface Invoice {
   slug: string;
 }
 
+interface AppliedCoupon {
+  code: string;
+  discountPercent: number;
+  originalMnt: number;
+  finalMnt: number;
+}
+
 const TIER_LABEL: Record<Tier, { label: string; price: string }> = {
   "1d": { label: "Дурсамжийн цомог (1D)", price: "4,900₮" },
   "2d": { label: "Үлгэрийн музей (2D)", price: "9,900₮" },
   "3d": { label: "Гурван хэмжээст ордон (3D)", price: "14,900₮" },
 };
 
+const fmtMnt = (n: number) => `${n.toLocaleString("en-US")}₮`;
 const cleanSlug = (v: string) => v.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 64);
 const INPUT = "w-full bg-black/40 border border-white/15 px-3.5 py-3 text-base text-ivory outline-none focus:border-gilt transition-colors";
 
@@ -56,10 +64,28 @@ export default function QPayCheckout({
   const [error, setError] = useState("");
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [host, setHost] = useState("");
+
+  // Coupon state
+  const [couponInput, setCouponInput] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
 
   useEffect(() => setHost(window.location.host), []);
+
+  // Recalculate applied coupon if the user switches tiers
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    const orig = PRICES_MNT[tier];
+    const finalMnt = appliedCoupon.discountPercent >= 100
+      ? 0
+      : Math.max(1, Math.round((orig * (100 - appliedCoupon.discountPercent)) / 100));
+    setAppliedCoupon((cur) => (cur ? { ...cur, originalMnt: orig, finalMnt } : null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tier]);
 
   // Slug availability, debounced.
   useEffect(() => {
@@ -82,23 +108,64 @@ export default function QPayCheckout({
     };
   }, [slug, museumId]);
 
+  const pendingKey = `${museumId}:${tier}:${appliedCoupon?.code ?? ""}`;
+
   // A payment opened before a refresh: pick it up again (the server would also hand back the same one).
   useEffect(() => {
-    const p = loadPending(museumId);
-    if (p) setInvoice({ ...p, amountMnt: 0, slug });
+    const p = loadPending(pendingKey);
+    if (p) setInvoice({ ...p, amountMnt: appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier], slug });
+    else setInvoice(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [museumId]);
+  }, [pendingKey]);
 
   const poll = usePaymentPoll(invoice?.providerInvoiceId ?? null, (r) => {
-    savePending(museumId, null);
+    savePending(pendingKey, null);
     onSuccessRef.current({ slug: r.slug, museumId, tier: (r.tier as Tier) || tier });
   });
   useEffect(() => {
     if (poll.status !== "cancelled") return;
-    savePending(museumId, null);
+    savePending(pendingKey, null);
     setInvoice(null);
     setError("Төлбөрийн хугацаа дууссан тул нэхэмжлэх цуцлагдлаа. Доорх товчоор шинээр төлнө үү.");
-  }, [poll.status, museumId]);
+  }, [poll.status, pendingKey]);
+
+  async function applyCoupon(overrideCode?: string) {
+    const code = (overrideCode ?? couponInput).trim().toUpperCase();
+    if (!code) return;
+    if (overrideCode) setCouponInput(code);
+    setCouponError("");
+    setCouponLoading(true);
+    try {
+      const res = await fetch("/api/qpay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "validate_coupon", couponCode: code, tier }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setCouponError(data.error || "Код буруу байна.");
+        setAppliedCoupon(null);
+      } else {
+        setAppliedCoupon({
+          code: data.code,
+          discountPercent: data.discountPercent,
+          originalMnt: data.originalMnt,
+          finalMnt: data.finalMnt,
+        });
+        setCouponInput(data.code);
+      }
+    } catch {
+      setCouponError("Сүлжээний алдаа гарлаа. Дахин оролдоно уу.");
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
+  function removeCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+  }
 
   const submitting = useRef(false);
   async function createInvoice() {
@@ -114,12 +181,24 @@ export default function QPayCheckout({
       const res = await fetch("/api/qpay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "create_invoice", museumId, editToken }),
+        body: JSON.stringify({
+          action: "create_invoice",
+          museumId,
+          editToken,
+          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
+        }),
       });
       const data = await res.json();
+      if (res.status === 409 && data.published && data.slug) {
+        savePending(pendingKey, null);
+        return onSuccess({ slug: data.slug, museumId, tier });
+      }
       if (!res.ok || !data.ok) throw new Error(data.error || "Нэхэмжлэх үүсгэж чадсангүй.");
-      if (data.alreadyPaid) return onSuccess({ slug: data.slug, museumId, tier: data.tier });
-      savePending(museumId, { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() });
+      if (data.alreadyPaid) {
+        savePending(pendingKey, null);
+        return onSuccess({ slug: data.slug, museumId, tier: data.tier });
+      }
+      savePending(pendingKey, { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() });
       setInvoice(data);
     } catch (err) {
       setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.");
@@ -140,7 +219,7 @@ export default function QPayCheckout({
         body: JSON.stringify({ action: "simulate_paid", providerInvoiceId: invoice.providerInvoiceId }),
       });
       const data = await res.json();
-      if (data.ok && data.paid) { savePending(museumId, null); onSuccess({ slug: data.slug, museumId, tier: data.tier }); }
+      if (data.ok && data.paid) { savePending(pendingKey, null); onSuccess({ slug: data.slug, museumId, tier: data.tier }); }
       else setError(data.error || "Туршилтын төлбөр амжилтгүй.");
     } catch {
       setError("Сүлжээний алдаа.");
@@ -158,11 +237,23 @@ export default function QPayCheckout({
   }[slugStatus];
   const slugBad = slugStatus === "taken" || slugStatus === "invalid";
 
+  const finalPriceMnt = appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier];
+  const isFree = appliedCoupon !== null && finalPriceMnt === 0;
+
   return (
     <div className="space-y-7 max-w-xl">
       <div className="flex items-baseline justify-between gap-4 py-4 border-y border-gilt/35">
         <span className="text-base text-ivory">{TIER_LABEL[tier].label}</span>
-        <span className="font-serif text-3xl text-gilt-hi">{TIER_LABEL[tier].price}</span>
+        <div className="flex items-baseline gap-2.5">
+          {appliedCoupon && (
+            <span className="font-serif text-lg text-mute line-through tabular-nums">
+              {fmtMnt(appliedCoupon.originalMnt)}
+            </span>
+          )}
+          <span className="font-serif text-3xl text-gilt-hi tabular-nums">
+            {appliedCoupon ? (isFree ? "0₮" : fmtMnt(finalPriceMnt)) : TIER_LABEL[tier].price}
+          </span>
+        </div>
       </div>
 
       {!invoice ? (
@@ -200,11 +291,80 @@ export default function QPayCheckout({
               <input type="tel" autoComplete="tel" value={phone} onChange={(e) => onPhoneChange(e.target.value)} placeholder="9911 0000" className={`${INPUT} mt-1`} />
             </label>
             <label className="block text-sm text-mute">
-              И-мэйл
-              <input type="email" autoComplete="email" value={email} onChange={(e) => onEmailChange(e.target.value)} placeholder="ner@example.com" className={`${INPUT} mt-1`} />
+              И-мэйл (Gmail)
+              <input type="email" autoComplete="email" value={email} onChange={(e) => onEmailChange(e.target.value)} placeholder="ner@gmail.com" className={`${INPUT} mt-1`} />
             </label>
-            <p className="sm:col-span-2 text-sm text-mute">Засварлах холбоосоо гээсэн үед таныг танихад л ашиглана.</p>
+            <p className="sm:col-span-2 text-sm text-mute">Музейн бэлгийн холбоос, төлбөрийн баталгаажуулалт болон мэдээллийг таны и-мэйл рүү илгээнэ.</p>
           </fieldset>
+
+          {/* Coupon code section */}
+          <div>
+            <label htmlFor="coupon-code" className="block text-sm text-ivory mb-2">
+              Хөнгөлөлтийн код (заавал биш)
+            </label>
+            {appliedCoupon ? (
+              <div className="flex items-center justify-between gap-3 bg-emerald-500/10 border border-emerald-400/35 px-3.5 py-2.5 text-sm">
+                <div className="flex items-center gap-2 min-w-0">
+                  <code className="font-mono text-emerald-200 tracking-wide">{appliedCoupon.code}</code>
+                  <span className="text-emerald-300">−{appliedCoupon.discountPercent}%</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={removeCoupon}
+                  className="text-xs text-mute hover:text-ivory underline underline-offset-2 shrink-0 cursor-pointer"
+                >
+                  Арилгах
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="flex gap-2">
+                  <input
+                    id="coupon-code"
+                    type="text"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""));
+                      if (couponError) setCouponError("");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        applyCoupon();
+                      }
+                    }}
+                    placeholder="WELCOME20"
+                    className={`${INPUT} font-mono uppercase`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => applyCoupon()}
+                    disabled={couponLoading || !couponInput.trim()}
+                    className="btn btn-line px-4 py-3 text-sm shrink-0"
+                  >
+                    {couponLoading ? "Шалгаж байна…" : "Хэрэглэх"}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  disabled={couponLoading}
+                  onClick={() => applyCoupon("WELCOME20")}
+                  className="inline-flex items-center gap-2 rounded-full border border-gilt/40 bg-gilt/10 px-3.5 py-1.5 text-xs text-gilt-hi hover:bg-gilt/20 transition-colors cursor-pointer"
+                >
+                  <span aria-hidden="true">✦</span>
+                  <span>12-р сарын 20% хямдрал: <strong className="font-mono">WELCOME20</strong> шууд ашиглах</span>
+                </button>
+              </div>
+            )}
+            {couponError && (
+              <p role="alert" className="mt-2 text-sm text-rose-200">
+                {couponError}
+              </p>
+            )}
+          </div>
 
           {error && (
             <p role="alert" className="text-sm text-rose-100 border-l-2 border-rose-400 pl-3">
@@ -213,7 +373,9 @@ export default function QPayCheckout({
           )}
 
           <button type="button" onClick={createInvoice} disabled={loading || !slug || slugBad || slugStatus === "checking"} className="btn btn-gilt w-full px-6 py-4 text-base">
-            {loading ? "Нэхэмжлэх үүсгэж байна…" : `QPay-ээр ${TIER_LABEL[tier].price} төлөх`}
+            {loading
+              ? (isFree ? "Нийтэлж байна…" : "Нэхэмжлэх үүсгэж байна…")
+              : (isFree ? "Үнэгүй нийтлэх (100% хөнгөлөлт)" : `QPay-ээр ${fmtMnt(finalPriceMnt)} төлөх`)}
           </button>
           <p className="text-sm text-mute leading-relaxed">
             Музей нийтлэгдсэнээс хойш {STORAGE_DAYS} хоног нээлттэй байна. Төлснөөр та{" "}
@@ -261,7 +423,7 @@ export default function QPayCheckout({
             </div>
           )}
 
-          <button type="button" onClick={() => { savePending(museumId, null); setInvoice(null); }} className="text-sm text-mute link-quiet cursor-pointer">
+          <button type="button" onClick={() => { savePending(pendingKey, null); setInvoice(null); }} className="text-sm text-mute link-quiet cursor-pointer">
             Хаягаа өөрчлөх
           </button>
         </div>

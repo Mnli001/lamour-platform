@@ -1,4 +1,4 @@
-import { memo, useCallback, type Dispatch, type SetStateAction } from "react";
+import { memo, useCallback, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Frame, MuseumData } from "@/lib/schema";
 import { DEFAULT_FRAME_DESC, FINE_ART_PRESETS, MEDIA_ACCEPT } from "./constants";
 import { fillFineArt, patchFrame } from "./logic";
@@ -127,7 +127,7 @@ const FrameCard = memo(function FrameCard({
 
 /** Step 3: the 12 memory frames (media, title, date, text) and the 3 sculptures. */
 export default function MemoriesStep({
-  draft, setDraft, uploadingFrames, localPreviews, onFile, onBatch, onRemove, setStep,
+  draft, setDraft, uploadingFrames, localPreviews, onFile, onBatch, onRemove, setStep, speechSection,
 }: {
   draft: MuseumData;
   setDraft: SetDraft;
@@ -137,14 +137,15 @@ export default function MemoriesStep({
   onBatch: (files: FileList | null) => void;
   onRemove: (idx: number) => void;
   setStep: (n: number) => void;
+  speechSection?: ReactNode;
 }) {
   const onChange = useCallback((idx: number, patch: Partial<Frame>) => setDraft((p) => patchFrame(p, idx, patch)), [setDraft]);
 
   return (
     <div className="space-y-6">
       <StepTitle
-        title="12 Дурсамжийн жааз & 3 Баримал"
-        sub="Зураг болон 20 секунд хүртэлх бичлэгээ оруулна уу. Зургууд автоматаар WebP өндөр нягтралд шахагдана."
+        title="12 зураг & 3 баримал"
+        sub="Заавал 12-ууланг нь бөглөх албагүй — 3–6 зураг оруулахад л гоё харагдана. Зураг өөрөө хэмжээгээ багасгаад хурдан орно."
       />
 
       {/* Quick Batch Actions: Multi-upload & Fine-Art Auto-Fill */}
@@ -152,10 +153,10 @@ export default function MemoriesStep({
         <div className="space-y-1">
           <div className="text-xs font-bold text-[#ead49b] flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#d9b872]" />
-            <span>Шуурхай бэлтгэх боломж:</span>
+            <span>Бөөнөөр нь хурдан оруулах</span>
           </div>
           <p className="text-[11.5px] text-[#b39a93] leading-normal">
-            Олон зураг зэрэг сонгож оруулах эсвэл үлдсэн жаазуудыг тансаг уран зургийн тайлбараар нөхөх боломжтой.
+            Олон зураг зэрэг сонгож оруулаад, хоосон үлдсэн жаазуудад бэлэн тайлбар тавьж болно.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -176,9 +177,9 @@ export default function MemoriesStep({
             type="button"
             onClick={() => setDraft((p) => ({ ...p, frames: fillFineArt(p.frames, FINE_ART_PRESETS, DEFAULT_FRAME_DESC) }))}
             className="px-3 py-2 text-xs font-semibold bg-white/10 text-[#ead49b] border border-[#d9b872]/35 hover:bg-white/15 transition flex items-center gap-1"
-            title="Хоосон жаазуудыг сонгодог галерейн тансаг тайлбараар нөхнө"
+            title="Хоосон жаазуудад бэлэн тайлбар оруулна"
           >
-            <span>Тансаг үгсээр нөхөх</span>
+            <span>Бэлэн тайлбар оруулах</span>
           </button>
         </div>
       </div>
@@ -186,7 +187,7 @@ export default function MemoriesStep({
       {/* 12 Frames Grid */}
       <div className="space-y-4">
         <div className="text-xs font-bold text-[#d9b872] ">
-          12 Дурсамжийн гэрэл зураг / видео
+          12 дурсамжийн зураг / бичлэг
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {draft.frames.map((frame, idx) => (
@@ -207,7 +208,7 @@ export default function MemoriesStep({
       {/* 3 Sculptures */}
       <div className="space-y-4 pt-4 border-t border-white/10">
         <div className="text-xs font-bold text-[#d9b872] ">
-          Танхимуудын 3 Түүхэн Баримал
+          Танхимын 3 баримал
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {draft.sculpt.map((sculpt, sIdx) => {
@@ -243,6 +244,8 @@ export default function MemoriesStep({
           })}
         </div>
       </div>
+
+      {speechSection}
 
       <StepButtons back={{ label: "Буцах", onClick: () => setStep(2) }} next={{ label: "Дараах: Шууд урьдчилан үзэх", onClick: () => setStep(4) }} />
     </div>

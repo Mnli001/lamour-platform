@@ -40,6 +40,7 @@ export async function logError(where: string, err: unknown): Promise<void> {
   } catch {
     // the log must never break the request that failed
   }
+  void import("./telegram").then((m) => m.notifyTelegramError(where, msg)).catch(() => {});
 }
 
 export async function recentErrors(limit = 40): Promise<{ at: string; where: string; msg: string }[]> {

@@ -8,6 +8,12 @@ uploads/
 .claude/
 .playwright-mcp/
 instagram/
+.audit-shots/
+screenshots/
+audit-shots.mjs
+scripts/capture-*.mjs
+public/videos/*.sb-*
+temp_frame_*.jpg
 
 # customer data: database copies, migration and export output — never commit
 db.json

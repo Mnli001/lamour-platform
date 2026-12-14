@@ -8,7 +8,7 @@
   "scripts": {
     "predev": "node scripts/sync-templates.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/sync-templates.mjs && node scripts/vendor-assets.mjs --allow-cdn",
+    "prebuild": "node scripts/sync-templates.mjs && node scripts/vendor-assets.mjs --allow-cdn && node scripts/minify-templates.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

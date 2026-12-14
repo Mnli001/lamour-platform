@@ -2,18 +2,35 @@
 
 import { useEffect, useState } from "react";
 import type { Tier } from "@/lib/schema";
+import { trackEvent } from "@/lib/analytics";
 import { loadStoredStudio } from "@/lib/studio-storage";
 import DemoModal from "./DemoModal";
 import { createHref } from "./landing/content";
-import { ClosingSection, ExhibitsSection, FaqSection, GiftSection, HeroSection, HowSection, SiteFooter, SiteHeader, type Resume } from "./landing/sections";
+import {
+  ClosingSection,
+  ExhibitsSection,
+  FaqSection,
+  GiftSection,
+  HeroSection,
+  HighlightsStrip,
+  HowSection,
+  SiteFooter,
+  SiteHeader,
+  type Resume,
+} from "./landing/sections";
 
 /** The public home page. Holds the hero's choices (tier, names) and the open demo; sections live in ./landing. */
 export default function Landing() {
-  const [heroTier, setHeroTier] = useState<Tier>("1d");
+  const [heroTier, setHeroTier] = useState<Tier>("3d");
   const [him, setHim] = useState("");
   const [her, setHer] = useState("");
   const [demoTier, setDemoTier] = useState<Tier | null>(null);
   const [resume, setResume] = useState<Resume>(null);
+
+  const openDemo = (t: Tier) => {
+    trackEvent("demo_open", { tier: t });
+    setDemoTier(t);
+  };
 
   useEffect(() => {
     const stored = loadStoredStudio();
@@ -39,19 +56,16 @@ export default function Landing() {
         <HeroSection
           heroTier={heroTier}
           setHeroTier={setHeroTier}
-          him={him}
-          setHim={setHim}
-          her={her}
-          setHer={setHer}
           demoOpen={demoTier !== null}
-          openDemo={setDemoTier}
+          openDemo={openDemo}
           resume={resume}
         />
-        <ExhibitsSection him={him} her={her} openDemo={setDemoTier} />
+        <HighlightsStrip />
+        <ExhibitsSection him={him} her={her} demoOpen={demoTier !== null} openDemo={openDemo} />
         <HowSection />
-        <GiftSection coupleLabel={coupleLabel} />
+        <GiftSection him={him} setHim={setHim} her={her} setHer={setHer} heroTier={heroTier} coupleLabel={coupleLabel} />
         <FaqSection />
-        <ClosingSection ctaHref={resume ? "/create" : createHref(heroTier, him, her)} resume={resume} openDemo={setDemoTier} />
+        <ClosingSection ctaHref={resume ? "/create" : createHref(heroTier, him, her)} resume={resume} openDemo={openDemo} />
       </main>
 
       <SiteFooter />

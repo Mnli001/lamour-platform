@@ -1,7 +1,7 @@
 import type { Tier } from "./schema";
 
 /** How long a published museum stays open, counted from the moment it is published. */
-export const STORAGE_DAYS = 30;
+export const STORAGE_DAYS = 90;
 
 /** Price of one more STORAGE_DAYS period: half the first payment. */
 export const RENEW_PRICES_MNT: Record<Tier, number> = { "1d": 2500, "2d": 4900, "3d": 7500 };

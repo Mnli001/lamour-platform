@@ -8,6 +8,7 @@ import { createDefaultFrames, DEFAULT_LETTER, DEFAULT_LOOK, DEFAULT_SCULPT, STEP
 import { autoSlug, newMuseumId, publishChecklist } from "./studio/logic";
 import MemoriesStep from "./studio/MemoriesStep";
 import PublishStep from "./studio/PublishStep";
+import SpeechRecorder from "./studio/SpeechRecorder";
 import { CoupleFields, LetterEditor, ReviewStep, StepButtons, StepTitle, TierStep } from "./studio/steps";
 import { saveDraftToServer, useDraftPersistence } from "./studio/useDraftPersistence";
 import { useMediaUpload } from "./studio/useMediaUpload";
@@ -69,6 +70,17 @@ export default function StudioEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, [previewFull]);
 
+  // Warn before closing the tab while media is actively uploading or saving.
+  useEffect(() => {
+    if (!media.isUploadingAny && !saving) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [media.isUploadingAny, saving]);
+
   const saveDraft = () => saveDraftToServer({ draft, editToken, phone, email });
 
   async function publishChanges() {
@@ -95,6 +107,9 @@ export default function StudioEditor({
       notify("error", media.isUploadingAny ? "Файл хуулж дуусахыг хүлээнэ үү." : "Нийтлэхийн өмнө дутуу зүйлээ нөхнө үү.");
       setStep(4);
       return;
+    }
+    if (next === 4 && media.isUploadingAny) {
+      notify("ok", "Зарим файл хуулагдаж байна — дуусахаар урьдчилан харах дээр автоматаар гарч ирнэ.");
     }
     // background save on the way to checkout (checkout itself awaits a fresh save); a failure still reaches the user
     if (next === 5) void saveDraft().then(({ error }) => { if (error) notify("error", error); });
@@ -161,6 +176,7 @@ export default function StudioEditor({
               onBatch={media.uploadBatch}
               onRemove={media.removeMedia}
               setStep={setStep}
+              speechSection={draft.tier === "3d" ? <SpeechRecorder draft={draft} setDraft={setDraft} editToken={editToken} notify={notify} /> : null}
             />
           )}
 

@@ -1,13 +1,16 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Tier } from "@/lib/schema";
 import { DWELL_MS, EXHIBITS, TIERS } from "./content";
 
-function useOnScreen<T extends Element>(threshold = 0.25, initial = false) {
+export function useOnScreen<T extends Element>(threshold = 0.05, initial = false) {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(initial);
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return setVisible(true);
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
     const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold });
     io.observe(el);
     return () => io.disconnect();
@@ -15,44 +18,118 @@ function useOnScreen<T extends Element>(threshold = 0.25, initial = false) {
   return [ref, visible] as const;
 }
 
+const TRAILER_VERSION: Record<Tier, number> = { "1d": 13, "2d": 13, "3d": 12 };
+const TRAILER_RATE: Record<Tier, number> = { "1d": 1, "2d": 0.5, "3d": 1 };
+
+export function videoSrc(t: Tier) {
+  return `/videos/trailer-${t}.mp4?v=${TRAILER_VERSION[t]}`;
+}
+
+export function posterSrc(t: Tier) {
+  return `/videos/poster-${t}.jpg?v=${TRAILER_VERSION[t]}`;
+}
+
 /**
- * The hero: all three museums take turns on one screen, 1D then 2D then 3D,
- * so a visitor sees what they are buying before reading a word.
- * Memoised: typing names in the hero form does not touch the videos.
+ * Safari/WebKit evaluates autoplay eligibility the moment `src` is assigned.
+ * React SSR omits the HTML `muted` attribute, which causes Safari to reject initial
+ * autoplay and freeze the video until a touch/scroll gesture occurs.
+ * Setting `muted` + `playsInline` BEFORE assigning `src` (and only mounting `<video>`
+ * on the client) guarantees immediate autoplay on page load without scrolling or tapping.
  */
-export const TrailerStage = memo(function TrailerStage({
+function attachAndPlay(v: HTMLVideoElement | null, src: string, rate: number, running: boolean) {
+  if (!v) return;
+  v.defaultMuted = true;
+  v.muted = true;
+  v.playsInline = true;
+  v.autoplay = true;
+  v.loop = true;
+  v.defaultPlaybackRate = rate;
+  v.playbackRate = rate;
+  v.setAttribute("muted", "");
+  v.setAttribute("playsinline", "");
+  v.setAttribute("webkit-playsinline", "");
+  v.setAttribute("autoplay", "");
+
+  if (v.getAttribute("src") !== src) {
+    v.setAttribute("src", src);
+    try { v.load(); } catch {}
+  }
+
+  if (!running) {
+    if (!v.paused) v.pause();
+    return;
+  }
+
+  if (v.paused) {
+    const p = v.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+}
+
+function activateOnKey(e: KeyboardEvent, fn: () => void) {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    fn();
+  }
+}
+
+/**
+ * Full-bleed cinematic background film for the Luxury Hero.
+ * Cycles automatically between 3D -> 2D -> 1D while visible and not paused by an open modal.
+ */
+export const HeroBackdropVideo = memo(function HeroBackdropVideo({
   tier,
   onTier,
   hold,
-  onOpen,
 }: {
   tier: Tier;
   onTier: (t: Tier) => void;
   hold: boolean;
-  onOpen: (t: Tier) => void;
 }) {
-  const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.3, true); // top of the page: play at once, don't wait for the observer
-  const videos = useRef<Record<Tier, HTMLVideoElement | null>>({ "1d": null, "2d": null, "3d": null });
-  // A film is only fetched once its turn comes, then stays loaded.
-  const [loaded, setLoaded] = useState<Record<Tier, boolean>>({ "1d": false, "2d": false, "3d": false });
-  const running = visible && !hold;
+  const [stageRef, visible] = useOnScreen<HTMLDivElement>(0.01, true);
+  const [mounted, setMounted] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const running = mounted && visible && !hold;
+  const src = videoSrc(tier);
+  const rate = TRAILER_RATE[tier];
 
   useEffect(() => {
-    setLoaded((l) => (l[tier] ? l : { ...l, [tier]: true }));
-  }, [tier]);
+    setMounted(true);
+  }, []);
+
+  const setVideoNode = useCallback(
+    (el: HTMLVideoElement | null) => {
+      videoRef.current = el;
+      if (el) attachAndPlay(el, src, rate, running);
+    },
+    [src, rate, running],
+  );
 
   useEffect(() => {
-    for (const t of TIERS) {
-      const v = videos.current[t];
-      if (!v) continue;
-      if (t === tier && running) {
-        v.currentTime = 0;
-        v.play().catch(() => {});
-      } else {
-        v.pause();
-      }
-    }
-  }, [tier, running, loaded]);
+    if (!mounted) return;
+    const v = videoRef.current;
+    if (!v) return;
+    attachAndPlay(v, src, rate, running);
+    if (!running) return;
+
+    const retry = () => {
+      const cur = videoRef.current;
+      if (cur && !document.hidden) attachAndPlay(cur, src, rate, true);
+    };
+    const raf = requestAnimationFrame(retry);
+    const timers = [80, 250, 700, 1500].map((ms) => setTimeout(retry, ms));
+    const onVis = () => { if (!document.hidden) retry(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pointerdown", retry, { passive: true, once: true });
+    window.addEventListener("touchstart", retry, { passive: true, once: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pointerdown", retry);
+      window.removeEventListener("touchstart", retry);
+    };
+  }, [mounted, src, rate, running]);
 
   useEffect(() => {
     if (!running) return;
@@ -61,108 +138,138 @@ export const TrailerStage = memo(function TrailerStage({
   }, [tier, running, onTier]);
 
   return (
-    <div ref={stageRef} className="picture-light">
-      <button
-        type="button"
-        onClick={() => onOpen(tier)}
-        aria-label={`${EXHIBITS[tier].name}: жишээ музейд орох`}
-        className="frame group relative block w-full text-left cursor-pointer"
-      >
-        <span className="canvas block aspect-[16/10]">
-          {TIERS.map((t) => (
-            <video
-              key={t}
-              ref={(el) => {
-                videos.current[t] = el;
-              }}
-              poster={`/videos/poster-${t}.jpg?v=11`}
-              loop
-              muted
-              playsInline
-              preload={loaded[t] ? "auto" : "none"}
-              aria-hidden={t !== tier}
-              className={`stage-film absolute inset-0 w-full h-full object-cover ${t === tier ? "opacity-100" : "opacity-0"}`}
-            >
-              {loaded[t] && <source src={`/videos/trailer-${t}.mp4?v=11`} type="video/mp4" />}
-            </video>
-          ))}
-          <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3 sm:p-4 bg-gradient-to-t from-black/80 to-transparent">
-            <span>
-              <span className="block font-display text-xl sm:text-2xl text-ivory leading-tight">{EXHIBITS[tier].name}</span>
-              <span className="block text-xs sm:text-sm text-blush">{EXHIBITS[tier].kind}</span>
-            </span>
-            <span className="btn btn-gilt px-3.5 py-2 text-xs sm:text-sm shrink-0">Дотогш орох</span>
-          </span>
-        </span>
-      </button>
-
-      <div role="tablist" aria-label="Музейн загвар" className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-        {TIERS.map((t) => {
-          const active = t === tier;
-          return (
-            <button
-              key={t}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => onTier(t)}
-              className={`relative pt-3 pb-1 text-left cursor-pointer transition-colors ${active ? "text-ivory" : "text-mute hover:text-ivory"}`}
-            >
-              <span className="absolute inset-x-0 top-0 h-px bg-gilt/30" aria-hidden="true" />
-              {active && (
-                <span
-                  key={`${t}-${running}`}
-                  className={`absolute inset-x-0 top-0 h-0.5 bg-gilt-hi ${running ? "tab-fill" : ""}`}
-                  style={{ "--dwell": `${DWELL_MS}ms` } as React.CSSProperties}
-                  aria-hidden="true"
-                />
-              )}
-              <span className="block text-sm sm:text-base font-medium">{EXHIBITS[t].tab}</span>
-            </button>
-          );
-        })}
+    <div ref={stageRef} className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+      {/* Single opacity wrapper so the poster NEVER bleeds through the playing video */}
+      <div className="absolute inset-0 opacity-55">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={posterSrc(tier)}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover scale-[1.03]"
+        />
+        {mounted && (
+          <video
+            key={tier}
+            ref={setVideoNode}
+            poster={posterSrc(tier)}
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
+            className="relative z-10 block w-full h-full object-cover scale-[1.03] bg-wall-deep"
+          />
+        )}
       </div>
+      {/* Velvet burgundy-noir cinematic vignettes preserving L'AMOUR's exact color DNA */}
+      <div className="absolute inset-0 z-20 bg-gradient-to-b from-wall-deep/80 via-wall/45 to-wall" />
+      <div className="absolute inset-0 z-20 bg-[radial-gradient(68%_60%_at_50%_42%,transparent_0%,rgba(14,5,9,0.72)_100%)]" />
     </div>
   );
 });
 
-/** A trailer hung in a gilt frame. Plays while on screen. */
-export const FramedTrailer = memo(function FramedTrailer({ tier, onOpen }: { tier: Tier; onOpen: (t: Tier) => void }) {
-  const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.3);
-  const video = useRef<HTMLVideoElement>(null);
+/** Sleek modern cinema viewport with 1px champagne hairline and subtle play affordance. */
+export const FramedTrailer = memo(function FramedTrailer({
+  tier,
+  hold = false,
+  onOpen,
+  aspect = "aspect-[16/10]",
+}: {
+  tier: Tier;
+  hold?: boolean;
+  onOpen: (t: Tier) => void;
+  aspect?: string;
+}) {
+  const [boxRef, visible] = useOnScreen<HTMLDivElement>(0.05);
+  const [mounted, setMounted] = useState(false);
+  const video = useRef<HTMLVideoElement | null>(null);
+  const running = mounted && visible && !hold;
+  const src = videoSrc(tier);
+  const rate = TRAILER_RATE[tier];
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const setVideoNode = useCallback(
+    (el: HTMLVideoElement | null) => {
+      video.current = el;
+      if (el) attachAndPlay(el, src, rate, running);
+    },
+    [src, rate, running],
+  );
+
+  useEffect(() => {
+    if (!mounted) return;
     const v = video.current;
     if (!v) return;
-    if (visible) v.play().catch(() => {});
-    else v.pause();
-  }, [visible]);
+    attachAndPlay(v, src, rate, running);
+    if (!running) return;
+
+    const retry = () => {
+      if (video.current && !document.hidden) attachAndPlay(video.current, src, rate, true);
+    };
+    const raf = requestAnimationFrame(retry);
+    const timers = [120, 450, 1200].map((ms) => setTimeout(retry, ms));
+    const onVis = () => { if (!document.hidden) retry(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [mounted, src, rate, running]);
 
   return (
     <div ref={boxRef} className="picture-light">
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => onOpen(tier)}
+        onKeyDown={(e) => activateOnKey(e, () => onOpen(tier))}
         aria-label={`${EXHIBITS[tier].name}: дотогш орж үзэх`}
-        className="frame group relative block w-full text-left cursor-pointer"
+        className={`cinema-frame group relative block w-full text-left cursor-pointer ${aspect}`}
       >
-        <span className="canvas block aspect-[16/10]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={posterSrc(tier)}
+          alt={EXHIBITS[tier].name}
+          loading="lazy"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        {mounted && visible && (
           <video
-            ref={video}
-            poster={`/videos/poster-${tier}.jpg?v=11`}
+            ref={setVideoNode}
+            poster={posterSrc(tier)}
             loop
             muted
             playsInline
-            preload="none"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-[var(--ease-curtain)] group-hover:scale-[1.025]"
-          >
-            <source src={`/videos/trailer-${tier}.mp4?v=11`} type="video/mp4" />
-          </video>
-          <span className="absolute left-3 bottom-3 btn btn-gilt px-3.5 py-2 text-xs opacity-0 translate-y-1 transition duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0">
-            Дотогш орж үзэх
+            preload="auto"
+            disablePictureInPicture
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onLoadedData={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onCanPlay={(e) => { e.currentTarget.playbackRate = rate; if (running && e.currentTarget.paused) attachAndPlay(e.currentTarget, src, rate, true); }}
+            onPlay={(e) => { e.currentTarget.playbackRate = rate; }}
+            className="relative z-10 block w-full h-full object-cover transition-transform duration-700 ease-[var(--ease-curtain)] group-hover:scale-[1.03]"
+          />
+        )}
+        <div className="absolute inset-0 z-20 bg-gradient-to-t from-wall-deep/80 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute z-30 inset-x-4 bottom-4 flex items-center justify-between gap-3 pointer-events-none">
+          <span className="inline-flex items-center gap-2 rounded-full bg-wall-deep/75 backdrop-blur-md border border-gilt/25 px-3.5 py-1.5 text-xs tracking-wide text-ivory">
+            <span className="w-1.5 h-1.5 rounded-full bg-gilt-hi animate-pulse" aria-hidden="true" />
+            Шууд турших
           </span>
-        </span>
-      </button>
+          <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-ivory/95 text-ink shadow-lg transition-transform duration-300 group-hover:scale-105">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+              <path d="M3.5 2.3L11.5 7L3.5 11.7V2.3Z" />
+            </svg>
+          </span>
+        </div>
+      </div>
     </div>
   );
 });

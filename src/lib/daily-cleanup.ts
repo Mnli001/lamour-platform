@@ -16,11 +16,11 @@ export async function runMediaCleanup(): Promise<void> {
   }
 }
 
-/** Runs cleanup an hour after start, then every 24 hours, in this server process. */
+/** Runs cleanup 3 minutes after start (so frequent deploys still clean up), then every 24 hours. */
 export function scheduleDailyCleanup(): void {
   // shortcut: an in-process timer; with more than one server instance each runs it (harmless, it is idempotent).
   setTimeout(() => {
     void runMediaCleanup();
     setInterval(() => void runMediaCleanup(), 24 * HOUR).unref();
-  }, HOUR).unref();
+  }, 3 * 60_000).unref();
 }
