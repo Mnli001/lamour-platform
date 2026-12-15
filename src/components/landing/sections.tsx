@@ -104,11 +104,11 @@ export function SiteHeader({ resume }: { resume: Resume }) {
 
         <div className="flex items-center gap-3">
           <Link
-            href={resume ? "/create" : "/create?tier=3d"}
-            className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-medium px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm tracking-wide hover:bg-gilt-hi transition-colors whitespace-nowrap shadow-[0_8px_24px_-10px_rgba(0,0,0,0.8)]"
+            href={resume ? "/create" : "/try"}
+            className="inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#efdcab] to-[#d3ae63] text-ink font-semibold px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm tracking-wide hover:brightness-105 transition-all whitespace-nowrap shadow-[0_8px_24px_-10px_rgba(0,0,0,0.85)]"
           >
-            <span className="sm:hidden">{resume ? "Үргэлжлүүлэх" : "Бүтээх"}</span>
-            <span className="hidden sm:inline">{resume ? "Музейгээ үргэлжлүүлэх" : "Музей бүтээх"}</span>
+            <span className="sm:hidden">{resume ? "Үргэлжлүүлэх" : "Үнэгүй турших"}</span>
+            <span className="hidden sm:inline">{resume ? "Музейгээ үргэлжлүүлэх" : "15 сек үнэгүй турших"}</span>
           </Link>
           <button
             type="button"
@@ -191,23 +191,23 @@ export function HeroSection({
           className="rise-in mt-9 flex flex-col sm:flex-row items-center justify-center gap-3.5"
         >
           <Link
-            href={resume ? "/create" : `/create?tier=${heroTier}`}
+            href={resume ? "/create" : "/try"}
             onClick={() => trackEvent("studio_start", { tier: heroTier, from: "hero_cta" })}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-ivory text-ink font-semibold px-8 py-4 text-sm sm:text-base tracking-wide hover:bg-gilt-hi transition-all shadow-[0_18px_44px_-12px_rgba(0,0,0,0.9)]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#efdcab] to-[#d3ae63] text-ink font-semibold px-8 py-4 text-sm sm:text-base tracking-wide hover:brightness-105 transition-all shadow-[0_18px_44px_-12px_rgba(217,184,114,0.45)]"
           >
-            <span>{resume ? "Музейгээ үргэлжлүүлэх" : "Музейгээ үнэгүй бүтээх"}</span>
+            <span>{resume ? "Музейгээ үргэлжлүүлэх" : "15 сек үнэгүй турших"}</span>
             <span aria-hidden="true">→</span>
           </Link>
 
           <button
             type="button"
             onClick={() => openDemo(heroTier)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full border border-gilt/40 bg-wall-deep/50 backdrop-blur-md text-ivory px-7 py-4 text-sm sm:text-base hover:border-gilt-hi hover:bg-wall-deep/75 transition-all cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full border border-gilt/40 bg-wall-deep/55 backdrop-blur-md text-ivory px-7 py-4 text-sm sm:text-base hover:border-gilt-hi hover:bg-wall-deep/80 transition-all cursor-pointer"
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="text-gilt-hi" aria-hidden="true">
               <path d="M3.5 2.2L11.5 7L3.5 11.8V2.2Z" />
             </svg>
-            <span>{EXHIBITS[heroTier].tab} туршиж үзэх</span>
+            <span>{EXHIBITS[heroTier].tab} жишээ үзэх</span>
           </button>
         </div>
 
@@ -231,6 +231,7 @@ export function HeroSection({
         >
           {TIERS.map((t) => {
             const active = t === heroTier;
+            const disc = Math.round(PRICES_MNT[t] * 0.8);
             return (
               <button
                 key={t}
@@ -243,7 +244,10 @@ export function HeroSection({
                 }`}
               >
                 <span className="block text-xs sm:text-sm font-medium leading-tight">{EXHIBITS[t].tab}</span>
-                <span className="hidden sm:block mt-0.5 text-[11px] text-mute truncate">{PRICES_MNT[t].toLocaleString("en-US")}₮</span>
+                <span className="mt-0.5 flex items-baseline gap-1.5 text-[11px] tabular-nums">
+                  <span className="text-gilt-hi font-semibold">{disc.toLocaleString("en-US")}₮</span>
+                  <span className="hidden sm:inline text-mute line-through">{PRICES_MNT[t].toLocaleString("en-US")}₮</span>
+                </span>
                 {active && (
                   <span
                     key={`${t}-${running}`}
@@ -325,9 +329,14 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
               </span>
               <div className="mt-4 flex items-baseline justify-between gap-4">
                 <h3 className="font-display text-3xl sm:text-4xl text-ivory">{flagship.name}</h3>
-                <span className="font-display text-3xl sm:text-4xl text-gilt-hi shrink-0 tabular-nums">
-                  {PRICES_MNT["3d"].toLocaleString("en-US")}₮
-                </span>
+                <div className="text-right shrink-0 tabular-nums">
+                  <span className="font-display text-3xl sm:text-4xl text-gilt-hi">
+                    {Math.round(PRICES_MNT["3d"] * 0.8).toLocaleString("en-US")}₮
+                  </span>
+                  <span className="block text-xs text-mute line-through">
+                    {PRICES_MNT["3d"].toLocaleString("en-US")}₮
+                  </span>
+                </div>
               </div>
               <p className="mt-1.5 text-xs tracking-widest uppercase text-mute">{flagship.tab} · {flagship.kind}</p>
               <p className="mt-4 text-sm sm:text-base leading-relaxed text-blush/90">{flagship.summary}</p>
@@ -362,7 +371,8 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
           {others.map((t) => {
             const ex = EXHIBITS[t];
-            const price = `${PRICES_MNT[t].toLocaleString("en-US")}₮`;
+            const orig = PRICES_MNT[t];
+            const disc = Math.round(orig * 0.8);
             return (
               <Reveal key={t}>
                 <article className="lux-card rounded-2xl p-5 sm:p-7 h-full flex flex-col">
@@ -370,7 +380,10 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
                   <div className="mt-6 flex-1 flex flex-col">
                     <div className="flex items-baseline justify-between gap-4">
                       <h3 className="font-display text-2xl sm:text-3xl text-ivory">{ex.name}</h3>
-                      <span className="font-display text-2xl sm:text-3xl text-gilt-hi shrink-0 tabular-nums">{price}</span>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <span className="font-display text-2xl sm:text-3xl text-gilt-hi">{disc.toLocaleString("en-US")}₮</span>
+                        <span className="block text-xs text-mute line-through">{orig.toLocaleString("en-US")}₮</span>
+                      </div>
                     </div>
                     <p className="mt-1 text-xs tracking-widest uppercase text-mute">{ex.tab} · {ex.kind}</p>
                     <p className="mt-3 text-sm sm:text-base leading-relaxed text-blush/85">{ex.summary}</p>
@@ -437,31 +450,67 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
   );
 }
 
-/** 3-step luxury process cards. */
+/** 3-step luxury connected timeline with time badges and direct /try CTA. */
 export const HowSection = memo(function HowSection() {
   return (
-    <section id="how" className="wall-deep px-5 sm:px-8 py-24 sm:py-32 border-t border-gilt/12">
+    <section id="how" className="wall-deep px-5 sm:px-8 py-24 sm:py-32 border-t border-gilt/12 relative overflow-hidden">
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gilt/35 to-transparent" aria-hidden="true" />
       <div className="max-w-7xl mx-auto">
-        <Reveal className="max-w-2xl">
-          <p className="text-xs tracking-[0.22em] uppercase text-gilt-hi/90">Хэрхэн ажилладаг вэ</p>
-          <h2 className="mt-3 font-display text-4xl sm:text-5xl leading-[1.08] text-ivory">Ердөө 3 алхмаар бэлэн болно</h2>
+        <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="text-xs tracking-[0.22em] uppercase text-gilt-hi/90">Хэрхэн ажилладаг вэ</p>
+            <h2 className="mt-3 font-display text-4xl sm:text-5xl leading-[1.08] text-ivory">
+              Ердөө <span className="text-gilt-grad">3 алхмаар</span> бэлэн болно
+            </h2>
+          </div>
+          <p className="text-sm sm:text-base text-blush/80 max-w-md leading-relaxed">
+            Ямар ч бүртгэл, урт маягт шаардлагагүй — утаснаасаа зургаа сонгоод 15 секундэд өөрсдийн Demo-г шууд үзнэ.
+          </p>
         </Reveal>
 
-        <ol className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STEPS.map((s, i) => (
-            <Reveal key={s.title}>
-              <li className="lux-card rounded-2xl p-7 sm:p-8 h-full flex flex-col justify-between">
-                <div>
-                  <span className="font-display text-5xl sm:text-6xl text-gilt-grad leading-none" aria-hidden="true">
-                    0{i + 1}
-                  </span>
-                  <h3 className="mt-6 font-display text-2xl text-ivory">{s.title}</h3>
-                  <p className="mt-3 text-sm sm:text-base leading-relaxed text-blush/85">{s.body}</p>
-                </div>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
+        <div className="relative mt-14">
+          <div
+            className="hidden md:block absolute top-11 left-[16%] right-[16%] h-px bg-gradient-to-r from-gilt/20 via-gilt/60 to-gilt/20 pointer-events-none"
+            aria-hidden="true"
+          />
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+            {STEPS.map((s, i) => (
+              <Reveal key={s.title}>
+                <li className="lux-card rounded-2xl p-6 sm:p-8 h-full flex flex-col justify-between relative overflow-hidden group">
+                  <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gilt/40 to-transparent opacity-60 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-gilt/50 bg-[#18070c] font-display text-lg text-gilt-hi shadow-[0_0_24px_rgba(217,184,114,0.2)]">
+                        0{i + 1}
+                      </span>
+                      <span className="rounded-full border border-gilt/30 bg-gilt/10 px-3 py-1 text-[11px] font-medium tracking-wider uppercase text-gilt-hi">
+                        {s.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-6 font-display text-2xl text-ivory">{s.title}</h3>
+                    <p className="mt-3 text-sm sm:text-base leading-relaxed text-blush/85">{s.body}</p>
+                  </div>
+                </li>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
+
+        <Reveal className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <Link
+            href="/try"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#efdcab] to-[#d3ae63] text-ink font-semibold px-8 py-4 text-sm sm:text-base hover:brightness-105 transition-all shadow-[0_14px_36px_-12px_rgba(217,184,114,0.45)]"
+          >
+            <span>15 сек үнэгүй Demo хийж үзэх</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+          <Link
+            href="/create?tier=3d"
+            className="w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-gilt/35 px-7 py-4 text-sm text-ivory hover:border-gilt-hi hover:bg-gilt/10 transition-colors"
+          >
+            Бүрэн Студи рүү орох
+          </Link>
+        </Reveal>
       </div>
     </section>
   );

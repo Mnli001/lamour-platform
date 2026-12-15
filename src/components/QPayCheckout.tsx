@@ -73,8 +73,37 @@ export default function QPayCheckout({
 
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
+  const autoAppliedRef = useRef(false);
 
   useEffect(() => setHost(window.location.host), []);
+
+  // Auto-apply WELCOME20 once on mount so the checkout price matches the 20% off banner/button.
+  useEffect(() => {
+    if (autoAppliedRef.current) return;
+    autoAppliedRef.current = true;
+    let cancelled = false;
+    fetch("/api/qpay", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "validate_coupon", couponCode: "WELCOME20", tier }),
+    })
+      .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+      .then(({ ok, data }) => {
+        if (cancelled || !ok || !data?.ok) return;
+        setAppliedCoupon({
+          code: data.code,
+          discountPercent: data.discountPercent,
+          originalMnt: data.originalMnt,
+          finalMnt: data.finalMnt,
+        });
+        setCouponInput(data.code);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Recalculate applied coupon if the user switches tiers
   useEffect(() => {

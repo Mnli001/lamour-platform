@@ -140,9 +140,9 @@ export default function StudioEditor({
       <MobileStepNav steps={steps} step={step} go={go} />
       {step === 4 && <MobileReviewTabs tab={mobileTab} setTab={setMobileTab} />}
 
-      <main className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-x-hidden lg:overflow-hidden relative">
+      <main className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-x-clip lg:overflow-hidden relative">
         <div
-          className={`flex-1 min-h-0 overflow-y-auto p-4 sm:p-8 max-w-3xl mx-auto w-full ${
+          className={`flex-1 min-h-0 lg:overflow-y-auto p-4 sm:p-8 max-w-3xl mx-auto w-full ${
             step === 4 && mobileTab === "preview" ? "hidden lg:block lg:max-w-md" : ""
           }`}
         >

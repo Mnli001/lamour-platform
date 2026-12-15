@@ -159,11 +159,11 @@ export default function DemoModal({ tier, onClose }: { tier: Tier; onClose: () =
 
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
-            href={`/create?tier=${activeTier}`}
+            href="/try"
             onClick={() => trackEvent("demo_to_studio", { tier: activeTier })}
-            className="btn-couture-gold px-4 py-1.5 text-xs font-semibold"
+            className="btn-couture-gold rounded-full px-4 py-1.5 text-xs font-semibold"
           >
-            Энэ загвараар бүтээх · {PRICES_MNT[activeTier].toLocaleString("en-US")}₮
+            15 сек турших · {Math.round(PRICES_MNT[activeTier] * 0.8).toLocaleString("en-US")}₮
           </Link>
           <button
             type="button"

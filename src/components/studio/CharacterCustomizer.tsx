@@ -37,16 +37,21 @@ export default function CharacterCustomizer({
   };
 
   return (
-    <div className="p-4 rounded-xl bg-black/45 border border-white/10 space-y-4">
+    <div className="p-4 sm:p-5 rounded-2xl bg-black/40 border border-gilt/20 space-y-5 shadow-[0_16px_40px_-24px_rgba(0,0,0,0.85)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-semibold text-[#d9b872] ">
-            Хосын дүр төрх &amp; гоёл сонгох
+          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-gilt-hi">
+            Хосын дүр төрх &amp; гоёл
           </div>
-          <p className="text-xs text-[#cbb5ae] mt-0.5">
-            {locked
-              ? "Нийтлэгдсэн музейн дүр төрх түгжигдсэн тул өөрчлөх боломжгүй."
-              : "Баруун талд хоёр дүр гар хөтлөлцөн шууд шинэчлэгдэж харагдана"}
+          <p className="text-xs text-[#cbb5ae] mt-1">
+            {locked ? (
+              "Нийтлэгдсэн музейн дүр төрх түгжигдсэн тул өөрчлөх боломжгүй."
+            ) : (
+              <>
+                <span className="lg:hidden">Дээрх цонхонд та хоёрын дүр шууд дагаж шинэчлэгдэнэ</span>
+                <span className="hidden lg:inline">Баруун талд хоёр дүр гар хөтлөлцөн шууд шинэчлэгдэж харагдана</span>
+              </>
+            )}
           </p>
         </div>
         {draft.tier !== "1d" && (
@@ -60,20 +65,20 @@ export default function CharacterCustomizer({
       </div>
 
       {draft.tier === "1d" && !locked && (
-        <div className="p-3 bg-[#d9b872]/10 border border-[#d9b872]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#ead49b]">
+        <div className="p-3.5 rounded-xl bg-[#d9b872]/10 border border-[#d9b872]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#ead49b]">
           <span>1D Цомог нь сүүдрийн дүрстэй тул нүүр, үс, хувцсыг бодитоор харах бол 2D эсвэл 3D рүү шилжээрэй.</span>
           <div className="flex gap-1.5">
             <button
               type="button"
               onClick={() => setDraft((p) => ({ ...p, tier: "2d" }))}
-              className="px-2.5 py-1 bg-[#d9b872] text-[#1d090d] font-semibold text-[11px]"
+              className="rounded-full px-3 py-1 bg-[#d9b872] text-[#1d090d] font-semibold text-[11px] cursor-pointer"
             >
               2D харах
             </button>
             <button
               type="button"
               onClick={() => setDraft((p) => ({ ...p, tier: "3d" }))}
-              className="px-2.5 py-1 bg-white/15 text-[#f4ede1] font-semibold text-[11px] hover:bg-white/25"
+              className="rounded-full px-3 py-1 bg-white/15 text-[#f4ede1] font-semibold text-[11px] hover:bg-white/25 cursor-pointer"
             >
               3D харах
             </button>
@@ -82,14 +87,14 @@ export default function CharacterCustomizer({
       )}
 
       {/* Him / Her Switcher */}
-      <div className="grid grid-cols-2 gap-2 p-1 bg-black/50 border border-white/10">
+      <div className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-black/55 border border-white/10">
         <button
           type="button"
           onClick={() => setAvatarTab("him")}
-          className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 transition ${
+          className={`py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
             avatarTab === "him"
-              ? "bg-gradient-to-r from-[#d9b872]/25 to-[#d9b872]/15 text-[#f4ede1] border border-[#d9b872]/50"
-              : "text-[#b39a93] hover:text-white"
+              ? "bg-gradient-to-r from-[#d9b872]/28 to-[#d9b872]/12 text-[#f4ede1] border border-[#d9b872]/55 shadow-sm"
+              : "text-[#b39a93] hover:text-white border border-transparent"
           }`}
         >
           <span
@@ -101,10 +106,10 @@ export default function CharacterCustomizer({
         <button
           type="button"
           onClick={() => setAvatarTab("her")}
-          className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 transition ${
+          className={`py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
             avatarTab === "her"
-              ? "bg-gradient-to-r from-[#e8a3b4]/25 to-[#d9b872]/15 text-[#f4ede1] border border-[#d9b872]/50"
-              : "text-[#b39a93] hover:text-white"
+              ? "bg-gradient-to-r from-[#e8a3b4]/28 to-[#d9b872]/12 text-[#f4ede1] border border-[#d9b872]/55 shadow-sm"
+              : "text-[#b39a93] hover:text-white border border-transparent"
           }`}
         >
           <span

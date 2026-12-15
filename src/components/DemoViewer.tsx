@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { PRICES_MNT, type MuseumData } from "@/lib/schema";
 import QPayCheckout from "./QPayCheckout";
+import QRGiftCard from "./QRGiftCard";
 import { saveDraftToServer } from "./studio/useDraftPersistence";
 
 interface DemoViewerProps {
@@ -18,9 +18,9 @@ interface DemoViewerProps {
 const fmtMnt = (n: number) => `${n.toLocaleString("en-US")}₮`;
 
 export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoViewerProps) {
-  const router = useRouter();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const [slug, setSlug] = useState(rawDraft.slug || "");
@@ -71,6 +71,7 @@ export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoVie
   const origPrice = PRICES_MNT[rawDraft.tier];
   const discPrice = Math.round(origPrice * 0.8);
   const editHref = `/create?m=${encodeURIComponent(rawDraft.id)}#t=${encodeURIComponent(editToken)}`;
+  const fullEditUrl = typeof window !== "undefined" ? `${window.location.origin}${editHref}` : editHref;
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#1d090d] select-none">
@@ -100,7 +101,7 @@ export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoVie
       </div>
 
       {/* Bottom Floating Conversion Bar */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-24px)] max-w-lg">
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-24px)] max-w-lg pb-[env(safe-area-inset-bottom)]">
         <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-gilt/40 bg-[#14060a]/88 backdrop-blur-xl px-3.5 py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.75)]">
           <Link
             href={editHref}
@@ -113,17 +114,17 @@ export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoVie
             onClick={() => setCheckoutOpen(true)}
             className="btn btn-gilt flex-1 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-lg cursor-pointer"
           >
-            Бүрэн хувилбар нээх · {fmtMnt(discPrice)}
+            {publishedSlug ? "QR бэлгийн картаа харах ✨" : `Бүрэн хувилбар нээх · ${fmtMnt(discPrice)}`}
           </button>
         </div>
       </div>
 
-      {/* Checkout Modal */}
+      {/* Checkout / Success QR Gift Card Modal */}
       {checkoutOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Бүрэн хувилбар нээх"
+          aria-label={publishedSlug ? "Бэлгийн карт" : "Бүрэн хувилбар нээх"}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 select-text"
           onClick={() => setCheckoutOpen(false)}
         >
@@ -134,14 +135,16 @@ export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoVie
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gilt">
-                  Бүрэн хувилбар нээх
+                  {publishedSlug ? "Амжилттай нээгдлээ" : "Бүрэн хувилбар нээх"}
                 </p>
                 <h2 className="mt-1 font-serif text-2xl sm:text-3xl text-ivory">
                   {rawDraft.him} &amp; {rawDraft.her}
                 </h2>
-                <p className="mt-1 text-xs sm:text-sm text-blush/80">
-                  Төлбөр баталгаажмагц хайртдаа илгээх бүрэн линк болон QR бэлгийн карт шууд нээгдэнэ.
-                </p>
+                {!publishedSlug && (
+                  <p className="mt-1 text-xs sm:text-sm text-blush/80">
+                    Төлбөр баталгаажмагц хайртдаа илгээх бүрэн линк болон QR бэлгийн карт шууд нээгдэнэ.
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -153,22 +156,33 @@ export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoVie
               </button>
             </div>
 
-            <QPayCheckout
-              tier={rawDraft.tier}
-              slug={slug}
-              museumId={rawDraft.id}
-              editToken={editToken}
-              phone={phone}
-              email={email}
-              onSlugChange={setSlug}
-              onSaveDraft={handleSaveBeforeCheckout}
-              onPhoneChange={setPhone}
-              onEmailChange={setEmail}
-              onSuccess={(data) => {
-                setCheckoutOpen(false);
-                router.push(`/s/${encodeURIComponent(data.slug)}`);
-              }}
-            />
+            {publishedSlug ? (
+              <QRGiftCard
+                slug={publishedSlug}
+                him={rawDraft.him}
+                her={rawDraft.her}
+                start={rawDraft.start}
+                tier={rawDraft.tier}
+                email={email}
+                editUrl={fullEditUrl}
+              />
+            ) : (
+              <QPayCheckout
+                tier={rawDraft.tier}
+                slug={slug}
+                museumId={rawDraft.id}
+                editToken={editToken}
+                phone={phone}
+                email={email}
+                onSlugChange={setSlug}
+                onSaveDraft={handleSaveBeforeCheckout}
+                onPhoneChange={setPhone}
+                onEmailChange={setEmail}
+                onSuccess={(data) => {
+                  setPublishedSlug(data.slug);
+                }}
+              />
+            )}
           </div>
         </div>
       )}
