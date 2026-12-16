@@ -52,7 +52,7 @@ export function getAttribution(): Attribution {
  * Safe no-op when neither provider is enabled.
  */
 export function trackEvent(
-  name: "demo_open" | "demo_to_studio" | "studio_start" | "begin_checkout" | "purchase",
+  name: "try_demo" | "demo_open" | "demo_to_studio" | "studio_start" | "begin_checkout" | "purchase",
   params: Record<string, string | number | boolean> = {},
 ): void {
   if (typeof window === "undefined") return;
@@ -66,7 +66,7 @@ export function trackEvent(
         window.fbq("track", "InitiateCheckout", { currency: "MNT", value: Number(params.value) || 0, ...payload });
       } else if (name === "purchase") {
         window.fbq("track", "Purchase", { currency: "MNT", value: Number(params.value) || 0, ...payload });
-      } else if (name === "demo_open") {
+      } else if (name === "demo_open" || name === "try_demo") {
         window.fbq("track", "ViewContent", payload);
       } else {
         window.fbq("trackCustom", name, payload);

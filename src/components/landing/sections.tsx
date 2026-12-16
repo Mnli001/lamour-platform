@@ -166,22 +166,26 @@ export function HeroSection({
 
       {/* Centered editorial headline + primary CTAs */}
       <div className="relative z-30 max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 text-center">
-        <div className="rise-in inline-flex items-center gap-2.5 rounded-full border border-gilt/30 bg-wall-deep/55 backdrop-blur-md px-4 py-1.5 text-[11px] sm:text-xs tracking-[0.22em] uppercase text-gilt-hi">
-          <span className="w-1.5 h-1.5 rounded-full bg-gilt-hi" aria-hidden="true" />
-          Хайрын дурсамжийн музей
+        <div className="rise-in inline-flex items-center gap-3 text-[11px] sm:text-xs tracking-[0.26em] uppercase text-gilt-hi">
+          <span className="h-px w-6 sm:w-8 bg-gradient-to-r from-transparent to-gilt/75" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-gilt/35 bg-wall-deep/60 backdrop-blur-md px-4 py-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-gilt-hi" aria-hidden="true" />
+            Хайрын дурсамжийн музей
+          </span>
+          <span className="h-px w-6 sm:w-8 bg-gradient-to-l from-transparent to-gilt/75" aria-hidden="true" />
         </div>
 
         <h1
           style={{ "--d": "0.08s" } as React.CSSProperties}
-          className="rise-in mt-6 font-display text-[2.85rem] leading-[1.03] sm:text-6xl lg:text-[5rem] lg:leading-[1.01] text-ivory tracking-tight drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)]"
+          className="rise-in mt-7 font-display font-medium text-[3.1rem] leading-[1.01] sm:text-6xl lg:text-[5.4rem] lg:leading-[0.98] text-ivory tracking-tight drop-shadow-[0_14px_40px_rgba(0,0,0,0.72)]"
         >
           Та хоёрын дурсамж
-          <span className="block text-gilt-grad">амьд музей болно</span>
+          <span className="block italic font-normal text-gilt-grad">амьд музей болно</span>
         </h1>
 
         <p
           style={{ "--d": "0.16s" } as React.CSSProperties}
-          className="rise-in mt-6 mx-auto max-w-xl text-base sm:text-lg leading-relaxed text-ivory/80"
+          className="rise-in mt-6 mx-auto max-w-xl text-base sm:text-lg leading-relaxed text-ivory/82"
         >
           Зураг, бичлэг, нууц захидлаа оруулаад 5 минутад өөрсдийн 3D ордноо бүтээ. Хайрт тань QR картаа уншуулаад шууд дотор нь орж аялна.
         </p>
@@ -193,7 +197,7 @@ export function HeroSection({
           <Link
             href={resume ? "/create" : "/try"}
             onClick={() => trackEvent("studio_start", { tier: heroTier, from: "hero_cta" })}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#efdcab] to-[#d3ae63] text-ink font-semibold px-8 py-4 text-sm sm:text-base tracking-wide hover:brightness-105 transition-all shadow-[0_18px_44px_-12px_rgba(217,184,114,0.45)]"
+            className="btn btn-gilt w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-4 text-sm sm:text-base tracking-wide"
           >
             <span>{resume ? "Музейгээ үргэлжлүүлэх" : "15 сек үнэгүй турших"}</span>
             <span aria-hidden="true">→</span>
@@ -307,25 +311,16 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
           </p>
         </Reveal>
 
-        <Reveal className="mt-8">
-          <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gilt/30 bg-gradient-to-r from-[#3a0c1d]/75 via-[#280814]/85 to-[#3a0c1d]/75 px-4 sm:px-5 py-3 text-xs sm:text-sm text-ivory/95">
-            <span className="text-gilt-hi" aria-hidden="true">✦</span>
-            <span>
-              12-р сарыг дуустал төлбөр дээрээ <strong className="text-gilt-hi font-semibold">20% хямдрал</strong> аваарай:
-            </span>
-            <PromoCopyButton />
-          </div>
-        </Reveal>
-
         {/* Flagship 3D Card */}
-        <Reveal className="mt-14">
-          <article className="lux-card rounded-2xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <Reveal className="mt-12">
+          <article className="lux-card relative overflow-hidden rounded-2xl border-gilt/35 p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gilt-hi/70 to-transparent" aria-hidden="true" />
             <div className="lg:col-span-7">
               <FramedTrailer tier="3d" hold={demoOpen} onOpen={openDemo} aspect="aspect-[16/10]" />
             </div>
             <div className="lg:col-span-5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/35 bg-gilt/10 px-3.5 py-1 text-[11px] tracking-[0.16em] uppercase text-gilt-hi">
-                Хамгийн их сонгогддог
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/40 bg-gilt/12 px-3.5 py-1 text-[11px] tracking-[0.16em] uppercase text-gilt-hi">
+                <span aria-hidden="true">✦</span> Signature · Хамгийн их сонгогддог
               </span>
               <div className="mt-4 flex items-baseline justify-between gap-4">
                 <h3 className="font-display text-3xl sm:text-4xl text-ivory">{flagship.name}</h3>
@@ -351,7 +346,7 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href={createHref("3d", him, her)}
-                  className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-6 py-3 text-sm hover:bg-gilt-hi transition-colors"
+                  className="btn btn-gilt inline-flex items-center justify-center rounded-full px-6 py-3 text-sm"
                 >
                   3D ордон бүтээх
                 </Link>
@@ -398,7 +393,7 @@ export function ExhibitsSection({ him, her, demoOpen, openDemo }: { him: string;
                     <div className="mt-6 pt-2 flex flex-wrap gap-3">
                       <Link
                         href={createHref(t, him, her)}
-                        className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-5 py-2.5 text-sm hover:bg-gilt-hi transition-colors"
+                        className="btn btn-gilt inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm"
                       >
                         Энэ загвараар хийх
                       </Link>
@@ -648,7 +643,7 @@ export function GiftSection({
             </div>
             <button
               type="submit"
-              className="mt-4 w-full inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-6 py-3.5 text-sm hover:bg-gilt-hi transition-colors cursor-pointer"
+              className="btn btn-gilt mt-4 w-full inline-flex items-center justify-center rounded-full px-6 py-3.5 text-sm cursor-pointer"
             >
               {him.trim() && her.trim() ? `${him.trim()} & ${her.trim()} — музейгээ бүтээх →` : "Энэ нэрээрээ музейгээ бүтээх →"}
             </button>
@@ -719,8 +714,8 @@ export function ClosingSection({ ctaHref, resume, openDemo }: { ctaHref: string;
       <div className="absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_50%,rgba(217,184,114,0.12),transparent_70%)] pointer-events-none" aria-hidden="true" />
       <Reveal className="relative z-10 max-w-3xl mx-auto">
         <LamourCrest className="w-14 h-14 mx-auto" />
-        <h2 className="mt-7 font-display text-4xl sm:text-6xl leading-[1.06] text-ivory">
-          Өөрсдийн музейгээ <span className="text-gilt-grad">өнөөдөр бүтээгээрэй</span>
+        <h2 className="mt-7 font-display font-medium text-4xl sm:text-6xl leading-[1.04] text-ivory">
+          Өөрсдийн музейгээ <span className="italic font-normal text-gilt-grad">өнөөдөр бүтээгээрэй</span>
         </h2>
         <p className="mt-5 text-sm sm:text-lg text-blush/85 leading-relaxed max-w-xl mx-auto">
           Эхлээд үнэгүй хийгээд дотор нь орж шалгаарай. Яг таалагдсан үедээ л QPay-ээр нээгээд хайртдаа бэлэглээрэй.
@@ -728,7 +723,7 @@ export function ClosingSection({ ctaHref, resume, openDemo }: { ctaHref: string;
         <div className="mt-10 flex flex-col sm:flex-row justify-center gap-3.5">
           <Link
             href={ctaHref}
-            className="inline-flex items-center justify-center rounded-full bg-ivory text-ink font-semibold px-8 py-4 text-sm sm:text-base hover:bg-gilt-hi transition-colors shadow-[0_18px_44px_-12px_rgba(0,0,0,0.9)]"
+            className="btn btn-gilt inline-flex items-center justify-center rounded-full px-8 py-4 text-sm sm:text-base"
           >
             {resume ? "Музейгээ үргэлжлүүлэх" : "Үнэгүй хийж эхлэх →"}
           </Link>

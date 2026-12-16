@@ -1,26 +1,26 @@
 @import "tailwindcss";
 
 /*
-  L'AMOUR design system — "Night gallery".
-  A private viewing after closing time: wine-black velvet walls, gilt frames lit by picture
-  lights, brass plates. The only paper is the gift card itself.
+  L'AMOUR design system — "Champagne & Burgundy Maison".
+  Michelin-grade evening luxury: deep obsidian-bordeaux velvet, burnished champagne gold
+  metallic typography, warm candlelight halos, and crisp 1px gilt hairlines.
 */
 @theme {
-  --color-wall: #150810;
-  --color-wall-deep: #0e0509;
-  --color-night: #1d090d;
-  --color-night-2: #2a0e14;
-  --color-ivory: #f4ede1;
+  --color-wall: #120509;
+  --color-wall-deep: #0a0306;
+  --color-night: #16060b;
+  --color-night-2: #280a13;
+  --color-ivory: #f8f2e7;
   --color-paper: #fbf7ef;
-  --color-ink: #23090e;
-  --color-gilt: #d9b872;
-  --color-gilt-hi: #ead49b;
-  --color-gilt-lo: #9c7a3c;
-  --color-blush: #ebd0c8;
-  --color-mute: #c7b0a9;
+  --color-ink: #1a060b;
+  --color-gilt: #d8b56c;
+  --color-gilt-hi: #f2dca6;
+  --color-gilt-lo: #987334;
+  --color-blush: #e8cfc7;
+  --color-mute: #b89d96;
 
-  --font-display: var(--font-display), "Forum", Georgia, serif;
-  --font-serif: var(--font-display), "Forum", Georgia, serif;
+  --font-display: var(--font-display), "Cormorant Garamond", Georgia, serif;
+  --font-serif: var(--font-display), "Cormorant Garamond", Georgia, serif;
   --font-sans: var(--font-sans), "Golos Text", system-ui, -apple-system, sans-serif;
 
   --ease-curtain: cubic-bezier(0.22, 1, 0.36, 1);
@@ -30,17 +30,15 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background-color: var(--color-night);
+  background-color: var(--color-wall-deep);
   color: var(--color-ivory);
   scroll-behavior: smooth;
 }
 
-/* Forum ships one weight; never let the browser fake a bold on display type. */
 .font-display,
 .font-serif {
-  font-weight: 400 !important;
   font-synthesis: none;
-  letter-spacing: 0.005em;
+  letter-spacing: -0.01em;
 }
 
 :focus-visible {
@@ -51,43 +49,52 @@ html {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-/* ---------- Gallery wall ---------- */
+/* ---------- Velvet Burgundy Gallery Wall ---------- */
 .wall {
-  background-color: #12080d;
-  background-image: radial-gradient(70% 42% at 50% 0%, rgba(120, 32, 56, 0.11), transparent 70%);
+  background-color: #120509;
+  background-image:
+    radial-gradient(65% 42% at 50% 0%, rgba(142, 24, 54, 0.24), transparent 70%),
+    radial-gradient(45% 35% at 85% 30%, rgba(216, 181, 108, 0.05), transparent 65%);
 }
 .wall-deep {
-  background-color: #0c0508;
+  background-color: #0a0306;
+  background-image:
+    radial-gradient(55% 40% at 50% 0%, rgba(112, 18, 42, 0.16), transparent 68%);
 }
 
-/* Quiet matte editorial surface */
+/* Couture velvet-glass editorial surface */
 .lux-card {
-  background: rgba(255, 248, 240, 0.022);
-  border: 1px solid rgba(234, 212, 155, 0.14);
-  box-shadow: 0 20px 48px -32px rgba(0, 0, 0, 0.78);
-  transition: border-color 0.3s var(--ease-curtain), background-color 0.3s var(--ease-curtain);
+  background: linear-gradient(165deg, rgba(48, 12, 24, 0.52) 0%, rgba(15, 4, 8, 0.86) 100%);
+  border: 1px solid rgba(242, 220, 166, 0.18);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 218, 0.12) inset,
+    0 28px 64px -32px rgba(0, 0, 0, 0.92);
+  transition: border-color 0.35s var(--ease-curtain), background-color 0.35s var(--ease-curtain), transform 0.35s var(--ease-curtain), box-shadow 0.35s var(--ease-curtain);
 }
 .lux-card:hover {
-  border-color: rgba(234, 212, 155, 0.28);
-  background: rgba(255, 248, 240, 0.032);
+  border-color: rgba(242, 220, 166, 0.34);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 218, 0.18) inset,
+    0 32px 72px -28px rgba(0, 0, 0, 0.96),
+    0 0 36px -18px rgba(216, 181, 108, 0.22);
 }
 
-/* Sleek cinema viewport replacing thick vintage gold frames on landing */
+/* Sleek cinema viewport */
 .cinema-frame {
   position: relative;
   overflow: hidden;
-  border-radius: 1.25rem;
-  background: #0d0408;
-  border: 1px solid rgba(234, 212, 155, 0.22);
+  border-radius: 1.15rem;
+  background: #0a0306;
+  border: 1px solid rgba(242, 220, 166, 0.28);
   box-shadow:
-    0 1px 0 rgba(255, 248, 235, 0.14) inset,
-    0 36px 80px -26px rgba(0, 0, 0, 0.92);
+    0 1px 0 rgba(255, 248, 232, 0.16) inset,
+    0 36px 80px -26px rgba(0, 0, 0, 0.95);
 }
 
 /* Scroll reveal */
 .reveal {
   opacity: 0;
-  transform: translateY(22px);
+  transform: translateY(20px);
   transition: opacity 0.8s var(--ease-curtain), transform 0.8s var(--ease-curtain);
 }
 .reveal[data-visible="true"] {
@@ -95,46 +102,54 @@ html {
   transform: none;
 }
 
-/* Warm halo a picture light throws on the wall behind a frame. */
+/* Warm candlelight halo behind frames */
 .picture-light { position: relative; }
 .picture-light::before {
   content: "";
   position: absolute;
-  inset: -6% -3% -2%;
-  background: radial-gradient(55% 45% at 50% 35%, rgba(234, 212, 155, 0.06), transparent 68%);
+  inset: -6% -4% -2%;
+  background: radial-gradient(58% 48% at 50% 35%, rgba(232, 198, 134, 0.11), transparent 70%);
   pointer-events: none;
 }
 
-/* Brass plate under a picture. */
+/* Brass plate */
 .plate {
-  background: linear-gradient(180deg, #f1e0af 0%, #cfa95e 55%, #b08a42 100%);
+  background: linear-gradient(180deg, #f5e5ba 0%, #d4ae62 55%, #ad853c 100%);
   color: var(--color-ink);
   box-shadow: 0 1px 0 rgba(255, 250, 225, 0.8) inset, 0 -1px 0 rgba(70, 45, 10, 0.5) inset, 0 10px 22px -10px rgba(0, 0, 0, 0.9);
 }
 
-/* Dark form surface with a gilt hairline. */
+/* Dark burgundy form surface with champagne hairline */
 .panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(234, 212, 155, 0.32);
-  border-radius: 0.75rem;
-  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+  background: linear-gradient(165deg, rgba(46, 12, 22, 0.62), rgba(14, 4, 8, 0.88));
+  border: 1px solid rgba(242, 220, 166, 0.28);
+  border-radius: 1rem;
+  box-shadow: 0 1px 0 rgba(255, 244, 218, 0.1) inset, 0 28px 60px -26px rgba(0, 0, 0, 0.94);
 }
 .field {
   width: 100%;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 0.5rem;
-  padding: 0.8rem 0.9rem;
-  font-size: 1rem;
+  background: rgba(8, 2, 5, 0.62);
+  border: 1px solid rgba(242, 220, 166, 0.2);
+  border-radius: 0.65rem;
+  padding: 0.82rem 0.95rem;
+  font-size: 0.975rem;
   color: var(--color-ivory);
   outline: none;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
-.field::placeholder { color: rgba(227, 194, 186, 0.45); }
-.field:focus { border-color: var(--color-gilt-hi); background: rgba(0, 0, 0, 0.6); }
+.field::placeholder { color: rgba(232, 207, 199, 0.42); }
+.field:focus {
+  border-color: var(--color-gilt-hi);
+  background: rgba(12, 3, 7, 0.82);
+  box-shadow: 0 0 0 3px rgba(216, 181, 108, 0.12);
+}
 
+/* Real burnished champagne-gold metallic text gradient */
 .text-gilt-grad {
-  color: var(--color-gilt-hi);
+  background: linear-gradient(135deg, #fff5d8 0%, #edd192 48%, #c99c4d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Trailer stage: stacked films that cross-fade; the tab under the active one fills as it plays. */

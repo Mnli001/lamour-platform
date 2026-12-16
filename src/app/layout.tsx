@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Forum, Golos_Text } from "next/font/google";
+import { Cormorant_Garamond, Golos_Text } from "next/font/google";
 import "./globals.css";
 
-const display = Forum({
+const display = Cormorant_Garamond({
   subsets: ["latin", "cyrillic", "cyrillic-ext"],
-  weight: "400",
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   variable: "--font-display",
   display: "swap",
 });
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1d090d",
+  themeColor: "#0a0306",
 };
 
 // og:image / twitter:image come from app/opengraph-image.png automatically.
@@ -42,8 +43,8 @@ import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="mn" className={`${display.variable} ${sans.variable}`}>
-      <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/40 selection:text-ivory">
+    <html lang="mn" data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable}`}>
+      <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/35 selection:text-ivory">
         <InAppBrowserBanner />
         {children}
         <Analytics />

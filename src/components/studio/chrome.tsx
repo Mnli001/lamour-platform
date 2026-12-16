@@ -73,12 +73,12 @@ export function StudioHeader({
   isPublished: boolean; onPublishChanges: () => void; publishDisabled: boolean; saving: boolean;
 }) {
   return (
-    <header className="px-4 sm:px-6 h-[54px] sm:h-[60px] border-b border-gilt/20 bg-[#14060a]/92 backdrop-blur-xl sticky top-0 z-40 flex items-center justify-between gap-4 shrink-0">
+    <header className="px-4 sm:px-6 h-[56px] sm:h-[62px] border-b border-gilt/25 bg-wall-deep/92 backdrop-blur-xl sticky top-0 z-40 flex items-center justify-between gap-4 shrink-0 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.9)]">
       <div className="flex items-center gap-3">
         <Link href="/" aria-label="Нүүр хуудас">
           <LamourLogo size="sm" />
         </Link>
-        <span className="hidden sm:inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-medium tracking-wider uppercase bg-gilt/12 text-gilt-hi border border-gilt/30">
+        <span className="hidden sm:inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-medium tracking-[0.16em] uppercase bg-gilt/12 text-gilt-hi border border-gilt/35">
           Студи
         </span>
       </div>
@@ -128,7 +128,7 @@ export function NoticeToast({ notice }: { notice: Notice | null }) {
 export function MobileStepNav({ steps, step, go }: { steps: StepItem[]; step: number; go: (n: number) => void }) {
   const pct = Math.round((step / steps.length) * 100);
   return (
-    <div className="lg:hidden bg-[#14060a]/95 border-b border-gilt/15 shrink-0">
+    <div className="lg:hidden bg-wall-deep/95 border-b border-gilt/20 shrink-0">
       <nav aria-label="Алхмууд" className="flex items-center gap-1.5 px-3 py-2.5 overflow-x-auto no-scrollbar">
         <StepPills steps={steps} step={step} go={go} mobile />
       </nav>
@@ -143,9 +143,9 @@ export function MobileStepNav({ steps, step, go }: { steps: StepItem[]; step: nu
 }
 
 export function MobileReviewTabs({ tab, setTab }: { tab: "edit" | "preview"; setTab: (t: "edit" | "preview") => void }) {
-  const cls = (on: boolean) => `flex-1 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${on ? "bg-[#d9b872] text-[#1d090d]" : "text-[#b39a93] hover:text-ivory"}`;
+  const cls = (on: boolean) => `flex-1 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${on ? "bg-gradient-to-b from-[#f4e2b4] to-[#cfa758] text-[#19080c]" : "text-mute hover:text-ivory"}`;
   return (
-    <div className="lg:hidden flex border-b border-[#d9b872]/20 bg-[#14060a]">
+    <div className="lg:hidden flex border-b border-gilt/20 bg-wall-deep/95">
       <button type="button" onClick={() => setTab("edit")} className={cls(tab === "edit")}>Шалгах хуудас</button>
       <button type="button" onClick={() => setTab("preview")} className={cls(tab === "preview")}>Музейг үзэх</button>
     </div>
@@ -177,7 +177,7 @@ export function MobileBottomBar({ steps, step, setStep, go }: { steps: StepItem[
   const typing = useTyping();
   if (typing) return null;
   return (
-    <div className="lg:hidden sticky bottom-0 z-40 bg-[#14060a]/94 backdrop-blur-xl border-t border-gilt/25 px-4 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-[0_-12px_28px_rgba(0,0,0,0.68)]">
+    <div className="lg:hidden sticky bottom-0 z-40 bg-wall-deep/95 backdrop-blur-xl border-t border-gilt/25 px-4 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-[0_-12px_28px_rgba(0,0,0,0.68)]">
       <div className="flex items-center gap-2">
         {step > 1 ? (
           <button
@@ -229,7 +229,7 @@ export function PreviewPanel({
 
   return (
     <div
-      className={`border-b lg:border-b-0 lg:border-l border-gilt/25 bg-[#0e0509] flex flex-col ${
+      className={`border-b lg:border-b-0 lg:border-l border-gilt/25 bg-wall-deep flex flex-col ${
         full
           ? "fixed inset-0 z-[60]"
           : `lg:static lg:h-full lg:w-1/2 lg:flex-1 ${
@@ -245,7 +245,7 @@ export function PreviewPanel({
             }`
       }`}
     >
-      <div className="px-3.5 sm:px-4 py-2 border-b border-white/10 bg-[#14060a]/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 text-xs text-[#cbb5ae]">
+      <div className="px-3.5 sm:px-4 py-2 border-b border-gilt/20 bg-wall-deep/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 text-xs text-blush/85">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>

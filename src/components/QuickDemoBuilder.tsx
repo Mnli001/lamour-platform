@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { trackEvent } from "@/lib/analytics";
 import { PRICES_MNT, type MuseumData, type Tier } from "@/lib/schema";
 import {
   DEFAULT_FRAME_DESC,
@@ -119,6 +120,7 @@ export default function QuickDemoBuilder() {
         throw new Error(data.error || "Demo үүсгэхэд алдаа гарлаа.");
       }
 
+      trackEvent("try_demo", { tier: payloadDraft.tier, mediaCount: readyCount });
       router.push(`/demo/${encodeURIComponent(payloadDraft.id)}?t=${encodeURIComponent(editToken)}`);
     } catch (err) {
       notify("error", err instanceof Error ? err.message : "Сүлжээний алдаа гарлаа.");
@@ -127,22 +129,22 @@ export default function QuickDemoBuilder() {
   }
 
   return (
-    <main className="min-h-[100dvh] bg-[#14060a] text-ivory selection:bg-gilt/30">
-      <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
+    <main className="min-h-[100dvh] wall text-ivory selection:bg-gilt/30">
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:py-14">
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 mb-8">
-          <Link href="/" className="font-serif text-xl tracking-[0.26em] text-gilt-hi">
+        <div className="flex items-center justify-between gap-4 mb-9">
+          <Link href="/" className="font-display text-2xl tracking-[0.28em] text-gilt-grad">
             L&apos;AMOUR
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/35 bg-gilt/10 px-3 py-1 text-[11px] font-semibold tracking-wider uppercase text-gilt-hi">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/35 bg-gilt/10 px-3.5 py-1 text-[11px] font-medium tracking-[0.14em] uppercase text-gilt-hi">
             ✦ 15 сек үнэгүй Demo
           </span>
         </div>
 
         {/* Hero Title */}
-        <div className="space-y-2.5 mb-8">
-          <h1 className="font-serif text-3xl sm:text-4xl leading-tight text-ivory">
-            Зургаа оруулаад өөрсдийн <span className="text-gilt-hi italic">3D Ордноо</span> шууд үзээрэй
+        <div className="space-y-3 mb-9">
+          <h1 className="font-display font-medium text-4xl sm:text-5xl leading-[1.06] text-ivory">
+            Зургаа оруулаад өөрсдийн <span className="italic font-normal text-gilt-grad">3D Ордноо</span> шууд үзээрэй
           </h1>
           <p className="text-sm sm:text-base text-blush/85 leading-relaxed">
             Захиа, дүр тохируулах шаардлагагүй — зөвхөн нэр ба 1–12 зураг/бичлэгээ сонгоод амьд Demo линкээ 15 секундэд авна.
@@ -150,33 +152,39 @@ export default function QuickDemoBuilder() {
         </div>
 
         {/* Form Card */}
-        <div className="rounded-2xl border border-gilt/20 bg-black/35 p-5 sm:p-7 space-y-6 shadow-2xl">
+        <div className="lux-card relative overflow-hidden rounded-2xl p-5 sm:p-8 space-y-7">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gilt-hi/65 to-transparent" aria-hidden="true" />
           {/* Step 1: Names */}
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gilt mb-2.5">
-              1. Та хоёрын нэр
+            <div className="flex items-center gap-2.5 mb-3">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-gilt/50 bg-wall-deep font-display text-xs text-gilt-hi">
+                01
+              </span>
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gilt-hi">
+                Та хоёрын нэр
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="block text-xs text-mute mb-1">Залуугийн нэр</span>
+                <span className="block text-xs text-mute mb-1.5">Залуугийн нэр</span>
                 <input
                   type="text"
                   maxLength={24}
                   value={draft.him}
                   onChange={(e) => setDraft((d) => ({ ...d, him: e.target.value }))}
                   placeholder="Анар"
-                  className="w-full rounded-xl bg-black/45 border border-white/15 px-3.5 py-3 text-base text-ivory outline-none focus:border-gilt transition-colors"
+                  className="field"
                 />
               </label>
               <label className="block">
-                <span className="block text-xs text-mute mb-1">Бүсгүйн нэр</span>
+                <span className="block text-xs text-mute mb-1.5">Бүсгүйн нэр</span>
                 <input
                   type="text"
                   maxLength={24}
                   value={draft.her}
                   onChange={(e) => setDraft((d) => ({ ...d, her: e.target.value }))}
                   placeholder="Хүслэн"
-                  className="w-full rounded-xl bg-black/45 border border-white/15 px-3.5 py-3 text-base text-ivory outline-none focus:border-gilt transition-colors"
+                  className="field"
                 />
               </label>
             </div>
@@ -184,8 +192,13 @@ export default function QuickDemoBuilder() {
 
           {/* Step 2: Tier */}
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gilt mb-2.5">
-              2. Хэлбэр сонгох
+            <div className="flex items-center gap-2.5 mb-3">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-gilt/50 bg-wall-deep font-display text-xs text-gilt-hi">
+                02
+              </span>
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gilt-hi">
+                Хэлбэр сонгох
+              </span>
             </div>
             <div className="grid grid-cols-3 gap-2.5">
               {TIERS.map((t) => {
@@ -195,14 +208,14 @@ export default function QuickDemoBuilder() {
                     key={t.id}
                     type="button"
                     onClick={() => setDraft((d) => ({ ...d, tier: t.id }))}
-                    className={`relative rounded-xl border p-3 text-left transition-all cursor-pointer ${
+                    className={`relative rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
                       active
-                        ? "border-gilt bg-gilt/15 shadow-[0_0_24px_rgba(217,184,114,0.16)]"
-                        : "border-white/12 bg-white/[0.02] hover:border-white/25"
+                        ? "border-gilt-hi/70 bg-gilt/14 shadow-[0_0_26px_rgba(216,181,108,0.18)]"
+                        : "border-gilt/15 bg-wall-deep/55 hover:border-gilt/40"
                     }`}
                   >
                     {t.badge && (
-                      <span className="inline-block mb-1 rounded-full bg-gilt px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#1d090d]">
+                      <span className="inline-block mb-1.5 rounded-full bg-gradient-to-b from-[#f4e2b4] to-[#cfa758] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#19080c]">
                         {t.badge}
                       </span>
                     )}
@@ -219,15 +232,20 @@ export default function QuickDemoBuilder() {
 
           {/* Step 3: Batch Media Upload */}
           <div>
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-gilt">
-                3. Зураг, бичлэгээ сонгох ({readyCount} / 12)
-              </span>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-gilt/50 bg-wall-deep font-display text-xs text-gilt-hi">
+                  03
+                </span>
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gilt-hi">
+                  Зураг, бичлэгээ сонгох ({readyCount} / 12)
+                </span>
+              </div>
               {readyCount > 0 && (
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-xs text-gilt-hi underline underline-offset-2 cursor-pointer"
+                  className="text-xs text-gilt-hi underline underline-offset-4 hover:text-ivory cursor-pointer"
                 >
                   + Нэмж оруулах
                 </button>
@@ -266,10 +284,10 @@ export default function QuickDemoBuilder() {
                 setDragActive(false);
                 void uploadBatch(e.dataTransfer.files);
               }}
-              className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-all cursor-pointer ${
+              className={`rounded-2xl border border-dashed p-6 sm:p-8 text-center transition-all cursor-pointer ${
                 dragActive
-                  ? "border-gilt bg-gilt/15"
-                  : "border-gilt/35 bg-white/[0.025] hover:border-gilt/65 hover:bg-white/[0.04]"
+                  ? "border-gilt-hi bg-gilt/15"
+                  : "border-gilt/35 bg-wall-deep/45 hover:border-gilt/70 hover:bg-wall-deep/65"
               }`}
             >
               <div className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-full bg-gilt/15 text-2xl text-gilt-hi">
@@ -347,13 +365,13 @@ export default function QuickDemoBuilder() {
             type="button"
             onClick={createDemo}
             disabled={saving || isUploadingAny || readyCount === 0}
-            className="btn btn-gilt w-full rounded-xl px-6 py-4 text-base font-semibold disabled:opacity-50"
+            className="btn btn-gilt w-full rounded-full px-6 py-4 text-base font-semibold disabled:opacity-50"
           >
             {isUploadingAny
               ? "Зураг, бичлэг хуулж байна…"
               : saving
                 ? "Та хоёрын Demo ордонг бэлдэж байна…"
-                : "Үнэгүй Demo харах ✨"}
+                : "Үнэгүй Demo харах →"}
           </button>
 
           <p className="text-center text-xs text-mute">

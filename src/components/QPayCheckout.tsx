@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { PRICES_MNT, type Tier } from "@/lib/schema";
 import { STORAGE_DAYS } from "@/lib/site";
 import { loadPending, savePending, usePaymentPoll, type BankLink } from "@/lib/use-payment-poll";
@@ -74,6 +75,9 @@ export default function QPayCheckout({
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
   const autoAppliedRef = useRef(false);
+  const purchaseTrackedRef = useRef(false);
+  const invoiceAmountRef = useRef<number>(PRICES_MNT[tier]);
+  invoiceAmountRef.current = invoice?.amountMnt ?? (appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier]);
 
   useEffect(() => setHost(window.location.host), []);
 
@@ -149,6 +153,14 @@ export default function QPayCheckout({
 
   const poll = usePaymentPoll(invoice?.providerInvoiceId ?? null, (r) => {
     savePending(pendingKey, null);
+    if (!purchaseTrackedRef.current) {
+      purchaseTrackedRef.current = true;
+      trackEvent("purchase", {
+        tier: (r.tier as Tier) || tier,
+        value: invoiceAmountRef.current,
+        currency: "MNT",
+      });
+    }
     onSuccessRef.current({ slug: r.slug, museumId, tier: (r.tier as Tier) || tier });
   });
   useEffect(() => {
@@ -228,6 +240,12 @@ export default function QPayCheckout({
         return onSuccess({ slug: data.slug, museumId, tier: data.tier });
       }
       savePending(pendingKey, { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now() });
+      trackEvent("begin_checkout", {
+        tier,
+        value: typeof data.amountMnt === "number" ? data.amountMnt : (appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier]),
+        currency: "MNT",
+        ...(appliedCoupon ? { coupon: appliedCoupon.code } : {}),
+      });
       setInvoice(data);
     } catch (err) {
       setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.");
