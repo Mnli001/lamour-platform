@@ -164,15 +164,20 @@ body.joying #joy-knob{transition:none}
 #joy-hint{position:absolute;left:max(68px,calc(env(safe-area-inset-left) + 46px));bottom:max(34px,calc(env(safe-area-inset-bottom) + 26px));width:112px;height:112px;border-radius:50%;border:1.5px dashed rgba(232,195,142,.4);display:none;align-items:center;justify-content:center;font-size:10px;line-height:1.3;color:rgba(246,220,174,.8);text-align:center;pointer-events:none!important;transition:opacity .3s}
 body.touch #joy-hint{display:flex}
 body.joying #joy-hint{opacity:0}
-#act{position:absolute;right:max(22px,calc(env(safe-area-inset-right) + 14px));bottom:max(20px,calc(env(safe-area-inset-bottom) + 14px));display:none;grid-template-columns:repeat(4,44px) 62px;grid-template-rows:44px 44px;gap:7px;align-items:end;justify-items:center}
-body.touch #act{display:grid}
+#act{position:absolute;right:max(20px,calc(env(safe-area-inset-right) + 14px));bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px));display:none;align-items:flex-end;gap:10px}
+body.touch #act{display:flex}
+#act-extra{display:none;grid-template-columns:repeat(4,44px);gap:7px;padding:8px;border-radius:18px;background:rgba(16,6,11,.88);border:1px solid rgba(216,181,108,.3);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 12px 30px rgba(0,0,0,.55)}
+body.touch.act-expanded #act-extra{display:grid}
+#act-main{display:flex;align-items:center;gap:10px}
+#btn-act-more{width:46px;height:46px;font-size:16px;border:1px solid rgba(216,181,108,.45)}
+body.touch.act-expanded #btn-act-more{background:rgba(216,181,108,.22);border-color:rgba(242,220,166,.85);color:#f2dca6}
 body.touch:not(.hud-clean) #hud-tr{display:grid;grid-template-columns:repeat(4,40px);gap:7px;padding:8px;border-radius:16px;background:rgba(16,10,16,.9);border:1px solid rgba(232,195,142,.3);box-shadow:0 16px 40px rgba(0,0,0,.6);z-index:26;max-height:calc(100dvh - 24px);overflow-y:auto}
 body.touch:not(.hud-clean) #hud-tr .ib.edit{width:40px;padding:0}
 body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
 body.touch:not(.hud-clean) #act,body.touch:not(.hud-clean) #mp-pill{opacity:0!important;pointer-events:none!important}
 .rb{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;transition:transform .15s,opacity .2s,border-color .2s,background .2s}
 .rb:active{transform:scale(.9)}
-#btn-action{grid-column:5;grid-row:1 / 3;align-self:end;width:62px;height:62px;font-size:26px;border:1.5px solid rgba(246,220,174,.85);opacity:.38}
+#btn-action{width:64px;height:64px;font-size:26px;border:1.5px solid rgba(246,220,174,.85);opacity:.48}
 #btn-action.ready{opacity:1;background:linear-gradient(135deg,rgba(214,158,118,.92),rgba(243,214,164,.96))!important;color:#1c1216!important;border-color:#fff2d6!important;box-shadow:0 0 26px rgba(232,195,142,.58)}
 #run-tip{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 132px);font-size:10px;color:var(--muted);display:none}
 #dance-hud{position:fixed;left:50%;bottom:calc(8.5vh + 16px);transform:translateX(-50%);z-index:65;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none!important;transition:opacity .35s;touch-action:manipulation}
@@ -188,6 +193,11 @@ body.dancing #dance-hud{opacity:1;pointer-events:auto!important}
 #inspect{position:fixed;z-index:30;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:min(390px,calc(100vw - 28px));border-radius:24px;overflow:hidden;padding:22px 22px 20px;background:linear-gradient(165deg,rgba(32,10,18,.95),rgba(11,3,7,.98))!important;border:1px solid rgba(216,181,108,.36)!important;color:var(--text)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 32px 84px rgba(3,1,3,.82);transition:opacity .35s,transform .45s cubic-bezier(.22,1,.36,1)}
 #inspect::before{content:"";position:absolute;top:0;left:14%;right:14%;height:1px;background:linear-gradient(90deg,transparent,rgba(242,220,166,.7),transparent);pointer-events:none}
 #inspect.off{opacity:0;transform:translateY(16px) scale(.97);pointer-events:none}
+#personal-crest{position:fixed;z-index:28;top:max(18px,calc(env(safe-area-inset-top) + 12px));left:50%;transform:translateX(-50%) translateY(-10px);padding:11px 22px;border-radius:999px;background:linear-gradient(160deg,rgba(32,10,18,.92),rgba(12,4,8,.96));border:1px solid rgba(216,181,108,.48);box-shadow:0 16px 42px rgba(4,1,3,.7),0 0 24px rgba(216,181,108,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);text-align:center;pointer-events:none;opacity:0;transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1);max-width:min(92vw,460px)}
+#personal-crest.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#personal-crest .pc-nm{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:20px;font-weight:600;background:linear-gradient(135deg,#fff5dc,#d8b56c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15}
+#personal-crest .pc-sub{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(242,220,166,.78);margin-top:2px}
+body.lett #letter .paper{box-shadow:0 28px 90px rgba(4,1,3,.82),0 0 44px rgba(216,181,108,.24)!important}
 .i-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 #i-cat{font-size:10px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:var(--gold)}
 .cb{width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.06);display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#2a1b20;font-size:15px}
@@ -811,7 +821,7 @@ body.touch .ic-hint {display:none!important}
       <button class="role glass sel" id="role-him"><div class="r-ic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#f3d49b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5.5 20.5v-1.2a5.5 5.5 0 0 1 13 0v1.2"/><path d="M10 14.5l2 2.2 2-2.2"/></svg></div><div class="r-nm" id="role-him-nm">Бат</div><div class="r-sub">Эрэгтэй дүр</div></button>
       <button class="role glass" id="role-her"><div class="r-ic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#f5b5c8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M8.5 14h7l2.5 6.5H6z"/><path d="M9 4.5c1.5-1.2 4.5-1.2 6 0"/></svg></div><div class="r-nm" id="role-her-nm">Сараа</div><div class="r-sub">Эмэгтэй дүр</div></button>
     </div>
-    <div class="enter-row"><button class="cta" id="btn-enter">Ганцаараа орох</button><button class="cta alt" id="btn-enter-mp" style="display:inline-flex;align-items:center;justify-content:center;gap:7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.5"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3.5 3.5 0 0 1 0 6.75"/></svg>Хостойгоо холбогдох</button></div>
+    <div class="enter-row"><button class="cta" id="btn-enter-tour" style="display:inline-flex;align-items:center;justify-content:center;gap:7px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>Музейг үзэх</button><button class="cta alt" id="btn-enter">Өөрөө аялах</button><button class="cta alt" id="btn-enter-mp" style="display:inline-flex;align-items:center;justify-content:center;gap:7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.5"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3.5 3.5 0 0 1 0 6.75"/></svg>Хамт орох</button></div>
     <div><button class="t-voice-btn" id="btn-title-voice" type="button" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>Өөрийн дуу хоолой нэмэх</button></div>
     <div class="t-hint">Чихэвч зүүвэл илүү тод сонсогдоно</div>
   </div>
@@ -820,6 +830,7 @@ body.touch .ic-hint {display:none!important}
 <!-- HUD -->
 <div id="gz-ui" class="hidden"><div id="gz-sub" class="glass hidden"><div class="gz-sub-lbl" id="gz-sub-lbl"></div><div class="gz-sub-txt" id="gz-sub-txt"></div><div class="gz-prog-track"><div class="gz-prog-fill" id="gz-prog-fill"></div></div></div><div id="gz-tease" class="glass hidden"></div><div id="gz-bar" class="glass"></div></div>
 <button type="button" id="btn-drop-bq" class="hidden" title="Цэцгийн баглааг тавих">💐 Цэцэг тавих</button>
+<div id="personal-crest" aria-live="polite"><div class="pc-nm" id="pc-nm"></div><div class="pc-sub" id="pc-sub"></div></div>
 <div id="hud">
   <div id="hud-tl" class="hc">
     <div id="mini" class="glass" title="Бүтэн газрын зураг нээх (M)"><canvas id="mini-c" width="200" height="200"></canvas><span class="mini-tag">Зураг</span><span class="mini-exp" aria-hidden="true">⤢</span></div>
@@ -853,14 +864,19 @@ body.touch .ic-hint {display:none!important}
   <div id="help" class="glass hc"><span><b>WASD</b> алхах</span><span><b>Shift</b> гүйх</span><span><b>E</b> харилцах</span><span><b>T</b> царай·поз</span><span><b>P</b> камер</span><span><b>F</b> бүжиглэх</span><span><b>G</b> <em id="k-skill" style="font-style:normal">гар үнсэх</em></span><span><b>Ctrl / Баруун товч</b> хулгана түгжих</span></div>
   <div id="joy-hint" class="hc">Энд дарж<br>алхана</div>
   <div id="act" class="hc">
-    <button class="rb glass" id="btn-snow-m" title="Цасан бөмбөлөг"><svg viewBox="0 0 24 24"><circle cx="14.5" cy="9.5" r="5.5"/><path d="M3 19l5.5-5.5M4 13l3-3M9 20l3-3"/></svg><span class="rb-lbl">Цас</span></button>
-    <button class="rb glass" id="btn-emote-m" title="Царай ба Поз"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/></svg><span class="rb-lbl">Поз</span></button>
-    <button class="rb glass" id="btn-voice-m" title="Дуу хоолой"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></svg><span class="rb-lbl">Дуу</span></button>
-    <button class="rb glass" id="btn-skill-m" title="Гар үнсэх"><svg viewBox="0 0 24 24"><circle cx="12" cy="14.5" r="6"/><path d="M9 8.5l3-4.5 3 4.5-3 2.2z"/></svg><span class="rb-lbl">Үнсэх</span></button>
-    <button class="rb glass" id="btn-dance-m" title="Бүжиглэх"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="rb-lbl">Бүжиг</span></button>
-    <button class="rb glass" id="btn-selfie-m" title="Камер"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="rb-lbl">Камер</span></button>
-    <button class="rb glass" id="btn-cam-m" title="Камерын өнцөг солих"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><polygon points="16 10 21 7 21 17 16 14 16 10"/></svg><span class="rb-lbl">Өнцөг</span></button>
-    <button class="rb glass" id="btn-action" title="Үйлдэл"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg></button>
+    <div id="act-extra">
+      <button class="rb glass" id="btn-snow-m" title="Цасан бөмбөлөг"><svg viewBox="0 0 24 24"><circle cx="14.5" cy="9.5" r="5.5"/><path d="M3 19l5.5-5.5M4 13l3-3M9 20l3-3"/></svg><span class="rb-lbl">Цас</span></button>
+      <button class="rb glass" id="btn-emote-m" title="Царай ба Поз"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/></svg><span class="rb-lbl">Поз</span></button>
+      <button class="rb glass" id="btn-voice-m" title="Дуу хоолой"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></svg><span class="rb-lbl">Дуу</span></button>
+      <button class="rb glass" id="btn-skill-m" title="Гар үнсэх"><svg viewBox="0 0 24 24"><circle cx="12" cy="14.5" r="6"/><path d="M9 8.5l3-4.5 3 4.5-3 2.2z"/></svg><span class="rb-lbl">Үнсэх</span></button>
+      <button class="rb glass" id="btn-dance-m" title="Бүжиглэх"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span class="rb-lbl">Бүжиг</span></button>
+      <button class="rb glass" id="btn-selfie-m" title="Камер"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="rb-lbl">Камер</span></button>
+      <button class="rb glass" id="btn-cam-m" title="Камерын өнцөг солих"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><polygon points="16 10 21 7 21 17 16 14 16 10"/></svg><span class="rb-lbl">Өнцөг</span></button>
+    </div>
+    <div id="act-main">
+      <button class="rb glass" id="btn-act-more" title="Нэмэлт үйлдлүүд" aria-label="Нэмэлт үйлдлүүд"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18" cy="12" r="1.6" fill="currentColor"/></svg><span class="rb-lbl">Нэмэлт</span></button>
+      <button class="rb glass" id="btn-action" title="Үйлдэл"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg></button>
+    </div>
   </div>
   <div id="dance-hud">
     <div id="dance-step">Вальс</div>
@@ -4681,8 +4697,8 @@ async function applyMedia(i, rec, save = true) {
     if (save) Object.assign(data.frames[i], { mediaUrl: '', mediaType: null });
     if (rec.type === 'video') {
         const v = document.createElement('video');
-        v.loop = true; v.muted = true; v.defaultMuted = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
-        v.setAttribute('muted', ''); v.setAttribute('autoplay', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+        v.loop = true; v.muted = true; v.defaultMuted = true; v.autoplay = false; v.playsInline = true; v.preload = 'metadata';
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
         if (rec.url) v.crossOrigin = 'anonymous';
         ensureVideoHost().appendChild(v);
         await new Promise(resolve => {
@@ -4711,9 +4727,8 @@ async function applyMedia(i, rec, save = true) {
             tex.needsUpdate = true;
         };
         v.addEventListener('loadedmetadata', syncVideoDims);
-        v.addEventListener('loadeddata', () => { syncVideoDims(); v.play().catch(() => { }); });
+        v.addEventListener('loadeddata', () => { syncVideoDims(); });
         v.addEventListener('timeupdate', () => { if (v.currentTime > 20.0) v.currentTime = 0; });
-        v.play().catch(() => { });
         setFrameTexture(i, tex, m.w / m.h);
     } else {
         let im;
@@ -7052,7 +7067,12 @@ function openLetter() {
     clearInterval(Letter.timer);
     let i = 0;
     Letter.timer = setInterval(() => { i += 2; body.textContent = txt.slice(0, i); if (i >= txt.length) { clearInterval(Letter.timer); reveal.hidden=true; } }, 28);
-    heartBurst(0, 2.2, -24.8, 40);
+    heartBurst(0, 2.2, -24.8, 42);
+    if (me && me.root) {
+        const px = me.root.position.x, pz = me.root.position.z;
+        setTimeout(() => { if (Letter.on) heartBurst(px, 2.1, pz, 24); }, 650);
+    }
+    if (renderer) renderer.toneMappingExposure = 1.02;
     Audio.chime();
     void toName;
 }
@@ -7061,6 +7081,7 @@ function closeLetter() {
     Letter.on = false; clearInterval(Letter.timer);
     $('letter').classList.add('off');
     document.body.classList.remove('lett');
+    if (renderer) renderer.toneMappingExposure = 0.9;
 }
 
 /* ---------- hearts burst ---------- */
@@ -8016,7 +8037,8 @@ function pickRole(r) {
     selectedRole = r;
     $('role-him').classList.toggle('sel', r === 'him'); $('role-her').classList.toggle('sel', r === 'her');
 }
-function enterMuseum() {
+function enterMuseum(opts) {
+    const autoTour = Boolean(opts && opts.autoTour);
     if ($('title').classList.contains('out')) return;
     if (IS_TOUCH && window.self === window.top && !document.fullscreenElement) {
         try { document.documentElement.requestFullscreen?.().catch?.(() => {}); } catch {}
@@ -8026,6 +8048,14 @@ function enterMuseum() {
     me = selectedRole === 'her' ? HER : HIM; partner = me === HIM ? HER : HIM;
     refreshSkillBtn();
     $('title').classList.add('out');
+    if (autoTour) {
+        Cam.mode = 'follow';
+        Cam.yaw = me.heading + Math.PI; Cam.pitch = 0.2;
+        document.body.classList.remove('cine');
+        document.body.classList.add('playing');
+        setTimeout(() => { if (!Tour.on) startTour(); }, 180);
+        return;
+    }
     Cam.mode = 'intro'; Cam.introT = 0; Cam.introFrom.copy(camera.position); Cam.introLook.copy(Cam.look);
     Cam.yaw = me.heading + Math.PI; Cam.pitch = 0.2;
     document.body.classList.add('cine');
@@ -8071,11 +8101,21 @@ function showQuickHint() {
     clearTimeout(_qhTimer);
     _qhTimer = setTimeout(() => el.classList.remove('show'), 9500);
 }
+let _crestTimer = null;
+function showPersonalCrest() {
+    const el = $('personal-crest'); if (!el) return;
+    $('pc-nm').textContent = `${data.him} & ${data.her}`;
+    $('pc-sub').textContent = `✦ ${dateDots()} · Хамтдаа ${daysTogether()} өдөр · Хувийн ордон`;
+    el.classList.add('show');
+    clearTimeout(_crestTimer);
+    _crestTimer = setTimeout(() => el.classList.remove('show'), 4600);
+}
 function finishIntro() {
     IntroCine.stop();
     Cam.mode = 'follow';
     document.body.classList.remove('cine');
     document.body.classList.add('playing');
+    showPersonalCrest();
     setTimeout(() => {
         showQuickHint();
     }, 280);
@@ -11977,7 +12017,9 @@ function setupUI() {
     $('voice-modal').addEventListener('click', e => { if (e.target.id === 'voice-modal') VoiceSys.closeStudio(); });
     $('role-him').onclick = () => pickRole('him');
     $('role-her').onclick = () => pickRole('her');
-    $('btn-enter').onclick = enterMuseum;
+    $('btn-enter').onclick = () => enterMuseum({ autoTour: false });
+    if ($('btn-enter-tour')) $('btn-enter-tour').onclick = () => enterMuseum({ autoTour: true });
+    if ($('btn-act-more')) $('btn-act-more').onclick = e => { e.stopPropagation(); document.body.classList.toggle('act-expanded'); };
     // Open MP lobby modal ON TOP of title screen; only enter museum + start intro/music once BOTH partners connect!
     $('btn-enter-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } if (!$('loading').classList.contains('out')) return; ensurePeerJS(); Audio.init(); if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {}); Music.prime(); $('mp-modal').classList.remove('hidden'); };
     $('btn-sound').onclick = () => setSound(!Audio.enabled);
@@ -12128,7 +12170,7 @@ function setupUI() {
    14. BOOT & MAIN LOOP
    ===================================================================== */
 const V0 = new V3();
-const PERF = { acc: 0, n: 0, good: 0, min: IS_MOBILE ? (QUALITY === 'high' ? 1.15 : 1.0) : 1.0, cap: 2, last: 0, shadowsOff: false };
+const PERF = { acc: 0, n: 0, good: 0, min: IS_MOBILE ? 0.78 : 1.0, cap: 2, last: 0, shadowsOff: false };
 let holdW = 0, frameN = 0, perfAcc = 0, perfN = 0, perfStage = 0, playT = 0;
 const STEP_EXT = { onStep: (A) => footSound(A) };
 function footSound(A) {
@@ -12145,7 +12187,7 @@ function initRenderer() {
     camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 650);
     camera.position.set(0, 4, 12);
     renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
-    PERF.cap = IS_MOBILE ? Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 1.85 : 1.35) : Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
+    PERF.cap = IS_MOBILE ? Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 1.5 : 1.2) : Math.min(devicePixelRatio || 1, QUALITY === 'high' ? 2.0 : 1.5);
     renderer.setPixelRatio(PERF.cap);
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -12153,12 +12195,19 @@ function initRenderer() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     $('stage').appendChild(renderer.domElement);
-    // if the phone's GPU resets, save everything and reload gracefully instead of freezing
-    renderer.domElement.addEventListener('webglcontextlost', e => {
+    // if the phone's GPU resets, save safely and try restoring before reloading
+    let _ctxReloadTimer = null;
+    renderer.domElement.addEventListener('webglcontextlost', async e => {
         e.preventDefault();
-        const el = $('err'); el.style.display = 'flex'; el.innerHTML = 'Дахин ачаалж байна...';
-        try { saveNow(); } catch (er) { }
-        setTimeout(() => location.reload(), 1400);
+        const el = $('err'); el.style.display = 'flex'; el.innerHTML = 'График санах ойг сэргээж байна...';
+        try { await Promise.race([Promise.resolve().then(() => saveNow()), sleep(1200)]); } catch (er) { }
+        clearTimeout(_ctxReloadTimer);
+        _ctxReloadTimer = setTimeout(() => location.reload(), 3200);
+    }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+        clearTimeout(_ctxReloadTimer); _ctxReloadTimer = null;
+        const el = $('err'); if (el) el.style.display = 'none';
+        try { onResize(); } catch (er) { }
     }, false);
     // soft face light that follows the camera — keeps faces lovely in every room
     const fill = new THREE.PointLight(0xffe6d2, QUALITY === 'high' ? 0.32 : 0.22, 7, 2); fill.position.set(0, 0.4, 0); camera.add(fill); scene.add(camera);
@@ -12565,10 +12614,30 @@ async function boot() {
     me = HIM; partner = HER;
 
     buildInteractables(); Winter.inter();
-    setLoad(84, 'Бичлэгүүдээ бэлдэж байна...'); await nextFrame();
+    setLoad(84, 'Эхний дурсамжуудаа өлгөж байна...'); await nextFrame();
     syncFrameMedia(null);
-    for (const [i, rec] of mediaLoadQueue) { try { await applyMedia(i, rec, false); } catch (e) { console.warn(e); } }
-    if (filmLoad) { try { if (filmLoad.playlist) await Film.restorePlaylist(filmLoad.playlist, filmLoad.idx); else await Film.apply(filmLoad.blob, filmLoad.save, filmLoad.name || ''); } catch (e) { console.warn(e); } filmLoad = null; }
+    const _eagerMedia = mediaLoadQueue.splice(0, 2);
+    const _bgMedia = mediaLoadQueue.splice(0);
+    const _bgFilm = filmLoad; filmLoad = null;
+    if (_eagerMedia.length) {
+        await Promise.race([
+            Promise.all(_eagerMedia.map(([i, rec]) => applyMedia(i, rec, false).catch(e => console.warn(e)))),
+            sleep(1600)
+        ]);
+    }
+    (async () => {
+        for (const [i, rec] of _bgMedia) {
+            await nextFrame();
+            try { await applyMedia(i, rec, false); } catch (e) { console.warn(e); }
+        }
+        if (_bgFilm) {
+            await nextFrame();
+            try {
+                if (_bgFilm.playlist) await Film.restorePlaylist(_bgFilm.playlist, _bgFilm.idx);
+                else await Film.apply(_bgFilm.blob, _bgFilm.save, _bgFilm.name || '');
+            } catch (e) { console.warn(e); }
+        }
+    })();
     setupInput(); setupUI(); Winter.ui();
     const scheduleResize = () => { onResize(); setTimeout(onResize, 120); setTimeout(onResize, 420); };
     window.addEventListener('resize', onResize);
@@ -19381,6 +19450,22 @@ function loop() {
     if (document.hidden || (IS_TOUCH && innerWidth <= 900 && innerHeight > innerWidth)) { clock.getDelta(); PERF.last = 0; return; }
     const dt = Math.min(clock.getDelta(), window.__DTMAX || 0.05), t = clock.elapsedTime;
     frameN++;
+    if (frameN % 30 === 0 && typeof media !== 'undefined' && typeof FRAMES !== 'undefined') {
+        const px = me ? me.root.position.x : 0, pz = me ? me.root.position.z : 8.6;
+        const activePlay = playing() || (typeof Insp !== 'undefined' && Insp.on);
+        for (let vi = 0; vi < FRAMES.length; vi++) {
+            const m = media[vi];
+            if (!m || m.type !== 'video' || !m.el) continue;
+            const fr = FRAMES[vi];
+            const isInsp = typeof Insp !== 'undefined' && Insp.on && Insp.idx === vi;
+            const near = fr && fr.pos ? Math.hypot(px - fr.pos.x, pz - fr.pos.z) < 11.5 : false;
+            if (activePlay && (isInsp || near)) {
+                if (m.el.paused) m.el.play().catch(() => {});
+            } else {
+                if (!m.el.paused) m.el.pause();
+            }
+        }
+    }
     if (playing()) {
         readMove(); updatePlayer(dt);
         if (MP.open) updateRemote(dt); else updateCompanion(dt);
@@ -19533,7 +19618,7 @@ function loop() {
         if (PERF.n >= 30) {
             const avg = PERF.acc / PERF.n; PERF.acc = 0; PERF.n = 0;
             const pr = renderer.getPixelRatio();
-            if (avg > 1 / 24) {
+            if (avg > (IS_MOBILE ? 1 / 27 : 1 / 24)) {
                 PERF.good = 0;
                 document.body.classList.add('low-q');
                 if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
