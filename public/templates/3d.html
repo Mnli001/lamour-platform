@@ -841,6 +841,8 @@ body.hud-clean #btn-action:active { transform:scale(.97); }
 #wmap-bar button, #wmap-x, #i-close, #i-prev, #i-next, #set-modal button, #guide-modal button, #tour-ui button, #journey button {
   min-height:44px;
 }
+@media (pointer:coarse){#i-prev,#i-next,#i-close,#jb-x{min-width:44px}#i-zoom,#i-back,#letter-reveal,#l-close,#love-pill,#jb-yt-go,#jb-stop{min-height:44px}}
+#gd-x{position:relative}#gd-x::after{content:'';position:absolute;inset:-11px} /* 44 px hit area, same 22 px look */
 #wmap-act { display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:flex-end; }
 #wmap-near, #wmap-home {
   min-height:44px; padding:0 12px; border-radius:10px; cursor:pointer;
@@ -3983,6 +3985,8 @@ function buildRestaurant() {
     MAT.menuCoverTex = rtMenuCover();
     const { x0, x1, z0, z1, H } = REST, W = x1 - x0, D = z1 - z0, cx = 0, cz = (z0 + z1) / 2, T = REST.table;
     const fl = mesh(new THREE.PlaneGeometry(W, D), MAT.rFloor, cx, 0.006, cz); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true;
+    // walk-through axis: gold line gate -> table rug (r 2.55) and rug -> rotunda arch; the rug's round edge reads as "walk around"
+    [[z1 - 0.2, T.z + 2.7], [T.z - 2.7, z0 + 0.2]].forEach(([za, zb]) => boxM(0.07, 0.004, za - zb, MAT.gold, 0, 0.011, (za + zb) / 2));
     const ce = mesh(new THREE.PlaneGeometry(W, D), MAT.rCeil, cx, H, cz); ce.rotation.x = Math.PI / 2;
     const wall = (w, x, z, ry) => { boxM(w, H, 0.4, MAT.rWall, x, H / 2, z, S, ry); blocker(w, H, 0.4, x, H / 2, z, ry); };
     wall(D + 0.4, x0 - 0.2, cz, Math.PI / 2); wall(D + 0.4, x1 + 0.2, cz, Math.PI / 2);
@@ -7495,7 +7499,7 @@ function pickInteractable() {
         if (d > it.r) continue;
         if (it.label && !it.label()) continue;
         const face = d > 0.01 ? (dx * fx + dz * fz) / d : 1;
-        const sc = d / it.r - face * 0.3;
+        const sc = d / it.r - face * 0.3 - (it === curInter ? 0.12 : 0); // hysteresis: no two prompts alternating at a border
         if (sc < bs) { bs = sc; best = it; }
     }
     if (!best && partner && partner.root && partner.mode === 'loco') {
@@ -9521,7 +9525,7 @@ function finishIntro(completedNaturally) {
     document.body.classList.remove('cine');
     document.body.classList.add('playing');
     if (IntroCine.story) { startTour(); return; }
-    if (!MP.open && !TRIAL_LOCKED && !ENGINE_MODE) Guide.go('west');
+    if (!MP.open && !TRIAL_LOCKED && !ENGINE_MODE) Guide.go(me.root.position.z > 12 ? 'rotunda' : 'west');
     showPersonalCrest();
     setTimeout(() => {
         showQuickHint();
@@ -13506,7 +13510,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
+    window.__AUDIT = { pickInteractable, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {

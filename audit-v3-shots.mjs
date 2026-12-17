@@ -55,6 +55,13 @@ export const SETS = {
     { name: 'ap-drone', cam: [14, 22, 52, 0, 0, 40], fov: 50 },
     { name: 'ap-high-front', cam: [0, 9, 62, 0, 2, 30], fov: 50 },
   ],
+  // Phase 4 route: walking in through the dining hall, its walk-through line from above, the rotunda arch, the guide after the opening
+  route: () => [
+    { name: 'rt-gate-in', follow: [0, 25.2, 0, 0.14, 4.6], fov: 55 },
+    { name: 'rt-dining-top', cam: [0.01, 4.7, 19.6, 0, 0, 19], fov: 75 },
+    { name: 'rt-side-lane', cam: [3.4, 1.6, 23.4, 1.2, 1.0, 13], fov: 60 },
+    { name: 'rt-arch', follow: [0, 15.2, 0, 0.14, 4.6], fov: 55 },
+  ],
   wall: () => [{ name: 'south-wall-left', cam: [-6.5, 3.2, 35, -6.5, 3.2, 27], fov: 50 }, { name: 'south-wall-right', cam: [6.5, 3.2, 35, 6.5, 3.2, 27], fov: 50 }],
   gate: () => [
     { name: 'gate-front', cam: [0, 3.2, 36.5, 0, 3.4, 27], fov: 50 },
