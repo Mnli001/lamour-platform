@@ -47,6 +47,7 @@ async function launch(userDir) {
     const m = JSON.parse(e.data);
     if (m.id && pend.has(m.id)) { const p = pend.get(m.id); pend.delete(m.id); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); }
     else if (m.method === 'Runtime.exceptionThrown') T.exceptions.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 400));
+    else if (m.method === 'Debugger.paused') T.paused = m.params.callFrames.slice(0, 14).map(f => `${f.functionName || '(anon)'}@${f.location.lineNumber + 1}`);
     else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) T.console.push(`[${m.params.type}] ` + m.params.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
   };
   const cdp = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pend.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
@@ -57,6 +58,8 @@ async function launch(userDir) {
   };
   await cdp('Page.enable'); await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: MOBILE ? 2 : 1, mobile: MOBILE });
+  // this Windows host reports prefers-reduced-motion: reduce by default; --motion pins it (no-preference | reduce)
+  if (arg('motion', false)) await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: String(arg('motion')) }] });
   if (MOBILE) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   return { proc, cdp, ev, close: () => { try { ws.close(); } catch {} proc.kill(); } };
 }
@@ -126,6 +129,60 @@ async function perfRoute(b, r) {
       pixelRatio: A.renderer.getPixelRatio(), quality: A.QUALITY, legs };`);
 }
 
+// Phase 3: play the opening without skipping. One frame + state record every ~0.45 s, first rAF frames after the click,
+// optional skip at an intro time, a long wait at the hand-hold choice, double clicks, mute, and a replay from the menu.
+const ST = `const I = A.IntroCine, $ = id => document.getElementById(id), c = $('intro-center');
+  return { on: !!I.on, t: +(I.time || 0).toFixed(2), scene: I._sceneIdx, joined: !!I.joined, next: !$('ic-next').hidden,
+    veil: +getComputedStyle($('veil')).opacity, fog: A.scene.fog ? +A.scene.fog.density.toFixed(4) : null, door: +(A.dyn.mainGateOpen || 0).toFixed(3),
+    me: A.me.root.position.toArray().map(v => +v.toFixed(2)), pa: A.partner.root.position.toArray().map(v => +v.toFixed(2)),
+    cam: A.camera.position.toArray().map(v => +v.toFixed(2)), mode: A.Cam.mode, center: c && c.classList.contains('show') ? $('ic-c-main').textContent : '',
+    title: $('ic-title').textContent, cardHidden: $('intro-cine').classList.contains('hidden'), cine: document.body.classList.contains('cine'),
+    playing: document.body.classList.contains('playing'), snd: !!A.Audio.enabled, lamps: (A.dyn.approachLamps || []).filter(L => L.sp.visible).length,
+    tour: !!A.Tour?.on, guide: !!A.Guide?.tgt, hold: !!A.IntroCine.joined, calm: !!A.IntroCine.calm, fxr: document.body.classList.contains('fx-reduced') };`;
+async function introPlay(b, dir, opt) {
+  fs.mkdirSync(dir, { recursive: true });
+  const log = []; let i = 0, nextClicked = false, choiceAt = null, skipped = false; const t0 = Date.now();
+  while (Date.now() - t0 < 140000) {
+    const st = await b.ev(ST); st.wall = Date.now() - t0; log.push(st);
+    const { data } = await b.cdp('Page.captureScreenshot', { format: 'jpeg', quality: 62 });
+    fs.writeFileSync(path.join(dir, `f${String(i++).padStart(3, '0')}-t${st.t.toFixed(1)}.jpg`), Buffer.from(data, 'base64'));
+    if (!st.on) break;
+    if (opt.skipAt !== null && !skipped && st.t >= opt.skipAt) {
+      await b.ev(`document.getElementById('ic-skip').click(); ${opt.double ? "document.getElementById('ic-skip').click();" : ''}`); skipped = true; continue;
+    }
+    if (st.next && !nextClicked) {
+      choiceAt ??= Date.now();
+      if (Date.now() - choiceAt >= opt.waitChoice * 1000) { await b.ev(`document.getElementById('ic-next').click(); ${opt.double ? "document.getElementById('ic-next').click();" : ''}`); nextClicked = true; }
+    }
+    await wait(200);
+  }
+  await wait(2500);
+  const end = await b.ev(ST);
+  return { log, end, choiceWaitMs: choiceAt ? log.find(l => l.joined)?.wall - (choiceAt - t0) : null };
+}
+async function introRun(b) {
+  const opt = { waitChoice: +arg('intro-wait', 15), skipAt: arg('intro-skip-at', null) === null ? null : +arg('intro-skip-at'), double: !!arg('double', false) };
+  const pre = await b.ev(`return { titleCamZ: +A.camera.position.z.toFixed(2), titleCam: A.camera.position.toArray().map(v => +v.toFixed(2)), mode: A.Cam.mode };`);
+  const { data } = await b.cdp('Page.captureScreenshot', { format: 'jpeg', quality: 70 });
+  fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'title.jpg'), Buffer.from(data, 'base64'));
+  // count sounds and gate starts so double clicks can be checked
+  await b.ev(`window.__N = { door: 0, next: 0, chime: 0 }; const P = A.Phase10; if (P?.sfx) { const o = P.sfx.door; P.sfx.door = function () { __N.door++; return o.apply(this, arguments); }; }
+    const I = A.IntroCine, on = I.next; I.next = function () { __N.next++; return on.apply(this, arguments); };
+    const ch = A.Audio.chime; A.Audio.chime = function () { __N.chime++; return ch.apply(this, arguments); };`);
+  await b.ev(`window.__IF = []; const t0 = performance.now(), $ = id => document.getElementById(id);
+    const f = () => { __IF.push({ ms: Math.round(performance.now() - t0), veil: +getComputedStyle($('veil')).opacity, title: +getComputedStyle($('title')).opacity, center: +getComputedStyle($('intro-center')).opacity, cam: A.Cam.mode, camZ: +A.camera.position.z.toFixed(2) }); if (__IF.length < 140) requestAnimationFrame(f); };
+    $('role-${ROLE}')?.click(); $('${MODE === 'story' ? 'btn-enter-tour' : 'btn-enter'}').click(); requestAnimationFrame(f);`);
+  if (arg('mute', false)) await b.ev(`document.getElementById('btn-sound').click();`);
+  const run = await introPlay(b, path.join(OUT, 'intro'), opt);
+  const first = await b.ev(`return __IF;`), counts = await b.ev(`return { ...__N };`);
+  const out = { opt, pre, first, counts, ...run };
+  if (arg('replay', false)) {
+    await b.ev(`document.getElementById('set-replay-intro').click();`); await wait(300);
+    out.replay = await introPlay(b, path.join(OUT, 'intro-replay'), { ...opt, skipAt: null });
+  }
+  return out;
+}
+
 let code = 0, b = null;
 try {
   if (arg('load', false)) {
@@ -143,7 +200,8 @@ try {
   } else {
     b = await launch(fs.mkdtempSync(path.join(os.tmpdir(), 'v3-audit-')));
     T.loads.push({ kind: 'single', ms: await load(b) });
-    await enter(b);
+    if (arg('intro', false)) { T.intro = await introRun(b); fs.writeFileSync(path.join(OUT, 'intro.json'), JSON.stringify(T.intro, null, 1)); const e = T.intro.end; console.log(`  intro: ${T.intro.log.length} frames, end on=${e.on} mode=${e.mode} playing=${e.playing} veil=${e.veil} fog=${e.fog} counts=${JSON.stringify(T.intro.counts)}`); }
+    else await enter(b);
     if (arg('perf', false)) {
       T.gpu = await b.ev(`const gl = A.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown';`);
       for (const r of PERF_ROUTES) { const m = await perfRoute(b, r); T.perf.push({ route: r.name, ...m }); console.log(`  ${r.name}: ${JSON.stringify(m)}`); }
@@ -176,6 +234,16 @@ try {
       fs.writeFileSync(path.join(OUT, 'walk-map.png'), Buffer.from(R.map, 'base64')); delete R.map;
       fs.writeFileSync(path.join(OUT, 'registry.json'), JSON.stringify(R, null, 1));
       console.log(`  registry: ${R.inter.length} interactions, ${R.obstacles.length} obstacles, ${R.lights.length} lights (${R.dupLights.length} duplicate pairs), ${R.frames.length} frames, ${R.meshes} meshes + ${R.instanced} instanced`);
+    }
+    if (arg('replay-probe', false)) {
+      // replay the opening from the settings menu after a skipped one; if the page stops answering, pause it and keep the JS stack
+      await b.ev(`document.getElementById('set-replay-intro').click();`); T.replay = [];
+      for (let k = 0; k < 40; k++) {
+        const r = await Promise.race([b.ev(`return { t: +A.IntroCine.time.toFixed(2), on: A.IntroCine.on, guide: !!A.Guide.tgt };`), wait(6000).then(() => null)]);
+        if (!r) { await b.cdp('Debugger.enable'); await b.cdp('Debugger.pause'); await wait(2000); T.replay.push('HUNG'); console.log('  replay HUNG, stack:', JSON.stringify(T.paused)); break; }
+        T.replay.push(r); if (!r.on) break; await wait(1000);
+      }
+      console.log('  replay', JSON.stringify(T.replay.slice(-4)));
     }
     if (arg('eval', false)) { T.eval = await b.ev(String(arg('eval'))); console.log('  eval', JSON.stringify(T.eval)); }
     if (arg('fix02', false)) {

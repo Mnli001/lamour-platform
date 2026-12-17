@@ -1063,6 +1063,7 @@ body.touch .ic-hint {display:none!important}
 <style>
 #title:not(.out){background:radial-gradient(ellipse at 50% 125%,#351723,#100b14 58%,#040306)}
 #veil{position:fixed;inset:0;pointer-events:none;background:black;opacity:0;z-index:26}
+#ic-skip{min-height:44px;min-width:64px}
 #intro-cine:not(.hidden){text-align:center;background:linear-gradient(transparent,#090511cc);border:none;box-shadow:none;backdrop-filter:none;bottom:0;width:100%;padding:18px;pointer-events:none}
 #intro-cine .ic-acts{pointer-events:auto}
 #intro-cine .ic-top,#intro-cine .ic-foot{justify-content:center}
@@ -2743,6 +2744,18 @@ const Audio = {
         }));
         this.sampleReady = this.samples.size >= 10;
         this.keys = [...this.samples.keys()].sort((a, b) => a - b);
+    },
+    wind(level) {
+        if (!this.ctx) return;
+        if (!this._wind) {
+            const ctx = this.ctx, n = ctx.sampleRate * 4, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+            let v = 0; for (let i = 0; i < n; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.015; d[i] = v; }
+            const drift = d[n - 1] - d[0]; for (let i = 0; i < n; i++) d[i] = (d[i] - drift * i / n) * 6; // no click at the loop seam
+            const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+            src.buffer = buf; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 520; g.gain.value = 0;
+            src.connect(lp); lp.connect(g); g.connect(this.sfx); src.start(); this._wind = g;
+        }
+        this._wind.gain.setTargetAtTime(level, this.ctx.currentTime, 0.9);
     },
     setEnabled(on) {
         this.init();
@@ -8359,7 +8372,7 @@ function winterGate() {
             if (dyn.approachHalo) dyn.approachHalo.intensity = 0.6 + 10.5 * magicU;
             if (dyn.approachLamps) {
                 dyn.approachLamps.forEach(L => {
-                    const lit = (firstLamp && L.idx === 0) || (magicU > 0.02 && magicU > L.idx * 0.11);
+                    const lit = (firstLamp && L.idx === 2) || (magicU > 0.02 && magicU > [0, 0.05, 0, 0.2, 0.38, 0.56][L.idx]);
                     L.bulb.visible = L.sp.visible = L.pool.visible = lit;
                 });
             }
@@ -8379,6 +8392,18 @@ function winterGate() {
             resources.forEach(r => r.dispose());
         }
     };
+}
+// Opening final walk: z 46.5 -> 24.8 at 1.45 m/s with 1.4 s ease in/out (trapezoid speed profile)
+const INTRO_WALK = { d: 21.7, v: 1.45, a: 1.4 };
+INTRO_WALK.T = INTRO_WALK.d / INTRO_WALK.v + INTRO_WALK.a;
+INTRO_WALK.door = 31 + (INTRO_WALK.d - 10) / INTRO_WALK.v + INTRO_WALK.a / 2;
+function introWalk(tau) { // -> [metres walked, speed]
+    const { d, v, a, T } = INTRO_WALK;
+    if (tau <= 0) return [0, 0];
+    if (tau >= T) return [d, 0];
+    if (tau < a) return [v * tau * tau / (2 * a), v * tau / a];
+    if (tau > T - a) { const r = T - tau; return [d - v * r * r / (2 * a), v * r / a]; }
+    return [v * (tau - a / 2), v];
 }
 const IntroCine = {
     on: false, story: false, time: 0, joined: false, gate: null, _sceneIdx: -1,
@@ -8410,6 +8435,11 @@ const IntroCine = {
         this.story = Boolean(story);
         if (MP.open || ENGINE_MODE) { finishIntro(); return; }
         if (this.gate) { this.gate.dispose(); this.gate = null; }
+        if (Guide.tgt) Guide.stop();
+        if (me.mode === 'sit') standUp(true);
+        if (Insp.on) closeInspect(); if (Letter.on) closeLetter();
+        this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); // user motion setting only, not the low-GPU class
+        this._doorSfx = false;
         this.gate = winterGate();
         this.on = true; this.time = 0; this.joined = false; this._sceneIdx = -1;
         document.body.classList.add('cine');
@@ -8430,9 +8460,10 @@ const IntroCine = {
         $('ic-badge').textContent = 'I  /  ХАРАНХУЙ ШӨНӨ';
         $('ic-title').textContent = `Хайрт ${myName} минь…`;
         $('ic-desc').textContent = 'Чамд зориулж бүтээсэн нэгэн ертөнцөд тавтай морил.';
-        this._setCenter(true, "L’AMOUR", `Хайрт ${myName} минь…`, 'Чамд зориулж бүтээсэн нэгэн ертөнцөд тавтай морил.');
+        this._setCenter(true, "L’AMOUR", `${data.him} & ${data.her}`, `Хайрт ${myName} минь, чамд зориулсан ертөнцөд тавтай морил.`);
+        $('intro-center').style.transitionDelay = '0.95s'; // wait for the title card (.9 s fade) so the names never print twice
         $('veil').style.opacity = '1';
-        Audio.chime();
+        Audio.chime(); Audio.wind(0.05);
         if (Audio.enabled && Audio.ctx) {
             [57, 64, 69].forEach((n, i) => Audio.piano(n, Audio.ctx.currentTime + 0.65 * i, 2.8, 0.14));
         }
@@ -8446,13 +8477,14 @@ const IntroCine = {
         }
         $('ic-next').hidden = true;
         $('ic-badge').textContent = 'IV  /  ИД ШИД ЭХЭЛЛЭЭ';
-        $('ic-title').textContent = `${data.him} & ${data.her}`;
-        $('ic-desc').textContent = 'Бидний хайрын түүх — Үндсэн ордон гэрэлтэж байна.';
-        this._setCenter(true, "L’AMOUR", `${data.him} & ${data.her}`, 'Бидний хайрын түүх');
+        $('ic-title').textContent = 'Хайрын ордон гэрэлтлээ';
+        $('ic-desc').textContent = 'Дэнлүү нэг нэгээрээ асаж, манан арилж байна.';
+        this._setCenter(false);
     },
     skip() { if (this.on) finishIntro(false); },
     stop(completedNaturally) {
         this.on = false;
+        Audio.wind(0);
         this._setCenter(false, '', '', '', true);
         if (!this.gate) return;
         const seamlessInside = Boolean(completedNaturally) && !TRIAL_LOCKED;
@@ -8473,7 +8505,7 @@ const IntroCine = {
     },
     advance(dt) {
         const t = this.time = this.joined ? this.time + dt : Math.min(22, this.time + dt);
-        if (t >= 42) { finishIntro(true); return; }
+        if (t >= 31 + INTRO_WALK.T + 0.4) { finishIntro(true); return; }
 
         // Scene transitions for crisp Mongolian captions
         if (t >= 5 && t < 12 && this._sceneIdx < 2) {
@@ -8499,7 +8531,7 @@ const IntroCine = {
         const approach = ease(clamp((t - 12) / 7.5, 0, 1));
         const faceU = ease(clamp((t - 19.2) / 2.2, 0, 1));
         const turnNorth = ease(clamp((t - 22) / 2.2, 0, 1));
-        const walkU = clamp((t - 31) / 10.5, 0, 1);
+        const [walkS, walkV] = introWalk(t - 31), walkU = walkS / INTRO_WALK.d;
         const mySide = me === HIM ? -1 : 1;
         const pSide = -mySide;
 
@@ -8523,14 +8555,15 @@ const IntroCine = {
             pH = fromP + wrapA(Math.PI - fromP) * turnNorth;
         }
         me.heading = myH; partner.heading = pH;
-        me.speed = walkU > 0 ? 1.55 : 0;
-        partner.speed = walkU > 0 ? 1.55 : (t >= 12 && approach < 0.99 ? 1.25 : 0);
+        me.speed = walkV;
+        partner.speed = t >= 31 ? walkV : (t >= 12 && approach < 0.99 ? 1.25 : 0);
         holdW = this.joined ? ease(clamp((t - 22) / 1.4, 0, 1)) : 0;
 
         // Rose prop stays with partner until hands join
         this.gate.rose.visible = t >= 12 && !this.joined;
         const magicU = this.joined ? clamp((t - 22) / 8.5, 0, 1) : 0;
-        const doorU = this.joined ? clamp((t - 34.5) / 4.2, 0, 1) : 0;
+        const doorU = this.joined ? clamp((t - INTRO_WALK.door) / 4.2, 0, 1) : 0;
+        if (doorU > 0 && !this._doorSfx) { this._doorSfx = true; Audio.wind(0); if (typeof Phase10 !== 'undefined') Phase10.sfx.door(); }
         this.gate.update(dt, magicU, doorU, t >= 8.5);
 
         // Veil: pitch black during Scene 1 (0..5s), lifts 5..7.5s, stays 0 through Scene 5 (no abrupt fade-cut!)
@@ -8563,13 +8596,13 @@ const IntroCine = {
             look.set(0, 1.38, z - 4.2 * (1 - u));
         } else if (t < 31) {
             // Scene 4: dramatic pull-back & rise to reveal the REAL Grand Castle in full!
-            const u = ease(clamp((t - 22) / 8.5, 0, 1));
-            pos.set(mySide * 1.9 * (1 - u), 1.44 + 4.4 * u, z + 1.9 + 7.2 * u);
-            look.set(0, 1.38 + 4.2 * u, z - 16.0 * u);
+            const u = ease(clamp((t - 22) / 8.5, 0, 1)), k = this.calm ? 0.45 : 1;
+            pos.set(mySide * 1.9 * (1 - u), 1.44 + 4.4 * u * k, z + 1.9 + 7.2 * u * k);
+            look.set(0, 1.38 + 4.2 * u * k, z - 16.0 * u);
         } else {
             // Scene 5: follow couple smoothly from behind as they walk through the opening Grand Castle Doors
-            const u = ease(clamp((t - 31) / 3.2, 0, 1));
-            pos.set(0, 5.84 - 3.65 * u, z + 9.1 - 5.2 * u);
+            const u = ease(clamp((t - 31) / 3.2, 0, 1)), k = this.calm ? 0.45 : 1;
+            pos.set(0, 1.44 + (4.4 * k - (4.4 * k - 0.75) * u), z + 1.9 + (7.2 * k - (7.2 * k - 2.0) * u));
             look.set(0, 5.58 - 3.95 * u, z - 16.0 + 12.5 * u);
         }
     }
@@ -8587,8 +8620,9 @@ function updateCamera(dt, t) {
         _cp.set(Math.sin(ang) * dist, camY, 6.0 + Math.cos(ang) * dist);
         k = 1 - Math.exp(-7 * dt); kl = 1 - Math.exp(-9 * dt);
     } else if (Cam.mode === 'title') {
-        const a = t * 0.05 + 0.6;
-        _cl.set(0, 3.3, 0); _cp.set(Math.sin(a) * 8.4, 3.0 + Math.sin(t * 0.25) * 0.5, Math.cos(a) * 8.4);
+        // outside only: the opening starts on the snowy street, so the title never shows the palace interior
+        const a = 0.32 * Math.sin(t * 0.045);
+        _cl.set(0, 4.6, 27); _cp.set(Math.sin(a) * 25, 6.2 + Math.sin(t * 0.25) * 0.4, 27 + Math.cos(a) * 25);
         k = 1; kl = 1;
     } else if (Cam.mode === 'intro') {
         if (IntroCine.on) {
@@ -21984,13 +22018,15 @@ function loop() {
             if (avg > (IS_MOBILE ? 1 / 27 : 1 / 24)) {
                 PERF.good = 0;
                 document.body.classList.add('low-q');
-                if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
+                // shortcut: slow frames refresh shadows every 5th frame instead of switching them off; toggling shadowMap.enabled /
+                // castShadow recompiled every material (11-12 s freezes that could repeat). Upgrade: a real shadow LOD if 1/5 is still too slow.
+                if (!PERF.shadowsOff) { PERF.shadowsOff = true; renderer.shadowMap.autoUpdate = false; }
                 const nextPr = Math.max(PERF.min, +(pr * 0.90).toFixed(2));
                 if (pr - nextPr > 0.04) { renderer.setPixelRatio(nextPr); onResize(); }
             } else if (avg < (IS_MOBILE ? 1 / 38 : 1 / 48)) {
                 PERF.good++;
                 if (PERF.good>=10 && PERF.shadowsOff && !IS_MOBILE && QUALITY==='high') {
-                    PERF.shadowsOff=false; dirLight.castShadow=true; renderer.shadowMap.enabled=true;
+                    PERF.shadowsOff=false; renderer.shadowMap.autoUpdate=true;
                     document.body.classList.remove('low-q'); PERF.good=0;
                 }
                 if (PERF.good >= 3 && pr < PERF.cap - 0.04) {
@@ -22000,6 +22036,7 @@ function loop() {
                 }
             } else PERF.good = 0;
         }
+        if (PERF.shadowsOff && frameN % 5 === 0) renderer.shadowMap.needsUpdate = true;
     }
     if (!Selfie.on && (Math.round(innerWidth) !== _lastRW || Math.round(innerHeight) !== _lastRH)) onResize();
     if (!IntroCine.on && dyn.mainGateDoors && me) {
