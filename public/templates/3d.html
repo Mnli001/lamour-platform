@@ -12140,6 +12140,7 @@ const MoodSys = {
             if (NY.aurora) NY.aurora.forEach(a => a.m.visible = true);
             this.snowMul = 1.0; this.snowDrift = 0.5;
         }
+        if (dyn.hemi && dirLight) { dyn.lightBase = { hemi: dyn.hemi.intensity, dir: dirLight.intensity }; if (Dance.base) Dance.base = { ...dyn.lightBase }; }
         const b = $('btn-mood');
         if (b) { b.innerHTML = this.icons[mode]; b.title = 'Уур амьсгал: ' + this.names[mode] + ' (U)'; }
         showToast('Уур амьсгал:' + this.names[mode], 2200);
@@ -21788,14 +21789,14 @@ function loop() {
                 }
             }
         }
-        if (dyn.hemi && dirLight) {
-            const waltzDim = Tour.stage === 'waltz';
-            dyn.hemi.intensity = damp(dyn.hemi.intensity, waltzDim ? 0.16 : 0.38, 3.2, dt);
-            dirLight.intensity = damp(dirLight.intensity, waltzDim ? 0.22 : 0.55, 3.2, dt);
+    }
+    if (dyn.hemi && dirLight && !Dance.base && !(GazeboScene.dimT > 0.002)) {
+        const LB = dyn.lightBase || { hemi: 0.38, dir: 0.55 }, waltzDim = Tour.on && Tour.stage === 'waltz';
+        const th = waltzDim ? LB.hemi * 0.42 : Math.max(LB.hemi, dyn.dreamHemi || 0), td = waltzDim ? LB.dir * 0.4 : LB.dir;
+        if (Math.abs(dyn.hemi.intensity - th) > 0.002 || Math.abs(dirLight.intensity - td) > 0.002) {
+            dyn.hemi.intensity = damp(dyn.hemi.intensity, th, 3.2, dt);
+            dirLight.intensity = damp(dirLight.intensity, td, 3.2, dt);
         }
-    } else if (dyn.hemi && dirLight && (Math.abs(dyn.hemi.intensity - 0.38) > 0.01 || Math.abs(dirLight.intensity - 0.55) > 0.01)) {
-        dyn.hemi.intensity = damp(dyn.hemi.intensity, 0.38, 3.2, dt);
-        dirLight.intensity = damp(dirLight.intensity, 0.55, 3.2, dt);
     }
     if (playing()) {
         readMove(); updatePlayer(dt);
@@ -22581,10 +22582,8 @@ const Phase8 = (() => {
             }
             if (Winter && Winter.hearts && Winter.hearts.got.size >= 6) completeMission('hearts6');
         }
-        if (state.dreamLight && dyn.hemi && dirLight && (!Tour.on || Tour.stage !== 'waltz')) {
-            dyn.hemi.color.setHex(0xffdfa8);
-            dyn.hemi.intensity = damp(dyn.hemi.intensity, 0.56, 2.5, dt);
-        }
+        dyn.dreamHemi = state.dreamLight ? 0.56 : 0;
+        if (state.dreamLight && dyn.hemi && (!Tour.on || Tour.stage !== 'waltz')) dyn.hemi.color.setHex(0xffdfa8);
         if (state.randBarT > 0) {
             state.randBarT -= dt;
             if (state.randBarT <= 0 && $('rand-ev-bar')) $('rand-ev-bar').classList.remove('show');
