@@ -62,6 +62,12 @@ export const SETS = {
     { name: 'rt-side-lane', cam: [3.4, 1.6, 23.4, 1.2, 1.0, 13], fov: 60 },
     { name: 'rt-arch', follow: [0, 15.2, 0, 0.14, 4.6], fov: 55 },
   ],
+  // Phase 5 hall: entering view, dome view from the floor, waltz floor from the fountain side
+  hall: () => [
+    ...zoneShots('rotunda', ['S', 'eye', 'top']),
+    { name: 'hall-dome-up', cam: [0, 1.6, 9.6, 0, 8.6, 0], fov: 70 },
+    { name: 'hall-waltz', cam: [-3.4, 2.4, 1.2, 0, 1.0, 6.4], fov: 60 },
+  ],
   wall: () => [{ name: 'south-wall-left', cam: [-6.5, 3.2, 35, -6.5, 3.2, 27], fov: 50 }, { name: 'south-wall-right', cam: [6.5, 3.2, 35, 6.5, 3.2, 27], fov: 50 }],
   gate: () => [
     { name: 'gate-front', cam: [0, 3.2, 36.5, 0, 3.4, 27], fov: 50 },

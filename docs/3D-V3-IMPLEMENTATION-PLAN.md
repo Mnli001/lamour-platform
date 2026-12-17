@@ -298,7 +298,7 @@ AUDIT_OUT_DIR="$run/timeout" AUDIT_READY_TIMEOUT_MS=1 node audit-fixes-only.mjs
 | 2 | Гүүрийн гурван цэг, хоёр чиглэлийн алхалт | PASS (desktop скрипт; хөтлөлцөх, утас, хөлийн IK NOT RUN) — `docs/3D-V3-P02-REPORT.md` |
 | 3 | Таван агшин, skip, бүтэн нээлтийн бичлэг | PASS (desktop скрипт; чихээр сонсох, утас, Story NOT RUN) — `docs/3D-V3-P03-REPORT.md` |
 | 4 | Маршрут, үйлдэл, төөрсөн цэгийн бүртгэл | PARTIAL: скриптээр PASS (анивчилт, хөтөч, товч, авто-алхалт); хүнээр туршсан, бүх маршрут NOT RUN — `docs/3D-V3-P04-REPORT.md` |
-| 5 | Төв танхим, шат, вальс, селфи | NOT RUN |
+| 5 | Төв танхим, шат, вальс, селфи | PARTIAL: бөмбөгөр чөлөөлсөн, вальсын гэрэл PASS; баримал/толгой FAIL, шат NOT DONE — `docs/3D-V3-P05-REPORT.md` |
 | 6 | Ресторан, 12 жааз, хөгжмийн шалгалт | NOT RUN |
 | 7 | Зургаан байршил, Story ба Free Date | NOT RUN |
 | 8 | Ижил камерын гурван чанарын зураг | NOT RUN |
