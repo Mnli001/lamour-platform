@@ -302,7 +302,7 @@ AUDIT_OUT_DIR="$run/timeout" AUDIT_READY_TIMEOUT_MS=1 node audit-fixes-only.mjs
 | 6 | Ресторан, 12 жааз, хөгжмийн шалгалт | PARTIAL: 6B PASS (хоосон жааз, товч, дараалал, 12/12); 6A, 6C NOT RUN — `docs/3D-V3-P06-REPORT.md` |
 | 7 | Зургаан байршил, Story ба Free Date | PARTIAL: Esc/буцах 34 гадаах үйлдэлд PASS (7 гацалт → 0); орчны засвар, бүтэн урсгал NOT RUN — `docs/3D-V3-P07-REPORT.md` |
 | 8 | Ижил камерын гурван чанарын зураг | PARTIAL: гэрлийн ганц эзэн PASS (уур амьсгалын гэрэл одоо ажилладаг); материал, сүүдэр, тусгал NOT DONE — `docs/3D-V3-P08-REPORT.md` |
-| 9 | Камер, pause, дуу, шилжилтийн бичлэг | NOT RUN |
+| 9 | Камер, pause, дуу, шилжилтийн бичлэг | PARTIAL: хөгжмийн давхар намсгал PASS; камер, эффект, алхмын дуу NOT DONE — `docs/3D-V3-P09-REPORT.md` |
 | 10 | R01–R11, F01–F07, гүйцэтгэлийн харьцуулалт | NOT RUN |
 
 **Үе бүрийн тайлангийн загвар** · `docs/3D-V3-PXX-REPORT.md`

@@ -2842,11 +2842,11 @@ const Audio = {
             if (loop % 2 === 1) this.piano(n[1] + 12, t + 0.02, n[2] * B, 0.18);
         });
     },
-    startWaltz(tauNow) { this.mode = 'waltz'; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true); },
+    startWaltz(tauNow) { this.mode = 'waltz'; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true, 'waltz'); },
     stopWaltz() {
         this.mode = 'ambient';
         if (this.ctx) { this.ambStep = Math.ceil(this.ambStep / 8) * 8; this.ambNext = this.ctx.currentTime + 0.5; }
-        Music.duck(false);
+        Music.duck(false, 'waltz');
     },
     step(heel, vol) {
         if (!this.enabled || !this.ctx || vol < 0.005) return;
@@ -3022,8 +3022,11 @@ const Music = {
             if (u >= 1) { clearInterval(this.fadeTm); if (done) done(); }
         }, 40);
     },
-    duck(d) {
+    duck(d, who = 'm') {
         if (!this.el) return;
+        // V3: several owners (waltz, letter voice, jukebox, piano, MP dance) — music returns only when the last one lets go
+        (this._by || (this._by = new Set()))[d ? 'add' : 'delete'](who);
+        if (!d && this._by.size) return;
         this.ducked = d;
         if (d) this.fade(0, 700, () => { if (this.ducked) this.el.pause(); });
         else if (this.on) { this.el.volume = 0; const p = this.el.play(); if (p && p.catch) p.catch(() => { }); this.fade(this.vol, 1500); }
@@ -9377,7 +9380,7 @@ function setSound(on) {
     soundWanted = on;
     Audio.setEnabled(on);
     Music.setOn(on);
-    if (on && Dance.on) Music.duck(true);
+    if (on && Dance.on) Music.duck(true, 'waltz');
     $('btn-sound').classList.toggle('on', on);
 }
 function abToB64(ab) {
@@ -11455,7 +11458,7 @@ const Jukebox = {
         if (!vid) { $('jb-st').textContent = 'YouTube линк буруу байна (жишээ: youtu.be/...)'; return; }
         if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); }
         if (!Audio.enabled) setSound(true);
-        Music.duck(true);
+        Music.duck(true, 'jb');
         if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.35);
         const startTs = startedAt || Date.now();
         const startSec = fromRemote && startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0;
@@ -11509,7 +11512,7 @@ const Jukebox = {
         this.clearYT();
         this.ensure();
         if (!Audio.enabled) setSound(true);
-        Music.duck(true); if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.4);
+        Music.duck(true, 'jb'); if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.4);
         this.cur = { key, name, own };
         this.el.src = src; this.el.currentTime = 0;
         const p = this.el.play();
@@ -11572,7 +11575,7 @@ const Jukebox = {
         this.clearYT();
         const was = this.cur; this.cur = null;
         if (was && was.own && was.url) URL.revokeObjectURL(was.url);
-        Music.duck(false);
+        Music.duck(false, 'jb');
         if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.34, Audio.ctx.currentTime, 0.6);
         $('jb-st').textContent = '';
         if (local !== 'remote' && MP.open && was) MP.send({ t: 'jb-stop' });
@@ -12345,7 +12348,7 @@ const PianoSys = {
         Object.keys(Input.keys).forEach(k => Input.keys[k] = false);
         if (EmoteSys.open) EmoteSys.close();
         if (!Audio.enabled) setSound(true);
-        Music.duck(true);
+        Music.duck(true, 'piano');
         this.isOpen = true;
         this.step = 0;
         this.highlightGuide();
@@ -12357,7 +12360,7 @@ const PianoSys = {
         this.isOpen = false;
         document.body.classList.remove('piano-open');
         $('piano-panel').classList.add('hidden');
-        Music.duck(false);
+        Music.duck(false, 'piano');
     },
     onKeyCode(code) {
         const m = this.codeMap.get(code);
@@ -12378,7 +12381,7 @@ const PianoSys = {
     play(midi, fromRemote) {
         if (!fromRemote) {
             if (!Audio.ctx) Audio.init();
-            if (!Audio.enabled) { setSound(true); Music.duck(true); }
+            if (!Audio.enabled) { setSound(true); Music.duck(true, 'piano'); }
             if (Audio.ctx && Audio.master) {
                 Audio.master.gain.cancelScheduledValues(Audio.ctx.currentTime);
                 Audio.master.gain.setValueAtTime(0.95, Audio.ctx.currentTime);
@@ -13485,7 +13488,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { pickInteractable, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
+    window.__AUDIT = { pickInteractable, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -13733,8 +13736,8 @@ function setupUI() {
     $('i-back').onclick = () => { if (Tour.on) stopTour(true); closeInspect(); };
     $('i-prev').onclick = () => { if (Tour.on) stopTour(true); inspectStep(-1); }; $('i-next').onclick = () => { if (Tour.on) stopTour(true); inspectStep(1); };
     $('i-sound').onclick = () => { const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { m.el.muted = !m.el.muted; if (!m.el.muted) m.el.play().catch(() => { }); updateSoundBtn(); } };
-    $('letter-voice').onplay=()=>Music.duck(true);
-    $('letter-voice').onpause=()=>Music.duck(false);
+    $('letter-voice').onplay=()=>Music.duck(true, 'voice');
+    $('letter-voice').onpause=()=>Music.duck(false, 'voice');
     $('ending-photo').onclick=requestShot;
     $('l-close').onclick = () => Tour.on ? tourRun() : closeLetter();
     $('letter').addEventListener('click', e => { if (e.target.id === 'letter' && !Tour.on) closeLetter(); });
@@ -14164,7 +14167,7 @@ async function startEngineMode() {
         try { refreshNames(); if (appearanceKey(next) !== appearanceKey(prev)) applyLook(); } catch (e) { console.warn('preview', e); }
         if (JSON.stringify(next.frames) !== JSON.stringify(prev.frames) || next.letter !== prev.letter || next.him !== prev.him || next.her !== prev.her) location.reload(); });
     let wasDancing = false;
-    setInterval(() => { const d = api.s.st.state === 'DANCING'; if (d !== wasDancing) { wasDancing = d; try { Music.duck(d); } catch (e) { } } }, 300);
+    setInterval(() => { const d = api.s.st.state === 'DANCING'; if (d !== wasDancing) { wasDancing = d; try { Music.duck(d, 'mpdance'); } catch (e) { } } }, 300);
     const panel = document.createElement('div');
     panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,88vw);background:rgba(30,14,20,.95);color:#f4e9ee;border:1px solid rgba(255,220,170,.4);border-radius:18px;padding:18px;font:15px system-ui;z-index:12;display:none';
     panel.innerHTML = '<b style="font-size:17px">💞 Хостойгоо холбогдох</b><p style="margin:8px 0 12px;opacity:.85">Нэг нь өрөө нээгээд гарсан кодоо нөгөөдөө хэлнэ. Нөгөө нь кодыг бичээд нэгдэнэ.</p>'
