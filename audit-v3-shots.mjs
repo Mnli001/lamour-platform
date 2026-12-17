@@ -44,4 +44,12 @@ export const SETS = {
     { name: 'facade-from-lake', cam: [34, 4, -30, 0, 6, 4], fov: 50 },
     { name: 'facade-inside-out', cam: [0, 1.7, 23.6, 0, 1.6, 40], fov: 60 },
   ],
+  // Phase 1 gate close-ups: frame, crest, jambs, hinges; the second pair with the leaves open
+  wall: () => [{ name: 'south-wall-left', cam: [-6.5, 3.2, 35, -6.5, 3.2, 27], fov: 50 }, { name: 'south-wall-right', cam: [6.5, 3.2, 35, 6.5, 3.2, 27], fov: 50 }],
+  gate: () => [
+    { name: 'gate-front', cam: [0, 3.2, 36.5, 0, 3.4, 27], fov: 50 },
+    { name: 'gate-oblique', cam: [5.5, 2.2, 31.5, 0.5, 2.2, 27], fov: 55 },
+    { name: 'gate-front-open', run: 'A.teleport(0, 29.5, Math.PI); A.Cam.snap = true; await new Promise(r => setTimeout(r, 2500));', cam: [0, 3.2, 36.5, 0, 3.4, 27], fov: 50 },
+    { name: 'gate-oblique-open', cam: [5.5, 2.2, 31.5, 0.5, 2.2, 27], fov: 55 },
+  ],
 };

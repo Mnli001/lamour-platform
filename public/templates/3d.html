@@ -9385,6 +9385,7 @@ function refreshNameTextures() {
         if (MAT.plaque) { drawPlaque(MAT.plaque.userData.canvas.getContext('2d'), 1024, 512); MAT.plaque.map.needsUpdate = true; }
         if (MAT.neon) { drawNeon(MAT.neon.userData.canvas.getContext('2d'), 1024, 384); MAT.neon.map.needsUpdate = true; }
         refreshNYBanner();
+        if (MAT.gateCrest) { drawGateCrest(MAT.gateCrest.map.image.getContext('2d'), 512, 256); MAT.gateCrest.map.needsUpdate = true; }
         if (MAT.danceFloor) { drawDanceFloor(MAT.danceFloor.userData.canvas.getContext('2d'), 1024); MAT.danceFloor.map.needsUpdate = true; }
     }, 250);
 }
@@ -16171,6 +16172,25 @@ function buildPhase6Locations() {
     });
 }
 
+// Gate crest: names that would be squeezed below ~70% width fall back to initials.
+function drawGateCrest(g, w, h) {
+    const bg = g.createRadialGradient(w / 2, h / 2, 14, w / 2, h / 2, w * 0.48);
+    bg.addColorStop(0, '#5a1326'); bg.addColorStop(1, '#240710');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e5c176'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
+    g.strokeStyle = 'rgba(242,220,166,0.45)'; g.lineWidth = 2; g.strokeRect(26, 26, w - 52, h - 52);
+    g.fillStyle = '#f5dea6'; g.textAlign = 'center';
+    g.font = '600 22px Georgia, serif'; g.fillText("✦  L'AMOUR  ✦", w / 2, 76);
+    g.font = 'italic 700 48px Georgia, serif';
+    let names = coupleNames();
+    if (g.measureText(names).width > (w - 70) / 0.7) {
+        const ini = n => (String(n || '').trim()[0] || '·').toUpperCase();
+        names = `${ini(data.him)} ♡ ${ini(data.her)}`;
+    }
+    g.fillText(names, w / 2, 150, w - 70);
+    g.fillStyle = 'rgba(245,222,166,0.82)'; g.font = '600 22px Georgia, serif';
+    g.fillText(`${dateDots()}  •  Хайрын Ордон`, w / 2, 206, w - 70);
+}
 function buildCastleExterior() {
     const matStone = std({ color: 0xe6d9cc, roughness: 0.52, envMapIntensity: 0.4 });
     const matRoof = std({ color: 0x26324d, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.75 });
@@ -16307,7 +16327,8 @@ function buildCastleExterior() {
         boxM(7.8, 0.26, 0.52, MAT.trim, side * 5.75, 6.45, 26.98);
         boxM(7.8, 0.12, 0.56, MAT.gold, side * 5.75, 6.18, 27.0);
         // Glowing arched facade windows on south palace wing
-        [4.0, 7.3].forEach(ox => archedWin(side * ox, 3.2, 27.18, 0));
+        archedWin(side * 7.3, 3.2, 27.18, 0); // a window at |x| 4.0 sat inside the gate turret (r 1.42 @ 4.35)
+        [6.1, 9.35].forEach(px => { boxM(0.36, 5.9, 0.22, MAT.trim, side * px, 3.25, 27.22); boxM(0.48, 0.2, 0.3, MAT.gold, side * px, 6.05, 27.24); });
     });
     // Upper pediment & Royal Balcony above the Grand Gate
     boxM(4.6, 2.55, 0.62, matStone, 0, 5.25, 26.95);
@@ -16317,6 +16338,10 @@ function buildCastleExterior() {
     // Balcony golden railing posts
     for (let bx = -2.1; bx <= 2.15; bx += 0.52) cyl(0.03, 0.03, 0.92, 6, MAT.gold, bx, 6.0, 28.18);
     boxM(4.5, 0.07, 0.08, MAT.gold, 0, 6.46, 28.18);
+    [-2.2, 2.2].forEach(bx => { // side rails so the balcony reads closed from both obliques
+        boxM(0.08, 0.07, 1.25, MAT.gold, bx, 6.46, 27.6);
+        [27.25, 27.7].forEach(bz => cyl(0.03, 0.03, 0.92, 6, MAT.gold, bx, 6.0, bz));
+    });
     archedWin(0, 6.85, 27.25, 0);
 
     // Two Grand Flanking Gatehouse Turrets + Fluttering Royal Flags
@@ -16331,28 +16356,23 @@ function buildCastleExterior() {
     });
 
     // Couple's Golden Crest Medallion above the Grand Gate
-    const crestTex = canvasTex(512, 256, (g, w, h) => {
-        const bg = g.createRadialGradient(w / 2, h / 2, 14, w / 2, h / 2, w * 0.48);
-        bg.addColorStop(0, '#5a1326'); bg.addColorStop(1, '#240710');
-        g.fillStyle = bg; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#e5c176'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
-        g.strokeStyle = 'rgba(242,220,166,0.45)'; g.lineWidth = 2; g.strokeRect(26, 26, w - 52, h - 52);
-        g.fillStyle = '#f5dea6'; g.textAlign = 'center';
-        g.font = '600 22px Georgia, serif'; g.fillText("✦  L'AMOUR  ✦", w / 2, 76);
-        g.font = 'italic 700 48px Georgia, serif'; g.fillText(coupleNames(), w / 2, 150, w - 70);
-        g.fillStyle = 'rgba(245,222,166,0.82)'; g.font = '600 22px Georgia, serif';
-        g.fillText(`${dateDots()}  •  Хайрын Ордон`, w / 2, 206, w - 70);
-    });
+    const crestTex = canvasTex(512, 256, drawGateCrest);
     const crestMat = std({ map: crestTex, roughness: 0.35, metalness: 0.25, emissive: 0x3a1c0c, emissiveIntensity: 0.35 });
+    MAT.gateCrest = crestMat;
     boxM(2.95, 1.38, 0.14, MAT.gold, 0, 4.78, 27.22);
     mesh(new THREE.PlaneGeometry(2.76, 1.22), crestMat, 0, 4.78, 27.31);
     glowS.add(0, 4.8, 27.6, 2.2, 0xffd28c, 0.2, 0.55);
 
     // Grand Double Wooden Doors with Burnished Gold Handles (swing open automatically & in Opening)
+    [-1, 1].forEach(side => {
+        boxM(0.4, 4.1, 0.62, MAT.trim, side * 1.88, 2.05, 26.95);
+        boxM(0.5, 0.22, 0.7, MAT.gold, side * 1.88, 4.02, 26.98);
+    });
     dyn.mainGateDoors = [-1, 1].map(side => {
         const pv = new THREE.Group();
         pv.position.set(side * 1.68, 0, 26.92);
         scene.add(pv);
+        [0.55, 2.0, 3.45].forEach(hy => cyl(0.045, 0.045, 0.3, 8, MAT.gold, 0, hy, 0, pv));
         boxM(1.66, 3.98, 0.18, matDoorWood, -side * 0.83, 1.99, 0, pv);
         boxM(1.52, 3.82, 0.2, MAT.gold, -side * 0.83, 1.99, 0, pv);
         boxM(1.36, 3.64, 0.22, matDoorWood, -side * 0.83, 1.99, 0, pv);
@@ -21920,9 +21940,11 @@ function loop() {
     }
     if (!Selfie.on && (Math.round(innerWidth) !== _lastRW || Math.round(innerHeight) !== _lastRH)) onResize();
     if (!IntroCine.on && dyn.mainGateDoors && me) {
-        const gd = Math.hypot(me.root.position.x, me.root.position.z - 26.92);
-        const targetOpen = gd < 4.6 ? 1 : 0;
-        dyn.mainGateOpen = damp(dyn.mainGateOpen || 0, targetOpen, 4.5, dt);
+        // IntroCine.gate.update drives the leaves during the opening; free walking owns them otherwise.
+        let gd = Math.hypot(me.root.position.x, me.root.position.z - 26.92);
+        if (partner && partner.root.visible) gd = Math.min(gd, Math.hypot(partner.root.position.x, partner.root.position.z - 26.92));
+        dyn.mainGateWant = gd < 4.6 ? 1 : gd > 5.6 ? 0 : (dyn.mainGateWant ?? 0);
+        dyn.mainGateOpen = damp(dyn.mainGateOpen || 0, dyn.mainGateWant, 4.5, dt);
         dyn.mainGateDoors.forEach((door, i) => { door.rotation.y = (i ? 1 : -1) * 1.48 * dyn.mainGateOpen; });
     }
     // Reuse the camera light. Keep it off-axis to model cheeks and lapels.
