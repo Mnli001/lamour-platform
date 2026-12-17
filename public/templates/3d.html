@@ -3332,6 +3332,19 @@ function chandelier(x, y, z, s = 1, tiers = 3) {
     const drop = mesh(new THREE.OctahedronGeometry(0.16, 0), MAT.crystal, 0, -tiers * 0.42 - 0.05, 0, g); drop.scale.y = 1.8;
     glowS.add(x, y - 0.25 * s, z, 3.2 * s, 0xffc98c, 0.15, 0.35);
 }
+/* V3.1 A3: a low two-step viewing dais (in place of the SE rose urn) - room for both, looks at the fountain and up into the dome */
+const DAIS = { x: 6.9, z: 4.6, r0: 1.12, r1: 0.8, h: 0.11 };
+function buildViewDais() {
+    const { x, z, r0, r1, h } = DAIS;
+    const st = MAT.fountainStone || MAT.trim;
+    const a = cyl(r0, r0 + 0.03, h, 40, st, x, h / 2, z); a.receiveShadow = true;
+    const b = cyl(r1, r1 + 0.03, h, 40, st, x, h * 1.5, z); b.receiveShadow = true;
+    [[r0 + 0.01, h], [r1 + 0.01, h * 2]].forEach(([r, y]) => { const e = mesh(new THREE.TorusGeometry(r, 0.018, 6, 48), MAT.gold, x, y, z); e.rotation.x = Math.PI / 2; });
+}
+function daisY(x, z) {
+    const d = Math.hypot(x - DAIS.x, z - DAIS.z);
+    return d < DAIS.r1 ? DAIS.h * 2 : d < DAIS.r0 ? DAIS.h : 0;
+}
 function roseUrn(x, z, sc = 1) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(sc); S.add(g);
     const ped = lathe([[0.001, 0], [0.34, 0], [0.34, 0.08], [0.22, 0.14], [0.18, 0.5], [0.24, 0.62], [0.3, 0.66], [0.001, 0.66]], 20, MAT.trim, g); ped.castShadow = true;
@@ -3493,7 +3506,7 @@ function buildRotunda() {
     // water jets glow ring
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; glowS.add(Math.cos(a) * 1.6, 0.5, Math.sin(a) * 1.6, 0.25, 0x9fd4ff, 0.5, 0.4); }
 
-    roseUrn(5.4, -5.4); roseUrn(-5.4, -5.4); roseUrn(6.9, 4.6);
+    roseUrn(5.4, -5.4); roseUrn(-5.4, -5.4); buildViewDais();
     bench(0, -5.6, 0, Math.PI / 2, 'Төв Танхим');
     bench(1, 5.6, 0, -Math.PI / 2, 'Төв Танхим');
     buildPiano(-6.6, 6.2, -1.45);
@@ -5834,6 +5847,7 @@ function groundY(x, z) {
     // Gate threshold slab (4.4 x 0.06 x 2.2 at z 27.9) with a 15 cm ease onto it
     if (ax < 2.2 && z > 26.8 && z < 29.0) return 0.06 * clamp(Math.min(z - 26.8, 29.0 - z, 2.2 - ax) / 0.15, 0, 1);
     if (ax < BRIDGE.w + 0.3 && z > BRIDGE.z0 && z < BRIDGE.z1) return bridgeH(z);
+    if (x > 5.5 && x < 8.3 && z > 3.2 && z < 6.0) return daisY(x, z);
     return 0;
 }
 
