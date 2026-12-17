@@ -841,6 +841,8 @@ body.hud-clean #btn-action:active { transform:scale(.97); }
 #wmap-bar button, #wmap-x, #i-close, #i-prev, #i-next, #set-modal button, #guide-modal button, #tour-ui button, #journey button {
   min-height:44px;
 }
+@media (pointer:coarse){#i-prev,#i-next,#i-close,#jb-x{min-width:44px}#i-zoom,#i-back,#letter-reveal,#l-close,#love-pill,#jb-yt-go,#jb-stop{min-height:44px}}
+#gd-x{position:relative}#gd-x::after{content:'';position:absolute;inset:-11px} /* 44 px hit area, same 22 px look */
 #wmap-act { display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:flex-end; }
 #wmap-near, #wmap-home {
   min-height:44px; padding:0 12px; border-radius:10px; cursor:pointer;
@@ -1063,6 +1065,7 @@ body.touch .ic-hint {display:none!important}
 <style>
 #title:not(.out){background:radial-gradient(ellipse at 50% 125%,#351723,#100b14 58%,#040306)}
 #veil{position:fixed;inset:0;pointer-events:none;background:black;opacity:0;z-index:26}
+#ic-skip{min-height:44px;min-width:64px}
 #intro-cine:not(.hidden){text-align:center;background:linear-gradient(transparent,#090511cc);border:none;box-shadow:none;backdrop-filter:none;bottom:0;width:100%;padding:18px;pointer-events:none}
 #intro-cine .ic-acts{pointer-events:auto}
 #intro-cine .ic-top,#intro-cine .ic-foot{justify-content:center}
@@ -2561,13 +2564,15 @@ const trialPinLabel = id => id === 'dine' ? 'Ле Кёр ресторан' : 'М
 let _trialGateToast = 0;
 function trialLockMsg(feat) { showToast('' + feat + ' зөвхөн бүтэн хувилбарт нээлттэй', 3200); }
 function paintEmptyFrame(ctx, w, h) {
-  const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
-  g.addColorStop(0, '#4a1622'); g.addColorStop(1, '#1e070d');
+  // empty slot: a quiet panel in the wall's own tones (not a dark hole); the couple's media stays the brightest thing in the room
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8f7666'); g.addColorStop(1, '#7c6354'); // lit by the frame lamp + 0.34 emissive it lands near the wall tone
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(217,184,114,0.45)'; ctx.lineWidth = Math.max(2, w * 0.006);
-  const m = w * 0.06; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
-  ctx.fillStyle = 'rgba(217,184,114,0.6)'; ctx.font = `${Math.round(h * 0.16)}px Georgia, serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', w / 2, h / 2);
+  ctx.strokeStyle = 'rgba(116,29,57,0.08)'; ctx.lineWidth = Math.max(1, w * 0.002);
+  const s = w / 9; ctx.beginPath();
+  for (let x = -h; x < w + h; x += s) { ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(216,184,117,0.7)'; ctx.lineWidth = Math.max(2, w * 0.006);
+  const m = w * 0.07; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
 }
 function makePaintingTexture(idx) {
     const theme = DEFAULT_FRAMES[idx].theme;
@@ -2744,6 +2749,18 @@ const Audio = {
         this.sampleReady = this.samples.size >= 10;
         this.keys = [...this.samples.keys()].sort((a, b) => a - b);
     },
+    wind(level) {
+        if (!this.ctx) return;
+        if (!this._wind) {
+            const ctx = this.ctx, n = ctx.sampleRate * 4, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+            let v = 0; for (let i = 0; i < n; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.015; d[i] = v; }
+            const drift = d[n - 1] - d[0]; for (let i = 0; i < n; i++) d[i] = (d[i] - drift * i / n) * 6; // no click at the loop seam
+            const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+            src.buffer = buf; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 520; g.gain.value = 0;
+            src.connect(lp); lp.connect(g); g.connect(this.sfx); src.start(); this._wind = g;
+        }
+        this._wind.gain.setTargetAtTime(level, this.ctx.currentTime, 0.9);
+    },
     setEnabled(on) {
         this.init();
         if (!this.ctx) return;
@@ -2825,11 +2842,11 @@ const Audio = {
             if (loop % 2 === 1) this.piano(n[1] + 12, t + 0.02, n[2] * B, 0.18);
         });
     },
-    startWaltz(tauNow) { this.mode = 'waltz'; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true); },
+    startWaltz(tauNow) { this.mode = 'waltz'; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true, 'waltz'); },
     stopWaltz() {
         this.mode = 'ambient';
         if (this.ctx) { this.ambStep = Math.ceil(this.ambStep / 8) * 8; this.ambNext = this.ctx.currentTime + 0.5; }
-        Music.duck(false);
+        Music.duck(false, 'waltz');
     },
     step(heel, vol) {
         if (!this.enabled || !this.ctx || vol < 0.005) return;
@@ -3005,8 +3022,11 @@ const Music = {
             if (u >= 1) { clearInterval(this.fadeTm); if (done) done(); }
         }, 40);
     },
-    duck(d) {
+    duck(d, who = 'm') {
         if (!this.el) return;
+        // V3: several owners (waltz, letter voice, jukebox, piano, MP dance) — music returns only when the last one lets go
+        (this._by || (this._by = new Set()))[d ? 'add' : 'delete'](who);
+        if (!d && this._by.size) return;
         this.ducked = d;
         if (d) this.fade(0, 700, () => { if (this.ducked) this.el.pause(); });
         else if (this.on) { this.el.volume = 0; const p = this.el.play(); if (p && p.catch) p.catch(() => { }); this.fade(this.vol, 1500); }
@@ -3970,6 +3990,8 @@ function buildRestaurant() {
     MAT.menuCoverTex = rtMenuCover();
     const { x0, x1, z0, z1, H } = REST, W = x1 - x0, D = z1 - z0, cx = 0, cz = (z0 + z1) / 2, T = REST.table;
     const fl = mesh(new THREE.PlaneGeometry(W, D), MAT.rFloor, cx, 0.006, cz); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true;
+    // walk-through axis: gold line gate -> table rug (r 2.55) and rug -> rotunda arch; the rug's round edge reads as "walk around"
+    [[z1 - 0.2, T.z + 2.7], [T.z - 2.7, z0 + 0.2]].forEach(([za, zb]) => boxM(0.07, 0.004, za - zb, MAT.gold, 0, 0.011, (za + zb) / 2));
     const ce = mesh(new THREE.PlaneGeometry(W, D), MAT.rCeil, cx, H, cz); ce.rotation.x = Math.PI / 2;
     const wall = (w, x, z, ry) => { boxM(w, H, 0.4, MAT.rWall, x, H / 2, z, S, ry); blocker(w, H, 0.4, x, H / 2, z, ry); };
     wall(D + 0.4, x0 - 0.2, cz, Math.PI / 2); wall(D + 0.4, x1 + 0.2, cz, Math.PI / 2);
@@ -4375,6 +4397,10 @@ function buildParticles() {
 }
 
 /* ---------- walkable area + collisions ---------- */
+// Low humpback stone bridge over the frozen stream between the forecourt and the meeting point.
+// Deck top = bridgeH(z) for |x| <= BRIDGE.w; parapets stand just outside that.
+const BRIDGE = { z0: 37.9, z1: 45.1, zc: 41.5, h: 0.72, w: 1.62 };
+function bridgeH(z) { const u = (z - BRIDGE.zc) / ((BRIDGE.z1 - BRIDGE.z0) / 2); return Math.abs(u) < 1 ? BRIDGE.h * Math.cos(u * Math.PI / 2) : 0; }
 function walkable(x, z) {
     if (x * x + z * z <= 10.45 * 10.45) return true;
     const ax = Math.abs(x), az = Math.abs(z);
@@ -4387,7 +4413,7 @@ function walkable(x, z) {
     if (z >= 12.2 && z <= 26.1 && ax <= 9.0) return true;           // restaurant
     if (z >= 25.4 && z <= 28.6 && ax <= 1.78) return true;          // Grand Castle Gate threshold
     if (z >= 27.8 && z <= 35.8 && ax <= 9.4) return true;           // Grand Forecourt Plaza
-    if (z >= 35.0 && z <= 54.0 && ax <= 3.5) return true;           // Rose Path & Lantern Street
+    if (z >= 35.0 && z <= 54.0 && ax <= 3.5 && !(ax > BRIDGE.w && z > BRIDGE.z0 - 0.3 && z < BRIDGE.z1 + 0.3)) return true; // Rose Path & Lantern Street (narrowed to the bridge deck over the stream)
     if (x >= 8.7 && x <= 10.4 && z <= -18.6 && z >= -21.4) return true; // gate in the terrace's east balustrade
     if (x <= -8.7 && x >= -10.4 && z <= -18.6 && z >= -21.4) return true; // gate in the terrace's west balustrade (Romantic Garden)
     if (x <= -10.2 && x >= -38.5 && z <= -9.5 && z >= -36.5) return true; // West Romantic Garden courtyard
@@ -4706,16 +4732,6 @@ function nyCelebrate(x, z) {
     NY.flash = 2.5;
 }
 /* gold foil "2027" balloons + hanging snowflakes in the rotunda */
-function nyDigitTex(ch) {
-    return canvasTex(256, 320, (g, w, h) => {
-        g.clearRect(0, 0, w, h);
-        g.font = '900 290px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineJoin = 'round'; g.lineWidth = 34; g.strokeStyle = '#8a5a1c'; g.strokeText(ch, w / 2, h / 2 + 14);
-        const gr = g.createLinearGradient(0, 30, w, h - 30); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.3, '#f1c76a'); gr.addColorStop(0.55, '#b8862e'); gr.addColorStop(0.8, '#ffe39a'); gr.addColorStop(1, '#a8752a');
-        g.lineWidth = 24; g.strokeStyle = gr; g.strokeText(ch, w / 2, h / 2 + 14); g.fillStyle = gr; g.fillText(ch, w / 2, h / 2 + 14);
-        g.globalAlpha = 0.6; g.fillStyle = '#fffdf0'; g.beginPath(); g.ellipse(w * 0.36, h * 0.3, 18, 40, -0.5, 0, TAU); g.fill();
-    });
-}
 function nyFlakeTex() {
     return canvasTex(128, 128, (g, w) => {
         g.clearRect(0, 0, w, w); g.translate(w / 2, w / 2); g.strokeStyle = '#ffffff'; g.lineCap = 'round';
@@ -4723,14 +4739,7 @@ function nyFlakeTex() {
     });
 }
 function buildNYRotunda() {
-    NY.digits = [];
-    NY_YEAR.split('').forEach((ch, i) => {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: nyDigitTex(ch), transparent: true, depthWrite: false }));
-        sp.scale.set(0.88, 1.1, 1); const x = (i - 1.5) * 0.86; sp.position.set(x, 5.25, -3.5); scene.add(sp);
-        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(x, 4.7, -3.5), new V3(x * 0.3, 1.9, -2.2)]), new THREE.LineBasicMaterial({ color: 0xf3e1c2, transparent: true, opacity: 0.42 }));
-        scene.add(line); NY.digits.push({ sp, line, x, ph: i * 1.3 });
-    });
-    glowS.add(0, 4.9, -3.2, 3.5, 0xffcf7a, 0.05, 0.25);
+    NY.digits = []; // V3: the hanging year digits blocked the dome and sat behind heads; the year stays on the north banner
     const ft = nyFlakeTex(); NY.flakes = [];
     for (let i = 0; i < 16; i++) {
         const a = i / 16 * TAU + 0.2, r = i % 2 ? 7.6 : 6.0, y = i % 2 ? 6.6 : 7.4;
@@ -4758,28 +4767,6 @@ function buildNYColumnSpirals() {
             const c = cols[(k + i) % cols.length];
             const id = glowS.add(p.x, p.y, p.z, 0.24, c, 0.85, 0.9);
             NY.lights.push({ id, c, ph: i + k * 0.5 });
-        }
-    }
-}
-function buildNYCanopy() {
-    // 8 radiant fairy-light catenary curtains from central chandelier top (0, 8.3, 0) to each column capital (R=10.1, y=8.35)
-    const cols = [0xffe8b0, 0xfff7df, 0xffb8cc, 0xcce8ff];
-    for (let i = 0; i < 8; i++) {
-        const a = (i * 45 + 22.5) * Math.PI / 180;
-        const tx = Math.cos(a) * 10.1, tz = Math.sin(a) * 10.1;
-        const pts = [];
-        for (let k = 0; k <= 14; k++) {
-            const u = k / 14;
-            const sag = Math.sin(u * Math.PI) * 1.15;
-            pts.push(new V3(tx * u, lerp(8.15, 8.35, u) - sag, tz * u));
-        }
-        const curve = new THREE.CatmullRomCurve3(pts);
-        mesh(new THREE.TubeGeometry(curve, 24, 0.012, 4, false), MAT.gold, 0, 0, 0);
-        for (let k = 1; k < 13; k++) {
-            const p = curve.getPoint(k / 13);
-            const c = cols[(k + i) % cols.length];
-            const id = glowS.add(p.x, p.y - 0.04, p.z, 0.28, c, 0.9, 0.88);
-            NY.lights.push({ id, c, ph: k * 0.6 + i });
         }
     }
 }
@@ -4873,7 +4860,6 @@ function buildNewYear() {
     buildNYTree(7.0, -13.25, 1.05); buildNYTree(-7.0, -13.25, 1.05);
     buildNYGarlands();
     buildNYColumnSpirals();
-    buildNYCanopy();
     buildNYWings();
     buildNYBanner();
     buildNYSnow();
@@ -5840,11 +5826,10 @@ function poseLoco(A, t, dt, ext) {
 }
 
 function groundY(x, z) {
-    // Grand Castle South Entrance stone steps (z = 26.85..28.55, |x| < 3.6)
-    if (Math.abs(x) < 3.6 && z > 26.85 && z < 28.55) {
-        const u = 1 - Math.abs((z - 27.7) / 0.85);
-        return 0.14 * clamp(u, 0, 1);
-    }
+    const ax = Math.abs(x);
+    // Gate threshold slab (4.4 x 0.06 x 2.2 at z 27.9) with a 15 cm ease onto it
+    if (ax < 2.2 && z > 26.8 && z < 29.0) return 0.06 * clamp(Math.min(z - 26.8, 29.0 - z, 2.2 - ax) / 0.15, 0, 1);
+    if (ax < BRIDGE.w + 0.3 && z > BRIDGE.z0 && z < BRIDGE.z1) return bridgeH(z);
     return 0;
 }
 
@@ -7275,6 +7260,7 @@ function beginDance(D, A0, relocate, t0r) {
         document.body.classList.add('cine', 'dancing');
         danceSpot.intensity = 2.4;
         dyn.swirl.visible = true;
+        if (!Dance.base) Dance.base = { hemi: dyn.hemi.intensity, dir: dirLight.intensity }; Dance.dim = 0;
         if (Audio.ready && !Audio.enabled && soundWanted) Audio.setEnabled(true);
         Audio.getTau = danceTau; Audio.startWaltz(danceTau());
         $('dance-step').textContent = 'Бүжгэнд бэлдэж байна...';
@@ -7289,6 +7275,7 @@ function stopDance(fromRemote) {
     if (!wasOn) return;
     [HIM, HER].forEach(A => { A.mode = 'loco'; A.heading = A.dp ? A.dp.yaw : A.heading; A.vel.set(0, 0, 0); });
     danceSpot.intensity = 0; dyn.swirl.visible = false;
+    if (Dance.base) { dyn.hemi.intensity = Dance.base.hemi; dirLight.intensity = Dance.base.dir; Dance.base = null; }
     Audio.stopWaltz();
     Cam.yaw = Cam.danceYaw;
     if (MP.open && !fromRemote) MP.send({ t: 'dance', on: 0 });
@@ -7396,6 +7383,7 @@ function danceArms(P, ramp) {
 }
 
 function updateDance(dt, t) {
+    if (Dance.base) { Dance.dim = Math.min(1, Dance.dim + dt / 1.6); const k = 1 - 0.45 * Dance.dim; dyn.hemi.intensity = Dance.base.hemi * k; dirLight.intensity = Dance.base.dir * k; }
     const tau = danceTau();
     const c = coupleAt(tau, _C);
     danceParams(tau, c, _P);
@@ -7426,6 +7414,7 @@ const Letter = { on: false, timer: null };
 const Photo = { on: false, phase: 0 };
 const INTER = [];
 let curInter = null;
+const frameEmpty = i => { const f = data.frames[i] || {}; return !f.mediaUrl && !f.title && !f.desc; };
 
 function buildInteractables() {
     Insp.list = [];
@@ -7478,8 +7467,9 @@ function pickInteractable() {
         const dx = it.x - p.x, dz = it.z - p.z, d = Math.hypot(dx, dz);
         if (d > it.r) continue;
         if (it.label && !it.label()) continue;
+        if (it.kind === 'frame' && frameEmpty(it.idx)) continue;
         const face = d > 0.01 ? (dx * fx + dz * fz) / d : 1;
-        const sc = d / it.r - face * 0.3;
+        const sc = d / it.r - face * 0.3 - (it === curInter ? 0.12 : 0); // hysteresis: no two prompts alternating at a border
         if (sc < bs) { bs = sc; best = it; }
     }
     if (!best && partner && partner.root && partner.mode === 'loco') {
@@ -7589,7 +7579,9 @@ function inspectTarget(dt) {
 }
 function inspectStep(d) {
     if (!Insp.on) return;
-    openInspect((Insp.cur + d + Insp.list.length) % Insp.list.length);
+    const n = Insp.list.length; let li = Insp.cur;
+    for (let k = 0; k < n; k++) { li = (li + d + n) % n; const ex = Insp.list[li]; if (ex.kind !== 'frame' || !frameEmpty(ex.idx)) break; }
+    openInspect(li);
 }
 
 /* ---------- benches ---------- */
@@ -8328,8 +8320,15 @@ function followDesired(dt, outPos, outLook) {
         Cam.yaw = dampA(Cam.yaw, me.heading + Math.PI, 1.4 * clamp(me.speed / 2.2, 0, 1), dt);
     const cp = Math.cos(Cam.pitch);
     _dir.set(Math.sin(Cam.yaw) * cp, Math.sin(Cam.pitch), Math.cos(Cam.yaw) * cp);
-    const d = camCollide(outLook, _dir, Cam.dist);
+    let d = camCollide(outLook, _dir, Cam.dist);
+    // V3: back to a wall — ease the orbit toward the freest side angle instead of a 0.6 m face crop, and crane up a little
+    if (d < 1.5 && Cam.manualT > 0.6) {
+        let best = 0, bd = d;
+        for (const off of [0.7, -0.7, 1.4, -1.4]) { const y = Cam.yaw + off; _v1.set(Math.sin(y) * cp, Math.sin(Cam.pitch), Math.cos(y) * cp); const dd = camCollide(outLook, _v1, Cam.dist); if (dd > bd + 0.6) { bd = dd; best = off; } }
+        if (best) { Cam.yaw = dampA(Cam.yaw, Cam.yaw + best, 2.2, dt); _dir.set(Math.sin(Cam.yaw) * cp, Math.sin(Cam.pitch), Math.cos(Cam.yaw) * cp); d = camCollide(outLook, _dir, Cam.dist); }
+    }
     outPos.copy(outLook).addScaledVector(_dir, d);
+    outPos.y += clamp(1.5 - d, 0, 0.9) * 0.6;
     outPos.y = clamp(outPos.y, 0.35, ceilingAt(p.x, p.z));
 }
 const Studio = { on: false, zoom: 'body', yaw: 0, drag: null };
@@ -8356,7 +8355,7 @@ function winterGate() {
             if (dyn.approachHalo) dyn.approachHalo.intensity = 0.6 + 10.5 * magicU;
             if (dyn.approachLamps) {
                 dyn.approachLamps.forEach(L => {
-                    const lit = (firstLamp && L.idx === 0) || (magicU > 0.02 && magicU > L.idx * 0.11);
+                    const lit = (firstLamp && L.idx === 2) || (magicU > 0.02 && magicU > [0, 0.05, 0, 0.2, 0.38, 0.56][L.idx]);
                     L.bulb.visible = L.sp.visible = L.pool.visible = lit;
                 });
             }
@@ -8376,6 +8375,18 @@ function winterGate() {
             resources.forEach(r => r.dispose());
         }
     };
+}
+// Opening final walk: z 46.5 -> 24.8 at 1.45 m/s with 1.4 s ease in/out (trapezoid speed profile)
+const INTRO_WALK = { d: 21.7, v: 1.45, a: 1.4 };
+INTRO_WALK.T = INTRO_WALK.d / INTRO_WALK.v + INTRO_WALK.a;
+INTRO_WALK.door = 31 + (INTRO_WALK.d - 10) / INTRO_WALK.v + INTRO_WALK.a / 2;
+function introWalk(tau) { // -> [metres walked, speed]
+    const { d, v, a, T } = INTRO_WALK;
+    if (tau <= 0) return [0, 0];
+    if (tau >= T) return [d, 0];
+    if (tau < a) return [v * tau * tau / (2 * a), v * tau / a];
+    if (tau > T - a) { const r = T - tau; return [d - v * r * r / (2 * a), v * r / a]; }
+    return [v * (tau - a / 2), v];
 }
 const IntroCine = {
     on: false, story: false, time: 0, joined: false, gate: null, _sceneIdx: -1,
@@ -8407,6 +8418,11 @@ const IntroCine = {
         this.story = Boolean(story);
         if (MP.open || ENGINE_MODE) { finishIntro(); return; }
         if (this.gate) { this.gate.dispose(); this.gate = null; }
+        if (Guide.tgt) Guide.stop();
+        if (me.mode === 'sit') standUp(true);
+        if (Insp.on) closeInspect(); if (Letter.on) closeLetter();
+        this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); // user motion setting only, not the low-GPU class
+        this._doorSfx = false;
         this.gate = winterGate();
         this.on = true; this.time = 0; this.joined = false; this._sceneIdx = -1;
         document.body.classList.add('cine');
@@ -8427,9 +8443,10 @@ const IntroCine = {
         $('ic-badge').textContent = 'I  /  ХАРАНХУЙ ШӨНӨ';
         $('ic-title').textContent = `Хайрт ${myName} минь…`;
         $('ic-desc').textContent = 'Чамд зориулж бүтээсэн нэгэн ертөнцөд тавтай морил.';
-        this._setCenter(true, "L’AMOUR", `Хайрт ${myName} минь…`, 'Чамд зориулж бүтээсэн нэгэн ертөнцөд тавтай морил.');
+        this._setCenter(true, "L’AMOUR", `${data.him} & ${data.her}`, `Хайрт ${myName} минь, чамд зориулсан ертөнцөд тавтай морил.`);
+        $('intro-center').style.transitionDelay = '0.95s'; // wait for the title card (.9 s fade) so the names never print twice
         $('veil').style.opacity = '1';
-        Audio.chime();
+        Audio.chime(); Audio.wind(0.05);
         if (Audio.enabled && Audio.ctx) {
             [57, 64, 69].forEach((n, i) => Audio.piano(n, Audio.ctx.currentTime + 0.65 * i, 2.8, 0.14));
         }
@@ -8443,13 +8460,14 @@ const IntroCine = {
         }
         $('ic-next').hidden = true;
         $('ic-badge').textContent = 'IV  /  ИД ШИД ЭХЭЛЛЭЭ';
-        $('ic-title').textContent = `${data.him} & ${data.her}`;
-        $('ic-desc').textContent = 'Бидний хайрын түүх — Үндсэн ордон гэрэлтэж байна.';
-        this._setCenter(true, "L’AMOUR", `${data.him} & ${data.her}`, 'Бидний хайрын түүх');
+        $('ic-title').textContent = 'Хайрын ордон гэрэлтлээ';
+        $('ic-desc').textContent = 'Дэнлүү нэг нэгээрээ асаж, манан арилж байна.';
+        this._setCenter(false);
     },
     skip() { if (this.on) finishIntro(false); },
     stop(completedNaturally) {
         this.on = false;
+        Audio.wind(0);
         this._setCenter(false, '', '', '', true);
         if (!this.gate) return;
         const seamlessInside = Boolean(completedNaturally) && !TRIAL_LOCKED;
@@ -8470,7 +8488,7 @@ const IntroCine = {
     },
     advance(dt) {
         const t = this.time = this.joined ? this.time + dt : Math.min(22, this.time + dt);
-        if (t >= 42) { finishIntro(true); return; }
+        if (t >= 31 + INTRO_WALK.T + 0.4) { finishIntro(true); return; }
 
         // Scene transitions for crisp Mongolian captions
         if (t >= 5 && t < 12 && this._sceneIdx < 2) {
@@ -8496,15 +8514,16 @@ const IntroCine = {
         const approach = ease(clamp((t - 12) / 7.5, 0, 1));
         const faceU = ease(clamp((t - 19.2) / 2.2, 0, 1));
         const turnNorth = ease(clamp((t - 22) / 2.2, 0, 1));
-        const walkU = clamp((t - 31) / 10.5, 0, 1);
+        const [walkS, walkV] = introWalk(t - 31), walkU = walkS / INTRO_WALK.d;
         const mySide = me === HIM ? -1 : 1;
         const pSide = -mySide;
 
         // Player stays at z = 46.5 until Scene 5, then walks smoothly through Grand Gate (z = 26.92 -> 24.8)
         const baseZ = 46.5 - 21.7 * walkU;
         const sep = 0.34 - 0.08 * turnNorth;
-        me.root.position.set(mySide * sep, 0, baseZ);
-        partner.root.position.set(pSide * sep, 0, 35.5 + 11.0 * approach - 21.7 * walkU);
+        const pZ = 35.5 + 11.0 * approach - 21.7 * walkU;
+        me.root.position.set(mySide * sep, groundY(mySide * sep, baseZ), baseZ);
+        partner.root.position.set(pSide * sep, groundY(pSide * sep, pZ), pZ);
 
         // Headings: face each other during Scene 3 encounter, then face North (-Z = Math.PI) toward Grand Castle
         let myH = Math.PI;
@@ -8519,14 +8538,15 @@ const IntroCine = {
             pH = fromP + wrapA(Math.PI - fromP) * turnNorth;
         }
         me.heading = myH; partner.heading = pH;
-        me.speed = walkU > 0 ? 1.55 : 0;
-        partner.speed = walkU > 0 ? 1.55 : (t >= 12 && approach < 0.99 ? 1.25 : 0);
+        me.speed = walkV;
+        partner.speed = t >= 31 ? walkV : (t >= 12 && approach < 0.99 ? 1.25 : 0);
         holdW = this.joined ? ease(clamp((t - 22) / 1.4, 0, 1)) : 0;
 
         // Rose prop stays with partner until hands join
         this.gate.rose.visible = t >= 12 && !this.joined;
         const magicU = this.joined ? clamp((t - 22) / 8.5, 0, 1) : 0;
-        const doorU = this.joined ? clamp((t - 34.5) / 4.2, 0, 1) : 0;
+        const doorU = this.joined ? clamp((t - INTRO_WALK.door) / 4.2, 0, 1) : 0;
+        if (doorU > 0 && !this._doorSfx) { this._doorSfx = true; Audio.wind(0); if (typeof Phase10 !== 'undefined') Phase10.sfx.door(); }
         this.gate.update(dt, magicU, doorU, t >= 8.5);
 
         // Veil: pitch black during Scene 1 (0..5s), lifts 5..7.5s, stays 0 through Scene 5 (no abrupt fade-cut!)
@@ -8559,13 +8579,13 @@ const IntroCine = {
             look.set(0, 1.38, z - 4.2 * (1 - u));
         } else if (t < 31) {
             // Scene 4: dramatic pull-back & rise to reveal the REAL Grand Castle in full!
-            const u = ease(clamp((t - 22) / 8.5, 0, 1));
-            pos.set(mySide * 1.9 * (1 - u), 1.44 + 4.4 * u, z + 1.9 + 7.2 * u);
-            look.set(0, 1.38 + 4.2 * u, z - 16.0 * u);
+            const u = ease(clamp((t - 22) / 8.5, 0, 1)), k = this.calm ? 0.45 : 1;
+            pos.set(mySide * 1.9 * (1 - u), 1.44 + 4.4 * u * k, z + 1.9 + 7.2 * u * k);
+            look.set(0, 1.38 + 4.2 * u * k, z - 16.0 * u);
         } else {
             // Scene 5: follow couple smoothly from behind as they walk through the opening Grand Castle Doors
-            const u = ease(clamp((t - 31) / 3.2, 0, 1));
-            pos.set(0, 5.84 - 3.65 * u, z + 9.1 - 5.2 * u);
+            const u = ease(clamp((t - 31) / 3.2, 0, 1)), k = this.calm ? 0.45 : 1;
+            pos.set(0, 1.44 + (4.4 * k - (4.4 * k - 0.75) * u), z + 1.9 + (7.2 * k - (7.2 * k - 2.0) * u));
             look.set(0, 5.58 - 3.95 * u, z - 16.0 + 12.5 * u);
         }
     }
@@ -8583,8 +8603,9 @@ function updateCamera(dt, t) {
         _cp.set(Math.sin(ang) * dist, camY, 6.0 + Math.cos(ang) * dist);
         k = 1 - Math.exp(-7 * dt); kl = 1 - Math.exp(-9 * dt);
     } else if (Cam.mode === 'title') {
-        const a = t * 0.05 + 0.6;
-        _cl.set(0, 3.3, 0); _cp.set(Math.sin(a) * 8.4, 3.0 + Math.sin(t * 0.25) * 0.5, Math.cos(a) * 8.4);
+        // outside only: the opening starts on the snowy street, so the title never shows the palace interior
+        const a = 0.32 * Math.sin(t * 0.045);
+        _cl.set(0, 4.6, 27); _cp.set(Math.sin(a) * 25, 6.2 + Math.sin(t * 0.25) * 0.4, 27 + Math.cos(a) * 25);
         k = 1; kl = 1;
     } else if (Cam.mode === 'intro') {
         if (IntroCine.on) {
@@ -9224,6 +9245,11 @@ function goBack() {
     if (Book.on) { Book.close(); return; }
     if (typeof GazeboScene !== 'undefined' && GazeboScene.isMeIn()) { GazeboScene.leave(); return; }
     if (Dine.active) { Dine.leave(); return; }
+    // V3: Esc/back also leaves the outdoor moments (arch photo, star scope, sled, ice games, quiz) — each has its own ✕, back did nothing
+    if (Photo.on) { if (!$('photo-modal').classList.contains('hidden')) $('ph-close').click(); else endPhoto(); return; }
+    if (typeof RomSys !== 'undefined' && RomSys.on) { RomSys.stop(true); return; }
+    for (const G of [typeof CoupleQuiz !== 'undefined' && CoupleQuiz, typeof LanternSky !== 'undefined' && LanternSky, typeof IceRhythm !== 'undefined' && IceRhythm, typeof IceDraw !== 'undefined' && IceDraw,
+        typeof TreeDeco !== 'undefined' && TreeDeco, typeof CountSky !== 'undefined' && CountSky, typeof SledRide !== 'undefined' && SledRide, typeof ScopeView !== 'undefined' && ScopeView]) if (G && G.on) { G.stop(true); return; }
     if (Tour.on) { stopTour(); }
     if (editorOpen) { closeEditor(); return; }
     if (Insp.on) { closeInspect(); return; }
@@ -9299,7 +9325,7 @@ function updatePlayer(dt) {
     // online the partner is a real body too: keep a little space instead of walking through them
     if (MP.open && partner.mode === 'loco') {
         const p = A.root.position, q = partner.root.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), MIN = 0.42;
-        if (d < MIN && d > 1e-4 && walkable(q.x + dx / d * MIN, q.z + dz / d * MIN)) p.set(q.x + dx / d * MIN, 0, q.z + dz / d * MIN);
+        if (d < MIN && d > 1e-4 && walkable(q.x + dx / d * MIN, q.z + dz / d * MIN)) p.set(q.x + dx / d * MIN, groundY(q.x + dx / d * MIN, q.z + dz / d * MIN), q.z + dz / d * MIN);
     }
 }
 function slotFor(P, A) {
@@ -9317,7 +9343,7 @@ function updateCompanion(dt) {
     let [sx, sz] = slotFor(P, A);
     if (!walkable(sx, sz)) { sx = P.root.position.x - Math.sin(P.heading) * 0.85; sz = P.root.position.z - Math.cos(P.heading) * 0.85; }
     const dx = sx - A.root.position.x, dz = sz - A.root.position.z, d = Math.hypot(dx, dz);
-    if (d > 12) { A.root.position.set(sx, 0, sz); A.heading = P.heading; return; }
+    if (d > 12) { A.root.position.set(sx, groundY(sx, sz), sz); A.heading = P.heading; return; }
     let tvx = P.vel.x + dx * 4.2, tvz = P.vel.z + dz * 4.2;
     const m = Math.hypot(tvx, tvz); if (m > 5.4) { tvx *= 5.4 / m; tvz *= 5.4 / m; }
     if (d < 0.05 && P.speed < 0.1) { tvx = 0; tvz = 0; }
@@ -9325,7 +9351,7 @@ function updateCompanion(dt) {
     stepMove(A, dt);
     // when he turns, her slot swings across him: walk around him instead of through him
     { const ox = A.root.position.x - P.root.position.x, oz = A.root.position.z - P.root.position.z, od = Math.hypot(ox, oz), MIN = (typeof holdW !== 'undefined' && holdW > 0.25) ? 0.56 : 0.44;
-      if (od < MIN && od > 1e-4 && walkable(P.root.position.x + ox / od * MIN, P.root.position.z + oz / od * MIN)) A.root.position.set(P.root.position.x + ox / od * MIN, 0, P.root.position.z + oz / od * MIN); }
+      if (od < MIN && od > 1e-4 && walkable(P.root.position.x + ox / od * MIN, P.root.position.z + oz / od * MIN)) A.root.position.set(P.root.position.x + ox / od * MIN, A.root.position.y, P.root.position.z + oz / od * MIN); }
     if (A.speed < 0.25) {
         A.idleT = (A.idleT || 0) + dt;
         // Turn only gently inward when idle so clasped hands never break apart
@@ -9342,7 +9368,7 @@ function updateRemote(dt) {
     if (!S || A.mode === 'dance' || A.mode === 'hug' || A.mode === 'selfie' || A.mode === 'spin') return;
     if (A.mode === 'sit') return;
     const p = A.root.position, ox = p.x, oz = p.z;
-    p.x = damp(p.x, S.x, 10, dt); p.z = damp(p.z, S.z, 10, dt);
+    p.x = damp(p.x, S.x, 10, dt); p.z = damp(p.z, S.z, 10, dt); p.y = damp(p.y, groundY(p.x, p.z), 12, dt);
     A.vel.set((p.x - ox) / Math.max(dt, 1e-4), 0, (p.z - oz) / Math.max(dt, 1e-4));
     A.speed = damp(A.speed, S.s || 0, 8, dt);
     A.heading = dampA(A.heading, S.h, 10, dt);
@@ -9361,7 +9387,7 @@ function setSound(on) {
     soundWanted = on;
     Audio.setEnabled(on);
     Music.setOn(on);
-    if (on && Dance.on) Music.duck(true);
+    if (on && Dance.on) Music.duck(true, 'waltz');
     $('btn-sound').classList.toggle('on', on);
 }
 function abToB64(ab) {
@@ -9385,6 +9411,7 @@ function refreshNameTextures() {
         if (MAT.plaque) { drawPlaque(MAT.plaque.userData.canvas.getContext('2d'), 1024, 512); MAT.plaque.map.needsUpdate = true; }
         if (MAT.neon) { drawNeon(MAT.neon.userData.canvas.getContext('2d'), 1024, 384); MAT.neon.map.needsUpdate = true; }
         refreshNYBanner();
+        if (MAT.gateCrest) { drawGateCrest(MAT.gateCrest.map.image.getContext('2d'), 512, 256); MAT.gateCrest.map.needsUpdate = true; }
         if (MAT.danceFloor) { drawDanceFloor(MAT.danceFloor.userData.canvas.getContext('2d'), 1024); MAT.danceFloor.map.needsUpdate = true; }
     }, 250);
 }
@@ -9482,7 +9509,7 @@ function finishIntro(completedNaturally) {
     document.body.classList.remove('cine');
     document.body.classList.add('playing');
     if (IntroCine.story) { startTour(); return; }
-    if (!MP.open && !TRIAL_LOCKED && !ENGINE_MODE) Guide.go('west');
+    if (!MP.open && !TRIAL_LOCKED && !ENGINE_MODE) Guide.go(me.root.position.z > 12 ? 'rotunda' : 'west');
     showPersonalCrest();
     setTimeout(() => {
         showQuickHint();
@@ -11438,7 +11465,7 @@ const Jukebox = {
         if (!vid) { $('jb-st').textContent = 'YouTube линк буруу байна (жишээ: youtu.be/...)'; return; }
         if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); }
         if (!Audio.enabled) setSound(true);
-        Music.duck(true);
+        Music.duck(true, 'jb');
         if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.35);
         const startTs = startedAt || Date.now();
         const startSec = fromRemote && startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0;
@@ -11492,7 +11519,7 @@ const Jukebox = {
         this.clearYT();
         this.ensure();
         if (!Audio.enabled) setSound(true);
-        Music.duck(true); if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.4);
+        Music.duck(true, 'jb'); if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.0001, Audio.ctx.currentTime, 0.4);
         this.cur = { key, name, own };
         this.el.src = src; this.el.currentTime = 0;
         const p = this.el.play();
@@ -11555,7 +11582,7 @@ const Jukebox = {
         this.clearYT();
         const was = this.cur; this.cur = null;
         if (was && was.own && was.url) URL.revokeObjectURL(was.url);
-        Music.duck(false);
+        Music.duck(false, 'jb');
         if (Audio.ready && Audio.music) Audio.music.gain.setTargetAtTime(0.34, Audio.ctx.currentTime, 0.6);
         $('jb-st').textContent = '';
         if (local !== 'remote' && MP.open && was) MP.send({ t: 'jb-stop' });
@@ -12123,6 +12150,7 @@ const MoodSys = {
             if (NY.aurora) NY.aurora.forEach(a => a.m.visible = true);
             this.snowMul = 1.0; this.snowDrift = 0.5;
         }
+        if (dyn.hemi && dirLight) { dyn.lightBase = { hemi: dyn.hemi.intensity, dir: dirLight.intensity }; if (Dance.base) Dance.base = { ...dyn.lightBase }; }
         const b = $('btn-mood');
         if (b) { b.innerHTML = this.icons[mode]; b.title = 'Уур амьсгал: ' + this.names[mode] + ' (U)'; }
         showToast('Уур амьсгал:' + this.names[mode], 2200);
@@ -12326,8 +12354,9 @@ const PianoSys = {
         unlockMouse();
         Object.keys(Input.keys).forEach(k => Input.keys[k] = false);
         if (EmoteSys.open) EmoteSys.close();
+        this._wasMuted = !Audio.enabled; // V3: the piano needs sound, but leaving gives the player's mute back
         if (!Audio.enabled) setSound(true);
-        Music.duck(true);
+        Music.duck(true, 'piano');
         this.isOpen = true;
         this.step = 0;
         this.highlightGuide();
@@ -12339,7 +12368,9 @@ const PianoSys = {
         this.isOpen = false;
         document.body.classList.remove('piano-open');
         $('piano-panel').classList.add('hidden');
-        Music.duck(false);
+        if (this._wasMuted) setSound(false);
+        this._wasMuted = false;
+        Music.duck(false, 'piano');
     },
     onKeyCode(code) {
         const m = this.codeMap.get(code);
@@ -12360,10 +12391,10 @@ const PianoSys = {
     play(midi, fromRemote) {
         if (!fromRemote) {
             if (!Audio.ctx) Audio.init();
-            if (!Audio.enabled) { setSound(true); Music.duck(true); }
+            if (!Audio.enabled) { if (this.isOpen) this._wasMuted = true; setSound(true); Music.duck(true, 'piano'); }
             if (Audio.ctx && Audio.master) {
                 Audio.master.gain.cancelScheduledValues(Audio.ctx.currentTime);
-                Audio.master.gain.setValueAtTime(0.95, Audio.ctx.currentTime);
+                Audio.master.gain.setValueAtTime(0.9, Audio.ctx.currentTime); // same level setEnabled(true) uses
             }
         }
         if (Audio.ctx && Audio.enabled) {
@@ -13467,7 +13498,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
+    window.__AUDIT = { pickInteractable, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -13715,8 +13746,8 @@ function setupUI() {
     $('i-back').onclick = () => { if (Tour.on) stopTour(true); closeInspect(); };
     $('i-prev').onclick = () => { if (Tour.on) stopTour(true); inspectStep(-1); }; $('i-next').onclick = () => { if (Tour.on) stopTour(true); inspectStep(1); };
     $('i-sound').onclick = () => { const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { m.el.muted = !m.el.muted; if (!m.el.muted) m.el.play().catch(() => { }); updateSoundBtn(); } };
-    $('letter-voice').onplay=()=>Music.duck(true);
-    $('letter-voice').onpause=()=>Music.duck(false);
+    $('letter-voice').onplay=()=>Music.duck(true, 'voice');
+    $('letter-voice').onpause=()=>Music.duck(false, 'voice');
     $('ending-photo').onclick=requestShot;
     $('l-close').onclick = () => Tour.on ? tourRun() : closeLetter();
     $('letter').addEventListener('click', e => { if (e.target.id === 'letter' && !Tour.on) closeLetter(); });
@@ -13950,7 +13981,7 @@ window.__classicChars = (() => {
                     const d = F.last ? Math.hypot(pw.x - F.last.x, pw.z - F.last.z) : 0; F.last = { x: pw.x, z: pw.z };
                     A.speed = damp(A.speed, d > 2 ? 0 : Math.min(d / Math.max(dt, 1e-4), 4), 8, dt);   // > 2 m in a frame: a teleport, not a stride
                     if (d > 2 || A.speed < 0.05) A.heading = yaw; else A.heading = dampA(A.heading, yaw, 12, dt);
-                    A.root.position.set(pw.x, 0, pw.z);
+                    A.root.position.set(pw.x, groundY(pw.x, pw.z), pw.z); // story path crosses the approach bridge
                     if (snug && snugW > 0.001 && (A === HIM || A === HER)) { const k = (A === HIM ? 1 : -1) * snug.pull * snugW;
                         A.root.position.x += snug.ux * k; A.root.position.z += snug.uz * k;
                         if (d > 2 || A.speed < 0.05) A.heading += (A === HIM ? -0.08 : 0.11) * (snug.right ? 1 : -1) * snugW; }   // only when heading was just reset to yaw, so it never accumulates
@@ -14146,7 +14177,7 @@ async function startEngineMode() {
         try { refreshNames(); if (appearanceKey(next) !== appearanceKey(prev)) applyLook(); } catch (e) { console.warn('preview', e); }
         if (JSON.stringify(next.frames) !== JSON.stringify(prev.frames) || next.letter !== prev.letter || next.him !== prev.him || next.her !== prev.her) location.reload(); });
     let wasDancing = false;
-    setInterval(() => { const d = api.s.st.state === 'DANCING'; if (d !== wasDancing) { wasDancing = d; try { Music.duck(d); } catch (e) { } } }, 300);
+    setInterval(() => { const d = api.s.st.state === 'DANCING'; if (d !== wasDancing) { wasDancing = d; try { Music.duck(d, 'mpdance'); } catch (e) { } } }, 300);
     const panel = document.createElement('div');
     panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,88vw);background:rgba(30,14,20,.95);color:#f4e9ee;border:1px solid rgba(255,220,170,.4);border-radius:18px;padding:18px;font:15px system-ui;z-index:12;display:none';
     panel.innerHTML = '<b style="font-size:17px">💞 Хостойгоо холбогдох</b><p style="margin:8px 0 12px;opacity:.85">Нэг нь өрөө нээгээд гарсан кодоо нөгөөдөө хэлнэ. Нөгөө нь кодыг бичээд нэгдэнэ.</p>'
@@ -16171,6 +16202,25 @@ function buildPhase6Locations() {
     });
 }
 
+// Gate crest: names that would be squeezed below ~70% width fall back to initials.
+function drawGateCrest(g, w, h) {
+    const bg = g.createRadialGradient(w / 2, h / 2, 14, w / 2, h / 2, w * 0.48);
+    bg.addColorStop(0, '#5a1326'); bg.addColorStop(1, '#240710');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e5c176'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
+    g.strokeStyle = 'rgba(242,220,166,0.45)'; g.lineWidth = 2; g.strokeRect(26, 26, w - 52, h - 52);
+    g.fillStyle = '#f5dea6'; g.textAlign = 'center';
+    g.font = '600 22px Georgia, serif'; g.fillText("✦  L'AMOUR  ✦", w / 2, 76);
+    g.font = 'italic 700 48px Georgia, serif';
+    let names = coupleNames();
+    if (g.measureText(names).width > (w - 70) / 0.7) {
+        const ini = n => (String(n || '').trim()[0] || '·').toUpperCase();
+        names = `${ini(data.him)} ♡ ${ini(data.her)}`;
+    }
+    g.fillText(names, w / 2, 150, w - 70);
+    g.fillStyle = 'rgba(245,222,166,0.82)'; g.font = '600 22px Georgia, serif';
+    g.fillText(`${dateDots()}  •  Хайрын Ордон`, w / 2, 206, w - 70);
+}
 function buildCastleExterior() {
     const matStone = std({ color: 0xe6d9cc, roughness: 0.52, envMapIntensity: 0.4 });
     const matRoof = std({ color: 0x26324d, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.75 });
@@ -16296,7 +16346,6 @@ function buildCastleExterior() {
     // =========================================================================
     const matBurgundy = std({ color: 0x5c1428, roughness: 0.72, metalness: 0.08 });
     const matDoorWood = std({ color: 0x45121f, roughness: 0.48, metalness: 0.16 });
-    const matPine = std({ color: 0x153536, roughness: 0.85 });
     const matBanner = std({ color: 0x7b1730, roughness: 0.65, side: THREE.DoubleSide });
     const matLampBulb = new THREE.MeshBasicMaterial({ color: 0xffe19c, toneMapped: false });
 
@@ -16307,7 +16356,8 @@ function buildCastleExterior() {
         boxM(7.8, 0.26, 0.52, MAT.trim, side * 5.75, 6.45, 26.98);
         boxM(7.8, 0.12, 0.56, MAT.gold, side * 5.75, 6.18, 27.0);
         // Glowing arched facade windows on south palace wing
-        [4.0, 7.3].forEach(ox => archedWin(side * ox, 3.2, 27.18, 0));
+        archedWin(side * 7.3, 3.2, 27.18, 0); // a window at |x| 4.0 sat inside the gate turret (r 1.42 @ 4.35)
+        [6.1, 9.35].forEach(px => { boxM(0.36, 5.9, 0.22, MAT.trim, side * px, 3.25, 27.22); boxM(0.48, 0.2, 0.3, MAT.gold, side * px, 6.05, 27.24); });
     });
     // Upper pediment & Royal Balcony above the Grand Gate
     boxM(4.6, 2.55, 0.62, matStone, 0, 5.25, 26.95);
@@ -16317,6 +16367,10 @@ function buildCastleExterior() {
     // Balcony golden railing posts
     for (let bx = -2.1; bx <= 2.15; bx += 0.52) cyl(0.03, 0.03, 0.92, 6, MAT.gold, bx, 6.0, 28.18);
     boxM(4.5, 0.07, 0.08, MAT.gold, 0, 6.46, 28.18);
+    [-2.2, 2.2].forEach(bx => { // side rails so the balcony reads closed from both obliques
+        boxM(0.08, 0.07, 1.25, MAT.gold, bx, 6.46, 27.6);
+        [27.25, 27.7].forEach(bz => cyl(0.03, 0.03, 0.92, 6, MAT.gold, bx, 6.0, bz));
+    });
     archedWin(0, 6.85, 27.25, 0);
 
     // Two Grand Flanking Gatehouse Turrets + Fluttering Royal Flags
@@ -16331,28 +16385,23 @@ function buildCastleExterior() {
     });
 
     // Couple's Golden Crest Medallion above the Grand Gate
-    const crestTex = canvasTex(512, 256, (g, w, h) => {
-        const bg = g.createRadialGradient(w / 2, h / 2, 14, w / 2, h / 2, w * 0.48);
-        bg.addColorStop(0, '#5a1326'); bg.addColorStop(1, '#240710');
-        g.fillStyle = bg; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#e5c176'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
-        g.strokeStyle = 'rgba(242,220,166,0.45)'; g.lineWidth = 2; g.strokeRect(26, 26, w - 52, h - 52);
-        g.fillStyle = '#f5dea6'; g.textAlign = 'center';
-        g.font = '600 22px Georgia, serif'; g.fillText("✦  L'AMOUR  ✦", w / 2, 76);
-        g.font = 'italic 700 48px Georgia, serif'; g.fillText(coupleNames(), w / 2, 150, w - 70);
-        g.fillStyle = 'rgba(245,222,166,0.82)'; g.font = '600 22px Georgia, serif';
-        g.fillText(`${dateDots()}  •  Хайрын Ордон`, w / 2, 206, w - 70);
-    });
+    const crestTex = canvasTex(512, 256, drawGateCrest);
     const crestMat = std({ map: crestTex, roughness: 0.35, metalness: 0.25, emissive: 0x3a1c0c, emissiveIntensity: 0.35 });
+    MAT.gateCrest = crestMat;
     boxM(2.95, 1.38, 0.14, MAT.gold, 0, 4.78, 27.22);
     mesh(new THREE.PlaneGeometry(2.76, 1.22), crestMat, 0, 4.78, 27.31);
     glowS.add(0, 4.8, 27.6, 2.2, 0xffd28c, 0.2, 0.55);
 
     // Grand Double Wooden Doors with Burnished Gold Handles (swing open automatically & in Opening)
+    [-1, 1].forEach(side => {
+        boxM(0.4, 4.1, 0.62, MAT.trim, side * 1.88, 2.05, 26.95);
+        boxM(0.5, 0.22, 0.7, MAT.gold, side * 1.88, 4.02, 26.98);
+    });
     dyn.mainGateDoors = [-1, 1].map(side => {
         const pv = new THREE.Group();
         pv.position.set(side * 1.68, 0, 26.92);
         scene.add(pv);
+        [0.55, 2.0, 3.45].forEach(hy => cyl(0.045, 0.045, 0.3, 8, MAT.gold, 0, hy, 0, pv));
         boxM(1.66, 3.98, 0.18, matDoorWood, -side * 0.83, 1.99, 0, pv);
         boxM(1.52, 3.82, 0.2, MAT.gold, -side * 0.83, 1.99, 0, pv);
         boxM(1.36, 3.64, 0.22, matDoorWood, -side * 0.83, 1.99, 0, pv);
@@ -16365,31 +16414,79 @@ function buildCastleExterior() {
     });
     dyn.mainGateOpen = 0;
 
-    // Grand Stone Entrance Threshold & Red Velvet Carpet with Gold Trim (z = 26.9 -> 54.5)
+    // Grand Stone Entrance Threshold (groundY follows its 6 cm top)
     boxM(4.4, 0.06, 2.2, MAT.trim, 0, 0.03, 27.9);
-    const carpet = boxM(3.2, 0.028, 27.6, matBurgundy, 0, 0.014, 40.7); carpet.receiveShadow = true;
-    [-1.56, 1.56].forEach(cx => boxM(0.07, 0.036, 27.6, MAT.gold, cx, 0.018, 40.7));
+    // Red velvet carpet with gold trim across threshold & forecourt only (z 26.9 -> 36.5); the forest keeps a flagstone path
+    const carpet = boxM(3.2, 0.028, 9.6, matBurgundy, 0, 0.014, 31.7); carpet.receiveShadow = true;
+    [-1.56, 1.56].forEach(cx => boxM(0.07, 0.036, 9.6, MAT.gold, cx, 0.018, 31.7));
 
     // Forecourt Plaza paved apron (z = 27.8 -> 35.8)
     const plaza = mesh(new THREE.PlaneGeometry(20.0, 8.6), MAT.trim, 0, 0.004, 31.8);
     plaza.rotation.x = -Math.PI / 2; plaza.receiveShadow = true;
 
-    // Golden Light Trail guiding the eye along the Red Carpet
+    // Snowy flagstone path through the forest (8 rows of stones per tile so it repeats seamlessly along z)
+    const flagTex = canvasTex(256, 512, (g, w, h) => {
+        let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        g.fillStyle = '#4d4652'; g.fillRect(0, 0, w, h);
+        for (let row = 0; row < 8; row++) {
+            const y = row * h / 8;
+            for (let x = -r() * 60; x < w;) {
+                const sw = 50 + r() * 70, v = (138 + r() * 42) | 0;
+                g.fillStyle = `rgb(${v},${v - 8},${v + 2})`; g.fillRect(x + 3, y + 3, sw - 6, h / 8 - 6);
+                x += sw;
+            }
+        }
+        g.fillStyle = 'rgba(236,242,250,.55)'; for (let i = 0; i < 320; i++) g.fillRect(r() * w, r() * h, 2 + r() * 6, 2 + r() * 4);
+    });
+    const flagMat = std({ map: flagTex, roughness: 0.9 });
+    const flagPath = (z0, z1) => {
+        const L = z1 - z0, geo = new THREE.PlaneGeometry(3.3, L), uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * L / 6.6);
+        const m = mesh(geo, flagMat, 0, 0.006, (z0 + z1) / 2); m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
+    };
+    flagPath(36.5, BRIDGE.z0); flagPath(BRIDGE.z1, 54.5);
+
+    // Low humpback stone bridge over a frozen stream (deck top = bridgeH, the same profile groundY uses)
+    const matBr = std({ color: 0xb4aaa4, roughness: 0.82 });
+    {
+        const N = 18, W = BRIDGE.w, span = BRIDGE.z1 - BRIDGE.z0;
+        for (let k = 0; k < N; k++) {
+            const za = BRIDGE.z0 + span * k / N, zb = BRIDGE.z0 + span * (k + 1) / N;
+            const ya = bridgeH(za), yb = bridgeH(zb), L = Math.hypot(zb - za, yb - ya) + 0.02;
+            const rx = -Math.atan2(yb - ya, zb - za), zm = (za + zb) / 2, ym = (ya + yb) / 2;
+            boxM(2 * W + 0.56, 0.22, L, matBr, 0, ym - 0.11, zm).rotation.x = rx;                    // deck
+            [-1, 1].forEach(sd => {
+                boxM(0.26, 0.78, L, matBr, sd * (W + 0.15), ym + 0.17, zm).rotation.x = rx;            // parapet
+                boxM(0.36, 0.07, L + 0.01, MAT.trim, sd * (W + 0.15), ym + 0.59, zm).rotation.x = rx;  // coping
+            });
+        }
+        // Piers on both banks and a keystone band under the crown
+        [BRIDGE.zc - 2.1, BRIDGE.zc + 2.1].forEach(pz => boxM(2 * W + 0.62, bridgeH(pz) - 0.2, 0.6, matBr, 0, (bridgeH(pz) - 0.2) / 2, pz));
+        [-1, 1].forEach(sd => boxM(0.3, 0.12, 0.5, MAT.gold, sd * (W + 0.29), BRIDGE.h - 0.12, BRIDGE.zc));
+        // Frozen stream running east-west under the bridge, with snow banks
+        const ice = mesh(new THREE.PlaneGeometry(64, 3.6), std({ color: 0x9cc3dc, roughness: 0.12, metalness: 0.15, emissive: 0x0f2638, emissiveIntensity: 0.55 }), 0, 0.012, BRIDGE.zc);
+        ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true;
+        const bankGeo = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+        [BRIDGE.zc - 2.05, BRIDGE.zc + 2.05].forEach(bz => { const bk = mesh(bankGeo, matSnowCap, 0, 0, bz); bk.scale.set(32, 0.3, 0.6); bk.receiveShadow = true; });
+    }
+
+    // Golden light trail along the path (skips the bridge, where the parapets carry the light)
     for (let z = 29.0; z <= 52.0; z += 2.0) {
+        if (z > BRIDGE.z0 - 0.5 && z < BRIDGE.z1 + 0.5) continue;
         [-1.65, 1.65].forEach(lx => glowS.add(lx, 0.12, z, 0.42, 0xffd58e, 0.6, 0.8));
     }
 
-    // Rose Path bushes lining the Red Carpet approaching the Grand Gate (z = 29.2 -> 38.5)
-    for (let z = 29.5; z <= 38.5; z += 1.5) {
-        [-2.35, 2.35].forEach(rx => {
-            for (let k = 0; k < 4; k++) {
-                addRose(rx + rand(-0.35, 0.35), 0.22 + rand(0, 0.28), z + rand(-0.35, 0.35), rand(0.065, 0.095));
-                addLeaf(rx + rand(-0.38, 0.38), 0.16 + rand(0, 0.2), z + rand(-0.38, 0.38), 0.08);
-            }
-        });
-    }
+    // Roses grouped at the entrance (forecourt) and around the meeting point at the foot of the bridge
+    const roseBed = (x, z, n) => {
+        for (let k = 0; k < n; k++) {
+            addRose(x + rand(-0.35, 0.35), 0.22 + rand(0, 0.28), z + rand(-0.35, 0.35), rand(0.065, 0.095));
+            addLeaf(x + rand(-0.38, 0.38), 0.16 + rand(0, 0.2), z + rand(-0.38, 0.38), 0.08);
+        }
+    };
+    for (let z = 29.5; z <= 36.5; z += 1.5) [-2.35, 2.35].forEach(rx => roseBed(rx, z, 4));
+    for (let z = 46.0; z <= 48.4; z += 0.8) [-3.15, 3.15].forEach(rx => roseBed(rx, z, 3));
 
-    // Lantern Street: 7 pairs of ornate golden street lanterns with warm halos & snow pools
+    // Lantern Street: 6 pairs, irregular rhythm (street, meeting point, bridge newels, forecourt); heads above face height
     const approachHaze = canvasTex(128, 128, c => {
         const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
         g.addColorStop(0, 'rgba(255,235,159,.92)');
@@ -16401,22 +16498,23 @@ function buildCastleExterior() {
     const approachPoolMat = new THREE.MeshBasicMaterial({ map: approachHaze, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 });
     const approachPoolGeo = new THREE.PlaneGeometry(3.6, 3.6);
     dyn.approachLamps = [];
-    for (let i = 0; i < 7; i++) {
-        const lz = 49.5 - i * 3.1;
+    [[2.55, 53.4], [2.75, 49.6], [BRIDGE.w + 0.15, BRIDGE.z1 + 0.1, 1], [BRIDGE.w + 0.15, BRIDGE.z0 - 0.1, 1], [2.7, 34.4], [3.7, 30.4]].forEach(([ax, lz, newel], i) => {
         for (const side of [-1, 1]) {
-            const lx = side * 2.55;
-            cyl(0.06, 0.08, 1.55, 8, MAT.gold, lx, 0.78, lz);
-            boxM(0.32, 0.24, 0.32, matStone, lx, 0.12, lz);
-            const bulb = mesh(new THREE.SphereGeometry(0.14, 10, 8), matLampBulb, lx, 1.68, lz);
-            mesh(new THREE.ConeGeometry(0.22, 0.2, 8), MAT.gold, lx, 1.92, lz);
+            const lx = side * ax, base = newel ? 0.99 : 0, ph = newel ? 1.1 : 2.0;
+            if (newel) { boxM(0.44, 0.95, 0.44, matBr, lx, 0.475, lz); boxM(0.52, 0.08, 0.52, MAT.trim, lx, 0.99, lz); }
+            else boxM(0.32, 0.24, 0.32, matStone, lx, 0.12, lz);
+            cyl(0.06, 0.08, ph, 8, MAT.gold, lx, base + ph / 2, lz);
+            const by = base + ph + 0.12;
+            const bulb = mesh(new THREE.SphereGeometry(0.14, 10, 8), matLampBulb, lx, by, lz);
+            mesh(new THREE.ConeGeometry(0.22, 0.2, 8), MAT.gold, lx, by + 0.24, lz);
             const sp = new THREE.Sprite(approachSpriteMat);
-            sp.position.set(lx, 1.68, lz); sp.scale.setScalar(1.65); scene.add(sp);
+            sp.position.set(lx, by, lz); sp.scale.setScalar(1.3); scene.add(sp);
             const pool = new THREE.Mesh(approachPoolGeo, approachPoolMat);
             pool.rotation.x = -Math.PI / 2; pool.position.set(lx, 0.025, lz); scene.add(pool);
             dyn.approachLamps.push({ idx: i, bulb, sp, pool });
-            obstacles.push({ t: 'c', x: lx, z: lz, r: 0.24 });
+            obstacles.push({ t: 'c', x: lx, z: lz, r: newel ? 0.3 : 0.24 });
         }
-    }
+    });
     dyn.approachHalo = new THREE.PointLight(0xffc079, 2.8, 18, 1.4);
     dyn.approachHalo.position.set(0, 3.8, 30.5);
     scene.add(dyn.approachHalo);
@@ -16437,35 +16535,46 @@ function buildCastleExterior() {
         mesh(new THREE.PlaneGeometry(1.26, 0.5), std({ map: tex, roughness: 0.4 }), 0, 1.52, 0.045, grp);
     };
     mkPlaque('Цайзын Гол Хаалга', 'Хайрын Үндсэн Ордон', 4.35, 29.8, -0.28);
-    mkPlaque('Дэнлүүт Гудамж', 'Сарнайн Зам →', -4.35, 42.8, 0.28);
+    mkPlaque('Дэнлүүт Гудамж', 'Сарнайн Зам →', -4.1, 51.2, 0.28); // z 42.8 is now the frozen stream
 
-    // Snowy Forest flanking the approach (InstancedMesh for crisp FPS & Progressive Discovery)
-    const fTreePos = [];
-    for (let i = 0; i < 18; i++) {
-        const z = 32.0 + (i % 9) * 3.1;
-        const side = i < 9 ? -1 : 1;
-        fTreePos.push([side * (6.5 + (i % 3) * 2.2), z, 4.2 + (i % 4) * 0.9]);
-        fTreePos.push([side * (10.8 + (i % 3) * 2.2), z - 1.2, 5.0 + (i % 3) * 1.1]);
-    }
+    // Snowy forest in three depths: near (big, dark, framing the castle), mid, far (small, mist-blue).
+    // Seeded so every visit gets the same forest; keeps the path, forecourt, stream and plaque clear.
+    let fSeed = 20261217; const fr = () => (fSeed = (fSeed * 16807) % 2147483647) / 2147483647;
+    const trees = [];
+    const clearAt = (x, z) => (Math.abs(z - BRIDGE.zc) < 2.7 && Math.abs(x) < 34) || (Math.abs(x) < 4.6 && z < 59.5) || // 59.5: the opening crane shot rises to z 55.6, y 5.8
+        (Math.abs(x) < 10.6 && z < 36.8) || (Math.abs(x + 4.1) < 1.3 && Math.abs(z - 51.2) < 1.3);
+    const plant = (n, xMin, xMax, zMin, zMax, hMin, hMax, depth, gap) => {
+        for (let tries = 0, k = 0; k < n && tries < n * 60; tries++) {
+            const x = (fr() < 0.5 ? -1 : 1) * (xMin + fr() * (xMax - xMin)), z = zMin + fr() * (zMax - zMin);
+            if (clearAt(x, z) || trees.some(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 < gap * gap)) continue;
+            trees.push([x, z, hMin + fr() * (hMax - hMin), depth]); k++;
+        }
+    };
+    plant(22, 4.9, 8.0, 31.0, 58.0, 5.6, 7.6, 0, 2.3);   // near
+    plant(34, 8.0, 15.0, 30.5, 62.0, 4.4, 6.2, 1, 2.0);  // mid
+    plant(46, 15.0, 30.0, 29.5, 68.0, 3.4, 5.2, 2, 2.2); // far
+    plant(14, 0.0, 14.0, 57.0, 67.0, 4.0, 6.4, 1, 2.1);  // closes the street behind the start
+    const fDepthCol = [0x0d2425, 0x153536, 0x2b4a57].map(c => new THREE.Color(c));
     const fCone = new THREE.ConeGeometry(1, 1, 8);
-    const fCount = fTreePos.length * 4;
-    const fNeedles = new THREE.InstancedMesh(fCone, matPine, fCount);
-    const fFrost = new THREE.InstancedMesh(fCone, matSnowCap, fCount);
+    const fNeedles = new THREE.InstancedMesh(fCone, std({ color: 0xffffff, roughness: 0.85 }), trees.length * 4);
+    const fFrost = new THREE.InstancedMesh(fCone, matSnowCap, trees.length * 4);
+    const fTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.22, 1, 7), MAT.trunk, trees.length);
     const fTmp = new THREE.Object3D();
     let fi = 0;
-    fTreePos.forEach(([fx, fz, fh]) => {
-        cyl(0.14, 0.22, fh * 0.35, 7, MAT.trunk, fx, fh * 0.18, fz);
+    trees.forEach(([fx, fz, fh, depth], ti) => {
+        fTmp.position.set(fx, fh * 0.18, fz); fTmp.scale.set(1, fh * 0.35, 1); fTmp.updateMatrix(); fTrunks.setMatrixAt(ti, fTmp.matrix);
         for (let t = 0; t < 4; t++) {
             const u = t / 4, r = (1.02 - u * 0.60) * (fh / 5.1), ch = fh * 0.30, cy = fh * (0.34 + u * 0.21);
             fTmp.position.set(fx, cy, fz); fTmp.scale.set(r, ch, r); fTmp.updateMatrix();
-            fNeedles.setMatrixAt(fi, fTmp.matrix);
+            fNeedles.setMatrixAt(fi, fTmp.matrix); fNeedles.setColorAt(fi, fDepthCol[depth]);
             fTmp.position.set(fx, cy + ch * 0.36, fz); fTmp.scale.set(r * 0.44, ch * 0.22, r * 0.44); fTmp.updateMatrix();
             fFrost.setMatrixAt(fi++, fTmp.matrix);
         }
+        if (depth === 0) blocker(1.6, 5.0, 1.6, fx, 2.6, fz); // keep the follow camera out of the near crowns
     });
-    fNeedles.instanceMatrix.needsUpdate = true; fFrost.instanceMatrix.needsUpdate = true;
-    fNeedles.frustumCulled = false; fFrost.frustumCulled = false;
-    S.add(fNeedles, fFrost);
+    fNeedles.instanceMatrix.needsUpdate = true; fFrost.instanceMatrix.needsUpdate = true; fTrunks.instanceMatrix.needsUpdate = true;
+    fNeedles.frustumCulled = false; fFrost.frustumCulled = false; fTrunks.frustumCulled = false;
+    S.add(fNeedles, fFrost, fTrunks);
 }
 const ESTATE_FENCE_SEGS = [
     [10.0, -27.4, 10.0, -42.2],   // West rink edge north of terrace gate
@@ -21693,14 +21802,14 @@ function loop() {
                 }
             }
         }
-        if (dyn.hemi && dirLight) {
-            const waltzDim = Tour.stage === 'waltz';
-            dyn.hemi.intensity = damp(dyn.hemi.intensity, waltzDim ? 0.16 : 0.38, 3.2, dt);
-            dirLight.intensity = damp(dirLight.intensity, waltzDim ? 0.22 : 0.55, 3.2, dt);
+    }
+    if (dyn.hemi && dirLight && !Dance.base && !(GazeboScene.dimT > 0.002)) {
+        const LB = dyn.lightBase || { hemi: 0.38, dir: 0.55 }, waltzDim = Tour.on && Tour.stage === 'waltz';
+        const th = waltzDim ? LB.hemi * 0.42 : Math.max(LB.hemi, dyn.dreamHemi || 0), td = waltzDim ? LB.dir * 0.4 : LB.dir;
+        if (Math.abs(dyn.hemi.intensity - th) > 0.002 || Math.abs(dirLight.intensity - td) > 0.002) {
+            dyn.hemi.intensity = damp(dyn.hemi.intensity, th, 3.2, dt);
+            dirLight.intensity = damp(dirLight.intensity, td, 3.2, dt);
         }
-    } else if (dyn.hemi && dirLight && (Math.abs(dyn.hemi.intensity - 0.38) > 0.01 || Math.abs(dirLight.intensity - 0.55) > 0.01)) {
-        dyn.hemi.intensity = damp(dyn.hemi.intensity, 0.38, 3.2, dt);
-        dirLight.intensity = damp(dirLight.intensity, 0.55, 3.2, dt);
     }
     if (playing()) {
         readMove(); updatePlayer(dt);
@@ -21811,8 +21920,7 @@ function loop() {
     if (typeof RomSys !== 'undefined' && RomSys.on && RomSys.id === 'umbrella' && RomSys.props && RomSys.props.umb) {
         const _wr = HIM.arms.R.wr;
         _wr.updateWorldMatrix(true, false);
-        const _uw = new THREE.Vector3(0, -0.06, 0.01).applyMatrix4(_wr.matrixWorld);
-        RomSys.props.umb.position.copy(_uw);
+        RomSys.props.umb.position.set(0, -0.06, 0.01).applyMatrix4(_wr.matrixWorld); // no per-frame Vector3
         RomSys.props.umb.rotation.set(0, HIM.heading, 0);
         RomSys.props.umb.updateMatrixWorld(true);
     }
@@ -21901,13 +22009,15 @@ function loop() {
             if (avg > (IS_MOBILE ? 1 / 27 : 1 / 24)) {
                 PERF.good = 0;
                 document.body.classList.add('low-q');
-                if (!PERF.shadowsOff) { PERF.shadowsOff = true; dirLight.castShadow = false; renderer.shadowMap.enabled = false; }
+                // shortcut: slow frames refresh shadows every 5th frame instead of switching them off; toggling shadowMap.enabled /
+                // castShadow recompiled every material (11-12 s freezes that could repeat). Upgrade: a real shadow LOD if 1/5 is still too slow.
+                if (!PERF.shadowsOff) { PERF.shadowsOff = true; renderer.shadowMap.autoUpdate = false; }
                 const nextPr = Math.max(PERF.min, +(pr * 0.90).toFixed(2));
                 if (pr - nextPr > 0.04) { renderer.setPixelRatio(nextPr); onResize(); }
             } else if (avg < (IS_MOBILE ? 1 / 38 : 1 / 48)) {
                 PERF.good++;
                 if (PERF.good>=10 && PERF.shadowsOff && !IS_MOBILE && QUALITY==='high') {
-                    PERF.shadowsOff=false; dirLight.castShadow=true; renderer.shadowMap.enabled=true;
+                    PERF.shadowsOff=false; renderer.shadowMap.autoUpdate=true;
                     document.body.classList.remove('low-q'); PERF.good=0;
                 }
                 if (PERF.good >= 3 && pr < PERF.cap - 0.04) {
@@ -21917,12 +22027,15 @@ function loop() {
                 }
             } else PERF.good = 0;
         }
+        if (PERF.shadowsOff && frameN % 5 === 0) renderer.shadowMap.needsUpdate = true;
     }
     if (!Selfie.on && (Math.round(innerWidth) !== _lastRW || Math.round(innerHeight) !== _lastRH)) onResize();
     if (!IntroCine.on && dyn.mainGateDoors && me) {
-        const gd = Math.hypot(me.root.position.x, me.root.position.z - 26.92);
-        const targetOpen = gd < 4.6 ? 1 : 0;
-        dyn.mainGateOpen = damp(dyn.mainGateOpen || 0, targetOpen, 4.5, dt);
+        // IntroCine.gate.update drives the leaves during the opening; free walking owns them otherwise.
+        let gd = Math.hypot(me.root.position.x, me.root.position.z - 26.92);
+        if (partner && partner.root.visible) gd = Math.min(gd, Math.hypot(partner.root.position.x, partner.root.position.z - 26.92));
+        dyn.mainGateWant = gd < 4.6 ? 1 : gd > 5.6 ? 0 : (dyn.mainGateWant ?? 0);
+        dyn.mainGateOpen = damp(dyn.mainGateOpen || 0, dyn.mainGateWant, 4.5, dt);
         dyn.mainGateDoors.forEach((door, i) => { door.rotation.y = (i ? 1 : -1) * 1.48 * dyn.mainGateOpen; });
     }
     // Reuse the camera light. Keep it off-axis to model cheeks and lapels.
@@ -22481,10 +22594,8 @@ const Phase8 = (() => {
             }
             if (Winter && Winter.hearts && Winter.hearts.got.size >= 6) completeMission('hearts6');
         }
-        if (state.dreamLight && dyn.hemi && dirLight && (!Tour.on || Tour.stage !== 'waltz')) {
-            dyn.hemi.color.setHex(0xffdfa8);
-            dyn.hemi.intensity = damp(dyn.hemi.intensity, 0.56, 2.5, dt);
-        }
+        dyn.dreamHemi = state.dreamLight ? 0.56 : 0;
+        if (state.dreamLight && dyn.hemi && (!Tour.on || Tour.stage !== 'waltz')) dyn.hemi.color.setHex(0xffdfa8);
         if (state.randBarT > 0) {
             state.randBarT -= dt;
             if (state.randBarT <= 0 && $('rand-ev-bar')) $('rand-ev-bar').classList.remove('show');
