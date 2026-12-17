@@ -139,7 +139,7 @@ const ST = `const I = A.IntroCine, $ = id => document.getElementById(id), c = $(
     cam: A.camera.position.toArray().map(v => +v.toFixed(2)), mode: A.Cam.mode, center: c && c.classList.contains('show') ? $('ic-c-main').textContent : '',
     title: $('ic-title').textContent, cardHidden: $('intro-cine').classList.contains('hidden'), cine: document.body.classList.contains('cine'),
     playing: document.body.classList.contains('playing'), snd: !!A.Audio.enabled, lamps: (A.dyn.approachLamps || []).filter(L => L.sp.visible).length,
-    tour: !!A.Tour?.on, guide: !!A.Guide?.tgt, hold: !!A.IntroCine.joined, calm: !!A.IntroCine.calm, fxr: document.body.classList.contains('fx-reduced') };`;
+    tour: !!A.Tour?.on, guide: !!A.Guide?.tgt, hold: !!A.IntroCine.joined, calm: !!A.IntroCine.calm, fxr: document.body.classList.contains('fx-reduced'), room: document.getElementById('loc-pill-txt')?.textContent, pillShown: !!document.getElementById('loc-pill')?.offsetParent, mz: A.me ? +A.me.root.position.z.toFixed(1) : null };`;
 async function introPlay(b, dir, opt) {
   fs.mkdirSync(dir, { recursive: true });
   const log = []; let i = 0, nextClicked = false, choiceAt = null, skipped = false; const t0 = Date.now();
