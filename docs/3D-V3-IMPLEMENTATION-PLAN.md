@@ -295,7 +295,7 @@ AUDIT_OUT_DIR="$run/timeout" AUDIT_READY_TIMEOUT_MS=1 node audit-fixes-only.mjs
 |---|---|---|
 | 0 | Нөөц, координат, суурь хэмжилт | PASS (desktop Chrome; утас NOT RUN) — `docs/3D-V3-P00-REPORT.md` |
 | 1 | Фасадын зургаан өнцөг, хаалганы туршилт | PASS (скриптээр алхсан; утас NOT RUN) — `docs/3D-V3-P01-REPORT.md` |
-| 2 | Гүүрийн гурван цэг, хоёр чиглэлийн алхалт | NOT RUN |
+| 2 | Гүүрийн гурван цэг, хоёр чиглэлийн алхалт | PASS (desktop скрипт; хөтлөлцөх, утас, хөлийн IK NOT RUN) — `docs/3D-V3-P02-REPORT.md` |
 | 3 | Таван агшин, skip, бүтэн нээлтийн бичлэг | NOT RUN |
 | 4 | Маршрут, үйлдэл, төөрсөн цэгийн бүртгэл | NOT RUN |
 | 5 | Төв танхим, шат, вальс, селфи | NOT RUN |

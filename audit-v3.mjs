@@ -18,7 +18,7 @@ const ROLE = arg('role', 'him'), MODE = arg('mode', 'free');
 const PERF_SEC = Number(arg('perf-sec', 30)), SETTLE_SEC = Number(arg('settle-sec', 10));
 const RUN = arg('run', new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15));
 const OUT = path.resolve(arg('out', path.join('audit_v3', PHASE, RUN, SET)));
-const URL_ = `${BASE}/templates/3d.html?slug=${SLUG}${arg('qs', '') ? '&' + arg('qs') : ''}`;
+const URL_ = `${BASE}/${arg('page', 'templates/3d.html')}?slug=${SLUG}${arg('qs', '') ? '&' + arg('qs') : ''}`;
 fs.mkdirSync(OUT, { recursive: true });
 
 const CHROME = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe',

@@ -4375,6 +4375,10 @@ function buildParticles() {
 }
 
 /* ---------- walkable area + collisions ---------- */
+// Low humpback stone bridge over the frozen stream between the forecourt and the meeting point.
+// Deck top = bridgeH(z) for |x| <= BRIDGE.w; parapets stand just outside that.
+const BRIDGE = { z0: 37.9, z1: 45.1, zc: 41.5, h: 0.72, w: 1.62 };
+function bridgeH(z) { const u = (z - BRIDGE.zc) / ((BRIDGE.z1 - BRIDGE.z0) / 2); return Math.abs(u) < 1 ? BRIDGE.h * Math.cos(u * Math.PI / 2) : 0; }
 function walkable(x, z) {
     if (x * x + z * z <= 10.45 * 10.45) return true;
     const ax = Math.abs(x), az = Math.abs(z);
@@ -4387,7 +4391,7 @@ function walkable(x, z) {
     if (z >= 12.2 && z <= 26.1 && ax <= 9.0) return true;           // restaurant
     if (z >= 25.4 && z <= 28.6 && ax <= 1.78) return true;          // Grand Castle Gate threshold
     if (z >= 27.8 && z <= 35.8 && ax <= 9.4) return true;           // Grand Forecourt Plaza
-    if (z >= 35.0 && z <= 54.0 && ax <= 3.5) return true;           // Rose Path & Lantern Street
+    if (z >= 35.0 && z <= 54.0 && ax <= 3.5 && !(ax > BRIDGE.w && z > BRIDGE.z0 - 0.3 && z < BRIDGE.z1 + 0.3)) return true; // Rose Path & Lantern Street (narrowed to the bridge deck over the stream)
     if (x >= 8.7 && x <= 10.4 && z <= -18.6 && z >= -21.4) return true; // gate in the terrace's east balustrade
     if (x <= -8.7 && x >= -10.4 && z <= -18.6 && z >= -21.4) return true; // gate in the terrace's west balustrade (Romantic Garden)
     if (x <= -10.2 && x >= -38.5 && z <= -9.5 && z >= -36.5) return true; // West Romantic Garden courtyard
@@ -5840,11 +5844,10 @@ function poseLoco(A, t, dt, ext) {
 }
 
 function groundY(x, z) {
-    // Grand Castle South Entrance stone steps (z = 26.85..28.55, |x| < 3.6)
-    if (Math.abs(x) < 3.6 && z > 26.85 && z < 28.55) {
-        const u = 1 - Math.abs((z - 27.7) / 0.85);
-        return 0.14 * clamp(u, 0, 1);
-    }
+    const ax = Math.abs(x);
+    // Gate threshold slab (4.4 x 0.06 x 2.2 at z 27.9) with a 15 cm ease onto it
+    if (ax < 2.2 && z > 26.8 && z < 29.0) return 0.06 * clamp(Math.min(z - 26.8, 29.0 - z, 2.2 - ax) / 0.15, 0, 1);
+    if (ax < BRIDGE.w + 0.3 && z > BRIDGE.z0 && z < BRIDGE.z1) return bridgeH(z);
     return 0;
 }
 
@@ -8503,8 +8506,9 @@ const IntroCine = {
         // Player stays at z = 46.5 until Scene 5, then walks smoothly through Grand Gate (z = 26.92 -> 24.8)
         const baseZ = 46.5 - 21.7 * walkU;
         const sep = 0.34 - 0.08 * turnNorth;
-        me.root.position.set(mySide * sep, 0, baseZ);
-        partner.root.position.set(pSide * sep, 0, 35.5 + 11.0 * approach - 21.7 * walkU);
+        const pZ = 35.5 + 11.0 * approach - 21.7 * walkU;
+        me.root.position.set(mySide * sep, groundY(mySide * sep, baseZ), baseZ);
+        partner.root.position.set(pSide * sep, groundY(pSide * sep, pZ), pZ);
 
         // Headings: face each other during Scene 3 encounter, then face North (-Z = Math.PI) toward Grand Castle
         let myH = Math.PI;
@@ -9299,7 +9303,7 @@ function updatePlayer(dt) {
     // online the partner is a real body too: keep a little space instead of walking through them
     if (MP.open && partner.mode === 'loco') {
         const p = A.root.position, q = partner.root.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), MIN = 0.42;
-        if (d < MIN && d > 1e-4 && walkable(q.x + dx / d * MIN, q.z + dz / d * MIN)) p.set(q.x + dx / d * MIN, 0, q.z + dz / d * MIN);
+        if (d < MIN && d > 1e-4 && walkable(q.x + dx / d * MIN, q.z + dz / d * MIN)) p.set(q.x + dx / d * MIN, groundY(q.x + dx / d * MIN, q.z + dz / d * MIN), q.z + dz / d * MIN);
     }
 }
 function slotFor(P, A) {
@@ -9317,7 +9321,7 @@ function updateCompanion(dt) {
     let [sx, sz] = slotFor(P, A);
     if (!walkable(sx, sz)) { sx = P.root.position.x - Math.sin(P.heading) * 0.85; sz = P.root.position.z - Math.cos(P.heading) * 0.85; }
     const dx = sx - A.root.position.x, dz = sz - A.root.position.z, d = Math.hypot(dx, dz);
-    if (d > 12) { A.root.position.set(sx, 0, sz); A.heading = P.heading; return; }
+    if (d > 12) { A.root.position.set(sx, groundY(sx, sz), sz); A.heading = P.heading; return; }
     let tvx = P.vel.x + dx * 4.2, tvz = P.vel.z + dz * 4.2;
     const m = Math.hypot(tvx, tvz); if (m > 5.4) { tvx *= 5.4 / m; tvz *= 5.4 / m; }
     if (d < 0.05 && P.speed < 0.1) { tvx = 0; tvz = 0; }
@@ -9325,7 +9329,7 @@ function updateCompanion(dt) {
     stepMove(A, dt);
     // when he turns, her slot swings across him: walk around him instead of through him
     { const ox = A.root.position.x - P.root.position.x, oz = A.root.position.z - P.root.position.z, od = Math.hypot(ox, oz), MIN = (typeof holdW !== 'undefined' && holdW > 0.25) ? 0.56 : 0.44;
-      if (od < MIN && od > 1e-4 && walkable(P.root.position.x + ox / od * MIN, P.root.position.z + oz / od * MIN)) A.root.position.set(P.root.position.x + ox / od * MIN, 0, P.root.position.z + oz / od * MIN); }
+      if (od < MIN && od > 1e-4 && walkable(P.root.position.x + ox / od * MIN, P.root.position.z + oz / od * MIN)) A.root.position.set(P.root.position.x + ox / od * MIN, A.root.position.y, P.root.position.z + oz / od * MIN); }
     if (A.speed < 0.25) {
         A.idleT = (A.idleT || 0) + dt;
         // Turn only gently inward when idle so clasped hands never break apart
@@ -9342,7 +9346,7 @@ function updateRemote(dt) {
     if (!S || A.mode === 'dance' || A.mode === 'hug' || A.mode === 'selfie' || A.mode === 'spin') return;
     if (A.mode === 'sit') return;
     const p = A.root.position, ox = p.x, oz = p.z;
-    p.x = damp(p.x, S.x, 10, dt); p.z = damp(p.z, S.z, 10, dt);
+    p.x = damp(p.x, S.x, 10, dt); p.z = damp(p.z, S.z, 10, dt); p.y = damp(p.y, groundY(p.x, p.z), 12, dt);
     A.vel.set((p.x - ox) / Math.max(dt, 1e-4), 0, (p.z - oz) / Math.max(dt, 1e-4));
     A.speed = damp(A.speed, S.s || 0, 8, dt);
     A.heading = dampA(A.heading, S.h, 10, dt);
@@ -13951,7 +13955,7 @@ window.__classicChars = (() => {
                     const d = F.last ? Math.hypot(pw.x - F.last.x, pw.z - F.last.z) : 0; F.last = { x: pw.x, z: pw.z };
                     A.speed = damp(A.speed, d > 2 ? 0 : Math.min(d / Math.max(dt, 1e-4), 4), 8, dt);   // > 2 m in a frame: a teleport, not a stride
                     if (d > 2 || A.speed < 0.05) A.heading = yaw; else A.heading = dampA(A.heading, yaw, 12, dt);
-                    A.root.position.set(pw.x, 0, pw.z);
+                    A.root.position.set(pw.x, groundY(pw.x, pw.z), pw.z); // story path crosses the approach bridge
                     if (snug && snugW > 0.001 && (A === HIM || A === HER)) { const k = (A === HIM ? 1 : -1) * snug.pull * snugW;
                         A.root.position.x += snug.ux * k; A.root.position.z += snug.uz * k;
                         if (d > 2 || A.speed < 0.05) A.heading += (A === HIM ? -0.08 : 0.11) * (snug.right ? 1 : -1) * snugW; }   // only when heading was just reset to yaw, so it never accumulates
@@ -16316,7 +16320,6 @@ function buildCastleExterior() {
     // =========================================================================
     const matBurgundy = std({ color: 0x5c1428, roughness: 0.72, metalness: 0.08 });
     const matDoorWood = std({ color: 0x45121f, roughness: 0.48, metalness: 0.16 });
-    const matPine = std({ color: 0x153536, roughness: 0.85 });
     const matBanner = std({ color: 0x7b1730, roughness: 0.65, side: THREE.DoubleSide });
     const matLampBulb = new THREE.MeshBasicMaterial({ color: 0xffe19c, toneMapped: false });
 
@@ -16385,31 +16388,79 @@ function buildCastleExterior() {
     });
     dyn.mainGateOpen = 0;
 
-    // Grand Stone Entrance Threshold & Red Velvet Carpet with Gold Trim (z = 26.9 -> 54.5)
+    // Grand Stone Entrance Threshold (groundY follows its 6 cm top)
     boxM(4.4, 0.06, 2.2, MAT.trim, 0, 0.03, 27.9);
-    const carpet = boxM(3.2, 0.028, 27.6, matBurgundy, 0, 0.014, 40.7); carpet.receiveShadow = true;
-    [-1.56, 1.56].forEach(cx => boxM(0.07, 0.036, 27.6, MAT.gold, cx, 0.018, 40.7));
+    // Red velvet carpet with gold trim across threshold & forecourt only (z 26.9 -> 36.5); the forest keeps a flagstone path
+    const carpet = boxM(3.2, 0.028, 9.6, matBurgundy, 0, 0.014, 31.7); carpet.receiveShadow = true;
+    [-1.56, 1.56].forEach(cx => boxM(0.07, 0.036, 9.6, MAT.gold, cx, 0.018, 31.7));
 
     // Forecourt Plaza paved apron (z = 27.8 -> 35.8)
     const plaza = mesh(new THREE.PlaneGeometry(20.0, 8.6), MAT.trim, 0, 0.004, 31.8);
     plaza.rotation.x = -Math.PI / 2; plaza.receiveShadow = true;
 
-    // Golden Light Trail guiding the eye along the Red Carpet
+    // Snowy flagstone path through the forest (8 rows of stones per tile so it repeats seamlessly along z)
+    const flagTex = canvasTex(256, 512, (g, w, h) => {
+        let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        g.fillStyle = '#4d4652'; g.fillRect(0, 0, w, h);
+        for (let row = 0; row < 8; row++) {
+            const y = row * h / 8;
+            for (let x = -r() * 60; x < w;) {
+                const sw = 50 + r() * 70, v = (138 + r() * 42) | 0;
+                g.fillStyle = `rgb(${v},${v - 8},${v + 2})`; g.fillRect(x + 3, y + 3, sw - 6, h / 8 - 6);
+                x += sw;
+            }
+        }
+        g.fillStyle = 'rgba(236,242,250,.55)'; for (let i = 0; i < 320; i++) g.fillRect(r() * w, r() * h, 2 + r() * 6, 2 + r() * 4);
+    });
+    const flagMat = std({ map: flagTex, roughness: 0.9 });
+    const flagPath = (z0, z1) => {
+        const L = z1 - z0, geo = new THREE.PlaneGeometry(3.3, L), uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * L / 6.6);
+        const m = mesh(geo, flagMat, 0, 0.006, (z0 + z1) / 2); m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
+    };
+    flagPath(36.5, BRIDGE.z0); flagPath(BRIDGE.z1, 54.5);
+
+    // Low humpback stone bridge over a frozen stream (deck top = bridgeH, the same profile groundY uses)
+    const matBr = std({ color: 0xb4aaa4, roughness: 0.82 });
+    {
+        const N = 18, W = BRIDGE.w, span = BRIDGE.z1 - BRIDGE.z0;
+        for (let k = 0; k < N; k++) {
+            const za = BRIDGE.z0 + span * k / N, zb = BRIDGE.z0 + span * (k + 1) / N;
+            const ya = bridgeH(za), yb = bridgeH(zb), L = Math.hypot(zb - za, yb - ya) + 0.02;
+            const rx = -Math.atan2(yb - ya, zb - za), zm = (za + zb) / 2, ym = (ya + yb) / 2;
+            boxM(2 * W + 0.56, 0.22, L, matBr, 0, ym - 0.11, zm).rotation.x = rx;                    // deck
+            [-1, 1].forEach(sd => {
+                boxM(0.26, 0.78, L, matBr, sd * (W + 0.15), ym + 0.17, zm).rotation.x = rx;            // parapet
+                boxM(0.36, 0.07, L + 0.01, MAT.trim, sd * (W + 0.15), ym + 0.59, zm).rotation.x = rx;  // coping
+            });
+        }
+        // Piers on both banks and a keystone band under the crown
+        [BRIDGE.zc - 2.1, BRIDGE.zc + 2.1].forEach(pz => boxM(2 * W + 0.62, bridgeH(pz) - 0.2, 0.6, matBr, 0, (bridgeH(pz) - 0.2) / 2, pz));
+        [-1, 1].forEach(sd => boxM(0.3, 0.12, 0.5, MAT.gold, sd * (W + 0.29), BRIDGE.h - 0.12, BRIDGE.zc));
+        // Frozen stream running east-west under the bridge, with snow banks
+        const ice = mesh(new THREE.PlaneGeometry(64, 3.6), std({ color: 0x9cc3dc, roughness: 0.12, metalness: 0.15, emissive: 0x0f2638, emissiveIntensity: 0.55 }), 0, 0.012, BRIDGE.zc);
+        ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true;
+        const bankGeo = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+        [BRIDGE.zc - 2.05, BRIDGE.zc + 2.05].forEach(bz => { const bk = mesh(bankGeo, matSnowCap, 0, 0, bz); bk.scale.set(32, 0.3, 0.6); bk.receiveShadow = true; });
+    }
+
+    // Golden light trail along the path (skips the bridge, where the parapets carry the light)
     for (let z = 29.0; z <= 52.0; z += 2.0) {
+        if (z > BRIDGE.z0 - 0.5 && z < BRIDGE.z1 + 0.5) continue;
         [-1.65, 1.65].forEach(lx => glowS.add(lx, 0.12, z, 0.42, 0xffd58e, 0.6, 0.8));
     }
 
-    // Rose Path bushes lining the Red Carpet approaching the Grand Gate (z = 29.2 -> 38.5)
-    for (let z = 29.5; z <= 38.5; z += 1.5) {
-        [-2.35, 2.35].forEach(rx => {
-            for (let k = 0; k < 4; k++) {
-                addRose(rx + rand(-0.35, 0.35), 0.22 + rand(0, 0.28), z + rand(-0.35, 0.35), rand(0.065, 0.095));
-                addLeaf(rx + rand(-0.38, 0.38), 0.16 + rand(0, 0.2), z + rand(-0.38, 0.38), 0.08);
-            }
-        });
-    }
+    // Roses grouped at the entrance (forecourt) and around the meeting point at the foot of the bridge
+    const roseBed = (x, z, n) => {
+        for (let k = 0; k < n; k++) {
+            addRose(x + rand(-0.35, 0.35), 0.22 + rand(0, 0.28), z + rand(-0.35, 0.35), rand(0.065, 0.095));
+            addLeaf(x + rand(-0.38, 0.38), 0.16 + rand(0, 0.2), z + rand(-0.38, 0.38), 0.08);
+        }
+    };
+    for (let z = 29.5; z <= 36.5; z += 1.5) [-2.35, 2.35].forEach(rx => roseBed(rx, z, 4));
+    for (let z = 46.0; z <= 48.4; z += 0.8) [-3.15, 3.15].forEach(rx => roseBed(rx, z, 3));
 
-    // Lantern Street: 7 pairs of ornate golden street lanterns with warm halos & snow pools
+    // Lantern Street: 6 pairs, irregular rhythm (street, meeting point, bridge newels, forecourt); heads above face height
     const approachHaze = canvasTex(128, 128, c => {
         const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
         g.addColorStop(0, 'rgba(255,235,159,.92)');
@@ -16421,22 +16472,23 @@ function buildCastleExterior() {
     const approachPoolMat = new THREE.MeshBasicMaterial({ map: approachHaze, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 });
     const approachPoolGeo = new THREE.PlaneGeometry(3.6, 3.6);
     dyn.approachLamps = [];
-    for (let i = 0; i < 7; i++) {
-        const lz = 49.5 - i * 3.1;
+    [[2.55, 53.4], [2.75, 49.6], [BRIDGE.w + 0.15, BRIDGE.z1 + 0.1, 1], [BRIDGE.w + 0.15, BRIDGE.z0 - 0.1, 1], [2.7, 34.4], [3.7, 30.4]].forEach(([ax, lz, newel], i) => {
         for (const side of [-1, 1]) {
-            const lx = side * 2.55;
-            cyl(0.06, 0.08, 1.55, 8, MAT.gold, lx, 0.78, lz);
-            boxM(0.32, 0.24, 0.32, matStone, lx, 0.12, lz);
-            const bulb = mesh(new THREE.SphereGeometry(0.14, 10, 8), matLampBulb, lx, 1.68, lz);
-            mesh(new THREE.ConeGeometry(0.22, 0.2, 8), MAT.gold, lx, 1.92, lz);
+            const lx = side * ax, base = newel ? 0.99 : 0, ph = newel ? 1.1 : 2.0;
+            if (newel) { boxM(0.44, 0.95, 0.44, matBr, lx, 0.475, lz); boxM(0.52, 0.08, 0.52, MAT.trim, lx, 0.99, lz); }
+            else boxM(0.32, 0.24, 0.32, matStone, lx, 0.12, lz);
+            cyl(0.06, 0.08, ph, 8, MAT.gold, lx, base + ph / 2, lz);
+            const by = base + ph + 0.12;
+            const bulb = mesh(new THREE.SphereGeometry(0.14, 10, 8), matLampBulb, lx, by, lz);
+            mesh(new THREE.ConeGeometry(0.22, 0.2, 8), MAT.gold, lx, by + 0.24, lz);
             const sp = new THREE.Sprite(approachSpriteMat);
-            sp.position.set(lx, 1.68, lz); sp.scale.setScalar(1.65); scene.add(sp);
+            sp.position.set(lx, by, lz); sp.scale.setScalar(1.3); scene.add(sp);
             const pool = new THREE.Mesh(approachPoolGeo, approachPoolMat);
             pool.rotation.x = -Math.PI / 2; pool.position.set(lx, 0.025, lz); scene.add(pool);
             dyn.approachLamps.push({ idx: i, bulb, sp, pool });
-            obstacles.push({ t: 'c', x: lx, z: lz, r: 0.24 });
+            obstacles.push({ t: 'c', x: lx, z: lz, r: newel ? 0.3 : 0.24 });
         }
-    }
+    });
     dyn.approachHalo = new THREE.PointLight(0xffc079, 2.8, 18, 1.4);
     dyn.approachHalo.position.set(0, 3.8, 30.5);
     scene.add(dyn.approachHalo);
@@ -16457,35 +16509,46 @@ function buildCastleExterior() {
         mesh(new THREE.PlaneGeometry(1.26, 0.5), std({ map: tex, roughness: 0.4 }), 0, 1.52, 0.045, grp);
     };
     mkPlaque('Цайзын Гол Хаалга', 'Хайрын Үндсэн Ордон', 4.35, 29.8, -0.28);
-    mkPlaque('Дэнлүүт Гудамж', 'Сарнайн Зам →', -4.35, 42.8, 0.28);
+    mkPlaque('Дэнлүүт Гудамж', 'Сарнайн Зам →', -4.1, 51.2, 0.28); // z 42.8 is now the frozen stream
 
-    // Snowy Forest flanking the approach (InstancedMesh for crisp FPS & Progressive Discovery)
-    const fTreePos = [];
-    for (let i = 0; i < 18; i++) {
-        const z = 32.0 + (i % 9) * 3.1;
-        const side = i < 9 ? -1 : 1;
-        fTreePos.push([side * (6.5 + (i % 3) * 2.2), z, 4.2 + (i % 4) * 0.9]);
-        fTreePos.push([side * (10.8 + (i % 3) * 2.2), z - 1.2, 5.0 + (i % 3) * 1.1]);
-    }
+    // Snowy forest in three depths: near (big, dark, framing the castle), mid, far (small, mist-blue).
+    // Seeded so every visit gets the same forest; keeps the path, forecourt, stream and plaque clear.
+    let fSeed = 20261217; const fr = () => (fSeed = (fSeed * 16807) % 2147483647) / 2147483647;
+    const trees = [];
+    const clearAt = (x, z) => (Math.abs(z - BRIDGE.zc) < 2.7 && Math.abs(x) < 34) || (Math.abs(x) < 4.6 && z < 59.5) || // 59.5: the opening crane shot rises to z 55.6, y 5.8
+        (Math.abs(x) < 10.6 && z < 36.8) || (Math.abs(x + 4.1) < 1.3 && Math.abs(z - 51.2) < 1.3);
+    const plant = (n, xMin, xMax, zMin, zMax, hMin, hMax, depth, gap) => {
+        for (let tries = 0, k = 0; k < n && tries < n * 60; tries++) {
+            const x = (fr() < 0.5 ? -1 : 1) * (xMin + fr() * (xMax - xMin)), z = zMin + fr() * (zMax - zMin);
+            if (clearAt(x, z) || trees.some(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 < gap * gap)) continue;
+            trees.push([x, z, hMin + fr() * (hMax - hMin), depth]); k++;
+        }
+    };
+    plant(22, 4.9, 8.0, 31.0, 58.0, 5.6, 7.6, 0, 2.3);   // near
+    plant(34, 8.0, 15.0, 30.5, 62.0, 4.4, 6.2, 1, 2.0);  // mid
+    plant(46, 15.0, 30.0, 29.5, 68.0, 3.4, 5.2, 2, 2.2); // far
+    plant(14, 0.0, 14.0, 57.0, 67.0, 4.0, 6.4, 1, 2.1);  // closes the street behind the start
+    const fDepthCol = [0x0d2425, 0x153536, 0x2b4a57].map(c => new THREE.Color(c));
     const fCone = new THREE.ConeGeometry(1, 1, 8);
-    const fCount = fTreePos.length * 4;
-    const fNeedles = new THREE.InstancedMesh(fCone, matPine, fCount);
-    const fFrost = new THREE.InstancedMesh(fCone, matSnowCap, fCount);
+    const fNeedles = new THREE.InstancedMesh(fCone, std({ color: 0xffffff, roughness: 0.85 }), trees.length * 4);
+    const fFrost = new THREE.InstancedMesh(fCone, matSnowCap, trees.length * 4);
+    const fTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.22, 1, 7), MAT.trunk, trees.length);
     const fTmp = new THREE.Object3D();
     let fi = 0;
-    fTreePos.forEach(([fx, fz, fh]) => {
-        cyl(0.14, 0.22, fh * 0.35, 7, MAT.trunk, fx, fh * 0.18, fz);
+    trees.forEach(([fx, fz, fh, depth], ti) => {
+        fTmp.position.set(fx, fh * 0.18, fz); fTmp.scale.set(1, fh * 0.35, 1); fTmp.updateMatrix(); fTrunks.setMatrixAt(ti, fTmp.matrix);
         for (let t = 0; t < 4; t++) {
             const u = t / 4, r = (1.02 - u * 0.60) * (fh / 5.1), ch = fh * 0.30, cy = fh * (0.34 + u * 0.21);
             fTmp.position.set(fx, cy, fz); fTmp.scale.set(r, ch, r); fTmp.updateMatrix();
-            fNeedles.setMatrixAt(fi, fTmp.matrix);
+            fNeedles.setMatrixAt(fi, fTmp.matrix); fNeedles.setColorAt(fi, fDepthCol[depth]);
             fTmp.position.set(fx, cy + ch * 0.36, fz); fTmp.scale.set(r * 0.44, ch * 0.22, r * 0.44); fTmp.updateMatrix();
             fFrost.setMatrixAt(fi++, fTmp.matrix);
         }
+        if (depth === 0) blocker(1.6, 5.0, 1.6, fx, 2.6, fz); // keep the follow camera out of the near crowns
     });
-    fNeedles.instanceMatrix.needsUpdate = true; fFrost.instanceMatrix.needsUpdate = true;
-    fNeedles.frustumCulled = false; fFrost.frustumCulled = false;
-    S.add(fNeedles, fFrost);
+    fNeedles.instanceMatrix.needsUpdate = true; fFrost.instanceMatrix.needsUpdate = true; fTrunks.instanceMatrix.needsUpdate = true;
+    fNeedles.frustumCulled = false; fFrost.frustumCulled = false; fTrunks.frustumCulled = false;
+    S.add(fNeedles, fFrost, fTrunks);
 }
 const ESTATE_FENCE_SEGS = [
     [10.0, -27.4, 10.0, -42.2],   // West rink edge north of terrace gate

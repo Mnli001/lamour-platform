@@ -45,6 +45,16 @@ export const SETS = {
     { name: 'facade-inside-out', cam: [0, 1.7, 23.6, 0, 1.6, 40], fov: 60 },
   ],
   // Phase 1 gate close-ups: frame, crest, jambs, hinges; the second pair with the leaves open
+  // Phase 2 approach: start view, meeting point, bridge (side/oblique), looking back, two overviews
+  approach: () => [
+    { name: 'ap-start-eye', cam: [0.3, 1.6, 48.4, 0, 2.5, 27], fov: 55 },
+    { name: 'ap-meet', cam: [3.2, 1.7, 50.5, 0, 1.1, 44.5], fov: 55 },
+    { name: 'ap-bridge-side', cam: [7.5, 1.3, 41.5, 0, 0.4, 41.5], fov: 55 },
+    { name: 'ap-bridge-oblique', cam: [-5, 2.4, 47.5, 0, 0.5, 41], fov: 55 },
+    { name: 'ap-look-back', cam: [0, 1.7, 33, 0, 1.5, 56], fov: 60 },
+    { name: 'ap-drone', cam: [14, 22, 52, 0, 0, 40], fov: 50 },
+    { name: 'ap-high-front', cam: [0, 9, 62, 0, 2, 30], fov: 50 },
+  ],
   wall: () => [{ name: 'south-wall-left', cam: [-6.5, 3.2, 35, -6.5, 3.2, 27], fov: 50 }, { name: 'south-wall-right', cam: [6.5, 3.2, 35, 6.5, 3.2, 27], fov: 50 }],
   gate: () => [
     { name: 'gate-front', cam: [0, 3.2, 36.5, 0, 3.4, 27], fov: 50 },
