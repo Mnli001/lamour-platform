@@ -68,6 +68,11 @@ export const SETS = {
     { name: 'hall-dome-up', cam: [0, 1.6, 9.6, 0, 8.6, 0], fov: 70 },
     { name: 'hall-waltz', cam: [-3.4, 2.4, 1.2, 0, 1.0, 6.4], fov: 60 },
   ],
+  // P5 item 3: couple at the rotunda arrival point, filmed face-on (selfie/photo angle) — statue vs heads
+  statue: () => [0, 1.4, 2.2].map(x => ({ name: `statue-x${x}`, run: `A.Guide.stop(); A.teleport(${x}, 8.6, 0);`, cam: [x + 0.3, 1.5, 11.3, x + 0.3, 1.4, 8.6], fov: 55, wait: 900 })),
+  // P9: back to the wall (0.5 m), follow camera has to shorten without looking through the wall
+  camwall: () => [['rot', 0, 0, 1], ['east', 20, 0, 1], ['rest', 0, 19, 2]].map(([n, cx, cz, k]) => ({ name: `cw-${n}${k}`, wait: 3000,
+    run: `window.__CAM=null; A.Guide.stop(); const a=${k}/8*Math.PI*2, dx=Math.sin(a), dz=Math.cos(a); let d=1; while(d<15&&A.walkable(${cx}+dx*d, ${cz}+dz*d)) d+=0.1; A.teleport(${cx}+dx*(d-0.5), ${cz}+dz*(d-0.5), Math.atan2(dx,dz)); A.Cam.fp=false; A.Cam.mode='follow';` })),
   // Phase 6 gallery: both wings head-on (frames 4-7 west, 8-11 east) and the dining table
   gallery: () => [
     { name: 'gal-west', cam: [-12.6, 1.7, 0, -20, 1.9, 0], fov: 70 },

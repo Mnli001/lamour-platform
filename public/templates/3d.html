@@ -8320,8 +8320,15 @@ function followDesired(dt, outPos, outLook) {
         Cam.yaw = dampA(Cam.yaw, me.heading + Math.PI, 1.4 * clamp(me.speed / 2.2, 0, 1), dt);
     const cp = Math.cos(Cam.pitch);
     _dir.set(Math.sin(Cam.yaw) * cp, Math.sin(Cam.pitch), Math.cos(Cam.yaw) * cp);
-    const d = camCollide(outLook, _dir, Cam.dist);
+    let d = camCollide(outLook, _dir, Cam.dist);
+    // V3: back to a wall — ease the orbit toward the freest side angle instead of a 0.6 m face crop, and crane up a little
+    if (d < 1.5 && Cam.manualT > 0.6) {
+        let best = 0, bd = d;
+        for (const off of [0.7, -0.7, 1.4, -1.4]) { const y = Cam.yaw + off; _v1.set(Math.sin(y) * cp, Math.sin(Cam.pitch), Math.cos(y) * cp); const dd = camCollide(outLook, _v1, Cam.dist); if (dd > bd + 0.6) { bd = dd; best = off; } }
+        if (best) { Cam.yaw = dampA(Cam.yaw, Cam.yaw + best, 2.2, dt); _dir.set(Math.sin(Cam.yaw) * cp, Math.sin(Cam.pitch), Math.cos(Cam.yaw) * cp); d = camCollide(outLook, _dir, Cam.dist); }
+    }
     outPos.copy(outLook).addScaledVector(_dir, d);
+    outPos.y += clamp(1.5 - d, 0, 0.9) * 0.6;
     outPos.y = clamp(outPos.y, 0.35, ceilingAt(p.x, p.z));
 }
 const Studio = { on: false, zoom: 'body', yaw: 0, drag: null };
@@ -12347,6 +12354,7 @@ const PianoSys = {
         unlockMouse();
         Object.keys(Input.keys).forEach(k => Input.keys[k] = false);
         if (EmoteSys.open) EmoteSys.close();
+        this._wasMuted = !Audio.enabled; // V3: the piano needs sound, but leaving gives the player's mute back
         if (!Audio.enabled) setSound(true);
         Music.duck(true, 'piano');
         this.isOpen = true;
@@ -12360,6 +12368,8 @@ const PianoSys = {
         this.isOpen = false;
         document.body.classList.remove('piano-open');
         $('piano-panel').classList.add('hidden');
+        if (this._wasMuted) setSound(false);
+        this._wasMuted = false;
         Music.duck(false, 'piano');
     },
     onKeyCode(code) {
@@ -12381,10 +12391,10 @@ const PianoSys = {
     play(midi, fromRemote) {
         if (!fromRemote) {
             if (!Audio.ctx) Audio.init();
-            if (!Audio.enabled) { setSound(true); Music.duck(true, 'piano'); }
+            if (!Audio.enabled) { if (this.isOpen) this._wasMuted = true; setSound(true); Music.duck(true, 'piano'); }
             if (Audio.ctx && Audio.master) {
                 Audio.master.gain.cancelScheduledValues(Audio.ctx.currentTime);
-                Audio.master.gain.setValueAtTime(0.95, Audio.ctx.currentTime);
+                Audio.master.gain.setValueAtTime(0.9, Audio.ctx.currentTime); // same level setEnabled(true) uses
             }
         }
         if (Audio.ctx && Audio.enabled) {
@@ -13488,7 +13498,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { pickInteractable, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
+    window.__AUDIT = { pickInteractable, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
