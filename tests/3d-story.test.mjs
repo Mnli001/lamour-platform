@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext, Script } from 'node:vm';
 
-const html = readFileSync(new URL('../public/templates/3d.html', import.meta.url), 'utf8');
+// CRLF checkouts (Windows autocrlf) must match the same '\n' anchors as LF ones.
+const html = readFileSync(new URL('../public/templates/3d.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 function section(start, end) {
   const i = html.indexOf(start);
   const j = html.indexOf(end, i + 1);

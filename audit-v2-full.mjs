@@ -42,6 +42,8 @@ fs.mkdirSync(OUT, { recursive: true });
 
 function findChrome() {
   const candidates = [
+    process.env.CHROME_PATH,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
   ];
@@ -55,7 +57,7 @@ function findChrome() {
       ]) candidates.push(path.join(pwDir, d, sub));
     }
   }
-  const found = candidates.find((p) => fs.existsSync(p));
+  const found = candidates.find((p) => p && fs.existsSync(p));
   if (!found) throw new Error('Chrome эсвэл Chromium олдсонгүй.');
   return found;
 }
@@ -67,6 +69,13 @@ const chrome = spawn(findChrome(), [
   `--remote-debugging-port=${port}`,
   `--user-data-dir=${userDir}`,
   '--no-first-run',
+  // Windows stops requestAnimationFrame for covered windows; screenshots would then repeat a stale frame.
+  '--disable-features=CalculateNativeWinOcclusion',
+  '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding',
+  '--disable-background-timer-throttling',
+  // headless keeps document.visible while the user works in other windows; ANGLE keeps the real GPU
+  ...(process.env.V3_HEADED ? [] : ['--headless=new', '--use-angle=d3d11', '--ignore-gpu-blocklist']),
   '--no-default-browser-check',
   '--window-size=1440,900',
   '--autoplay-policy=no-user-gesture-required',
@@ -137,6 +146,7 @@ try {
 
   const shot = async (name, delay = 550) => {
     await wait(delay);
+    if (!(await ev('return new Promise(r => { const t = setTimeout(() => r(false), 3000); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(true); })); });'))) throw new Error('RENDER_STALLED: requestAnimationFrame did not advance before screenshot');
     const { data } = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 84 });
     fs.writeFileSync(path.join(OUT, name), Buffer.from(data, 'base64'));
     report.shots.push(name);
