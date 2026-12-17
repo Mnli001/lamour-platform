@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { verdict } from './audit-v3-status.mjs';
 import { SETS } from './audit-v3-shots.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
@@ -97,8 +98,8 @@ async function shoot(b, s) {
   if (!(await frameOk(b))) throw new Error('RENDER_STALLED before ' + s.name);
   const meta = await b.ev(`const c = A.camera, i = A.renderer.info.render, me = A.me?.root?.position; return { cam: c.position.toArray().map(v => +v.toFixed(2)), fov: +c.fov.toFixed(1), me: me ? [me.x, me.z].map(v => +v.toFixed(2)) : null, room: me ? A.roomAt(me.x, me.z) : null, calls: i.calls, tris: i.triangles, pr: A.renderer.getPixelRatio() };`);
   const { data } = await b.cdp('Page.captureScreenshot', { format: 'jpeg', quality: 86 });
-  fs.writeFileSync(path.join(OUT, s.name + '.jpg'), Buffer.from(data, 'base64'));
-  T.shots.push({ name: s.name, spec: s.cam || s.follow || null, ...meta });
+  const buf = Buffer.from(data, 'base64'); fs.writeFileSync(path.join(OUT, s.name + '.jpg'), buf);
+  T.shots.push({ name: s.name, spec: s.cam || s.follow || null, bytes: buf.length, ...meta });
   console.log(`  ✓ ${s.name}  calls=${meta.calls} tris=${meta.tris} cam=${meta.cam}`);
 }
 
@@ -301,8 +302,11 @@ try {
   }
 } catch (e) { T.errors.push(e.message); console.error('FATAL', e.message); }
 finally { if (b) b.close(); }
-T.status = T.errors.length || T.exceptions.length ? 'FAIL' : 'PASS';
-if (T.status === 'FAIL') code = 1;
+{ // V3.1 F1: every requested check must prove PASS; FAIL/BLOCKED/missing results are never an overall PASS
+  const setName = arg('shots', ''), v = verdict(T, { fix02: !!arg('fix02', false), fix02v: !!arg('fix02v', false), perf: !!arg('perf', false), load: !!arg('load', false), shots: setName, expectedShots: setName && SETS[setName] ? SETS[setName]().length : 0 });
+  T.status = v.status; T.reasons = v.reasons; code = Math.max(code, v.code);
+  if (v.reasons.length) console.log('  reasons: ' + v.reasons.join('; '));
+}
 T.finishedAt = new Date().toISOString();
 fs.writeFileSync(path.join(OUT, 'telemetry.json'), JSON.stringify(T, null, 2));
 console.log(`${T.status}: ${T.shots.length} shots, ${T.errors.length} errors, ${T.exceptions.length} exceptions, ${T.console.length} console msgs -> ${OUT}`);
