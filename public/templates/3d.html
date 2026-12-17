@@ -2564,13 +2564,15 @@ const trialPinLabel = id => id === 'dine' ? 'Ле Кёр ресторан' : 'М
 let _trialGateToast = 0;
 function trialLockMsg(feat) { showToast('' + feat + ' зөвхөн бүтэн хувилбарт нээлттэй', 3200); }
 function paintEmptyFrame(ctx, w, h) {
-  const g = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
-  g.addColorStop(0, '#4a1622'); g.addColorStop(1, '#1e070d');
+  // empty slot: a quiet panel in the wall's own tones (not a dark hole); the couple's media stays the brightest thing in the room
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8f7666'); g.addColorStop(1, '#7c6354'); // lit by the frame lamp + 0.34 emissive it lands near the wall tone
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(217,184,114,0.45)'; ctx.lineWidth = Math.max(2, w * 0.006);
-  const m = w * 0.06; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
-  ctx.fillStyle = 'rgba(217,184,114,0.6)'; ctx.font = `${Math.round(h * 0.16)}px Georgia, serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', w / 2, h / 2);
+  ctx.strokeStyle = 'rgba(116,29,57,0.08)'; ctx.lineWidth = Math.max(1, w * 0.002);
+  const s = w / 9; ctx.beginPath();
+  for (let x = -h; x < w + h; x += s) { ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(216,184,117,0.7)'; ctx.lineWidth = Math.max(2, w * 0.006);
+  const m = w * 0.07; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
 }
 function makePaintingTexture(idx) {
     const theme = DEFAULT_FRAMES[idx].theme;
@@ -7409,6 +7411,7 @@ const Letter = { on: false, timer: null };
 const Photo = { on: false, phase: 0 };
 const INTER = [];
 let curInter = null;
+const frameEmpty = i => { const f = data.frames[i] || {}; return !f.mediaUrl && !f.title && !f.desc; };
 
 function buildInteractables() {
     Insp.list = [];
@@ -7461,6 +7464,7 @@ function pickInteractable() {
         const dx = it.x - p.x, dz = it.z - p.z, d = Math.hypot(dx, dz);
         if (d > it.r) continue;
         if (it.label && !it.label()) continue;
+        if (it.kind === 'frame' && frameEmpty(it.idx)) continue;
         const face = d > 0.01 ? (dx * fx + dz * fz) / d : 1;
         const sc = d / it.r - face * 0.3 - (it === curInter ? 0.12 : 0); // hysteresis: no two prompts alternating at a border
         if (sc < bs) { bs = sc; best = it; }
@@ -7572,7 +7576,9 @@ function inspectTarget(dt) {
 }
 function inspectStep(d) {
     if (!Insp.on) return;
-    openInspect((Insp.cur + d + Insp.list.length) % Insp.list.length);
+    const n = Insp.list.length; let li = Insp.cur;
+    for (let k = 0; k < n; k++) { li = (li + d + n) % n; const ex = Insp.list[li]; if (ex.kind !== 'frame' || !frameEmpty(ex.idx)) break; }
+    openInspect(li);
 }
 
 /* ---------- benches ---------- */

@@ -68,6 +68,12 @@ export const SETS = {
     { name: 'hall-dome-up', cam: [0, 1.6, 9.6, 0, 8.6, 0], fov: 70 },
     { name: 'hall-waltz', cam: [-3.4, 2.4, 1.2, 0, 1.0, 6.4], fov: 60 },
   ],
+  // Phase 6 gallery: both wings head-on (frames 4-7 west, 8-11 east) and the dining table
+  gallery: () => [
+    { name: 'gal-west', cam: [-12.6, 1.7, 0, -20, 1.9, 0], fov: 70 },
+    { name: 'gal-east', cam: [12.6, 1.7, 0, 20, 1.9, 0], fov: 70 },
+    { name: 'gal-dine', cam: [0, 1.5, 22.6, 0, 1.0, 19], fov: 55 },
+  ],
   wall: () => [{ name: 'south-wall-left', cam: [-6.5, 3.2, 35, -6.5, 3.2, 27], fov: 50 }, { name: 'south-wall-right', cam: [6.5, 3.2, 35, 6.5, 3.2, 27], fov: 50 }],
   gate: () => [
     { name: 'gate-front', cam: [0, 3.2, 36.5, 0, 3.4, 27], fov: 50 },
