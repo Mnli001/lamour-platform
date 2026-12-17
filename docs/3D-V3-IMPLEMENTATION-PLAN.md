@@ -303,7 +303,7 @@ AUDIT_OUT_DIR="$run/timeout" AUDIT_READY_TIMEOUT_MS=1 node audit-fixes-only.mjs
 | 7 | Зургаан байршил, Story ба Free Date | PARTIAL: Esc/буцах 34 гадаах үйлдэлд PASS (7 гацалт → 0); орчны засвар, бүтэн урсгал NOT RUN — `docs/3D-V3-P07-REPORT.md` |
 | 8 | Ижил камерын гурван чанарын зураг | PARTIAL: гэрлийн ганц эзэн PASS (уур амьсгалын гэрэл одоо ажилладаг); материал, сүүдэр, тусгал NOT DONE — `docs/3D-V3-P08-REPORT.md` |
 | 9 | Камер, pause, дуу, шилжилтийн бичлэг | PARTIAL: хөгжмийн давхар намсгал PASS; камер, эффект, алхмын дуу NOT DONE — `docs/3D-V3-P09-REPORT.md` |
-| 10 | R01–R11, F01–F07, гүйцэтгэлийн харьцуулалт | NOT RUN |
+| 10 | R01–R11, F01–F07, гүйцэтгэлийн харьцуулалт | PARTIAL: санах ойн 5 давталт PASS, 12 с-ийн гацалт арилсан; FPS зорилт энэ host дээр FAIL (P02 файл ч ижил), утас/R02–R04 NOT RUN — `docs/3D-V3-P10-REPORT.md` |
 
 **Үе бүрийн тайлангийн загвар** · `docs/3D-V3-PXX-REPORT.md`
 

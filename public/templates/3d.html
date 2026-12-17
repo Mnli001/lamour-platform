@@ -21910,8 +21910,7 @@ function loop() {
     if (typeof RomSys !== 'undefined' && RomSys.on && RomSys.id === 'umbrella' && RomSys.props && RomSys.props.umb) {
         const _wr = HIM.arms.R.wr;
         _wr.updateWorldMatrix(true, false);
-        const _uw = new THREE.Vector3(0, -0.06, 0.01).applyMatrix4(_wr.matrixWorld);
-        RomSys.props.umb.position.copy(_uw);
+        RomSys.props.umb.position.set(0, -0.06, 0.01).applyMatrix4(_wr.matrixWorld); // no per-frame Vector3
         RomSys.props.umb.rotation.set(0, HIM.heading, 0);
         RomSys.props.umb.updateMatrixWorld(true);
     }
