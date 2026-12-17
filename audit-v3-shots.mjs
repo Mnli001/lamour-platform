@@ -70,6 +70,19 @@ export const SETS = {
   ],
   // P5 item 3: couple at the rotunda arrival point, filmed face-on (selfie/photo angle) — statue vs heads
   statue: () => [0, 1.4, 2.2].map(x => ({ name: `statue-x${x}`, run: `A.Guide.stop(); A.teleport(${x}, 8.6, 0);`, cam: [x + 0.3, 1.5, 11.3, x + 0.3, 1.4, 8.6], fov: 55, wait: 900 })),
+  // V3.1 A1: portraits with the rotunda fountain behind the heads (solo selfie, couple selfie at two offsets, the pulled photo)
+  portrait: () => [
+    { name: 'pt-solo', run: `A.Guide.stop(); if (A.Selfie.on) A.Selfie.close(); A.teleport(0.6, 6.0, 0); A.Selfie.open();`, wait: 2500 },
+    ...[0, 1.4].map(x => ({ name: `pt-couple-x${x}`, run: `if (A.Selfie.on) A.Selfie.close(); A.teleport(${x}, 6.0, 0); A.Selfie.open(); setTimeout(() => A.Selfie.setMode('couple'), 700);`, wait: 3200 })),
+    { name: 'pt-capture', run: `A.Selfie.capture();`, wait: 1500 },
+  ],
+  // V3.1 A3: the low viewing dais (SE of the fountain): overview, feet on the step, couple selfie from the top, frame 1 still clear
+  dais: () => [
+    { name: 'dais-over', run: `A.Guide.stop(); if (A.Selfie.on) A.Selfie.close(); A.teleport(6.75, 4.6, -2.2); A.partner.root.position.set(7.15, 0.22, 4.85);`, cam: [2.2, 2.6, 1.2, 6.9, 0.6, 4.6], fov: 55, wait: 1500 },
+    { name: 'dais-step', run: `A.teleport(6.0, 4.0, -2.2);`, cam: [4.4, 0.9, 2.6, 6.2, 0.2, 4.4], fov: 50, wait: 1500 },
+    { name: 'dais-selfie', run: `A.teleport(6.9, 4.6, -2.2); A.Selfie.open(); setTimeout(() => A.Selfie.setMode('couple'), 700);`, wait: 3200 },
+    { name: 'dais-frame1', run: `if (A.Selfie.on) A.Selfie.close(); A.teleport(5.6, 5.6, Math.PI * 0.75);`, cam: [4.6, 1.6, 4.6, 7.8, 2.2, 7.8], fov: 55, wait: 1200 },
+  ],
   // P9: back to the wall (0.5 m), follow camera has to shorten without looking through the wall
   camwall: () => [['rot', 0, 0, 1], ['east', 20, 0, 1], ['rest', 0, 19, 2]].map(([n, cx, cz, k]) => ({ name: `cw-${n}${k}`, wait: 3000,
     run: `window.__CAM=null; A.Guide.stop(); const a=${k}/8*Math.PI*2, dx=Math.sin(a), dz=Math.cos(a); let d=1; while(d<15&&A.walkable(${cx}+dx*d, ${cz}+dz*d)) d+=0.1; A.teleport(${cx}+dx*(d-0.5), ${cz}+dz*(d-0.5), Math.atan2(dx,dz)); A.Cam.fp=false; A.Cam.mode='follow';` })),

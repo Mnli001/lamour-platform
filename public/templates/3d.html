@@ -2263,6 +2263,8 @@ function texMedallion() {
         ring(0.24, 0.31, '#2d2025'); gline(0.31, 3); gline(0.24, 2);
         const g = ctx.createRadialGradient(c, c, 0, c, c, R * 0.24); g.addColorStop(0, '#3a2a30'); g.addColorStop(1, '#241a1e');
         ctx.beginPath(); ctx.arc(c, c, R * 0.24, 0, TAU); ctx.fillStyle = g; ctx.fill();
+        const fade = ctx.createRadialGradient(c, c, R * 0.6, c, c, R); fade.addColorStop(0, 'rgba(238,227,214,0)'); fade.addColorStop(1, 'rgba(238,227,214,0.62)');
+        ctx.fillStyle = fade; ctx.fillRect(0, 0, w, w); // V3.1: the busy border recedes toward the wall
     });
 }
 
@@ -2848,22 +2850,23 @@ const Audio = {
         if (this.ctx) { this.ambStep = Math.ceil(this.ambStep / 8) * 8; this.ambNext = this.ctx.currentTime + 0.5; }
         Music.duck(false, 'waltz');
     },
-    step(heel, vol) {
+    step(heel, vol, surf = 'marble') {
         if (!this.enabled || !this.ctx || vol < 0.005) return;
         const ctx = this.ctx, t = ctx.currentTime;
-        const outdoors = typeof me !== 'undefined' && me && me.root ? !(Math.abs(me.root.position.x) < 17.5 && me.root.position.z > -22.5 && me.root.position.z < 25.5) : false;
-        const dur = outdoors ? 0.095 : 0.048;
+        // V3.1: one voice per real surface under the stepping foot [dur, filter, f heel, f flat, Q, gain, soft attack, reverb]
+        const P = STEP_SURF[surf] || STEP_SURF.marble, outdoors = !P[7];
+        const dur = P[0];
         const n = ctx.createBufferSource(), len = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
         for (let i = 0; i < len; i++) {
-            const env = outdoors ? Math.sin((i / len) * Math.PI) * Math.pow(1 - i / len, 1.8) : Math.pow(1 - i / len, 6);
+            const env = P[6] ? Math.sin((i / len) * Math.PI) * Math.pow(1 - i / len, 1.8) : Math.pow(1 - i / len, 6);
             d[i] = (Math.random() * 2 - 1) * env;
         }
         n.buffer = b;
         const f = ctx.createBiquadFilter();
-        f.type = outdoors ? 'lowpass' : 'bandpass';
-        f.frequency.value = outdoors ? (heel ? 880 : 620) : (heel ? 3200 : 1450);
-        f.Q.value = outdoors ? 0.7 : (heel ? 2.6 : 1.0);
-        const g = ctx.createGain(); g.gain.value = vol * (outdoors ? 0.78 : (heel ? 0.9 : 0.7));
+        f.type = P[1];
+        f.frequency.value = heel ? P[2] : P[3];
+        f.Q.value = P[4];
+        const g = ctx.createGain(); g.gain.value = vol * P[5] * (heel || outdoors ? 1 : 0.8);
         n.connect(f); f.connect(g); g.connect(this.sfx);
         if (!outdoors) g.connect(this.verb);
         n.start(t);
@@ -3176,6 +3179,7 @@ function batchStatics() {
 
 /* ---------- instanced roses, leaves, floor petals ---------- */
 const ROSES = [], LEAVES = [], PETALS = [];
+const FOUNTAIN_CRYSTAL_Y = 1.78;
 const ROSE_COLS = [0x8e0f2c, 0xb5163b, 0xd63a5e, 0xf2a3b6, 0xfbe6ea];
 function addRose(x, y, z, s = 0.075, ci = -1) { ROSES.push([x, y, z, s, ci < 0 ? ROSE_COLS[(Math.random() * 3) | 0] : ROSE_COLS[ci]]); }
 function addLeaf(x, y, z, s = 0.07) { LEAVES.push([x, y, z, s]); }
@@ -3329,6 +3333,19 @@ function chandelier(x, y, z, s = 1, tiers = 3) {
     const drop = mesh(new THREE.OctahedronGeometry(0.16, 0), MAT.crystal, 0, -tiers * 0.42 - 0.05, 0, g); drop.scale.y = 1.8;
     glowS.add(x, y - 0.25 * s, z, 3.2 * s, 0xffc98c, 0.15, 0.35);
 }
+/* V3.1 A3: a low two-step viewing dais (in place of the SE rose urn) - room for both, looks at the fountain and up into the dome */
+const DAIS = { x: 6.9, z: 4.6, r0: 1.12, r1: 0.8, h: 0.11 };
+function buildViewDais() {
+    const { x, z, r0, r1, h } = DAIS;
+    const st = MAT.fountainStone || MAT.trim;
+    const a = cyl(r0, r0 + 0.03, h, 40, st, x, h / 2, z); a.receiveShadow = true;
+    const b = cyl(r1, r1 + 0.03, h, 40, st, x, h * 1.5, z); b.receiveShadow = true;
+    [[r0 + 0.01, h], [r1 + 0.01, h * 2]].forEach(([r, y]) => { const e = mesh(new THREE.TorusGeometry(r, 0.018, 6, 48), MAT.gold, x, y, z); e.rotation.x = Math.PI / 2; });
+}
+function daisY(x, z) {
+    const d = Math.hypot(x - DAIS.x, z - DAIS.z);
+    return d < DAIS.r1 ? DAIS.h * 2 : d < DAIS.r0 ? DAIS.h : 0;
+}
 function roseUrn(x, z, sc = 1) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(sc); S.add(g);
     const ped = lathe([[0.001, 0], [0.34, 0], [0.34, 0.08], [0.22, 0.14], [0.18, 0.5], [0.24, 0.62], [0.3, 0.66], [0.001, 0.66]], 20, MAT.trim, g); ped.castShadow = true;
@@ -3474,21 +3491,23 @@ function buildRotunda() {
     const fb = lathe([[0.001, 0], [2.6, 0], [2.6, 0.45], [2.45, 0.56], [2.3, 0.5], [2.3, 0.08], [0.001, 0.08]], 48, MAT.trim); fb.receiveShadow = true;
     const fr = mesh(new THREE.TorusGeometry(2.5, 0.07, 10, 64), MAT.gold, 0, 0.57, 0); fr.rotation.x = Math.PI / 2;
     const water = new THREE.Mesh(new THREE.CircleGeometry(2.32, 48), MAT.water); water.rotation.x = -Math.PI / 2; water.position.y = 0.44; scene.add(water); dyn.water = water;
-    const ped = lathe([[0.001, 0.4], [0.95, 0.4], [0.8, 0.6], [0.62, 0.7], [0.55, 1.5], [0.7, 1.62], [0.8, 1.72], [0.001, 1.72]], 32, MAT.darkMarble); ped.castShadow = true;
-    const pr = mesh(new THREE.TorusGeometry(0.72, 0.035, 8, 40), MAT.gold, 0, 1.64, 0); pr.rotation.x = Math.PI / 2;
+    // V3.1: the tall dark column read as growing out of heads in portraits - now a low, warm stepped stone base standing in the water
+    MAT.fountainStone = MAT.fountainStone || std({ color: 0xd9c7aa, roughness: 0.58, metalness: 0.02, envMapIntensity: 0.4 });
+    const ped = lathe([[0.001, 0.4], [0.86, 0.4], [0.86, 0.56], [0.64, 0.6], [0.64, 0.76], [0.46, 0.8], [0.4, 0.98], [0.52, 1.04], [0.001, 1.04]], 32, MAT.fountainStone); ped.castShadow = true;
+    const pr = mesh(new THREE.TorusGeometry(0.5, 0.03, 8, 40), MAT.gold, 0, 1.0, 0); pr.rotation.x = Math.PI / 2;
     // the crystal rose sculpture (dynamic)
-    const fc = new THREE.Group(); fc.position.y = 2.75; scene.add(fc); dyn.crystal = fc;
+    const fc = new THREE.Group(); fc.position.y = FOUNTAIN_CRYSTAL_Y; fc.scale.setScalar(0.66); scene.add(fc); dyn.crystal = fc;
     const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.78, 0.11, 96, 12, 2, 3), MAT.gold); knot.castShadow = true; fc.add(knot);
     const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 1), std({ color: 0xe8486b, roughness: 0.12, metalness: 0.3, emissive: 0x991836, emissiveIntensity: 0.7 }));
     fc.add(core);
     const pick = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); fc.add(pick);
-    glowS.add(0, 2.75, 0, 2.4, 0xff6b8b, 0.1, 0.45);
-    sculpts.push({ idx: 0, center: new V3(0, 2.6, 0), pick, radius: 5.2, orbitR: 5.0, h: 2.8 });
+    glowS.add(0, FOUNTAIN_CRYSTAL_Y, 0, 1.7, 0xff6b8b, 0.1, 0.45);
+    sculpts.push({ idx: 0, center: new V3(0, FOUNTAIN_CRYSTAL_Y - 0.1, 0), pick, radius: 5.2, orbitR: 5.0, h: 2.0 });
     obstacles.push({ t: 'c', x: 0, z: 0, r: 2.75 });
     // water jets glow ring
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; glowS.add(Math.cos(a) * 1.6, 0.5, Math.sin(a) * 1.6, 0.25, 0x9fd4ff, 0.5, 0.4); }
 
-    roseUrn(5.4, -5.4); roseUrn(-5.4, -5.4); roseUrn(6.9, 4.6);
+    roseUrn(5.4, -5.4); roseUrn(-5.4, -5.4); buildViewDais();
     bench(0, -5.6, 0, Math.PI / 2, 'Төв Танхим');
     bench(1, 5.6, 0, -Math.PI / 2, 'Төв Танхим');
     buildPiano(-6.6, 6.2, -1.45);
@@ -3503,18 +3522,18 @@ function buildRotunda() {
     const nc = mkCanvas(1024, 384); drawNeon(nc.getContext('2d'), 1024, 384);
     const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace;
     const neon = new THREE.Mesh(new THREE.PlaneGeometry(5.3, 1.99), new THREE.MeshBasicMaterial({ map: nt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    neon.position.set(0, 7.75, 11.08); neon.rotation.y = Math.PI; scene.add(neon);
+    neon.position.set(0, 7.75, 11.08); neon.rotation.y = Math.PI; neon.material.color.setScalar(0.6); scene.add(neon);
     MAT.neon = neon.material; MAT.neon.userData.canvas = nc;
     glowS.add(0, 5.6, 10.9, 6.5, 0xff4f8b, 0.05, 0.22);
     // L'amour site brand neon sign above the north arch (facing visitors in the rotunda)
     const bc = mkCanvas(1024, 384); drawBrandNeon(bc.getContext('2d'), 1024, 384);
     const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
     const bNeon = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.95), new THREE.MeshBasicMaterial({ map: bt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    bNeon.position.set(0, 7.75, -11.08); bNeon.rotation.y = 0; scene.add(bNeon);
+    bNeon.position.set(0, 7.75, -11.08); bNeon.rotation.y = 0; bNeon.material.color.setScalar(0.6); scene.add(bNeon);
     glowS.add(0, 5.8, -10.8, 5.8, 0xff4f8b, 0.05, 0.22);
     // floor petals around dance floor & fountain
-    for (let i = 0; i < 160; i++) { const a = Math.random() * TAU, r = 3.1 + Math.random() * 1.5; PETALS.push([Math.cos(a) * r, 6.0 + Math.sin(a) * r]); }
-    for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, r = 2.85 + Math.random() * 0.7; PETALS.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    for (let k = 0; k < 9; k++) { const a0 = k / 9 * TAU + 0.3; for (let i = 0; i < 9; i++) { const a = a0 + rand(-0.07, 0.07), r = rand(3.05, 3.35); PETALS.push([Math.cos(a) * r, 6.0 + Math.sin(a) * r]); } }
+    for (let k = 0; k < 6; k++) { const a0 = k / 6 * TAU + 0.5; for (let i = 0; i < 6; i++) { const a = a0 + rand(-0.08, 0.08), r = rand(2.66, 2.8); PETALS.push([Math.cos(a) * r, Math.sin(a) * r]); } }
 }
 
 function buildPiano(x, z, ry) {
@@ -4605,8 +4624,7 @@ function nyDot() {
 function buildNYSnow() {
     const dot = nyDot();
     const snA = IS_MOBILE ? 220 : (QUALITY === 'high' ? 600 : 320), snB = IS_MOBILE ? 150 : (QUALITY === 'high' ? 420 : 220);
-    const snIn = IS_MOBILE ? 80 : (QUALITY === 'high' ? 240 : 120);
-    [[snA, -16, 16, 0, 16, -42, -11.5, 0.09], [snB, -80, 80, 0, 50, -120, -40, 0.4], [snIn, -10.2, 10.2, 0.3, 9.2, -10.2, 10.2, 0.065]].forEach(([n, x0, x1, y0, y1, z0, z1, size]) => {
+    [[snA, -16, 16, 0, 16, -42, -11.5, 0.09], [snB, -80, 80, 0, 50, -120, -40, 0.4]].forEach(([n, x0, x1, y0, y1, z0, z1, size]) => {
         const pos = new Float32Array(n * 3), meta = [];
         for (let i = 0; i < n; i++) { pos[i * 3] = rand(x0, x1); pos[i * 3 + 1] = rand(y0, y1); pos[i * 3 + 2] = rand(z0, z1); meta.push({ bx: pos[i * 3], sp: rand(0.5, 1.1), ph: rand(0, TAU) }); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -4752,7 +4770,7 @@ function buildNYRotunda() {
 }
 
 function buildNYColumnSpirals() {
-    const cols = [0xffe4a8, 0xff7b9b, 0xfff5d6, 0xa8dcff];
+    const cols = [0xffe4a8, 0xfff0d2];
     for (let i = 0; i < 8; i++) {
         const a = (i * 45 + 22.5) * Math.PI / 180, cx = Math.cos(a) * 10.3, cz = Math.sin(a) * 10.3;
         const pts = [];
@@ -4762,10 +4780,10 @@ function buildNYColumnSpirals() {
         }
         const curve = new THREE.CatmullRomCurve3(pts);
         mesh(new THREE.TubeGeometry(curve, 54, 0.055, 6, false), MAT.pine2, 0, 0, 0);
-        for (let k = 0; k < 18; k++) {
-            const p = curve.getPoint((k + 0.5) / 18);
+        for (let k = 0; k < 10; k++) {
+            const p = curve.getPoint((k + 0.5) / 10);
             const c = cols[(k + i) % cols.length];
-            const id = glowS.add(p.x, p.y, p.z, 0.24, c, 0.85, 0.9);
+            const id = glowS.add(p.x, p.y, p.z, 0.2, c, 0.6, 0.9);
             NY.lights.push({ id, c, ph: i + k * 0.5 });
         }
     }
@@ -5830,6 +5848,7 @@ function groundY(x, z) {
     // Gate threshold slab (4.4 x 0.06 x 2.2 at z 27.9) with a 15 cm ease onto it
     if (ax < 2.2 && z > 26.8 && z < 29.0) return 0.06 * clamp(Math.min(z - 26.8, 29.0 - z, 2.2 - ax) / 0.15, 0, 1);
     if (ax < BRIDGE.w + 0.3 && z > BRIDGE.z0 && z < BRIDGE.z1) return bridgeH(z);
+    if (x > 5.5 && x < 8.3 && z > 3.2 && z < 6.0) return daisY(x, z);
     return 0;
 }
 
@@ -12480,6 +12499,7 @@ const Selfie = {
             this.cam = 'solo'; this.timer = 0; this.zoom = 1;
             this.holder = me; this.other = partner;
             this.yaw = me.heading; this.aimYaw = me.heading + 0.205; this.aimPitch = 0.11;
+            this.aimYaw += this.clearYaw(this.aimYaw, me.root.position, 1.48);
             me.camHold = 'solo';
             if (MP.open) MP.send({ t: 'em-cam', cam: 'solo' });
         }
@@ -12501,7 +12521,7 @@ const Selfie = {
         if (m === 'couple') {
             [HIM, HER].forEach(A => { if (A.mode === 'sit') { A.sitB = 0; A.seat = null; A.standing = false; } });
             const p = me.root.position, a = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
-            this.cx = p.x; this.cz = p.z; this.yaw = a; this.holder = me; this.other = partner; this.coupleSub = 'arm'; this.timer = 3;
+            this.cx = p.x; this.cz = p.z; this.yaw = a + this.clearYaw(a, p, 1.22); this.holder = me; this.other = partner; this.coupleSub = 'arm'; this.timer = 3;
             me.camHold = null; if (MP.open) MP.send({ t: 'em-cam', cam: null });
             this.placeCouple();
             if (MP.open) MP.send({ t: 'sf-open', cx: this.cx, cz: this.cz, yaw: this.yaw, holder: me === HER ? 'her' : 'him', couple: 1 });
@@ -12520,6 +12540,23 @@ const Selfie = {
         const f = SF_FILTERS.find(x => x[0] === this.filter) || SF_FILTERS[0];
         const cv = renderer && renderer.domElement;
         if (cv) cv.style.filter = this.on && f[2] !== 'none' ? f[2] : '';
+    },
+    // V3.1: pick once, at open, a nearby angle where no sculpture stands right behind the heads (the user's own aiming takes over after)
+    clearYaw(base, at, dist) {
+        let best = 0, bestA = -1;
+        for (const off of [0, 0.24, -0.24, 0.48, -0.48]) {
+            const y = base + off, cx = at.x + Math.sin(y) * dist, cz = at.z + Math.cos(y) * dist, view = y + Math.PI;
+            let worst = Math.PI;
+            for (const sc of sculpts) {
+                const dx = sc.center.x - cx, dz = sc.center.z - cz, d = Math.hypot(dx, dz);
+                if (d < dist + 0.6 || d > 14) continue;
+                const da = Math.atan2(dx, dz) - view;
+                worst = Math.min(worst, Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) - 1.2 / d); // minus the sculpture's own half-width
+            }
+            if (worst > 0.3) return off;
+            if (worst > bestA) { bestA = worst; best = off; }
+        }
+        return best;
     },
     placeCouple() {
         const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
@@ -13498,7 +13535,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { pickInteractable, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
+    window.__AUDIT = { pickInteractable, stepSurface, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -13789,10 +13826,28 @@ const V0 = new V3();
 const PERF = { acc: 0, n: 0, good: 0, min: IS_MOBILE ? 0.78 : 1.0, cap: 2, last: 0, shadowsOff: false };
 let holdW = 0, frameN = 0, perfAcc = 0, perfN = 0, perfStage = 0, playT = 0;
 const STEP_EXT = { onStep: (A) => footSound(A) };
+// [dur, filter, f heel, f flat, Q, gain, soft attack, indoor reverb]
+const STEP_SURF = {
+    marble: [0.048, 'bandpass', 3200, 1450, 2.0, 0.9, 0, 1], carpet: [0.05, 'lowpass', 520, 420, 0.7, 0.5, 1, 1],
+    wood: [0.06, 'bandpass', 950, 700, 1.6, 0.85, 0, 0], stone: [0.05, 'bandpass', 2100, 1300, 1.2, 0.8, 0, 0],
+    snow: [0.095, 'lowpass', 880, 620, 0.7, 0.78, 1, 0], ice: [0.035, 'bandpass', 4300, 3600, 3.0, 0.6, 0, 0],
+};
+function stepSurface(x, z) {
+    const r = roomAt(x, z);
+    if (r === 'restaurant') return 'carpet';
+    if (r === 'rotunda' || r === 'east' || r === 'west') return 'marble';
+    if (r === 'gazebo' && (x + 25) ** 2 + (z + 48) ** 2 <= 5.25 * 5.25) return 'wood';
+    if (r === 'lookout') return 'wood';
+    if (r === 'north' || (r === 'forecourt' && z < 36) || groundY(x, z) > 0.01) return 'stone';
+    if (r === 'ice' && x > 12 && x < 42 && z < -10 && z > -40 && !(x >= 18.5 && x <= 29.5 && z >= -17.8)) return 'ice';
+    return 'snow';
+}
 function footSound(A) {
-    if (!Audio.enabled || !camera) return;
-    const d = camera.position.distanceTo(A.root.position);
-    Audio.step(A.fem, 0.07 * clamp(1 - d / 14, 0, 1));
+    if (!Audio.enabled || !camera || A.mode === 'sit' || isStoryPaused()) return;
+    const p = A.root.position, L = A._stepAt || (A._stepAt = p.clone()), jump = L.distanceToSquared(p) > 6.25;
+    L.copy(p); if (jump) return; // a teleport or map jump lands without a footstep
+    const d = camera.position.distanceTo(p);
+    Audio.step(A.fem, 0.07 * clamp(1 - d / 14, 0, 1), stepSurface(p.x, p.z));
 }
 function setLoad(p, msg) { $('load-bar').style.width = p + '%'; if (msg) $('load-status').textContent = msg; }
 
@@ -21724,11 +21779,32 @@ function setLooks(t) {
 }
 
 const _o = new THREE.Object3D();
+// V3.1 D4: soft contact shadow under each avatar's feet; stays on the ground and fades as the body rises (never a dark disc in the air)
+const Contact = { m: [] };
+function updateContact() {
+    if (!Contact.m.length) {
+        const c = mkCanvas(128, 128), g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        r.addColorStop(0, 'rgba(20,12,16,0.75)'); r.addColorStop(0.55, 'rgba(20,12,16,0.32)'); r.addColorStop(1, 'rgba(20,12,16,0)');
+        g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+        const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false });
+        const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+        for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(geo, mat.clone()); m.renderOrder = 1; m.frustumCulled = false; scene.add(m); Contact.m.push(m); }
+    }
+    [HIM, HER].forEach((A, i) => {
+        const m = Contact.m[i];
+        if (!A || !A.root || !A.root.visible) { m.visible = false; return; }
+        const p = A.root.position, gy = groundY(p.x, p.z), lift = Math.max(0, p.y - gy);
+        m.visible = lift < 0.6; if (!m.visible) return;
+        m.position.set(p.x, gy + 0.022, p.z); m.scale.setScalar(A.fem ? 0.9 : 0.72);
+        m.material.opacity = 0.55 * (1 - lift / 0.6);
+    });
+}
 function animateWorld(dt, t) {
+    updateContact();
     if (nyActive() || NY.fw) updateNewYear(dt, t);
     Winter.tick(dt, t);
     glowS.mat.uniforms.uTime.value = t; glowD.mat.uniforms.uTime.value = t; heartFX.mat.uniforms.uTime.value = t;
-    if (dyn.crystal) { dyn.crystal.rotation.y = t * 0.28; dyn.crystal.position.y = 2.75 + Math.sin(t * 1.2) * 0.07; }
+    if (dyn.crystal) { dyn.crystal.rotation.y = t * 0.28; dyn.crystal.position.y = FOUNTAIN_CRYSTAL_Y + Math.sin(t * 1.2) * 0.05; }
     if (dyn.ribbon) { dyn.ribbon.rotation.y = t * 0.15; dyn.ribbonHeart.rotation.y = t * 0.9; dyn.ribbonHeart.scale.setScalar(1 + Math.sin(t * 2.4) * 0.06); }
     dyn.astro.forEach((r, i) => { r.rotation.x += dt * (0.28 + i * 0.12); r.rotation.y += dt * (0.2 + i * 0.08); });
     const nearPalace = !camera || (camera.position.x * camera.position.x + camera.position.z * camera.position.z) < 2025;
