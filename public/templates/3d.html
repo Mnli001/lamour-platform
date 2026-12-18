@@ -8631,6 +8631,27 @@ function orientSkillHands() {
    ===================================================================== */
 const Cam = {
     mode: 'title', fp: true, yaw: 0, pitch: 0.04, dist: 4.4, distT: 4.4, _colDist: null, _colClearT: 0, _sideBias: 1, manualT: 9, snap: false, look: new V3(0, 3, 0), danceYaw: 0, introT: 0, introFrom: new V3(), introLook: new V3(),
+    hand: null,
+    /** carry the last scene shot over to the player's own view; reduced motion holds the shot and changes view under the fade */
+    handBack(calm) {
+        const h = this.hand = { t: 0, p: camera.position.clone(), l: this.look.clone(), far: true, hold: calm };
+        if (calm) fadeThen(() => { if (this.hand === h) this.hand = null; });
+    },
+    /** the view angle near `away` with the clearest line of sight (1st person) or camera arm (3rd person) */
+    clearView(away) {
+        const p = me.root.position, fp = this.fp, cp = Math.cos(this.pitch);
+        let best = away, bestS = -9;
+        for (const off of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6]) {
+            const f = away + off;
+            if (fp) { _v1.set(p.x, p.y + 1.6, p.z); _v2.set(Math.sin(f), 0, Math.cos(f)); }
+            else { _v1.set(p.x, 1.42, p.z); _v2.set(-Math.sin(f) * cp, Math.sin(this.pitch), -Math.cos(f) * cp); }
+            const reach = fp ? 6 : this.distT;
+            // open ground ahead is where the walk continues
+            const s = camCollide(_v1, _v2, reach) / reach + (walkable(p.x + Math.sin(f) * 2.5, p.z + Math.cos(f) * 2.5) ? .2 : 0) - Math.abs(off) * .08;
+            if (s > bestS) { bestS = s; best = f; }
+        }
+        return best;
+    },
     isFP() {
         return !!(this.fp && me && (me.mode === 'loco' || me.mode === 'sit') && !Studio.on && !Dance.on && !Skill.on && !Photo.on && !Selfie.on && !Letter.on && !Insp.on && !Dine.active && !Winter.cine && !Winter.spin && !Film.focus && !IntroCine.on && !Tour.on
             && !(typeof RomSys !== 'undefined' && RomSys.on) && !(typeof Phase6FX !== 'undefined' && Phase6FX.ride)
@@ -9014,8 +9035,34 @@ function followOrbit(k, kl) {
     camera.position.copy(Cam.look).addScaledVector(_dir,camCollide(Cam.look,_dir,radius));
     camera.position.y = clamp(camera.position.y,.35,ceilingAt(Cam.look.x,Cam.look.z));
 }
+/** Cam.hand: orbit from the scene shot to the follow target around the player, so the path never crosses
+    either character, and turn the view by angle (lerping look points would flip through the camera). */
+function handBlend(dt) {
+    const H = Cam.hand, p = me.root.position;
+    if (H.hold) { _cp.copy(H.p); _cl.copy(H.l); return; }
+    const a0 = Math.atan2(H.p.x - p.x, H.p.z - p.z), r0 = Math.hypot(H.p.x - p.x, H.p.z - p.z);
+    const a1 = Math.atan2(_cp.x - p.x, _cp.z - p.z), r1 = Math.hypot(_cp.x - p.x, _cp.z - p.z);
+    const v0 = Math.atan2(H.l.x - H.p.x, H.l.z - H.p.z), v1 = Math.atan2(_cl.x - _cp.x, _cl.z - _cp.z);
+    if (H.as === undefined) { // first frame: fix the turning direction and pace the move (~3.5 m/s along the arc)
+        H.as = a0; H.ae = a0 + wrapA(a1 - a0); H.ve = v0 + wrapA(v1 - v0);
+        H.dur = clamp(Math.max(Math.abs(H.ae - a0) * Math.max(r0, r1) / 3.5, Math.abs(H.ve - v0) / 2.4), .9, 1.8);
+    }
+    // later yaw input moves the end point without flipping the arc to the other side
+    H.as += wrapA(a0 - H.as); H.ae += wrapA(a1 - H.ae); H.ve += wrapA(v1 - H.ve);
+    H.t += dt * (Cam.manualT < .2 || Input.moveMag > .06 ? 1.5 : 1); // the player's own input finishes it sooner, never fights it
+    const u = ease(clamp(H.t / H.dur, 0, 1));
+    const a = lerp(H.as, H.ae, u), y = lerp(H.p.y, _cp.y, u);
+    let r = lerp(r0, r1, u);
+    if (!Cam.fp) r = Math.min(r, camCollide(_v1.set(p.x, y, p.z), _v2.set(Math.sin(a), 0, Math.cos(a)), r));
+    const q0 = Math.atan2(H.l.y - H.p.y, Math.hypot(H.l.x - H.p.x, H.l.z - H.p.z)), q1 = Math.atan2(_cl.y - _cp.y, Math.hypot(_cl.x - _cp.x, _cl.z - _cp.z));
+    const v = lerp(v0, H.ve, u), q = lerp(q0, q1, u);
+    _cp.set(p.x + Math.sin(a) * r, y, p.z + Math.cos(a) * r);
+    _cl.set(_cp.x + Math.sin(v) * Math.cos(q) * 3, _cp.y + Math.sin(q) * 3, _cp.z + Math.cos(v) * Math.cos(q) * 3);
+    H.far = r > .5; // own body stays visible until the camera reaches the eyes
+    if (u >= 1) Cam.hand = null;
+}
 function updateCamera(dt, t) {
-    let orbit = false;
+    let orbit = false, handed = false;
     Cam.manualT += dt;
     let k = 1 - Math.exp(-9 * dt), kl = 1 - Math.exp(-12 * dt);
     if (Studio.on) {
@@ -9127,11 +9174,13 @@ function updateCamera(dt, t) {
         k = 1 - Math.exp(-4 * dt); kl = 1 - Math.exp(-6 * dt);
     } else {
         followDesired(dt, _cp, _cl);
-        if (Cam.isFP()) { k = 1; kl = 1; }
+        if (Cam.hand) { handBlend(dt); handed = true; k = kl = 1; }
+        else if (Cam.isFP()) { k = 1; kl = 1; }
         else orbit = !Phase10.hasPreset() && !window.__CAM;
     }
+    if (!handed) Cam.hand = null;
     if (window.__CAM) { _cp.fromArray(window.__CAM.p); _cl.fromArray(window.__CAM.l); k = kl = 1; }
-    if (Cam.snap) { camera.position.copy(_cp); Cam.look.copy(_cl); Cam.snap = false; }
+    if (Cam.snap) { camera.position.copy(_cp); Cam.look.copy(_cl); Cam.snap = false; Cam.hand = null; }
     else {
         if (typeof Phase10 !== 'undefined') Phase10.guardCamera(_cp, _cl, dt, t);
         if (orbit && Cam.wasOrbit) followOrbit(k,kl);
@@ -14199,7 +14248,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    window.__AUDIT = { pickInteractable, stepSurface, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
+    window.__AUDIT = { get WinterDate(){return WinterDate;}, get W_SPOT(){return W_SPOT;}, camCollide, pickInteractable, stepSurface, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, updateReel, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -23574,6 +23623,7 @@ const Cocoa3D = {
         const tx = dM < dL ? 28.0 : -29, tz = dM < dL ? -51.0 : -24;
         const dx = tx - mx, dz = tz - mz, dl = Math.hypot(dx, dz) || 1;
         this.cx = mx; this.cz = mz; this.ox = dx / dl; this.oz = dz / dl;
+        this.stall = dM < dL ? W_SPOT.mcocoa : W_SPOT.cocoa;
         if(!MP.open){
             for (const [A,sign] of [[HIM,-1],[HER,1]]) {
                 const x=mx+sign*this.oz*.34,z=mz-sign*this.ox*.34;
@@ -23639,9 +23689,16 @@ const Cocoa3D = {
         cl.set(x,portrait ? 1.07 : 1.29,z);
     },
     cleanup() {
+        const was = this.on;
         this.on = false;
         clearTimeout(this.reply);
         document.body.classList.remove('cocoa-scene');
+        if (was && me && this.stall) {
+            // face away from the stall, toward the walkway, keeping the player's 1st/3rd-person choice
+            const p = me.root.position;
+            Cam.yaw = Cam.clearView(Math.atan2(p.x - this.stall[0], p.z - this.stall[1])) + Math.PI;
+            Cam.handBack(matchMedia('(prefers-reduced-motion: reduce)').matches);
+        }
         if (this.grp) { scene.remove(this.grp); this.grp.traverse(o=>{ if (o.isMesh) {o.geometry.dispose();o.material.dispose();} }); this.grp = null; }
         this.cups = [];
     }
@@ -24066,7 +24123,7 @@ function loop() {
     Dine.frame(dt, t);
     if (me) {
         const _camLock = IntroCine.on || Tour.on || Dance.on || Skill.on || Photo.on || Selfie.on || Dine.active || (typeof RomSys !== 'undefined' && RomSys.on) || (typeof Phase6FX !== 'undefined' && Phase6FX.ride) || (typeof GazeboScene !== 'undefined' && GazeboScene.camActive());
-        const fpWalk = Cam.mode === 'follow' && Cam.isFP() && !_camLock;
+        const fpWalk = Cam.mode === 'follow' && Cam.isFP() && !_camLock && !Cam.hand?.far;
         const fpHideBody = fpWalk || Dine.fpOn() || (typeof GazeboScene !== 'undefined' && GazeboScene.fpOn());
         if (typeof applyAvatarVisibility === 'function') applyAvatarVisibility(!fpHideBody);
     }

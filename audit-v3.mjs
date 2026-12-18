@@ -4,10 +4,11 @@
 //   node audit-v3.mjs --phase P00 --set before --load   (3 cold + 3 warm loads, medians)
 //   node audit-v3.mjs --phase P00 --set before --perf   (4 routes x 30 s walked with Guide.goPoint)
 // Exit code 1 on any load error, stalled render, exception or failed shot; results never fake a value.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { verdict } from './audit-v3-status.mjs';
 import { SETS } from './audit-v3-shots.mjs';
 
@@ -62,7 +63,9 @@ async function launch(userDir) {
   // this Windows host reports prefers-reduced-motion: reduce by default; --motion pins it (no-preference | reduce)
   if (arg('motion', false)) await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: String(arg('motion')) }] });
   if (MOBILE) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  return { proc, cdp, ev, close: () => { try { ws.close(); } catch {} proc.kill(); } };
+  return { proc, cdp, ev, close: () => { try { ws.close(); } catch {}
+    // Windows: kill the whole tree, a bare kill() can leave the GPU process running and slow every later measurement
+    if (process.platform === 'win32') spawnSync('taskkill', ['/T', '/F', '/PID', String(proc.pid)], { stdio: 'ignore' }); else proc.kill(); } };
 }
 
 async function load(b) {
@@ -202,7 +205,7 @@ try {
     b = await launch(fs.mkdtempSync(path.join(os.tmpdir(), 'v3-audit-')));
     T.loads.push({ kind: 'single', ms: await load(b) });
     if (arg('intro', false)) { T.intro = await introRun(b); fs.writeFileSync(path.join(OUT, 'intro.json'), JSON.stringify(T.intro, null, 1)); const e = T.intro.end; console.log(`  intro: ${T.intro.log.length} frames, end on=${e.on} mode=${e.mode} playing=${e.playing} veil=${e.veil} fog=${e.fog} counts=${JSON.stringify(T.intro.counts)}`); }
-    else await enter(b);
+    else if (!arg('raw', false)) await enter(b); // --raw: a --script taps the entry buttons itself
     if (arg('perf', false)) {
       T.gpu = await b.ev(`const gl = A.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown';`);
       for (const r of PERF_ROUTES) { const m = await perfRoute(b, r); T.perf.push({ route: r.name, ...m }); console.log(`  ${r.name}: ${JSON.stringify(m)}`); }
@@ -295,6 +298,39 @@ try {
         return { status: during.paused && Math.abs(during.t1 - during.t0) < 0.05 ? 'PASS' : 'FAIL', frame: i, vids, during, afterResume: after };`);
       console.log('  F02', JSON.stringify(T.fix02.F02));
     }
+    if (arg('script', false)) {
+      // First-date scenario scripts: real taps on visible buttons (CDP mouse/touch at the element centre), timed shots, page probes.
+      // The module's default export gets this context and returns { status: 'PASS'|'FAIL'|'BLOCKED', ... }.
+      const mod = await import(pathToFileURL(path.resolve(String(arg('script')))).href);
+      const ctx = { ev: b.ev, cdp: b.cdp, wait, OUT, MOBILE, W, H, arg,
+        shot: async name => {
+          if (!(await frameOk(b))) throw new Error('RENDER_STALLED before ' + name);
+          const { data } = await b.cdp('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+          const buf = Buffer.from(data, 'base64'); fs.writeFileSync(path.join(OUT, name + '.jpg'), buf);
+          T.shots.push({ name, bytes: buf.length, script: true }); return buf.length;
+        },
+        tap: async (sel, opt = {}) => {
+          // wait (up to 3 s) until the button is laid out and is the element under its own centre
+          let r = null;
+          for (let t0 = Date.now(); ; await wait(100)) {
+            r = await b.ev(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, h = document.elementFromPoint(x, y);
+            return { x, y, w: +q.width.toFixed(1), h: +q.height.toFixed(1), hit: h ? (h.id || String(h.className).slice(0, 40) || h.tagName) : null, ok: !!h && (h === e || e.contains(h)), shown: q.width > 0 && q.height > 0 && getComputedStyle(e).visibility !== 'hidden' };`);
+            if ((r && r.ok) || opt.force || Date.now() - t0 > (opt.waitMs ?? 3000)) break;
+          }
+          if (!r) throw new Error('tap: no element ' + sel);
+          if (!r.ok && !opt.force) throw new Error(`tap: ${sel} is covered by ${r.hit} at ${Math.round(r.x)},${Math.round(r.y)}`);
+          if (MOBILE) {
+            await b.cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] });
+            await wait(60); await b.cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          } else {
+            for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await b.cdp('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: 'left', clickCount: 1 });
+          }
+          return r;
+        } };
+      T.script = await mod.default(ctx);
+      fs.writeFileSync(path.join(OUT, 'script.json'), JSON.stringify(T.script, null, 1));
+      console.log('  script', JSON.stringify(T.script).slice(0, 600));
+    }
     const setName = arg('shots', '');
     if (setName) for (const s of SETS[setName]()) {
       try { await shoot(b, s); } catch (e) { T.errors.push(`${s.name}: ${e.message}`); console.error(`  ✗ ${s.name}: ${e.message}`); if (/STALLED/.test(e.message)) throw e; }
@@ -303,7 +339,7 @@ try {
 } catch (e) { T.errors.push(e.message); console.error('FATAL', e.message); }
 finally { if (b) b.close(); }
 { // V3.1 F1: every requested check must prove PASS; FAIL/BLOCKED/missing results are never an overall PASS
-  const setName = arg('shots', ''), v = verdict(T, { fix02: !!arg('fix02', false), fix02v: !!arg('fix02v', false), perf: !!arg('perf', false), load: !!arg('load', false), shots: setName, expectedShots: setName && SETS[setName] ? SETS[setName]().length : 0 });
+  const setName = arg('shots', ''), v = verdict(T, { fix02: !!arg('fix02', false), fix02v: !!arg('fix02v', false), perf: !!arg('perf', false), load: !!arg('load', false), script: !!arg('script', false), shots: setName, expectedShots: setName && SETS[setName] ? SETS[setName]().length : 0 });
   T.status = v.status; T.reasons = v.reasons; code = Math.max(code, v.code);
   if (v.reasons.length) console.log('  reasons: ' + v.reasons.join('; '));
 }

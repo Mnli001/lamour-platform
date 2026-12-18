@@ -35,6 +35,12 @@ test('errors or page exceptions always FAIL', () => {
   assert.equal(verdict({ ...base(), errors: ['x'] }).status, 'FAIL');
   assert.equal(verdict({ ...base(), exceptions: ['y'] }).status, 'FAIL');
 });
+test('scenario script must return PASS itself', () => {
+  assert.equal(verdict({ ...base(), script: { status: 'PASS' } }, { script: true }).code, 0);
+  assert.equal(verdict({ ...base(), script: { status: 'FAIL', why: 'board fills frame' } }, { script: true }).code, 1);
+  assert.equal(verdict({ ...base(), script: { status: 'BLOCKED' } }, { script: true }).code, 2);
+  assert.equal(verdict(base(), { script: true }).code, 2);
+});
 test('perf and load need real numbers', () => {
   assert.equal(verdict({ ...base(), perf: [] }, { perf: true }).status, 'FAIL');
   assert.equal(verdict({ ...base(), perf: [{ frames: 400 }] }, { perf: true }).status, 'PASS');

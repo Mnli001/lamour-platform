@@ -20,6 +20,12 @@ export function verdict(T, flags = {}) {
     if (r.status === 'BLOCKED' || r.status === 'NOT RUN') { blocked = true; reasons.push(`${id}: ${r.status}${r.why ? ' - ' + r.why : ''}`); }
     else { fail = true; reasons.push(`${id}: ${r.status}`); }
   }
+  if (flags.script) {
+    const r = T.script;
+    if (!r || !r.status) { blocked = true; reasons.push('script: NOT RUN (no result)'); }
+    else if (r.status === 'FAIL') { fail = true; reasons.push('script: FAIL' + (r.why ? ' - ' + r.why : '')); }
+    else if (r.status !== 'PASS') { blocked = true; reasons.push(`script: ${r.status}${r.why ? ' - ' + r.why : ''}`); }
+  }
   if (flags.shots) {
     const want = flags.expectedShots ?? 0, got = (T.shots || []).filter(s => s.bytes > 1000).length;
     if (!want) { blocked = true; reasons.push(`shots "${flags.shots}": unknown set`); }
