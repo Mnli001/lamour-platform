@@ -21,3 +21,6 @@ db-*.json
 *.dump
 /migration*/
 /export*/
+
+# V3 audit evidence (screenshots, metrics) stays local
+audit_v3/

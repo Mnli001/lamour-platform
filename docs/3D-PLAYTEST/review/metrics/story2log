@@ -1,0 +1,18 @@
+2527
+[
+  'exhibit', 'exhibit', 'exhibit',
+  'exhibit', 'exhibit', 'exhibit',
+  'exhibit', 'exhibit', 'exhibit',
+  'exhibit', 'exhibit', 'exhibit',
+  'exhibit', 'exhibit', 'exhibit',
+  'dinner',  'embrace', 'waltz',
+  'letter',  'finale'
+]
+exhibit [ true, true ]
+dinner [ true, true ]
+embrace [ true, true ]
+waltz [ true, true ]
+letter [ true, true ]
+finale [ true, true ]
+[ false, false ]
+[] []
