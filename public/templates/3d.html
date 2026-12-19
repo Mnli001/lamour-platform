@@ -744,7 +744,7 @@ body.touch.hud-clean #act #btn-action .act-ic { display:inline-flex; align-items
 body.touch.hud-clean #act #btn-action .act-tx { display:inline-block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:600; line-height:1.1; }
 body.hud-clean #quick-hint { display:block!important; bottom:max(14px, env(safe-area-inset-bottom)); max-width:min(94vw, 760px); text-align:center; font-family:var(--font-ui); font-size:11.5px; line-height:1.4; white-space:normal; pointer-events:none!important; }
 body.touch.hud-clean #quick-hint { bottom:calc(max(18px, env(safe-area-inset-bottom)) + 124px); font-size:10.5px; padding:6px 12px; max-width:min(92vw, 356px); border-radius:14px; letter-spacing:0.01em; }
-@media (max-height:540px) { body.touch.hud-clean #quick-hint { bottom:max(10px, env(safe-area-inset-bottom)); max-width:calc(100vw - 320px); font-size:10px; border-radius:999px; } body.touch.hud-clean #act #btn-action { height:44px!important; min-height:44px!important; } body.touch #quest-dock { top:calc(max(8px, env(safe-area-inset-top)) + 50px); right:max(10px, env(safe-area-inset-right)); } body.touch #quest-dock-list { max-height:min(48vh, 200px); } body.touch.hud-clean #love-pill { top:max(8px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 96px); min-height:44px; padding:6px 12px; font-size:12px; } body.touch.hud-clean #love-pill .lp-bar { width:34px; } }
+@media (max-height:540px) { body.touch.hud-clean #quick-hint { bottom:max(10px, env(safe-area-inset-bottom)); max-width:calc(100vw - 320px); font-size:10px; border-radius:999px; } body.touch.hud-clean #act #btn-action { height:44px!important; min-height:44px!important; } body.touch #quest-dock { top:calc(max(8px, env(safe-area-inset-top)) + 50px); right:max(10px, env(safe-area-inset-right)); } body.touch #quest-dock-list { max-height:min(48vh, 200px); } body.touch.hud-clean #love-pill { top:max(8px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 196px); min-height:44px; padding:6px 12px; font-size:12px; } body.touch.hud-clean #love-pill .lp-bar { width:34px; } }
 body.insp #quick-hint, body.lett #quick-hint, body.dancing #quick-hint, body.selfie #quick-hint, body.dining #quick-hint, body.sledding #quick-hint, body.gz-open #quick-hint, body.touring #quick-hint { opacity:0!important; }
 #quest-dock { position:fixed; top:calc(max(14px, env(safe-area-inset-top)) + 54px); right:max(14px, env(safe-area-inset-right)); z-index:22; width:232px; border-radius:14px; background:rgba(16,12,24,.78); border:1px solid rgba(232,195,142,.36); color:#f8ead4; box-shadow:0 10px 28px rgba(0,0,0,.38); overflow:hidden; pointer-events:auto; transition:opacity .25s ease; font-family:var(--font-ui); }
 #quest-dock.collapsed { width:auto; }
@@ -766,8 +766,21 @@ body.hud-clean #hud-tl {
 body.hud-clean #hud-tr {
   top:max(14px, env(safe-area-inset-top));
   right:max(14px, env(safe-area-inset-right));
+  display:flex!important; flex-direction:row!important; align-items:center!important; gap:6px!important;
 }
-body.hud-clean #hud-tr > *:not(#btn-hud-toggle) { display:none!important; }
+body.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-photo):not(#btn-voice) { display:none!important; }
+body.hud-clean #hud-tr #btn-photo, body.hud-clean #hud-tr #btn-voice {
+  display:inline-flex!important; align-items:center; justify-content:center;
+  width:44px!important; height:44px!important; min-width:44px!important; min-height:44px!important;
+  padding:0!important; border-radius:999px!important; pointer-events:auto;
+  background:rgba(16,12,24,.76)!important; border:1px solid rgba(232,195,142,.42)!important;
+  color:#f8ead4!important; box-shadow:0 8px 24px rgba(0,0,0,.32);
+  transition:transform .16s ease, border-color .2s ease, background .2s ease;
+}
+body.hud-clean #hud-tr #btn-photo .ib-lbl, body.hud-clean #hud-tr #btn-voice .ib-lbl { display:none!important; }
+body.hud-clean #hud-tr #btn-photo svg, body.hud-clean #hud-tr #btn-voice svg { width:19px; height:19px; }
+body.hud-clean #hud-tr #btn-photo:hover, body.hud-clean #hud-tr #btn-voice:hover { border-color:rgba(242,216,166,.82)!important; background:rgba(28,20,38,.88)!important; transform:translateY(-1px); }
+body.hud-clean #hud-tr #btn-voice.on { border-color:rgba(242,216,166,.92)!important; background:rgba(148,36,68,.88)!important; }
 
 #loc-pill {
   display:inline-flex; align-items:center; gap:8px;
@@ -778,7 +791,7 @@ body.hud-clean #hud-tr > *:not(#btn-hud-toggle) { display:none!important; }
   font-size:13.5px; font-weight:600; letter-spacing:.01em;
   box-shadow:0 8px 24px rgba(0,0,0,.32);
   transition:transform .18s ease, border-color .2s ease, background .2s ease;
-  max-width:min(240px, 56vw);
+  max-width:min(240px, 44vw);
 }
 #loc-pill:hover, #loc-pill:active { transform:translateY(-1px); border-color:rgba(242,216,166,.78); background:rgba(26,18,36,.84); }
 #loc-pill .loc-ic { font-size:12px; flex-shrink:0; }
@@ -1130,8 +1143,8 @@ body.gift-mode #title .enter-row{margin-top:20px}
 body.gift-mode #title #btn-enter-tour{padding:15px 40px;font-size:16px;box-shadow:0 16px 40px rgba(216,181,108,.44),0 0 28px rgba(244,210,138,.26),inset 0 1px 0 rgba(255,250,232,.75)}
 @media (max-height:460px){body.gift-mode #title #btn-enter-tour{padding:9px 24px;font-size:13.5px}body.gift-mode #title .enter-row{margin-top:10px}#t-more-btn{margin-top:6px;padding:4px 11px;font-size:11px}}
 #veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 14% 22%,rgba(255,244,214,.9),transparent),radial-gradient(1.5px 1.5px at 32% 14%,rgba(255,228,196,.75),transparent),radial-gradient(2px 2px at 48% 28%,rgba(255,248,224,.85),transparent),radial-gradient(1.5px 1.5px at 66% 18%,rgba(255,214,226,.8),transparent),radial-gradient(2px 2px at 82% 26%,rgba(255,244,214,.9),transparent),radial-gradient(1.5px 1.5px at 22% 64%,rgba(255,232,202,.7),transparent),radial-gradient(1.5px 1.5px at 76% 68%,rgba(255,214,226,.7),transparent),radial-gradient(1.5px 1.5px at 90% 48%,rgba(255,248,224,.75),transparent),radial-gradient(ellipse at 50% 42%,#241132 0%,#0b0514 62%,#030106 100%);opacity:0;z-index:26}
-body.gift-mode #ic-skip{display:none!important}
-#ic-skip{min-height:44px;min-width:64px}
+#ic-skip{position:fixed!important;right:max(18px,env(safe-area-inset-right))!important;bottom:max(20px,env(safe-area-inset-bottom))!important;z-index:34!important;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px!important;min-width:96px!important;padding:0 18px!important;border-radius:999px!important;font-family:var(--font-ui)!important;font-size:13px!important;font-weight:600!important;background:rgba(16,12,24,.84)!important;border:1px solid rgba(242,220,166,.58)!important;color:#fff4e2!important;box-shadow:0 8px 24px rgba(0,0,0,.45)!important;pointer-events:auto!important;cursor:pointer;white-space:nowrap}
+#ic-skip:hover,#ic-skip:active{background:rgba(36,24,42,.94)!important;border-color:rgba(242,220,166,.92)!important}
 #intro-cine:not(.hidden){text-align:center;background:linear-gradient(transparent,rgba(9,5,17,.86));border:none;box-shadow:none;backdrop-filter:none;bottom:0;width:100%;padding:22px 18px max(22px,env(safe-area-inset-bottom));pointer-events:none}
 #intro-cine .ic-acts{pointer-events:auto;justify-content:center;width:100%}
 #intro-cine .ic-top,#intro-cine .ic-foot{justify-content:center}
@@ -1843,7 +1856,7 @@ body.story-ending #ending{left:auto;right:max(2.6vw,env(safe-area-inset-right));
   <div class="ic-foot">
     <span class="ic-hint"></span>
     <div class="ic-acts">
-      <button type="button" class="pill-btn glass" id="ic-skip" style="padding:6px 13px;font-size:12px">Алгасах</button>
+      <button type="button" class="pill-btn glass" id="ic-skip">Алгасах →</button>
       <button type="button" class="pill-btn gold" id="ic-next" style="padding:8px 18px;font-size:13px">♡ Гараас нь атгах</button>
     </div>
   </div>
