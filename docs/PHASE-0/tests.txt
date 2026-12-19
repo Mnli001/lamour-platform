@@ -1,0 +1,41 @@
+✔ classic museum script parses and has one video distance controller (44.66275ms)
+✔ tour keeps the letter and memories open until an explicit action (3.56175ms)
+✔ tour bookmark survives reopening and tolerates disabled browser storage (5.402667ms)
+✔ an inspected video stays playing away from the avatar, and pauses on exit (3.532083ms)
+✔ hosted media uses the boot queue, subsequent Studio changes update only one frame (1.741541ms)
+✔ GEMINI-3D-FIX-01: opening IK, doorway trim, music mood, unified pause, and InstancedMesh (5.533917ms)
+✔ GEMINI-3D-FIX-01: Phase12Opt measures real 10 FPS on 100ms frames and scales 4096x2048 textures per quality (5.129416ms)
+✔ Multi-agent audit: zero burstHearts typos, unculled garden InstancedMeshes, all Phase8 secrets walkable (4.703375ms)
+✔ GEMINI-3D-FIX-02 F01: updateReel copies canvas pixels via drawImage and styles canvas like img (3.831209ms)
+✔ GEMINI-3D-FIX-02 F02: manageVideos never calls play() while Story Mode is paused (1.597167ms)
+✔ GEMINI-3D-FIX-02 F03: restoreTourAudio restores saved gain on exit without replaying old chapter media (1.326792ms)
+✔ GEMINI-3D-FIX-02 F04: audit scripts check #loading.out and fail on timeout instead of faking loadMs (1.167667ms)
+✔ GEMINI-3D-FIX-02 F05-F07: umbrella grip marker, solo selfie visibility resolver, and non-truncating paused badge (3.157ms)
+✔ film loading and muted retry respect a story pause and a replaced film (0.903125ms)
+✔ GEMINI-01-PARK: Ferris wheel upright gondolas, unified ride sync/exit, fence clearance, and park walkways (11.180083ms)
+✔ all requested checks PASS -> PASS, exit 0 (1.437291ms)
+✔ one FAIL hidden behind zero errors -> FAIL, exit 1 (0.629417ms)
+✔ BLOCKED keeps its reason and is not a PASS (0.30475ms)
+✔ missing or empty result -> NOT RUN, non-zero (0.207917ms)
+✔ FAIL wins over BLOCKED (0.194542ms)
+✔ shots only: needs every file and each one non-empty (0.196292ms)
+✔ errors or page exceptions always FAIL (0.1115ms)
+✔ perf and load need real numbers (0.122208ms)
+✔ rejects invalid dates, swatches, media addresses and incomplete exhibits (8.119584ms)
+✔ 1d template includes the current contract and standalone scripts parse (6.575917ms)
+✔ 1d preview authenticates parent, queues first draft, updates and isolates storage (3.111125ms)
+✔ 1d demo starts clean and a published slug always forces gift mode (4.775375ms)
+✔ 2d template includes the current contract and standalone scripts parse (14.891625ms)
+✔ 2d preview authenticates parent, queues first draft, updates and isolates storage (0.916834ms)
+✔ 2d demo starts clean and a published slug always forces gift mode (3.148292ms)
+✔ 3d template includes the current contract and standalone scripts parse (45.572916ms)
+✔ 3d preview authenticates parent, queues first draft, updates and isolates storage (1.141042ms)
+✔ 3d demo starts clean and a published slug always forces gift mode (2.613625ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 204.697875

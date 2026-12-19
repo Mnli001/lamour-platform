@@ -1,0 +1,24 @@
+{
+ "status": "PASS",
+ "frames": 918,
+ "hidden": 0,
+ "metres": 29.18,
+ "avgFPS": 51,
+ "p95ms": 33.4,
+ "over40ms": 8,
+ "pixelRatio": 1.0089605456686843,
+ "gait": [
+  {
+   "role": "him",
+   "supportFrames": 191,
+   "speedP95": 1.852,
+   "footSlipP95": 0.021
+  },
+  {
+   "role": "her",
+   "supportFrames": 249,
+   "speedP95": 1.85,
+   "footSlipP95": 0.003
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+load 6296
+phone-home 0|false||0|0||loco|Төв Танхим
+phone-intro 0|true||0|0||loco|Төв Танхим
+phone-skip 0|false||0|0||loco|Төв Танхим
+phone-free 0|false||0|0||loco|Төв Танхим
+phone [ 60.176873462689024, 17.5 ]
+phone-map 0|false||0|0||loco|Төв Танхим
+phone-menu 0|false||0|0||loco|Төв Танхим
+err []

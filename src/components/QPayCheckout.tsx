@@ -289,18 +289,21 @@ export default function QPayCheckout({
 
   return (
     <div className="space-y-7 max-w-xl">
-      <div className="flex items-baseline justify-between gap-4 py-4 border-y border-gilt/35">
-        <span className="text-base text-ivory">{TIER_LABEL[tier].label}</span>
-        <div className="flex items-baseline gap-2.5">
-          {appliedCoupon && (
-            <span className="font-serif text-lg text-mute line-through tabular-nums">
-              {fmtMnt(appliedCoupon.originalMnt)}
+      <div className="py-4 border-y border-gilt/35 space-y-1.5">
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="text-base text-ivory">{TIER_LABEL[tier].label}</span>
+          <div className="flex items-baseline gap-2.5">
+            {appliedCoupon && (
+              <span className="font-serif text-lg text-mute line-through tabular-nums">
+                {fmtMnt(appliedCoupon.originalMnt)}
+              </span>
+            )}
+            <span className="font-serif text-3xl text-gilt-hi tabular-nums">
+              {appliedCoupon ? (isFree ? "0₮" : fmtMnt(finalPriceMnt)) : TIER_LABEL[tier].price}
             </span>
-          )}
-          <span className="font-serif text-3xl text-gilt-hi tabular-nums">
-            {appliedCoupon ? (isFree ? "0₮" : fmtMnt(finalPriceMnt)) : TIER_LABEL[tier].price}
-          </span>
+          </div>
         </div>
+        <p className="text-xs text-ivory/75">Нэг хүн авахад хоёулаа ордог — Хайрын бэлэг + хамтын ертөнц</p>
       </div>
 
       {!invoice ? (

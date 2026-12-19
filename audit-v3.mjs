@@ -15,6 +15,8 @@ import { SETS } from './audit-v3-shots.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const PHASE = arg('phase', 'P00'), SET = arg('set', 'before'), SLUG = arg('slug', 'v3-full12');
 const [W, H] = String(arg('size', '1440x900')).split('x').map(Number), MOBILE = !!arg('mobile', false);
+const DPR = Number(arg('dpr', MOBILE ? 2 : 1));
+if (!(DPR > 0 && DPR <= 4)) throw new Error('--dpr must be in (0, 4]');
 const BASE = arg('base', process.env.V3_BASE || 'http://127.0.0.1:3310');
 const ROLE = arg('role', 'him'), MODE = arg('mode', 'free');
 const PERF_SEC = Number(arg('perf-sec', 30)), SETTLE_SEC = Number(arg('settle-sec', 10));
@@ -27,7 +29,7 @@ const CHROME = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Applica
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(p => p && fs.existsSync(p));
 if (!CHROME) throw new Error('Chrome not found (set CHROME_PATH)');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const T = { url: URL_, phase: PHASE, set: SET, slug: SLUG, viewport: [W, H], mobile: MOBILE, role: ROLE, mode: MODE, chrome: CHROME,
+const T = { url: URL_, phase: PHASE, set: SET, slug: SLUG, viewport: [W, H], dpr: DPR, mobile: MOBILE, role: ROLE, mode: MODE, chrome: CHROME,
   startedAt: new Date().toISOString(), loads: [], shots: [], perf: [], errors: [], exceptions: [], console: [], status: 'RUNNING' };
 
 async function launch(userDir) {
@@ -36,7 +38,7 @@ async function launch(userDir) {
     '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
     '--disable-background-timer-throttling', '--autoplay-policy=no-user-gesture-required',
     // A minimised/covered headed window flips document.hidden and stops rAF mid-measurement; headless keeps the real GPU via ANGLE.
-    ...(process.env.V3_HEADED ? [] : ['--headless=new', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization']), `--window-size=${W + 16},${H + 140}`, 'about:blank'], { stdio: 'ignore' });
+    ...(process.env.V3_HEADED ? [] : ['--headless=new', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--ignore-gpu-blocklist', '--enable-gpu-rasterization']), `--window-size=${W + 16},${H + 140}`, 'about:blank'], { stdio: 'ignore' });
   let wsUrl;
   for (let i = 0; i < 60 && !wsUrl; i++) {
     try { wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page')?.webSocketDebuggerUrl; } catch {}
@@ -59,7 +61,7 @@ async function launch(userDir) {
     return r.result.value;
   };
   await cdp('Page.enable'); await cdp('Runtime.enable');
-  await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: MOBILE ? 2 : 1, mobile: MOBILE });
+  await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: MOBILE });
   // this Windows host reports prefers-reduced-motion: reduce by default; --motion pins it (no-preference | reduce)
   if (arg('motion', false)) await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: String(arg('motion')) }] });
   if (MOBILE) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });

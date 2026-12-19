@@ -1,0 +1,35 @@
+load 28475
+skip 1.2427000000178816|false||0|0||loco|Төв Танхим
+walk0 1.2427000000178816|false||0|0||loco|Төв Танхим
+[ -0.35170404571406777, 0, 8.61489260751891 ]
+act-hold 1.2427000000178816|false||0|0|hold|loco|Төв Танхим
+[ true, false, false, false ]
+act-hug 1.2427000000178816|false||0|0|hug|loco|Төв Танхим
+[ true, false, false, false ]
+act-backhug 1.2427000000178816|false||0|0|backhug|loco|Төв Танхим
+[ true, false, false, false ]
+act-forehead 1.2427000000178816|false||0|0|forehead|loco|Төв Танхим
+[ true, false, false, false ]
+act-cheek 1.2427000000178816|false||0|0|cheek|loco|Төв Танхим
+[ true, false, false, false ]
+act-shoulder 1.2427000000178816|false||0|0|shoulder|loco|Төв Танхим
+[ true, false, false, false ]
+act-rose 1.2427000000178816|false||0|0|rose|loco|Төв Танхим
+[ false, false, false, false ]
+act-piggyback 1.2427000000178816|false||0|0|piggyback|loco|Төв Танхим
+[ true, false, false, false ]
+act-spin 1.2427000000178816|false||0|0|spin|loco|Төв Танхим
+[ false, false, false, false ]
+act-stargaze 1.2427000000178816|false||0|0|stargaze|loco|Төв Танхим
+[ true, false, false, false ]
+act-umbrella 1.2427000000178816|false||0|0|umbrella|loco|Төв Танхим
+[ true, false, false, false ]
+act-gift 1.2427000000178816|false||0|0|gift|loco|Төв Танхим
+[ true, false, false, false ]
+act-handkiss 1.2427000000178816|false||0|0||skill|Төв Танхим
+[ false, true, false, false ]
+act-dance 1.2427000000178816|false||0|0||dance|Төв Танхим
+[ false, false, true, false ]
+act-photo 1.2427000000178816|false||0|0||loco|Төв Танхим
+[ false, false, false, true ]
+[] []

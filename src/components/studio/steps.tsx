@@ -214,9 +214,9 @@ export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: S
 
 /** Step 4: the publish checklist; each missing item links to the step that fixes it. */
 export function ReviewStep({
-  checklist, isUploadingAny, readyToPublish, isPublished, setStep, onPublish,
+  checklist, photoCount, isUploadingAny, readyToPublish, isPublished, setStep, onPublish,
 }: {
-  checklist: CheckItem[]; isUploadingAny: boolean; readyToPublish: boolean; isPublished: boolean; setStep: (n: number) => void; onPublish: () => void;
+  checklist: CheckItem[]; photoCount: number; isUploadingAny: boolean; readyToPublish: boolean; isPublished: boolean; setStep: (n: number) => void; onPublish: () => void;
 }) {
   return (
     <div className="space-y-6">
@@ -247,6 +247,18 @@ export function ReviewStep({
           </li>
         ))}
       </ul>
+
+      {photoCount < 3 && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-gilt/35 bg-gilt/10 px-4 py-3 text-xs sm:text-sm text-ivory">
+          <p className="leading-relaxed">
+            <span className="text-gilt-hi mr-1.5" aria-hidden="true">✦</span>
+            Хамгийн багадаа 3 бодит зураг оруулбал музей илүү гоё харагдана.
+          </p>
+          <button type="button" onClick={() => setStep(3)} className="shrink-0 text-xs font-medium text-gilt-hi link-quiet cursor-pointer">
+            Зураг нэмэх
+          </button>
+        </div>
+      )}
 
       <p className="text-sm text-blush leading-relaxed">
         {isUploadingAny
