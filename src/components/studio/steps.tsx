@@ -174,6 +174,22 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
           </select>
         </div>
       </div>
+
+      <div>
+        <label className={fieldLabel}>🎵 Нэвтрэх дуу — YouTube линк (сонголтоор)</label>
+        <input
+          type="text"
+          value={draft.ytMusic ?? ""}
+          onChange={(e) => setDraft((p) => ({ ...p, ytMusic: e.target.value.trim() }))}
+          maxLength={256}
+          className={input}
+          placeholder="https://youtu.be/... эсвэл YouTube линк хуулна уу"
+          autoComplete="off"
+        />
+        <p className="text-[11px] text-mute mt-1 leading-snug">
+          Тавьсан дуу чинь музей рүү оронгуут шууд эгшиглэнэ. Хоосон орхивол музейн төгөлдөр хуур ая явна.
+        </p>
+      </div>
     </>
   );
 }

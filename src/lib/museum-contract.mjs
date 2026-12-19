@@ -78,6 +78,28 @@ function textFields(value, keys) {
   return record(value) && keys.every(key => typeof value[key] === "string" && value[key].length <= (TEXT_LIMITS[key] ?? 4000));
 }
 
+export function isYouTubeRef(value) {
+  if (typeof value !== "string") return false;
+  const s = value.trim();
+  if (!s || s.length > 256 || /[\s\\<>"'()\x00-\x1f]/.test(s)) return false;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return true;
+  try {
+    const u = new URL(s.startsWith("http") ? s : "https://" + s);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const h = u.hostname.replace(/^www\./, "").toLowerCase();
+    if (h === "youtu.be") return /^[a-zA-Z0-9_-]{11}$/.test(u.pathname.replace(/^\//, "").split("/")[0]);
+    if (h === "youtube.com" || h === "m.youtube.com" || h === "music.youtube.com" || h === "youtube-nocookie.com") {
+      const v = u.searchParams.get("v");
+      if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return true;
+      const m = u.pathname.match(/^\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/);
+      return Boolean(m);
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function isMediaURL(value) {
   // quotes and parentheses are refused too, so a URL can never break out of a CSS url(...)
   if (typeof value !== "string" || !value || value.length > 2048 || /[\s\\<>"'()\x00-\x1f]/.test(value)) return false;
@@ -109,6 +131,7 @@ export function matchesMuseumContract(data) {
     data.look[key] === undefined || (Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit))) return false;
   if (data.avatar !== undefined && !isAvatar(data.avatar, data.look)) return false;
   if (data.speechAudio !== undefined && data.speechAudio !== null && data.speechAudio !== "" && !isMediaURL(data.speechAudio)) return false;
+  if (data.ytMusic !== undefined && data.ytMusic !== null && data.ytMusic !== "" && !isYouTubeRef(data.ytMusic)) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");
