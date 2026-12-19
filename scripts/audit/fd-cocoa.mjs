@@ -1,6 +1,6 @@
 // 01A: camera at the end of the shared hot-cocoa moment in the Winter date.
 //   node audit-v3.mjs --phase DATE --run 01A --set after --raw --script scripts/audit/fd-cocoa.mjs [--size 1366x768] [--mobile --size 390x844]
-//   options: --walk (walk there instead of "Шууд очих"), --tp (3rd-person camera), --role her, --turn (drag the view during the hand-back)
+//   options: --metrics-only (no images), --walk (walk there instead of "Шууд очих"), --tp (3rd-person camera), --role her, --turn (drag the view during the hand-back)
 // Every frame of the camera is recorded in the page (rAF), so a one-frame cut cannot hide between samples.
 import { until, enterFree } from './fd-common.mjs';
 
@@ -30,7 +30,9 @@ const SIGHT = `
   return hit ? { d: +hit.distance.toFixed(2), name: hit.object.name || hit.object.parent?.name || hit.object.type } : { d: 8 };`;
 
 export default async function (c) {
-  const { ev, wait, shot, arg, cdp, W, H, MOBILE } = c, out = { taps: [], shots: {}, sight: {} };
+  const { ev, wait, arg, cdp, W, H, MOBILE } = c, out = { taps: [], shots: {}, sight: {} };
+  const shot = arg('metrics-only') ? async () => {} : c.shot;
+  const timings = arg('metrics-only') ? (out.samples = {}) : out.shots;
   let step = 'start';
   const tap = async sel => { try { return await c.tap(sel); } catch (e) {
     const st = await ev(`const g = document.getElementById('date-guide'); return { hidden: g.hidden, copy: document.getElementById('date-copy').textContent, cocoa: A.Cocoa3D.on, walking: A.WinterDate.walking(), idx: A.WinterDate.index, guide: !!A.Guide.auto };`);
@@ -71,7 +73,7 @@ export default async function (c) {
         }
         out.turnedAt = Date.now() - endAt; out.dragAt.after = await ev(`return A.Cam.yaw;`);
       }
-      out.shots[marks[mi][1]] = since; await shot(marks[mi][1]);
+      timings[marks[mi][1]] = since; await shot(marks[mi][1]);
       if (marks[mi][0] >= 0.7) out.sight[marks[mi][1]] = await ev(SIGHT);
       mi++;
     } else await wait(25);

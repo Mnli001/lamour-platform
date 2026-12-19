@@ -183,6 +183,7 @@ export default function StudioEditor({
           {step === 4 && (
             <ReviewStep
               checklist={checklist}
+              photoCount={draft.frames.filter((f) => Boolean(f.mediaUrl)).length}
               isUploadingAny={media.isUploadingAny}
               readyToPublish={readyToPublish}
               isPublished={isPublished}

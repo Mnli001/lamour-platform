@@ -83,7 +83,7 @@ test('GEMINI-3D-FIX-01: opening IK, doorway trim, music mood, unified pause, and
   assert.match(html, /\[-1,\s*1\]\.forEach\(side => trim\(7\.8,\s*side \* 5\.75,\s*z1 - 0\.03,\s*0\)\)/);
   assert.match(html, /if \(IntroCine && IntroCine\.on\) return \(IntroCine\.joined && IntroCine\.time >= 22\) \? 'castle' : 'intro'/);
   assert.ok(html.includes("[fNeedles,fFrost,fTrunks]) addSpatialInstances(scene,part,18)"));
-  assert.match(html, /body\.inspect #story-card,body\.lett #story-card,body\.ending #story-card/);
+  assert.match(html, /body\.insp #story-card,body\.lett #story-card,body\.ending #story-card/);
   assert.match(html, /Tour\.on && Tour\.paused && Tour\._pausedMs/);
   assert.match(html, /const simDt = storyPaused \? 0 : dt;/);
 });
@@ -839,4 +839,124 @@ test('portrait does not suspend the game clock and the directions work before th
   const free=runInNewContext('({'+section('    free(x, z) {','    nearFree(c)')+'}).free');
   const ctx={cell:()=>0,buildGrid(){this.grid=[1]}};
   assert.ok(free.call(ctx,0,0));
+});
+
+test('short tour keeps the full gallery and resumes old chapters after the highlights', () => {
+  const values = new Map();
+  const list = Array.from({length:15}, (_,i) =>
+    i%5===4 ? {kind:'sculpt',idx:Math.floor(i/5)} : {kind:'frame',idx:i-Math.floor(i/5)});
+  const ctx = {
+    data:{frames:Array.from({length:12},()=>({mediaType:'video'})), sculpt:Array(3).fill({title:'Сарнай'})},
+    TRIAL_LOCKED:false, daysTogether:()=>365, Insp:{list}, W_KEY:()=>'date',
+    localStorage:{getItem:k=>values.get(k)??null, setItem:(k,v)=>values.set(k,v)}
+  };
+  const {storyChapters,storyBookmark,storyMemories} = runInNewContext(
+    section('function storyChapters()', 'function startTour(')+'\n({storyChapters,storyBookmark,storyMemories})', ctx);
+  assert.equal(storyMemories().length,15);
+  assert.deepEqual(Array.from(storyChapters().slice(0,3),s=>s.i),[0,7,13]);
+  for(const [old,expected] of [[0,0],[7,1],[14,2],[15,3],[18,6],[19,7],[42,0],['bad',0]]){
+    values.set('date-story-v2',String(old));
+    assert.equal(storyBookmark(),expected);
+  }
+  storyBookmark(0);
+  values.set('date-story-v2','18');
+  assert.equal(storyBookmark(),0);
+  ctx.TRIAL_LOCKED=true;
+  ctx.data.frames.fill({});
+  assert.deepEqual(Array.from(storyChapters().slice(0,3),s=>s.i),[4,9,14]);
+  assert.equal(storyChapters()[3].stage,'embrace');
+});
+
+test('camera return steers around a planter even if it is not a camera wall', () => {
+  const vec = {set() {}};
+  const Guide = {free:(x,z)=>z<2 || Math.abs(x)>1};
+  const clear = runInNewContext('({'+section('    clearView(away) {','    isFP() {')+'}).clearView', {
+    me:{root:{position:{x:0,y:0,z:0}}}, _v1:vec, _v2:vec, Guide, camCollide:(_a,_b,reach)=>reach
+  });
+  for(const fp of [true,false]){
+    const cam={fp,pitch:.05,distT:3};
+    const angle=clear.call(cam,0);
+    for(let n=1;n<=10;n++) assert.ok(Guide.free(Math.sin(angle)*n/2,Math.cos(angle)*n/2));
+    assert.equal(clear.call(cam,Math.PI),Math.PI);
+  }
+});
+
+test('ride transitions ignore duplicate taps, walking away and stale exits', () => {
+  const queue=[], p={x:0,z:0}, spot={x:0,z:0,r:2};
+  const ride=runInNewContext('({'+section('    boardRide(kind, spot) {','    startRide(kind) {')+'})',{
+    fadeThen:fn=>queue.push(fn),canMove:()=>true,me:{root:{position:p}},Tour:{on:false},Winter:{busy:()=>false}
+  });
+  ride.startRide=kind=>{ride.ride=kind;};
+  ride.stopRide=()=>{ride.exiting=null; ride.ride=null;};
+  ride.boardRide('carousel',spot);
+  ride.boardRide('carousel',spot);
+  assert.equal(queue.length,1);
+  p.x=3;
+  queue.shift()();
+  assert.ok(!ride.ride);
+  p.x=0;
+  ride.boardRide('carousel',spot);
+  queue.shift()();
+  assert.equal(ride.ride,'carousel');
+  ride.finishRide();
+  ride.finishRide();
+  assert.equal(queue.length,1);
+  ride.stopRide();
+  ride.startRide('ferris');
+  queue.shift()();
+  assert.equal(ride.ride,'ferris');
+  ride.finishRide();
+  queue.shift()();
+  assert.equal(ride.ride,null);
+});
+
+test('walking feet stay planted through support on both rigs at 30, 60 and 120 Hz', () => {
+  const {strideHz,poseLoco}=runInNewContext(
+    section('const clamp = (v, a, b)', 'const $ = (id)')+
+    section('function toWorld(A,', '/* ---------- FK poses')+
+    section('function strideHz(', 'function groundY(')+'\n({strideHz,poseLoco})',
+    {TAU:Math.PI*2,groundY:()=>0,updateLivingIdle(){}});
+  const joint=()=>({rotation:{},position:{}});
+  const vector=()=>({set(x,y,z){Object.assign(this,{x,y,z});}});
+  for(const fem of [false,true]) for(const fps of [30,60,120]) for(const speed of [1.45,1.8,1.85]){
+    const A={fem,speed,mb:1,heading:0,turnRate:0,root:joint(),pelvis:joint(),spine:joint(),chest:joint(),head:joint(),
+      ft:{},arms:{},stepPrev:{},D:fem?{hipY:-.03,ankle:.105,pelvis:.955,thigh:.43,shin:.42}:{hipY:-.035,ankle:.075,pelvis:1.018,thigh:.46,shin:.45}};
+    for (const side of ['L','R']){
+      A.ft[side]={p:vector(),pole:vector()};
+      A.arms[side]={sh:joint(),el:joint()};
+    }
+    let start;
+    for(let i=0;i*strideHz(speed)/fps<.5;i++){
+      A.phase=i*strideHz(speed)/fps;
+      A.root.position={x:0,y:0,z:speed*i/fps};
+      poseLoco(A,i/fps,1/fps);
+      start??=A.ft.L.p.z;
+      assert.ok(Math.abs(A.ft.L.p.z-start)<1e-6);
+      assert.ok(Number.isFinite(A.pelvis.position.y));
+    }
+  }
+});
+
+test('standing together and stopping at a wall do not keep the companion walking or turning',()=>{
+  class Vec {set(x,y,z){ Object.assign(this,{x,y,z}); return this; }}
+  const actor=x=>({root:{position:new Vec().set(x,0,0)},vel:new Vec().set(0,0,0),heading:Math.PI,
+    mode:'loco',speed:0,mb:0,phase:0,walkDX:0,walkDZ:0});
+  const me=actor(0),partner=actor(.57);
+  const ctx={me,partner,HER:partner,V3:Vec,holdW:1,Photo:{},Cocoa3D:{},RomSys:{isCine:()=>false},
+    walkable:()=>true,groundY:()=>0,pushOut(){},moveCollide(p,dx,dz){p.x+=dx;p.z+=dz;}};
+  const tick=runInNewContext(section('const clamp = (v, a, b)','const $ = (id)')+
+    section('const PAIR_GAP =','function updateRemote(')+'\nupdateCompanion',ctx);
+  me.vel.z=-1.8; // Control held against an obstacle, real displacement zero.
+  for(let i=0;i<150;i++) tick(1/60);
+  assert.equal(partner.speed,0);
+  assert.equal(partner.heading,Math.PI);
+  assert.equal(partner.root.position.z,0);
+});
+
+test('Retina walking buffer stays within budget while CSS dimensions stay unchanged',()=>{
+  const ratio=runInNewContext(section('function scenePixelRatio(', 'function initRenderer()')+'\nscenePixelRatio',
+    {devicePixelRatio:2,QUALITY:'high',IS_MOBILE:false});
+  assert.ok(1440*900*ratio(1440,900)**2 <= 2200001);
+  assert.equal(ratio(600,400),2);
+  assert.equal(ratio(2560,1440),1);
 });

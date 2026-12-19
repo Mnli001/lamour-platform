@@ -187,15 +187,9 @@ export const TIER_CARDS: { id: Tier; kind: string; name: string; blurb: string; 
 export const DEFAULT_FRAME_DESC = "Бид хоёрын хамгийн гоё, дулаахан өдрүүдийн нэг.";
 
 export function createDefaultFrames(): Frame[] {
-  const titles = [
-    "Анхны болзоо", "Хамт уусан анхны кофе", "Бөөн инээдтэй өдөр",
-    "Анхны аялал", "Гоё нар жаргалт", "Хамт давсан өдөр",
-    "Гэнэтийн бэлэг", "Зуны оройн зугаалга", "Хамгийн гоё дурсамж",
-    "Шинэ оны үдэш", "Нэгнээ ойлгосон мөч", "Бидний мөрөөдөл",
-  ];
   return Array.from({ length: 12 }, (_, i) => ({
-    title: titles[i] || `Дурсамж #${i + 1}`,
-    date: "2024-01-01",
+    title: `Дурсамж #${i + 1}`,
+    date: "",
     desc: DEFAULT_FRAME_DESC,
     mediaType: null,
     mediaUrl: "",

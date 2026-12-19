@@ -22,5 +22,7 @@ db-*.json
 /migration*/
 /export*/
 
-# V3 audit evidence (screenshots, metrics) stays local
-audit_v3/
+# V3 audit evidence & local temp folders stay local
+.DS_Store
+audit_*/
+sim_3d_*/
