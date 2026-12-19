@@ -321,7 +321,7 @@ body.insp #rand-ev-bar,body.lett #rand-ev-bar,body.ending #rand-ev-bar,body.tour
 .alb-meta{padding:6px 8px;font-size:11px;color:rgba(255,244,220,.85);line-height:1.3}
 .alb-frames{display:flex;gap:6px;flex-wrap:wrap}
 .alb-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-@media (max-width:640px){#love-pill{top:calc(max(12px,env(safe-area-inset-top)) + 44px);left:12px;transform:none}#love-pill:hover{transform:scale(1.03)}}
+@media (max-width:640px){#love-pill{top:calc(max(14px,env(safe-area-inset-top)) + 56px);left:max(14px,env(safe-area-inset-left));transform:none}#love-pill:hover{transform:scale(1.03)}}
 /* ===== PHASE 9: GRAPHICS & VISUAL EFFECTS (FROST, SOFT BLOOM, CINEMATIC DOF) ===== */
 #fx-frost{position:fixed;inset:0;pointer-events:none;z-index:12;opacity:0;transition:opacity 1.2s ease;background:radial-gradient(ellipse at center,transparent 66%,rgba(195,224,255,.11) 88%,rgba(225,242,255,.22) 100%)}
 body.playing.fx-outdoors:not(.fx-reduced) #fx-frost{opacity:1}
@@ -701,7 +701,8 @@ body.cine #personal-crest,body.cine #hud,body.cine #quick-hint{opacity:0!importa
 #err{z-index:10001}
 @media (orientation:portrait) and (max-width:900px){body.touch #rotate-lock{display:none}}
 @media (prefers-reduced-motion:reduce){.rl-ic svg{animation:none}}
-body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.touch .glass,body.touch .title-card,body.touch .cta.alt,body.touch #act-extra,body.touch #inspect,body.touch #personal-crest,body.touch #story-card,body.touch #love-pill,body.touch #rand-ev-bar,body.touch #gz-sub,body.touch #gz-bar,body.touch #quick-hint,body.touch #cinema-bar,body.touch #dn-card,body.touch #hud-tr,body.touch #ending,body.touch .lamour-demo-back,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.touch #fx-bloom{mix-blend-mode:normal!important;opacity:.55}
 
 #gz-ui{position:fixed;inset:0;z-index:58;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 16px max(22px,env(safe-area-inset-bottom));gap:10px}
 #gz-ui.hidden,body.selfie #gz-ui{display:none!important}
@@ -734,8 +735,27 @@ body.hud-clean #pill,
 body.hud-clean #act-extra,
 body.hud-clean #btn-act-more,
 body.hud-clean #help,
-body.hud-clean #quick-hint,
 body.hud-clean #prompt { display:none!important; }
+body.touch.hud-clean #act-main #btn-act-more { display:none!important; }
+body.touch.hud-clean #act { display:flex!important; grid-template-columns:none!important; grid-template-rows:none!important; z-index:25; }
+body.touch.hud-clean #act #btn-action { grid-column:auto!important; grid-row:auto!important; width:auto!important; min-width:116px!important; max-width:min(54vw, 230px)!important; min-height:46px!important; height:46px!important; padding:0 16px!important; touch-action:manipulation; }
+body.touch.hud-clean #act #btn-action .act-tx { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+body.hud-clean #quick-hint { display:block!important; bottom:max(14px, env(safe-area-inset-bottom)); max-width:min(94vw, 760px); text-align:center; font-size:11.5px; line-height:1.4; white-space:normal; pointer-events:none!important; }
+body.touch.hud-clean #quick-hint { bottom:calc(max(18px, env(safe-area-inset-bottom)) + 132px); font-size:10.5px; padding:5px 12px; max-width:min(92vw, 370px); }
+@media (max-height:540px) { body.touch.hud-clean #quick-hint { bottom:max(10px, env(safe-area-inset-bottom)); max-width:calc(100vw - 320px); font-size:10px; } body.touch.hud-clean #act #btn-action { height:44px!important; min-height:44px!important; } body.touch #quest-dock { top:calc(max(8px, env(safe-area-inset-top)) + 50px); right:max(10px, env(safe-area-inset-right)); } body.touch #quest-dock-list { max-height:min(48vh, 200px); } }
+body.insp #quick-hint, body.lett #quick-hint, body.dancing #quick-hint, body.selfie #quick-hint, body.dining #quick-hint, body.sledding #quick-hint, body.gz-open #quick-hint, body.touring #quick-hint { opacity:0!important; }
+#quest-dock { position:fixed; top:calc(max(14px, env(safe-area-inset-top)) + 54px); right:max(14px, env(safe-area-inset-right)); z-index:22; width:232px; border-radius:16px; background:rgba(16,12,24,.74); border:1px solid rgba(232,195,142,.36); color:#f8ead4; box-shadow:0 10px 28px rgba(0,0,0,.38); overflow:hidden; pointer-events:auto; transition:opacity .25s ease; }
+#quest-dock.collapsed { width:auto; }
+#quest-dock-hd { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:transparent; border:none; color:#f3d6a4; font:600 12px/1.2 'Playfair Display', Georgia, serif; cursor:pointer; touch-action:manipulation; }
+#quest-dock-hd:hover { background:rgba(232,195,142,.1); }
+#quest-dock-list { max-height:min(44vh, 290px); overflow-y:auto; padding:2px 6px 8px; display:flex; flex-direction:column; gap:3px; scrollbar-width:thin; }
+#quest-dock.collapsed #quest-dock-list { display:none; }
+.qd-item { width:100%; text-align:left; display:flex; align-items:center; gap:7px; padding:5px 7px; border-radius:10px; background:rgba(255,255,255,.03); border:1px solid transparent; color:#f4ede1; font-size:11.5px; line-height:1.25; cursor:pointer; transition:background .15s, border-color .15s; touch-action:manipulation; }
+.qd-item:hover { background:rgba(232,195,142,.14); border-color:rgba(232,195,142,.34); }
+.qd-item.done { opacity:.56; text-decoration:line-through; color:#cbbba8; }
+.qd-num { flex:none; width:18px; height:18px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; background:rgba(232,195,142,.18); color:#f3d6a4; border:1px solid rgba(232,195,142,.42); }
+.qd-item.done .qd-num { background:rgba(92,184,122,.28); color:#b7f4c9; border-color:rgba(130,224,162,.6); }
+body.cine #quest-dock, body:not(.playing) #quest-dock, body.insp #quest-dock, body.lett #quest-dock, body.dancing #quest-dock, body.selfie #quest-dock, body.dining #quest-dock, body.sledding #quest-dock, body.gz-open #quest-dock, body.touring #quest-dock, body.mg-ctrl #quest-dock, body.rom-active #quest-dock, body.park-ride #quest-dock { opacity:0!important; pointer-events:none!important; }
 
 body.hud-clean #hud-tl {
   top:max(14px, env(safe-area-inset-top));
@@ -980,7 +1000,7 @@ body.touch .ic-hint {display:none!important}
   .rb svg{width:17px;height:17px}
   body.touch:not(.hud-clean) #btn-action{grid-column:5;grid-row:1 / 3;align-self:end;width:54px;height:54px;font-size:22px;background:rgba(24,16,21,.74)}
   body.touch.hud-clean #act-main{display:flex!important;align-items:center;gap:10px}
-  body.touch.hud-clean #btn-action{grid-column:auto;grid-row:auto;width:auto!important;min-width:max-content!important;max-width:none!important;flex-shrink:0;white-space:nowrap;height:40px;min-height:40px;padding:0 14px!important;font-size:12px;overflow:visible}
+  body.touch.hud-clean #btn-action{grid-column:auto;grid-row:auto;width:auto!important;min-width:112px!important;max-width:min(46vw,220px)!important;flex-shrink:0;white-space:nowrap;height:44px;min-height:44px;padding:0 14px!important;font-size:12px;overflow:hidden}
   #btn-action svg{width:22px;height:22px}
   #joy{width:108px;height:108px;left:max(62px,calc(env(safe-area-inset-left) + 42px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));opacity:.72}
   body.touch.playing.joying #joy{opacity:.96}
@@ -1232,7 +1252,7 @@ body.very-long-names #t-names,body.very-long-names #load-names{font-size:clamp(1
  .title-card .enter-row{grid-template-columns:1fr}
  .title-card .enter-row .cta{flex-direction:row;justify-content:space-between!important;padding:9px 12px;min-height:46px}
  .title-card .t-hint{line-height:1.5}
- body.hud-clean #love-pill{left:auto;right:12px;top:calc(61px + env(safe-area-inset-top))}
+ body.hud-clean #love-pill{left:max(14px,env(safe-area-inset-left));right:auto;top:calc(max(14px,env(safe-area-inset-top)) + 56px)}
  #love-pill .lp-bar{display:none}
  #date-guide:not([hidden]){top:calc(111px + env(safe-area-inset-top));width:max-content;max-width:92vw}
  #portrait-tip.show{top:auto;bottom:24%;max-width:94vw}
@@ -1372,6 +1392,7 @@ body.story-ending #ending{left:auto;right:max(2.6vw,env(safe-area-inset-right));
     <button type="button" id="date-stop" aria-label="Болзооны хөтчийг хаах">×</button>
   </div>
   <div id="quick-hint" class="hc"></div>
+  <div id="quest-dock" class="hc"><button type="button" id="quest-dock-hd"><span id="qd-title">✦ Дараалал · 0/10</span><span id="qd-caret">▾</span></button><div id="quest-dock-list"></div></div>
   <div id="help" class="glass hc"><span><b>WASD</b> алхах</span><span><b>Shift</b> гүйх</span><span><b>E</b> харилцах</span><span><b>T</b> царай·поз</span><span><b>P</b> камер</span><span><b>F</b> бүжиглэх</span><span><b>G</b> <em id="k-skill" style="font-style:normal">гар үнсэх</em></span><span><b>Ctrl / Баруун товч</b> хулгана түгжих</span></div>
   <div id="joy-hint" class="hc">Энд дарж<br>алхана</div>
   <div id="act" class="hc">
@@ -3281,13 +3302,15 @@ function detectTier() {
         const c = document.createElement('canvas'), gl = c.getContext('webgl');
         if (!gl) return 'low';
         const ext = gl.getExtension('WEBGL_debug_renderer_info'), r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-        if (/Mali-[4T]|Mali-G[57]\d|Adreno \(TM\) [3-5]\d\d|PowerVR|SwiftShader|llvmpipe|Intel\(R\) (HD|UHD) Graphics( [2-6]\d\d)?$/i.test(r)) score -= 2;
+        if (/Intel\(R\) (HD|UHD) Graphics|SwiftShader|llvmpipe/i.test(r)) window.__IS_IGPU = true;
+        if (/Mali-[4T]|Mali-G[57]\d|Adreno \(TM\) [3-5]\d\d|PowerVR|SwiftShader|llvmpipe/i.test(r)) score -= 2;
         if (/Apple (GPU|M\d)|RTX|GTX|Radeon|Adreno \(TM\) [67]\d\d|Iris/i.test(r)) score += 2;
         const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
     } catch (e) { }
     return score <= -2 ? 'low' : 'high';
 }
 let QUALITY = detectTier();
+const IS_IGPU = !!window.__IS_IGPU;
 try { const q = localStorage.getItem('lamour-q'); if (['high','medium','low'].includes(q)) QUALITY = q; } catch (e) { }
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -3381,7 +3404,7 @@ function batchStatics() {
     S.traverse(o => {
         if (o.isInstancedMesh) { keepInstanced.push(o); return; }
         if (!o.isMesh) return;
-        const castOK = o.castShadow && QUALITY === 'high';
+        const castOK = false;
         const key = o.material.uuid + '|' + (castOK ? 1 : 0) + (o.receiveShadow ? 1 : 0);
         let g = groups.get(key);
         if (!g) { g = { mat: o.material, cast: castOK, recv: o.receiveShadow, geos: [] }; groups.set(key, g); }
@@ -3392,15 +3415,15 @@ function batchStatics() {
     keepInstanced.forEach(im => scene.attach(im));
     scene.remove(S);
     groups.forEach(g => {
-        // Partition only the largest opaque material batches. Leave transparency ordering alone.
+        // Partition substantial opaque material batches into 22m spatial cells for frustum + zone culling.
         const chunks=new Map();
-        const large=!g.mat.transparent && g.geos.reduce((n,geo)=>n+(geo.index || geo.attributes.position).count,0)>90000;
+        const large=!g.mat.transparent && g.geos.reduce((n,geo)=>n+(geo.index || geo.attributes.position).count,0)>6000;
         for(const geo of g.geos){
             let key=0;
             if(large){
                 geo.computeBoundingBox();
                 const center=geo.boundingBox.getCenter(_v1);
-                key=Math.round(center.x/24)+','+Math.round(center.z/24);
+                key=Math.round(center.x/22)+','+Math.round(center.z/22);
             }
             if(!chunks.has(key)) chunks.set(key,[]);
             chunks.get(key).push(geo);
@@ -3409,6 +3432,7 @@ function batchStatics() {
             const m=new THREE.Mesh(mergeGeos(chunk),g.mat);
             m.castShadow=g.cast; m.receiveShadow=g.recv; m.matrixAutoUpdate=false; m.updateMatrix();
             scene.add(m);
+            if (large && typeof registerZoneMesh === 'function') registerZoneMesh(m);
         }
         g.geos.forEach(x => x.dispose());
     });
@@ -3421,7 +3445,7 @@ function batchGroup(root, skipSet) {
         if (skipSet && skipSet.has(o)) return;
         if (o.isInstancedMesh || o.isSkinnedMesh) return;
         if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
-            const castOK = o.castShadow && QUALITY === 'high';
+            const castOK = false;
             const key = o.material.uuid + '|' + (castOK ? 1 : 0) + (o.receiveShadow ? 1 : 0);
             let g = groups.get(key);
             if (!g) { g = { mat: o.material, cast: castOK, recv: o.receiveShadow, geos: [] }; groups.set(key, g); }
@@ -3451,6 +3475,62 @@ const ROSE_COLS = [0x8e0f2c, 0xb5163b, 0xd63a5e, 0xf2a3b6, 0xfbe6ea];
 function addRose(x, y, z, s = 0.075, ci = -1) { ROSES.push([x, y, z, s, ci < 0 ? ROSE_COLS[(Math.random() * 3) | 0] : ROSE_COLS[ci]]); }
 function addLeaf(x, y, z, s = 0.07) { LEAVES.push([x, y, z, s]); }
 const detailCells = [];
+const zoneChunks = [];
+function registerZoneMesh(m) {
+    if (!m) return;
+    let cx = 0, cz = 0, r = 0, maxY = 0;
+    if (m.isInstancedMesh) {
+        if (!m.boundingSphere) m.computeBoundingSphere();
+        const bs = m.boundingSphere;
+        if (!bs) return;
+        cx = bs.center.x; cz = bs.center.z; r = bs.radius; maxY = bs.center.y + bs.radius;
+    } else if (m.geometry) {
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+        const bb = m.geometry.boundingBox, bs = m.geometry.boundingSphere;
+        if (!bb || !bs) return;
+        cx = bs.center.x; cz = bs.center.z; r = bs.radius; maxY = bb.max.y;
+    } else return;
+    // Never cull tall landmarks (palace dome, towers, ferris wheel, sky ridges).
+    if (maxY > 7.5 || r > 28) return;
+    const farOutdoor = cz < -26 || cx > 34 || cx < -34 || cz > 34;
+    const deepIndoor = cx > -26 && cx < 26 && cz > -8 && cz < 23;
+    if (!farOutdoor && !deepIndoor && r < 1) return;
+    zoneChunks.push({ mesh: m, cx, cz, r, farOutdoor, deepIndoor });
+}
+function updateZoneCulling(eye) {
+    if (!zoneChunks.length || !eye) return;
+    const showAll = Cam.mode === 'title' || Tour.on || Selfie.on || (typeof ScopeView !== 'undefined' && ScopeView.on);
+    if (showAll) {
+        for (let i = 0; i < zoneChunks.length; i++) zoneChunks[i].mesh.visible = true;
+        return;
+    }
+    const ref = me ? me.root.position : eye;
+    const ex = eye.x, ez = eye.z;
+    const inPalace = (px, pz) => px > -28 && px < 28 && pz > -11.2 && pz < 26.6;
+    const isEnclosedIndoor = inPalace(ref.x, ref.z) && inPalace(ex, ez);
+    const isForecourt = !isEnclosedIndoor && ref.z >= 26.6 && Math.abs(ref.x) < 32;
+    const isFarOut = !isEnclosedIndoor && !isForecourt && !(Math.abs(ref.x) < 20 && ref.z > -24 && ref.z <= -11.2);
+    for (let i = 0; i < zoneChunks.length; i++) {
+        const c = zoneChunks[i];
+        let vis = true;
+        if (isEnclosedIndoor) {
+            if (c.farOutdoor) vis = false;
+        } else if (isForecourt) {
+            if (c.cz < -20 || Math.abs(c.cx) > 36) vis = false;
+        } else if (isFarOut) {
+            if (c.deepIndoor) vis = false;
+            else {
+                const dx = c.cx - ex, dz = c.cz - ez, lim = 68 + c.r;
+                if (dx * dx + dz * dz > lim * lim) vis = false;
+            }
+        } else {
+            const dx = c.cx - ex, dz = c.cz - ez, lim = 76 + c.r;
+            if (dx * dx + dz * dz > lim * lim) vis = false;
+        }
+        if (c.mesh.visible !== vis) c.mesh.visible = vis;
+    }
+}
 function updateDetailCells(eye) {
     for (const {mesh,near,far,limit} of detailCells) {
         const bound=mesh.boundingSphere;
@@ -3478,6 +3558,7 @@ function addSpatialInstances(parent, source, size, far=null, limit=12) {
             detailCells.push({mesh:m,near:m.geometry,far,limit});
         }
         parent.add(m);
+        if (typeof registerZoneMesh === 'function') registerZoneMesh(m);
     }
 }
 function buildInstances() {
@@ -3637,15 +3718,60 @@ function buildSkyAndLights() {
     scene.add(hemi); dyn.hemi = hemi;
     dirLight = new THREE.DirectionalLight(0xffd8b8, 0.55);
     dirLight.position.set(8, 18, 6);
-    dirLight.castShadow = QUALITY === 'high' && !IS_MOBILE;
-    const sm = QUALITY === 'high' ? 1024 : 512;
+    dirLight.castShadow = QUALITY === 'high' && !IS_MOBILE && !IS_IGPU;
+    const sm = 512;
     dirLight.shadow.mapSize.set(sm, sm);
     const sc = dirLight.shadow.camera; sc.near = 1; sc.far = 50; sc.left = -9; sc.right = 9; sc.top = 9; sc.bottom = -9;
     dirLight.shadow.bias = -0.0004; dirLight.shadow.normalBias = 0.02;
     scene.add(dirLight); scene.add(dirLight.target);
+    // Dynamic PointLight pool: keeps only 3 real PBR PointLights active in the shader (nearest to viewer) instead of 12+ static lights.
+    dyn.lightPool = {
+        sources: [],
+        rig: [],
+        add(x, y, z, color, intensity, distance, decay = 1.5) {
+            const src = { x, y, z, color, intensity, distance, decay, _d: 0 };
+            this.sources.push(src);
+            return src;
+        },
+        update(eye, snap = false) {
+            if (!eye || !this.sources.length || !this.rig.length) return;
+            const ex = eye.x, ez = eye.z;
+            for (let i = 0; i < this.sources.length; i++) {
+                const s = this.sources[i], dx = s.x - ex, dz = s.z - ez;
+                s._d = dx * dx + dz * dz;
+            }
+            this.sources.sort((a, b) => a._d - b._d);
+            for (let i = 0; i < this.rig.length; i++) {
+                const pl = this.rig[i], s = this.sources[i];
+                if (s) {
+                    if (snap || pl.intensity === 0) {
+                        pl.position.set(s.x, s.y, s.z);
+                        pl.color.setHex(s.color);
+                        pl.intensity = s.intensity;
+                        pl.distance = s.distance;
+                        pl.decay = s.decay;
+                    } else {
+                        pl.position.x += (s.x - pl.position.x) * 0.14;
+                        pl.position.y += (s.y - pl.position.y) * 0.14;
+                        pl.position.z += (s.z - pl.position.z) * 0.14;
+                        pl.intensity += (s.intensity - pl.intensity) * 0.14;
+                        pl.distance += (s.distance - pl.distance) * 0.14;
+                    }
+                } else {
+                    pl.intensity = 0;
+                }
+            }
+        }
+    };
+    for (let i = 0; i < 3; i++) {
+        const pl = new THREE.PointLight(0xffd2a0, 0, 28, 1.5);
+        scene.add(pl);
+        dyn.lightPool.rig.push(pl);
+    }
     [[0, 7.6, 0, 0xffd2a0, 1.35, 28], [16.5, 5.4, 0, 0xffdcb2, 1.15, 22], [23.5, 5.4, 0, 0xffdcb2, 1.1, 22], [-16.5, 5.4, 0, 0xffd6b8, 1.55, 24], [-23.5, 5.4, 0, 0xffd6b8, 1.5, 24], [0, 5.5, -19.5, 0xffd0b4, 1.35, 24]].forEach(([x, y, z, c, i, d]) => {
-        const pl = new THREE.PointLight(c, i, d, 1.5); pl.position.set(x, y, z); scene.add(pl);
+        dyn.lightPool.add(x, y, z, c, i, d, 1.5);
     });
+    dyn.lightPool.update(new V3(0, 2, 8), true);
     // Single reusable outdoor zone accent light (dynamically follows active outdoor zone to avoid multiplying global PBR shader light loops)
     dyn.zoneLight = new THREE.PointLight(0xffd08a, 0, 16, 1.5);
     dyn.zoneLight.position.set(0, 3.8, -23.4); scene.add(dyn.zoneLight);
@@ -4719,7 +4845,7 @@ function buildRestaurant() {
     beam.position.set(T.x, 0.8 + (H - 0.8) / 2, T.z); scene.add(beam);
     lathe([[0.001, 0.14], [0.1, 0.14], [0.2, 0.02], [0.21, 0], [0.19, 0], [0.09, 0.12], [0.001, 0.12]], 28, MAT.gold).position.set(T.x, H - 0.16, T.z);
     glowS.add(T.x, H - 0.16, T.z, 0.9, 0xffe0b0, 0.0, 0.6);
-    { const p = new THREE.PointLight(0xffcf9d, 1.35, 12, 1.45); p.position.set(T.x, 2.62, T.z+.38); scene.add(p); }
+    if (dyn.lightPool) dyn.lightPool.add(T.x, 2.62, T.z + 0.38, 0xffcf9d, 1.35, 12, 1.45); else { const p = new THREE.PointLight(0xffcf9d, 1.35, 12, 1.45); p.position.set(T.x, 2.62, T.z+.38); scene.add(p); }
     for (let i = 0; i < 30; i++) { const a = rand(0, TAU), r = rand(1.5, 2.4); addRose(T.x + Math.cos(a) * r, 0.03, T.z + Math.sin(a) * r, 0.03, 0); }
     dyn.rest = { gl, tg, forks, spot, beam, cart: restCart(), bottle: restBottle(), note: restPad(), menus: { him: menuBookMesh(), her: menuBookMesh() }, plates: { him: plateSet(), her: plateSet() } };
 }
@@ -9610,9 +9736,7 @@ function winterGate() {
             holder.add(pm); rose.add(holder);
         }
     });
-    const roseLight = new THREE.PointLight(0xffb8a0, 0.95, 2.2, 2);
-    roseLight.position.set(0, 0.28, 0.04);
-    rose.add(roseLight);
+    // Avoid adding/removing a PointLight at runtime (forces synchronous recompile of all 39 PBR shaders and freezes for 3-6s).
     scene.add(rose);
     const savedFog = scene.fog ? scene.fog.density : 0.0065;
     return {
@@ -10040,8 +10164,8 @@ function updateCamera(dt, t) {
         else {
             orbit = !Phase10.hasPreset() && !window.__CAM;
             const manual = Cam.manualT < 0.22;
-            k = 1 - Math.exp(-(manual ? 15 : 7.5) * dt);
-            kl = 1 - Math.exp(-(manual ? 14 : 10) * dt);
+            k = 1 - Math.exp(-(manual ? 30 : 9) * dt);
+            kl = 1 - Math.exp(-(manual ? 28 : 12) * dt);
         }
     }
     if (!handed) Cam.hand = null;
@@ -10481,7 +10605,7 @@ function tourRun(idx=Tour.idx+1) {
             document.body.classList.add('story-dinner');
             Dine.seat(me); Dine.seat(partner); Dine.begin(); Dine.go('arrive');
             Tasks.hit('dine'); break;
-        case 'waltz': pair(0,6,.4,null); startDance(); Tour.waltzPetalT=0; if(!dyn.waltzSpot){dyn.waltzSpot=new THREE.PointLight(0xffe1aa,0,14,1.6);dyn.waltzSpot.position.set(0,5.2,6);scene.add(dyn.waltzSpot);} dyn.waltzSpot.intensity=3.2; heartBurst(0,2.2,6,18); break;
+        case 'waltz': pair(0,6,.4,null); startDance(); Tour.waltzPetalT=0; if(!dyn.waltzSpot){dyn.waltzSpot=dyn.lightPool ? dyn.lightPool.add(0,5.2,6,0xffe1aa,0,14,1.6) : {intensity:0};} dyn.waltzSpot.intensity=3.2; heartBurst(0,2.2,6,18); break;
         case 'letter':
             pair(0,-22.2,.38,Math.PI);
             document.body.classList.add('story-letter');
@@ -10906,12 +11030,11 @@ function pickRole(r) {
     $('role-him').classList.toggle('sel', r === 'him'); $('role-her').classList.toggle('sel', r === 'her');
 }
 function enterMuseum(opts) {
-    const autoTour = Boolean(opts && opts.autoTour);
     if ($('title').classList.contains('out')) return;
     if (IS_TOUCH && innerWidth >= innerHeight && window.self === window.top && !document.fullscreenElement) {
         try { document.documentElement.requestFullscreen?.().catch?.(() => {}); } catch {}
     }
-    if (IS_TOUCH) { Cam.dist = Cam.distT = 2.9; }
+    if (IS_TOUCH) { Cam.dist = Cam.distT = 3.2; }
     Audio.init(); setSound(true);
     me = selectedRole === 'her' ? HER : HIM; partner = me === HIM ? HER : HIM;
     refreshSkillBtn();
@@ -10919,7 +11042,8 @@ function enterMuseum(opts) {
     Cam.mode = 'intro'; Cam.introT = 0; Cam.introFrom.copy(camera.position); Cam.introLook.copy(Cam.look);
     Cam.yaw = me.heading + Math.PI; Cam.pitch = 0.2;
     document.body.classList.add('cine');
-    IntroCine.start(autoTour);
+    // Play the opening bridge & castle-entrance animation, then drop directly into free third-person play (no auto-tour)
+    IntroCine.start(false);
 }
 const GuideModal = {
     isOpen: false,
@@ -10955,11 +11079,10 @@ let _qhTimer = null;
 function showQuickHint() {
     const el = $('quick-hint'); if (!el) return;
     el.innerHTML = IS_TOUCH
-        ? '<b>Зүүн талд</b> чирж алхах · <b>Баруун талд</b> эргүүлэх · <b>Зураг</b> дарж шилжих'
-        : '<b>WASD</b> алхах · <b>Хулгана</b> эргүүлэх · <b>E</b> харилцах · <b>M</b> газрын зураг';
+        ? '<b>Зүүн дугуй</b> алхах · <b>Дэлгэц чирэх</b> эргүүлэх · <b>Баруун товч</b> үйлдэл · <b>Цэс</b> бүх үйлдэл'
+        : '<b>WASD / Сум</b> алхах · <b>Shift</b> гүйх · <b>Хулгана чирэх</b> эргүүлэх · <b>E</b> харилцах · <b>F</b> бүжиг · <b>T</b> поз · <b>P</b> зураг · <b>M</b> газрын зураг';
     el.classList.add('show');
     clearTimeout(_qhTimer);
-    _qhTimer = setTimeout(() => el.classList.remove('show'), 9500);
 }
 let _crestTimer = null;
 function showPersonalCrest() {
@@ -10972,16 +11095,20 @@ function showPersonalCrest() {
 }
 function finishIntro(completedNaturally) {
     IntroCine.stop(completedNaturally);
-    Cam.mode = 'follow';
+    Cam.fp = false; Cam.hand = null; Cam.mode = 'follow';
+    Cam.yaw = 0; Cam.pitch = 0.20;
+    Cam.dist = Cam.distT = IS_TOUCH ? 3.2 : 3.8;
+    Cam.manualT = 0;
     document.body.classList.remove('cine');
     document.body.classList.add('playing');
     if (IntroCine.story) { startTour(); return; }
-    if (!MP.open && !TRIAL_LOCKED && !ENGINE_MODE && me.root.position.z > 12) Guide.go('rotunda');
+    followDesired(0, _cp, _cl);
+    camera.position.copy(_cp); Cam.look.copy(_cl); camera.lookAt(Cam.look);
     showPersonalCrest();
-    WinterDate.invite();
+    if (typeof Tasks !== 'undefined' && Tasks.render) Tasks.render();
     setTimeout(() => {
         showQuickHint();
-    }, 280);
+    }, 180);
 }
 
 // Optional guided date. Keep the couple's photograph only in this page session.
@@ -15275,7 +15402,15 @@ function setupUI() {
     $('btn-tour-stop').onclick = e => { e.stopPropagation(); stopTour(); };
     if ($('btn-tour-pause')) $('btn-tour-pause').onclick = e => { e.stopPropagation(); toggleTourPause(); };
     if ($('btn-tour-chapters')) $('btn-tour-chapters').onclick = e => { e.stopPropagation(); openJourney(); };
-    ['tour-hud', 'inspect', 'dance-hud'].forEach(id => { const el = $(id); if (el) el.addEventListener('pointerdown', e => e.stopPropagation()); });
+    ['tour-hud', 'inspect', 'dance-hud', 'act', 'hud-tl', 'hud-tr', 'quest-dock'].forEach(id => { const el = $(id); if (el) el.addEventListener('pointerdown', e => e.stopPropagation()); });
+    if ($('quest-dock')) {
+        if (IS_TOUCH) $('quest-dock').classList.add('collapsed');
+        const qhd = $('quest-dock-hd');
+        if (qhd) qhd.onclick = () => {
+            const c = $('quest-dock').classList.toggle('collapsed');
+            if ($('qd-caret')) $('qd-caret').textContent = c ? '▸' : '▾';
+        };
+    }
     $('btn-photo').onclick = () => Selfie.toggle();
     $('btn-selfie-m').onclick = () => Selfie.toggle();
     $('sf-close').onclick = () => Selfie.close();
@@ -15545,7 +15680,19 @@ function setupUI() {
     $('l-close').onclick = () => Tour.on ? tourRun() : closeLetter();
     $('letter').addEventListener('click', e => { if (e.target.id === 'letter' && !Tour.on) closeLetter(); });
     $('prompt-btn').onclick = () => doInteract(curInter);
-    $('btn-action').onclick = () => { if (Insp.on) closeInspect(); else if (Letter.on) closeLetter(); else if (curInter) doInteract(curInter); else if (typeof V3Menu !== 'undefined') V3Menu.open('couple'); };
+    let _lastActT = 0;
+    const _doActBtn = e => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        const now = performance.now();
+        if (now - _lastActT < 260) return;
+        _lastActT = now;
+        if (Insp.on) closeInspect();
+        else if (Letter.on) closeLetter();
+        else if (curInter) doInteract(curInter);
+        else if (window.V3Menu) window.V3Menu.open('couple');
+    };
+    $('btn-action').addEventListener('pointerup', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') _doActBtn(e); });
+    $('btn-action').onclick = _doActBtn;
     $('btn-dance-m').onclick = toggleDance;
     if ($('btn-cam-m')) $('btn-cam-m').onclick = () => { if (!editorOpen && !Selfie.on && !Dine.active && !(typeof Film !== 'undefined' && Film.focus)) Cam.toggleFP(); };
     const _stopDanceBtn = $('btn-dance-stop');
@@ -15617,14 +15764,15 @@ function initRenderer() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x120d14);
     scene.fog = new THREE.FogExp2(0x1b121c, 0.0065);
-    camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 650);
+    camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.35, 650);
     camera.position.set(0, 4, 12);
-    renderer = new THREE.WebGLRenderer({ antialias: QUALITY === 'high' || (QUALITY === 'medium' && !IS_MOBILE), powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+    renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE && !IS_IGPU && QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
     PERF.cap = scenePixelRatio(innerWidth,innerHeight);
+    PERF.min = Math.min(PERF.cap, IS_MOBILE ? 1.15 : 1.25);
     renderer.setPixelRatio(PERF.cap);
     renderer.setSize(innerWidth, innerHeight);
-    renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    if (QUALITY !== 'high' || IS_MOBILE) { PERF.shadowsOff = true; document.body.classList.add('low-q'); }
+    renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE && !IS_IGPU; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (QUALITY !== 'high' || IS_MOBILE || IS_IGPU) { PERF.shadowsOff = true; document.body.classList.add('low-q'); }
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     $('stage').appendChild(renderer.domElement);
@@ -16102,7 +16250,10 @@ async function boot() {
     if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize, { passive: true });
     onResize();
     setLoad(94, 'Лаагаа асааж байна...'); await nextFrame();
-    try { renderer.compile(scene, camera); } catch (e) { }
+    try {
+        if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
+        else renderer.compile(scene, camera);
+    } catch (e) { }
     setLoad(100, 'Бэлэн боллоо');
     requestAnimationFrame(loop);
     await sleep(80);
@@ -16403,7 +16554,7 @@ function buildRoseWalk(backdrop) {
         }
     });
     stone.wrapT=THREE.RepeatWrapping;
-    const paving=std({map:stone,bumpMap:stone,bumpScale:.022,roughness:.68,side:THREE.DoubleSide,emissive:0x21131a,emissiveIntensity:.28,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    const paving=std({map:stone,bumpMap:stone,bumpScale:.022,roughness:.68,side:THREE.DoubleSide,emissive:0x21131a,emissiveIntensity:.28,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
     function ribbon(curve,width,y) {
         const verts=[],uv=[],faces=[],len=curve.getLength(),n=Math.ceil(len*5);
         for(let i=0;i<=n;i++){
@@ -16422,9 +16573,9 @@ function buildRoseWalk(backdrop) {
         const m=new THREE.Mesh(geo,paving);m.receiveShadow=true;group.add(m);
     }
     ribbon(path,2.68,.036);
-    ribbon(line([[-28.1,-18.0],[-27.23,-15.45],[-27.73,-14.04]]),2,.010);
-    ribbon(line([[-25,-28.0],[-25,-32.6],[-25,-36.55]]),2.66,.010);
-    ribbon(line([[-24.6,-27.2],[-22.4,-28.4],[-21,-29]]),1.48,.010);
+    ribbon(line([[-28.1,-18.0],[-27.23,-15.45],[-27.73,-14.04]]),2,.032);
+    ribbon(line([[-25,-28.0],[-25,-32.6],[-25,-36.55]]),2.66,.034);
+    ribbon(line([[-24.6,-27.2],[-22.4,-28.4],[-21,-29]]),1.48,.024);
     const o=new THREE.Object3D();
     function batch(geo,mat,list,far=null) {
         const m=new THREE.InstancedMesh(geo,mat,list.length);
@@ -16641,7 +16792,7 @@ function buildWinter() {
         }
         c.restore();
     });
-    MAT.ice = new THREE.MeshPhysicalMaterial({ map: iceT, bumpMap: iceT, bumpScale: 0.014, color: 0x8ec4eb, roughness: 0.05, metalness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 0.98, envMapIntensity: 2.25, emissive: 0x061322, emissiveIntensity: 0.18 });
+    MAT.ice = IS_MOBILE ? std({ map: iceT, bumpMap: iceT, bumpScale: 0.014, color: 0x8ec4eb, roughness: 0.06, metalness: 0.24, envMapIntensity: 2.25, emissive: 0x061322, emissiveIntensity: 0.18 }) : new THREE.MeshPhysicalMaterial({ map: iceT, bumpMap: iceT, bumpScale: 0.014, color: 0x8ec4eb, roughness: 0.05, metalness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 0.98, envMapIntensity: 2.25, emissive: 0x061322, emissiveIntensity: 0.18 });
     MAT.pine = std({ color: 0x1d3a2c, roughness: 0.85 });
     MAT.pineSnow = std({ color: 0xf2f6fb, roughness: 0.84, envMapIntensity: 0.52, emissive: 0x1f2d47, emissiveIntensity: 0.30 });
     MAT.bark = std({ color: 0x3b2618, roughness: 0.9 });
@@ -16991,19 +17142,18 @@ function buildWinter() {
               c.stroke();
           }
       });
-      const plazaMat = std({ map: plazaTex, roughness: 0.42, metalness: 0.06, emissive: 0x341c24, emissiveIntensity: 0.24 });
-      const plazaDisc = mesh(new THREE.CircleGeometry(6.7, 80), plazaMat, fx, 0.014, fz);
+      const plazaMat = std({ map: plazaTex, roughness: 0.42, metalness: 0.06, emissive: 0x341c24, emissiveIntensity: 0.24, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      const plazaDisc = mesh(new THREE.CircleGeometry(6.7, 80), plazaMat, fx, 0.044, fz);
       plazaDisc.rotation.x = -Math.PI / 2; plazaDisc.receiveShadow = true;
       // Break the border at each path, keeping the gold edging off the paving.
       for (const [start,end] of [[14,77],[100,164],[196,292],[332,346]]) {
           const span = (end-start)*Math.PI/180;
-          const curb = mesh(new THREE.TorusGeometry(6.7,.036,6,Math.ceil(span*16),span),fGoldGlow,fx,.03,fz);
+          const curb = mesh(new THREE.TorusGeometry(6.7,.036,6,Math.ceil(span*16),span),fGoldGlow,fx,.052,fz);
           curb.rotation.set(Math.PI/2,0,start*Math.PI/180);
       }
 
-      // 2. Real Warm Romantic PointLights bathing the West Garden in candlelight rose-gold warmth
-      const wLight1 = new THREE.PointLight(0xffc6b4, 2.2, 22, 1.5); wLight1.position.set(fx, 4.4, fz); scene.add(wLight1);
-      const wLight2 = new THREE.PointLight(0xffb888, 1.8, 16, 1.5); wLight2.position.set(W_SPOT.lantern[0], 3.4, W_SPOT.lantern[1]); scene.add(wLight2);
+      // 2. Real Warm Romantic PointLights bathing the West Garden in candlelight rose-gold warmth (pooled)
+      if (dyn.lightPool) { dyn.lightPool.add(fx, 4.4, fz, 0xffc6b4, 2.2, 22, 1.5); dyn.lightPool.add(W_SPOT.lantern[0], 3.4, W_SPOT.lantern[1], 0xffb888, 1.8, 16, 1.5); } else { const wLight1 = new THREE.PointLight(0xffc6b4, 2.2, 22, 1.5); wLight1.position.set(fx, 4.4, fz); scene.add(wLight1); const wLight2 = new THREE.PointLight(0xffb888, 1.8, 16, 1.5); wLight2.position.set(W_SPOT.lantern[0], 3.4, W_SPOT.lantern[1]); scene.add(wLight2); }
 
       // 3. Sculpted Multi-Tier White-Marble Fountain with RIGHT-SIDE-UP Glowing Rose Heart & Graceful Water Arcs
       const basin = lathe([[0.001, 0], [1.95, 0], [1.98, 0.14], [1.82, 0.20], [1.74, 0.52], [1.86, 0.62], [1.62, 0.62], [1.56, 0.42], [0.001, 0.42]], 32, fMarble);
@@ -17631,10 +17781,32 @@ const Tasks = {
         if (this.done.has(id) || !TASKS.some(t => t[0] === id)) return;
         this.done.add(id); wSave();
         if (typeof Phase8 !== 'undefined') Phase8.onTask(id);
+        this.render();
         if (!fromRemote && MP.open) MP.send({ t: 'w-tk', id });
     },
     reward() {},
-    render() {}
+    render() {
+        const list = $('quest-dock-list'), title = $('qd-title');
+        if (!list || !title) return;
+        title.textContent = `✦ Дараалал · ${this.done.size}/${TASKS.length}`;
+        if ($('qd-caret') && $('quest-dock')) $('qd-caret').textContent = $('quest-dock').classList.contains('collapsed') ? '▸' : '▾';
+        const pins = { dance:'rotunda', letter:'north', dine:'dine', selfie:'north', sled:'sled', tree:'tree', snowman:'snowman', draw:'ice', lantern:'lantern', lookout:'lookout' };
+        list.replaceChildren();
+        TASKS.forEach(([id, , label], idx) => {
+            const pId = pins[id];
+            if (TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(pId)) return;
+            const done = this.done.has(id);
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'qd-item' + (done ? ' done' : '');
+            b.innerHTML = `<span class="qd-num">${done ? '✓' : (idx + 1)}</span><span>${label}</span>`;
+            b.onclick = () => {
+                const p = WorldMap.PINS && WorldMap.PINS.find(pin => pin.id === pId);
+                if (p) WorldMap.teleport(p);
+            };
+            list.appendChild(b);
+        });
+    }
 };
 
 /* ---------- the winter controller ---------- */
@@ -19848,28 +20020,50 @@ function buildCastleExterior() {
         }
         g.fillStyle = 'rgba(236,242,250,.55)'; for (let i = 0; i < 320; i++) g.fillRect(r() * w, r() * h, 2 + r() * 6, 2 + r() * 4);
     });
-    const flagMat = std({ map: flagTex, roughness: 0.9 });
+    const flagMat = std({ map: flagTex, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     const flagPath = (z0, z1) => {
         const L = z1 - z0, geo = new THREE.PlaneGeometry(3.3, L), uv = geo.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * L / 6.6);
-        const m = mesh(geo, flagMat, 0, 0.030, (z0 + z1) / 2); m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
+        const m = mesh(geo, flagMat, 0, 0.036, (z0 + z1) / 2); m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
     };
     flagPath(36.5, BRIDGE.z0); flagPath(BRIDGE.z1, 54.5);
 
     // Low humpback stone bridge over a frozen stream (deck top = bridgeH, the same profile groundY uses)
     const matBr = std({ color: 0xb4aaa4, roughness: 0.82 });
     {
-        const N = 18, W = BRIDGE.w, span = BRIDGE.z1 - BRIDGE.z0;
-        for (let k = 0; k < N; k++) {
-            const za = BRIDGE.z0 + span * k / N, zb = BRIDGE.z0 + span * (k + 1) / N;
-            const ya = bridgeH(za), yb = bridgeH(zb), L = Math.hypot(zb - za, yb - ya) + 0.02;
-            const rx = -Math.atan2(yb - ya, zb - za), zm = (za + zb) / 2, ym = (ya + yb) / 2;
-            boxM(2 * W + 0.56, 0.22, L, matBr, 0, ym - 0.11, zm).rotation.x = rx;                    // deck
-            [-1, 1].forEach(sd => {
-                boxM(0.26, 0.78, L, matBr, sd * (W + 0.15), ym + 0.17, zm).rotation.x = rx;            // parapet
-                boxM(0.36, 0.07, L + 0.01, MAT.trim, sd * (W + 0.15), ym + 0.59, zm).rotation.x = rx;  // coping
-            });
-        }
+        const N = 24, W = BRIDGE.w, span = BRIDGE.z1 - BRIDGE.z0;
+        const archStrip = (x0, x1, yBot, yTop, mat) => {
+            const p = [], u = [];
+            const quad = (ax,ay,az, bx,by,bz, cx,cy,cz, dx,dy,dz) => {
+                p.push(ax,ay,az, bx,by,bz, cx,cy,cz, ax,ay,az, cx,cy,cz, dx,dy,dz);
+                u.push(0,0, 1,0, 1,1, 0,0, 1,1, 0,1);
+            };
+            for (let k = 0; k < N; k++) {
+                const za = BRIDGE.z0 + span * k / N, zb = BRIDGE.z0 + span * (k + 1) / N;
+                const ya0 = bridgeH(za) + yBot, ya1 = bridgeH(za) + yTop;
+                const yb0 = bridgeH(zb) + yBot, yb1 = bridgeH(zb) + yTop;
+                quad(x0,ya1,za, x0,yb1,zb, x1,yb1,zb, x1,ya1,za); // top
+                quad(x0,ya0,za, x1,ya0,za, x1,yb0,zb, x0,yb0,zb); // bottom
+                quad(x0,ya0,za, x0,yb0,zb, x0,yb1,zb, x0,ya1,za); // left (-x)
+                quad(x1,ya0,za, x1,ya1,za, x1,yb1,zb, x1,yb0,zb); // right (+x)
+            }
+            const y0b = bridgeH(BRIDGE.z0) + yBot, y0t = bridgeH(BRIDGE.z0) + yTop;
+            const y1b = bridgeH(BRIDGE.z1) + yBot, y1t = bridgeH(BRIDGE.z1) + yTop;
+            quad(x1,y0b,BRIDGE.z0, x0,y0b,BRIDGE.z0, x0,y0t,BRIDGE.z0, x1,y0t,BRIDGE.z0); // north cap
+            quad(x0,y1b,BRIDGE.z1, x1,y1b,BRIDGE.z1, x1,y1t,BRIDGE.z1, x0,y1t,BRIDGE.z1); // south cap
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+            g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+            g.computeVertexNormals();
+            const m = mesh(g, mat); m.receiveShadow = true;
+            return m;
+        };
+        archStrip(-(W + 0.28), W + 0.28, -0.22, 0, matBr);                                   // single seamless deck
+        [-1, 1].forEach(sd => {
+            const cx = sd * (W + 0.15);
+            archStrip(cx - 0.13, cx + 0.13, 0.002, 0.554, matBr);                            // seamless parapet
+            archStrip(cx - 0.18, cx + 0.18, 0.556, 0.626, MAT.trim);                         // seamless coping
+        });
         // Piers on both banks and a keystone band under the crown
         [BRIDGE.zc - 2.1, BRIDGE.zc + 2.1].forEach(pz => boxM(2 * W + 0.62, bridgeH(pz) - 0.2, 0.6, matBr, 0, (bridgeH(pz) - 0.2) / 2, pz));
         [-1, 1].forEach(sd => boxM(0.3, 0.12, 0.5, MAT.gold, sd * (W + 0.29), BRIDGE.h - 0.12, BRIDGE.zc));
@@ -19925,9 +20119,7 @@ function buildCastleExterior() {
             obstacles.push({ t: 'c', x: lx, z: lz, r: newel ? 0.3 : 0.24 });
         }
     });
-    dyn.approachHalo = new THREE.PointLight(0xffc079, 2.8, 18, 1.4);
-    dyn.approachHalo.position.set(0, 3.8, 30.5);
-    scene.add(dyn.approachHalo);
+    dyn.approachHalo = dyn.lightPool ? dyn.lightPool.add(0, 3.8, 30.5, 0xffc079, 2.8, 18, 1.4) : (() => { const l = new THREE.PointLight(0xffc079, 2.8, 18, 1.4); l.position.set(0, 3.8, 30.5); scene.add(l); return l; })();
 
     // Elegant Location Name Plaques along the unified approach
     const mkPlaque = (title, sub, x, z, ry) => {
@@ -20102,13 +20294,14 @@ function buildWorld2(pine) {
     // Architectural Grand North Promenade (Gazebo East Arch (-20, -48) <-> Market West Gate (18, -48))
     // + Ice Lake continuous stone boardwalk apron + Starlight Forest Avenue to Observatory
     {
-        const promSlate = std({ color: 0x727f91, roughness: 0.76, metalness: 0.08, emissive: 0x161d2b, emissiveIntensity: 0.22, side: THREE.DoubleSide });
+        const promSlate = std({ color: 0x727f91, roughness: 0.76, metalness: 0.08, emissive: 0x161d2b, emissiveIntensity: 0.22, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const promCarpet = MAT.carpet.clone(); promCarpet.polygonOffset = true; promCarpet.polygonOffsetFactor = -3; promCarpet.polygonOffsetUnits = -3;
         // Grand North Promenade paving (cleanly terminated between Gazebo East Arch & Market West Gate)
         const np = mesh(new THREE.PlaneGeometry(34.2, 3.2), promSlate, -2.4, 0.038, -48.0);
         np.rotation.x = -Math.PI / 2; np.receiveShadow = true;
         [-49.62, -46.38].forEach(gz => boxM(34.2, 0.04, 0.10, MAT.gold, -2.4, 0.048, gz));
         // Romantic velvet burgundy runner carpet with delicate gold trim down the North Promenade
-        const npRunner = mesh(new THREE.PlaneGeometry(34.0, 1.44), MAT.carpet, -2.4, 0.046, -48.0);
+        const npRunner = mesh(new THREE.PlaneGeometry(34.0, 1.44), promCarpet, -2.4, 0.050, -48.0);
         npRunner.rotation.x = -Math.PI / 2; npRunner.receiveShadow = true;
         [-48.74, -47.26].forEach(gz => boxM(34.0, 0.018, 0.055, MAT.gold, -2.4, 0.050, gz));
         // Rhythmic romantic rose-wrapped golden arches, glowing hanging hearts, fairy-light canopy & rose petals along the North Promenade
@@ -20222,11 +20415,11 @@ function buildWorld2(pine) {
         const mgHeart = new THREE.Mesh(promHeartGeo, promHeartMat);
         mgHeart.position.set(14.8, 4.78, -48.0); mgHeart.rotation.set(0, Math.PI / 2, Math.PI); mgHeart.scale.setScalar(1.35); S.add(mgHeart);
         glowS.add(14.8, 4.78, -48.0, 1.75, 0xff8ab4, 0.88, 1.0);
-        // Seamless connector from Market West Gate (x=14.5) cleanly meeting Market circular cobble plaza (top=0.046)
-        const mktLink = mesh(new THREE.PlaneGeometry(6.1, 3.2), promSlate, 17.55, 0.038, -48.0);
+        // Seamless connector from Market West Gate (x=14.7) cleanly meeting Market circular cobble plaza (top=0.046)
+        const mktLink = mesh(new THREE.PlaneGeometry(5.9, 3.2), promSlate, 17.65, 0.038, -48.0);
         mktLink.rotation.x = -Math.PI / 2; mktLink.receiveShadow = true;
         [-49.62, -46.38].forEach(gz => boxM(4.8, 0.04, 0.10, MAT.gold, 16.9, 0.049, gz));
-        const mktRunner = mesh(new THREE.PlaneGeometry(5.1, 1.44), MAT.carpet, 17.05, 0.051, -48.0);
+        const mktRunner = mesh(new THREE.PlaneGeometry(5.1, 1.44), promCarpet, 17.05, 0.051, -48.0);
         mktRunner.rotation.x = -Math.PI / 2; mktRunner.receiveShadow = true;
         [-48.74, -47.26].forEach(gz => boxM(5.1, 0.018, 0.055, MAT.gold, 17.05, 0.054, gz));
         // Continuous Ice Lake boardwalk ring unifying the rink shore
@@ -20251,20 +20444,21 @@ function buildWorld2(pine) {
     }
     // trodden path upgraded to crisp silver-slate & gold-edged Starlight Avenue to Observatory!
     { const pts = [], bL = [], bR = [], n = 44, W = 1.65;
+      const zAt = xx => xx < 44 ? -25 : fpZ(xx);
       for (let i = 0; i <= n; i++) {
-          const x = 34.8 + i / n * 26.0, z = x < 44 ? -25 : fpZ(x);
-          const dz = x < 44 ? 0 : (fpZ(x + 0.1) - fpZ(x - 0.1)) / 0.2, l = Math.hypot(1, dz);
+          const x = 34.8 + i / n * 26.0, z = zAt(x);
+          const dz = (zAt(x + 0.7) - zAt(x - 0.7)) / 1.4, l = Math.hypot(1, dz);
           const nx = -dz / l, nz = 1 / l;
-          pts.push(x + nx * W, 0.044, z + nz * W, x - nx * W, 0.044, z - nz * W);
-          bL.push(new V3(x + nx * (W + 0.05), 0.062, z + nz * (W + 0.05)));
-          bR.push(new V3(x - nx * (W + 0.05), 0.062, z - nz * (W + 0.05)));
+          pts.push(x + nx * W, 0.054, z + nz * W, x - nx * W, 0.054, z - nz * W);
+          bL.push(new V3(x + nx * (W + 0.05), 0.072, z + nz * (W + 0.05)));
+          bR.push(new V3(x - nx * (W + 0.05), 0.072, z - nz * (W + 0.05)));
       }
       const pos = new Float32Array(pts), idx = [];
       for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       if (g.attributes.normal.array[1] < 0) { idx.reverse(); g.setIndex(idx); g.computeVertexNormals(); }
       g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2).map((_, k) => k % 2 ? (k >> 1) % 2 : ((k >> 2) / n) * 8), 2));
-      const pm = mesh(g, std({ color: 0x727f91, roughness: 0.76, metalness: 0.08, emissive: 0x161d2b, emissiveIntensity: 0.22, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); pm.receiveShadow = true;
+      const pm = mesh(g, std({ color: 0x727f91, roughness: 0.76, metalness: 0.08, emissive: 0x161d2b, emissiveIntensity: 0.22, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); pm.receiveShadow = true;
       mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bL), 48, 0.04, 6, false), MAT.gold);
       mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bR), 48, 0.04, 6, false), MAT.gold);
     }
@@ -21220,9 +21414,7 @@ const GazeboScene = {
 
         // Warm interior pavilion illumination + Cinema Speech Volumetric Spotlight Rig (lightweight, mobile-safe!)
         glowS.add(CX, 3.55, CZ - 0.15, 2.6, 0xffe4b8, 0.75, 1.0);
-        this.spotLight = new THREE.PointLight(0xffe0b5, 1.75, 18, 1.45);
-        this.spotLight.position.set(CX, 3.35, CZ - 0.35);
-        scene.add(this.spotLight);
+        this.spotLight = dyn.lightPool ? dyn.lightPool.add(CX, 3.35, CZ - 0.35, 0xffe0b5, 1.75, 18, 1.45) : (() => { const l = new THREE.PointLight(0xffe0b5, 1.75, 18, 1.45); l.position.set(CX, 3.35, CZ - 0.35); scene.add(l); return l; })();
 
         this.speechSpot = new THREE.SpotLight(0xffe3a8, 0, 14, 0.34, 0.74, 1.15);
         this.speechSpot.position.set(CX, 3.95, this.SPEAKER_Z + 0.52);
@@ -26197,6 +26389,10 @@ function loop(frameTime) {
     updateLiving(dt, t, me ? me.root.position : V0);
     updateCamera(dt, t);
     updateDetailCells(camera.position);
+    if (frameN % 4 === 0) {
+        updateZoneCulling(camera.position);
+        if (dyn.lightPool) dyn.lightPool.update(me ? me.root.position : camera.position);
+    }
     RoseRain.tick(t);
     if (dyn.cocoaSteam && me && me.root.position.x < -15) dyn.cocoaSteam(t);
     if (dyn.roseBasin && me) dyn.roseBasin(t,me.root.position.x,me.root.position.z);
@@ -26214,10 +26410,10 @@ function loop(frameTime) {
         if (PERF.n >= 30 && now >= (PERF.cooldownUntil || 0)) {
             const avg = PERF.acc / PERF.n; PERF.acc = 0; PERF.n = 0;
             const pr = renderer.getPixelRatio();
-            if (!IS_MOBILE && pr > 1.04 && avg > 1 / 46) {
-                // Reduce pixel load first. Freezing dynamic shadows makes people flicker as they walk.
+            if (!IS_MOBILE && pr > PERF.min + 0.04 && avg > 1 / 32) {
+                // Reduce pixel load only when FPS dips below 32, preserving sharpness above PERF.min.
                 PERF.good = 0;
-                renderer.setPixelRatio(Math.max(1, pr * .88));
+                renderer.setPixelRatio(Math.max(PERF.min, pr * .92));
                 PERF.cooldownUntil = now + 2500;
                 syncRenderScale(_lastRW, _lastRH);
             } else if (avg > (IS_MOBILE ? 1 / 27 : 1 / 24)) {
@@ -26504,7 +26700,7 @@ const Phase8 = (() => {
             const roof = new THREE.Mesh(new THREE.ConeGeometry(2.85, 1.25, 6), new THREE.MeshStandardMaterial({ color: 0x5c182c, roughness: 0.45 }));
             roof.position.y = 3.68; sg.add(roof);
             const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), pilMat); cap.position.y = 4.32; sg.add(cap);
-            const lt = new THREE.PointLight(0xffd699, 2.0, 12); lt.position.set(0, 2.9, 0); sg.add(lt);
+            if (dyn.lightPool) dyn.lightPool.add(14.3, 2.9, -37.2, 0xffd699, 2.0, 12, 1.5); else { const lt = new THREE.PointLight(0xffd699, 2.0, 12); lt.position.set(0, 2.9, 0); sg.add(lt); }
             sg.position.set(14.3, 0, -37.2);
             scene.add(sg);
         }
