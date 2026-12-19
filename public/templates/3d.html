@@ -2,18 +2,18 @@
 <html lang="mn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a0306">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>L'AMOUR — Бидний Дурсамжийн 3D Музей</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0a0306;--glass:rgba(16,5,9,.86);--line:rgba(216,181,108,.24);--gold:#d8b56c;--gold2:#f2dca6;--rose:#e3b4ba;--text:#f8f2e7;--muted:#b79c95}
+:root{--ink:#0a0306;--glass:rgba(16,5,9,.86);--line:rgba(216,181,108,.24);--gold:#d8b56c;--gold2:#f2dca6;--rose:#e3b4ba;--text:#f8f2e7;--muted:#b79c95;--font-ui:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-display:'Playfair Display',Georgia,serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);font-family:'Playfair Display', Georgia, serif;color:var(--text);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);font-family:var(--font-ui);color:var(--text);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-variant-numeric:tabular-nums}
 input,textarea{-webkit-user-select:text;user-select:text;font-family:inherit}
 .serif{font-family:'Playfair Display', Georgia, serif}
 .hidden{display:none!important}
@@ -516,7 +516,8 @@ body.selfie #photo-modal{z-index:80}
 #jb-yt-wrap iframe{width:100%;height:100%;border:0;display:block}
 #jb-sync-btn{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:85;display:none;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(243,212,155,.65);background:linear-gradient(180deg,#e6c27a,#c79849);color:#230d12;font:600 13px 'Playfair Display', Georgia, serif;box-shadow:0 12px 32px rgba(0,0,0,.55);cursor:pointer;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 #jb-sync-btn.on{display:inline-flex}
-body.touch input,body.touch textarea,body.touch select{font-size:13px!important}
+body.touch input,body.touch textarea,body.touch select{font-size:16px!important}
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}
 #jb .jb-own{margin-top:10px;display:flex;gap:8px}
 #jb .jb-own label,#jb .jb-own button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:0;cursor:pointer;font:600 13px 'Playfair Display', Georgia, serif}
 #jb .jb-own label{background:linear-gradient(180deg,#f6dfae,#d8ad62);color:#2a1218}
@@ -701,7 +702,7 @@ body.cine #personal-crest,body.cine #hud,body.cine #quick-hint{opacity:0!importa
 #err{z-index:10001}
 @media (orientation:portrait) and (max-width:900px){body.touch #rotate-lock{display:none}}
 @media (prefers-reduced-motion:reduce){.rl-ic svg{animation:none}}
-body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.touch .glass,body.touch .title-card,body.touch .cta.alt,body.touch #act-extra,body.touch #inspect,body.touch #personal-crest,body.touch #story-card,body.touch #love-pill,body.touch #rand-ev-bar,body.touch #gz-sub,body.touch #gz-bar,body.touch #quick-hint,body.touch #cinema-bar,body.touch #dn-card,body.touch #hud-tr,body.touch #ending,body.touch .lamour-demo-back,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.touch #hud .ib,body.touch #pill,body.touch #mini,body.touch #act-bar,body.touch #joy,body.touch #joy-ring,body.touch #act .rb,body.touch #dance-hud .pill-btn,body.touch #sl-hud,body.touch #sl-ctrl button,body.touch .ir-btn,body.touch .glass,body.touch .title-card,body.touch .cta.alt,body.touch #act-extra,body.touch #inspect,body.touch #personal-crest,body.touch #story-card,body.touch #love-pill,body.touch #loc-pill,body.touch #portrait-tip,body.touch #quest-dock,body.touch #v3-menu,body.touch #rand-ev-bar,body.touch #gz-sub,body.touch #gz-bar,body.touch #quick-hint,body.touch #cinema-bar,body.touch #dn-card,body.touch #hud-tr,body.touch #ending,body.touch .lamour-demo-back,body.low-q #hud .ib,body.low-q #pill,body.low-q #mini,body.low-q #act-bar,body.low-q #joy,body.low-q #joy-ring,body.low-q #act .rb,body.low-q #sl-ctrl button,body.low-q .ir-btn,body.low-q #loc-pill,body.low-q #love-pill,body.low-q #portrait-tip,body.low-q #quest-dock,body.low-q #quick-hint,body.low-q #v3-menu{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.touch #fx-bloom{mix-blend-mode:normal!important;opacity:.55}
 
 #gz-ui{position:fixed;inset:0;z-index:58;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 16px max(22px,env(safe-area-inset-bottom));gap:10px}
@@ -738,15 +739,16 @@ body.hud-clean #help,
 body.hud-clean #prompt { display:none!important; }
 body.touch.hud-clean #act-main #btn-act-more { display:none!important; }
 body.touch.hud-clean #act { display:flex!important; grid-template-columns:none!important; grid-template-rows:none!important; z-index:25; }
-body.touch.hud-clean #act #btn-action { grid-column:auto!important; grid-row:auto!important; width:auto!important; min-width:116px!important; max-width:min(54vw, 230px)!important; min-height:46px!important; height:46px!important; padding:0 16px!important; touch-action:manipulation; }
-body.touch.hud-clean #act #btn-action .act-tx { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-body.hud-clean #quick-hint { display:block!important; bottom:max(14px, env(safe-area-inset-bottom)); max-width:min(94vw, 760px); text-align:center; font-size:11.5px; line-height:1.4; white-space:normal; pointer-events:none!important; }
-body.touch.hud-clean #quick-hint { bottom:calc(max(18px, env(safe-area-inset-bottom)) + 132px); font-size:10.5px; padding:5px 12px; max-width:min(92vw, 370px); }
-@media (max-height:540px) { body.touch.hud-clean #quick-hint { bottom:max(10px, env(safe-area-inset-bottom)); max-width:calc(100vw - 320px); font-size:10px; } body.touch.hud-clean #act #btn-action { height:44px!important; min-height:44px!important; } body.touch #quest-dock { top:calc(max(8px, env(safe-area-inset-top)) + 50px); right:max(10px, env(safe-area-inset-right)); } body.touch #quest-dock-list { max-height:min(48vh, 200px); } }
+body.touch.hud-clean #act #btn-action { grid-column:auto!important; grid-row:auto!important; display:inline-flex!important; flex-direction:row!important; align-items:center!important; justify-content:center!important; gap:7px!important; width:auto!important; min-width:116px!important; max-width:min(54vw, 230px)!important; min-height:46px!important; height:46px!important; padding:0 16px!important; touch-action:manipulation; font-family:var(--font-ui)!important; }
+body.touch.hud-clean #act #btn-action .act-ic { display:inline-flex; align-items:center; justify-content:center; font-size:16px; line-height:1; flex-shrink:0; }
+body.touch.hud-clean #act #btn-action .act-tx { display:inline-block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:600; line-height:1.1; }
+body.hud-clean #quick-hint { display:block!important; bottom:max(14px, env(safe-area-inset-bottom)); max-width:min(94vw, 760px); text-align:center; font-family:var(--font-ui); font-size:11.5px; line-height:1.4; white-space:normal; pointer-events:none!important; }
+body.touch.hud-clean #quick-hint { bottom:calc(max(18px, env(safe-area-inset-bottom)) + 124px); font-size:10.5px; padding:6px 12px; max-width:min(92vw, 356px); border-radius:14px; letter-spacing:0.01em; }
+@media (max-height:540px) { body.touch.hud-clean #quick-hint { bottom:max(10px, env(safe-area-inset-bottom)); max-width:calc(100vw - 320px); font-size:10px; border-radius:999px; } body.touch.hud-clean #act #btn-action { height:44px!important; min-height:44px!important; } body.touch #quest-dock { top:calc(max(8px, env(safe-area-inset-top)) + 50px); right:max(10px, env(safe-area-inset-right)); } body.touch #quest-dock-list { max-height:min(48vh, 200px); } body.touch.hud-clean #love-pill { top:max(8px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 96px); min-height:44px; padding:6px 12px; font-size:12px; } body.touch.hud-clean #love-pill .lp-bar { width:34px; } }
 body.insp #quick-hint, body.lett #quick-hint, body.dancing #quick-hint, body.selfie #quick-hint, body.dining #quick-hint, body.sledding #quick-hint, body.gz-open #quick-hint, body.touring #quick-hint { opacity:0!important; }
-#quest-dock { position:fixed; top:calc(max(14px, env(safe-area-inset-top)) + 54px); right:max(14px, env(safe-area-inset-right)); z-index:22; width:232px; border-radius:16px; background:rgba(16,12,24,.74); border:1px solid rgba(232,195,142,.36); color:#f8ead4; box-shadow:0 10px 28px rgba(0,0,0,.38); overflow:hidden; pointer-events:auto; transition:opacity .25s ease; }
+#quest-dock { position:fixed; top:calc(max(14px, env(safe-area-inset-top)) + 54px); right:max(14px, env(safe-area-inset-right)); z-index:22; width:232px; border-radius:14px; background:rgba(16,12,24,.78); border:1px solid rgba(232,195,142,.36); color:#f8ead4; box-shadow:0 10px 28px rgba(0,0,0,.38); overflow:hidden; pointer-events:auto; transition:opacity .25s ease; font-family:var(--font-ui); }
 #quest-dock.collapsed { width:auto; }
-#quest-dock-hd { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:transparent; border:none; color:#f3d6a4; font:600 12px/1.2 'Playfair Display', Georgia, serif; cursor:pointer; touch-action:manipulation; }
+#quest-dock-hd { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:transparent; border:none; color:#f3d6a4; font:600 12px/1.2 var(--font-ui); letter-spacing:0.01em; cursor:pointer; touch-action:manipulation; font-variant-numeric:tabular-nums; }
 #quest-dock-hd:hover { background:rgba(232,195,142,.1); }
 #quest-dock-list { max-height:min(44vh, 290px); overflow-y:auto; padding:2px 6px 8px; display:flex; flex-direction:column; gap:3px; scrollbar-width:thin; }
 #quest-dock.collapsed #quest-dock-list { display:none; }
@@ -895,21 +897,24 @@ body.hud-clean #btn-action:active { transform:scale(.97); }
   color:#f4dfc0; font-size:12px; font-weight:600;
 }
 #portrait-tip {
-  display:none; position:fixed; left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right));
-  bottom:max(78px, calc(env(safe-area-inset-bottom) + 64px)); z-index:35;
-  padding:10px 14px; border-radius:16px;
+  display:none; position:fixed; left:max(14px, env(safe-area-inset-left)); right:max(14px, env(safe-area-inset-right));
+  top:calc(max(14px, env(safe-area-inset-top)) + 110px); bottom:auto; z-index:35;
+  padding:7px 10px 7px 13px; border-radius:14px;
   background:rgba(16,12,24,.88); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
   border:1px solid rgba(232,195,142,.42); color:#f8ead4;
-  box-shadow:0 12px 32px rgba(0,0,0,.48);
-  align-items:center; justify-content:space-between; gap:10px; font-size:12.5px;
+  box-shadow:0 10px 26px rgba(0,0,0,.42);
+  align-items:center; justify-content:space-between; gap:8px; font-family:var(--font-ui); font-size:11.5px; line-height:1.25;
 }
 #portrait-tip.show { display:flex; }
-#portrait-tip .pt-btns { display:flex; gap:6px; flex-shrink:0; }
+#portrait-tip .pt-txt { display:flex; align-items:center; gap:7px; min-width:0; }
+#portrait-tip .pt-ic { font-size:15px; color:#f3d6a4; flex-shrink:0; display:inline-block; animation:ptSpin 3.2s ease-in-out infinite; }
+@keyframes ptSpin { 0%,70%,100%{transform:rotate(0deg)} 35%{transform:rotate(90deg)} }
+#portrait-tip .pt-btns { display:flex; gap:5px; flex-shrink:0; }
 #portrait-tip button {
-  min-height:44px; padding:0 12px; border-radius:10px; cursor:pointer; font-size:12px; font-weight:600;
-  border:1px solid rgba(232,195,142,.4); background:rgba(232,195,142,.16); color:#fff4e2;
+  min-height:32px; min-width:32px; padding:0 9px; border-radius:9px; cursor:pointer; font-family:var(--font-ui); font-size:11.5px; font-weight:600;
+  border:1px solid rgba(232,195,142,.38); background:rgba(232,195,142,.14); color:#fff4e2; line-height:1;
 }
-#portrait-tip button.pt-ok { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.22); }
+#portrait-tip button.pt-ok { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.22); padding:0 10px; }
 @media (max-width:768px) {
   #tour-bar, #tour-ui {
     bottom:max(14px, env(safe-area-inset-bottom))!important;
@@ -1000,7 +1005,7 @@ body.touch .ic-hint {display:none!important}
   .rb svg{width:17px;height:17px}
   body.touch:not(.hud-clean) #btn-action{grid-column:5;grid-row:1 / 3;align-self:end;width:54px;height:54px;font-size:22px;background:rgba(24,16,21,.74)}
   body.touch.hud-clean #act-main{display:flex!important;align-items:center;gap:10px}
-  body.touch.hud-clean #btn-action{grid-column:auto;grid-row:auto;width:auto!important;min-width:112px!important;max-width:min(46vw,220px)!important;flex-shrink:0;white-space:nowrap;height:44px;min-height:44px;padding:0 14px!important;font-size:12px;overflow:hidden}
+  body.touch.hud-clean #btn-action{grid-column:auto;grid-row:auto;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:auto!important;min-width:112px!important;max-width:min(46vw,220px)!important;flex-shrink:0;white-space:nowrap;height:44px;min-height:44px;padding:0 14px!important;font-family:var(--font-ui)!important;font-size:12.5px;overflow:hidden}
   #btn-action svg{width:22px;height:22px}
   #joy{width:108px;height:108px;left:max(62px,calc(env(safe-area-inset-left) + 42px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));opacity:.72}
   body.touch.playing.joying #joy{opacity:.96}
@@ -1252,10 +1257,11 @@ body.very-long-names #t-names,body.very-long-names #load-names{font-size:clamp(1
  .title-card .enter-row{grid-template-columns:1fr}
  .title-card .enter-row .cta{flex-direction:row;justify-content:space-between!important;padding:9px 12px;min-height:46px}
  .title-card .t-hint{line-height:1.5}
- body.hud-clean #love-pill{left:max(14px,env(safe-area-inset-left));right:auto;top:calc(max(14px,env(safe-area-inset-top)) + 56px)}
+ body.hud-clean #love-pill{left:max(14px,env(safe-area-inset-left));right:auto;top:calc(max(14px,env(safe-area-inset-top)) + 54px);min-height:40px;padding:6px 12px;font-size:12px}
+ body.hud-clean #personal-crest{display:none!important}
  #love-pill .lp-bar{display:none}
  #date-guide:not([hidden]){top:calc(111px + env(safe-area-inset-top));width:max-content;max-width:92vw}
- #portrait-tip.show{top:auto;bottom:24%;max-width:94vw}
+ #portrait-tip.show{top:calc(max(14px,env(safe-area-inset-top)) + 106px);bottom:auto;max-width:none}
  #ic-next{min-height:44px}
 }
 @media(max-height:460px){
@@ -1435,10 +1441,10 @@ body.story-ending #ending{left:auto;right:max(2.6vw,env(safe-area-inset-right));
   </div>
 </div>
 <div id="portrait-tip" role="status">
-  <span>Өргөн харах бол дэлгэцийн эргэлтийн түгжээг тайлаад утсаа хажуулдуулаарай.</span>
+  <span class="pt-txt"><span class="pt-ic" aria-hidden="true">⟳</span><span>Утсаа хэвтүүлбэл илүү өргөн, гоё харагдана</span></span>
   <div class="pt-btns">
-    <button type="button" id="pt-fs">⛶ Бүтэн</button>
-    <button type="button" id="pt-ok" class="pt-ok">Ойлголоо</button>
+    <button type="button" id="pt-fs" title="Бүтэн дэлгэц">⛶</button>
+    <button type="button" id="pt-ok" class="pt-ok" title="Хаах">×</button>
   </div>
 </div>
 
@@ -15569,9 +15575,6 @@ function setupUI() {
     function syncPortraitTip() {
         const el = $('portrait-tip'); if (!el) return;
         const show = !_ptDismissed && WinterDate.index<0 && IS_MOBILE && window.innerHeight > window.innerWidth && window.innerWidth <= 600 && playing() && !Tour.on && canMove() && !Winter.busy() && !document.body.classList.contains('cine');
-        if (show && !el.classList.contains('show')) {
-            setTimeout(()=>{ _ptDismissed=true; el.classList.remove('show'); },5500);
-        }
         el.classList.toggle('show', show);
     }
     if ($('pt-ok')) $('pt-ok').onclick = () => { _ptDismissed = true; syncPortraitTip(); };
@@ -26375,21 +26378,21 @@ function loop(frameTime) {
     }
     if (!IntroCine.on && (!IS_MOBILE || frameN % 2 === 0)) animateWorld(IS_MOBILE ? dt * 2 : dt, t);
     if (playing()) {
-        manageVideos(dt, me.root.position, Insp.frame);
+        if (!IS_MOBILE || frameN % 3 === 0) manageVideos(IS_MOBILE ? dt * 3 : dt, me.root.position, Insp.frame);
         Film.tick(dt, me.root.position);
-        updateHUD();
+        if (frameN % 4 === 0) updateHUD();
         if (frameN % (IS_MOBILE ? 10 : 3) === 0) { if (!document.body.classList.contains('hud-clean') && !document.body.classList.contains('touring')) drawMinimap(); if (WorldMap.open) WorldMap.draw(); }
         if (ScopeView.on) ScopeView.tick(dt, t);
         WishSys.tick(dt, t);
         CapsuleSys.tick(t);
         SnowballSys.tick(dt);
         PianoSys.tick(dt);
-        projectBubbles();
+        if (!IS_MOBILE || frameN % 2 === 0) projectBubbles();
     }
     updateLiving(dt, t, me ? me.root.position : V0);
     updateCamera(dt, t);
-    updateDetailCells(camera.position);
     if (frameN % 4 === 0) {
+        updateDetailCells(camera.position);
         updateZoneCulling(camera.position);
         if (dyn.lightPool) dyn.lightPool.update(me ? me.root.position : camera.position);
     }
@@ -26437,7 +26440,7 @@ function loop(frameTime) {
                 }
             } else PERF.good = 0;
         }
-        if (PERF.shadowsOff && camera) {
+        if (PERF.shadowsOff && renderer.shadowMap.enabled && camera) {
             const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
             const moved = (cx - PERF._shX) ** 2 + (cy - PERF._shY) ** 2 + (cz - PERF._shZ) ** 2 > 0.0225;
             if (moved || frameN % 20 === 0) {
