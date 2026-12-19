@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="mn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L’AMOUR · Өвлийн болзоо</title>
+<style>
+*{box-sizing:border-box}body{background:#160f1a;color:#fce7cf;font:16px system-ui;margin:0 auto;padding:4vw;max-width:1500px}
+h1{font:clamp(32px,5vw,64px) Georgia,serif;margin:12px 0}small{letter-spacing:4px;color:#dfb982}p{color:#dac9d1}
+nav{position:sticky;top:0;padding:16px 0;background:#160f1af5;display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;background:transparent;color:inherit;border:1px solid #715159;border-radius:28px;padding:10px 16px;cursor:pointer}
+button[aria-pressed=true]{background:#f4cf9c;color:#311828}main{display:grid;gap:26px 18px;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
+img{width:100%;border-radius:12px;display:block;margin-bottom:8px}a{color:inherit;text-decoration:none}span{color:#dfa586;margin-right:12px}
+</style>
+<small>L’AMOUR · 3D</small>
+<h1>Өвлийн болзоо</h1>
+<p>Chrome дээр тоглогчийн өндрөөс авсан 16 зураг. Дарж томруулна.</p>
+<nav><button aria-pressed="true" data-mode="desktop">Компьютер · 1200 × 750</button><button aria-pressed="false" data-mode="mobile">Утасны дуурайлт · 844 × 390</button></nav>
+<main></main>
+<script>
+const places={approach:'Ордны зам',forecourt:'Гол хаалга',restaurant:'Ресторан',rotunda:'Төв танхим',east:'Зүүн жигүүр',west:'Баруун жигүүр',terrace:'Сарны дэнж',garden:'Гэрэлт зам',fountain:'Сарнайн цэцэрлэг',gazebo:'Сэтгэлийн сүүдрэвч',lake:'Мөсөн нуур',park:'Өвлийн зах',carousel:'Морин тойруулга',wheel:'Алсыг харагч',sled:'Чарганы толгод',lookout:'Одны тавцан'};
+function show(mode){
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ document.querySelector('main').innerHTML=Object.entries(places).map(([file,title],i)=>
+ '<a href="'+mode+'/'+file+'.jpg"><img alt="'+title+'" src="'+mode+'/'+file+'.jpg"><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'</a>').join('');
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.mode));
+show('desktop')
+</script></html>

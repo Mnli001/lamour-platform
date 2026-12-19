@@ -1,0 +1,41 @@
+load 3067
+approach 1.2409999999999997|false||0|0||loco|Цайзын Гол Хаалга
+forecourt 1.2409999999999997|false||0|0||loco|Цайзын Гол Хаалга
+restaurant 1.2409999999999997|false||0|0||loco|Оройн зоог · Ле Кёр
+rotunda 1.2409999999999997|false||0|0||loco|Төв Танхим
+rotunda [ 49.32511248125312, 27 ]
+east 1.2409999999999997|false||0|0||loco|Зүүн жигүүр
+west 1.2409999999999997|false||0|0||loco|Баруун жигүүр
+terrace 1.2409999999999997|false||0|0||loco|Сарны Дэнж
+garden 1.2409999999999997|false||0|0||loco|Хүслийн дэнлүү
+garden [ 60.21090449431452, 17.5 ]
+lake 1.2409999999999997|false||0|0||loco|Мөсөн нуур
+park 1.2409999999999997|false||0|0||loco|Зул сарын зах
+gazebo 1.2409999999999997|false||0|0||loco|Сэтгэлийн Сүүдрэвч
+lookout 1.2409999999999997|false||0|0||loco|Одны тавцан
+sled 1.2409999999999997|false||0|0||loco|Чаргын толгод
+market 1.2409999999999997|false||0|0||loco|Зул сарын зах
+snow 1.2409999999999997|false||0|0||loco|Цасан хүн
+tree 1.2409999999999997|false||0|0||loco|Мөсөн нуур
+cocoa 1.2409999999999997|false||0|0||loco|Хүслийн дэнлүү
+secret 1.2409999999999997|false||0|0||loco|Сарны Дэнж
+wheel 1.2409999999999997|false||0|0||loco|Болзооны парк
+horse 1.2409999999999997|false||0|0||loco|Болзооны парк
+horse [ 58.81766523752994, 21.400000005960464 ]
+facade 1.2409999999999997|false||0|0||loco|Цайзын Гол Хаалга
+r-hold 1.2409999999999997|false||0|0|hold|loco|Төв Танхим
+r-hug 1.2409999999999997|false||0|0|hug|loco|Төв Танхим
+r-backhug 1.2409999999999997|false||0|0|backhug|loco|Төв Танхим
+r-forehead 1.2409999999999997|false||0|0|forehead|loco|Төв Танхим
+r-handkiss 1.2409999999999997|false||0|0|handkiss|loco|Төв Танхим
+r-cheek 1.2409999999999997|false||0|0|cheek|loco|Төв Танхим
+r-shoulder 1.2409999999999997|false||0|0|shoulder|loco|Төв Танхим
+r-rose 1.2409999999999997|false||0|0|rose|loco|Төв Танхим
+r-piggyback 1.2409999999999997|false||0|0|piggyback|loco|Төв Танхим
+r-spin 1.2409999999999997|false||0|0|spin|loco|Төв Танхим
+r-dance 1.2409999999999997|false||0|0|dance|loco|Төв Танхим
+r-stargaze 1.2409999999999997|false||0|0|stargaze|loco|Төв Танхим
+r-umbrella 1.2409999999999997|false||0|0|umbrella|loco|Төв Танхим
+r-gift 1.2409999999999997|false||0|0|gift|loco|Төв Танхим
+r-photo 1.2409999999999997|false||0|0|photo|loco|Төв Танхим
+errors [] []

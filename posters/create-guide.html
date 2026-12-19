@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L'AMOUR — Музейгээ хэрхэн бүтээх вэ? (Gen-Z Zine Studio)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,700&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@500;600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+  <style>
+    :root {
+      --bg-app: #0d0709;
+      --burgundy: #1b050c;
+      --burgundy-mid: #3a0c1d;
+      --wine: #7d1530;
+      --ink: #110609;
+      --porcelain: #f7ede6;
+      --paper: #fffaf5;
+      --gold: #e9cfa4;
+      --gold-deep: #b88b52;
+      --rose: #e89ca8;
+      --line-dark: rgba(233, 207, 164, 0.22);
+      --line-light: rgba(27, 5, 12, 0.16);
+      --scale: 0.44;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-app);
+      color: var(--porcelain);
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    /* ===== TOP STUDIO BAR ===== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 28px;
+      background: rgba(13, 7, 9, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(233, 207, 164, 0.16);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .brand-mark {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: rgba(247, 237, 230, 0.65);
+      border-left: 1px solid rgba(233, 207, 164, 0.2);
+      padding-left: 14px;
+    }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(233, 207, 164, 0.3);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--porcelain);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { background: rgba(233, 207, 164, 0.15); border-color: var(--gold); }
+    .btn.active { background: var(--wine); border-color: var(--gold); color: #fff; }
+    .btn-primary {
+      background: var(--gold);
+      color: var(--burgundy);
+      border-color: var(--gold);
+    }
+    .btn-primary:hover { background: #f4dfc0; }
+    .hint-strip {
+      max-width: 1240px;
+      margin: 18px auto 0;
+      padding: 11px 18px;
+      border: 1px solid rgba(233, 207, 164, 0.18);
+      background: rgba(125, 21, 48, 0.16);
+      border-radius: 12px;
+      font-size: 13px;
+      color: rgba(247, 237, 230, 0.85);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hint-strip code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--gold);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* ===== GALLERY GRID ===== */
+    .gallery {
+      max-width: 1240px;
+      margin: 28px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(490px, 1fr));
+      gap: 40px 28px;
+      justify-items: center;
+    }
+    .card-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: calc(1080px * var(--scale));
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--gold);
+    }
+    .card-label span { color: rgba(247, 237, 230, 0.55); }
+    .btn-sm {
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+    .stage-viewport {
+      width: calc(1080px * var(--scale));
+      height: calc(1350px * var(--scale));
+      overflow: hidden;
+      border-radius: 20px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(233, 207, 164, 0.18);
+      position: relative;
+      background: #000;
+    }
+    .stage-scaler {
+      width: 1080px;
+      height: 1350px;
+      transform: scale(var(--scale));
+      transform-origin: top left;
+    }
+
+    /* ===== BASE POSTER (1080 x 1350 EXACT) ===== */
+    .poster {
+      width: 1080px;
+      height: 1350px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 54px;
+      user-select: none;
+    }
+    .poster.dark {
+      background: var(--burgundy);
+      color: var(--porcelain);
+    }
+    .poster.ink {
+      background: var(--ink);
+      color: var(--porcelain);
+    }
+    .poster.light {
+      background: var(--porcelain);
+      color: var(--burgundy);
+    }
+
+    /* Subtle architectural grid lines */
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--line-dark) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line-dark) 1px, transparent 1px);
+      background-size: 108px 108px;
+      opacity: 0.32;
+    }
+    .poster.light .grid-bg {
+      background-image:
+        linear-gradient(to right, var(--line-light) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line-light) 1px, transparent 1px);
+      opacity: 0.35;
+    }
+
+    /* Subtle editorial glow */
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(110px);
+    }
+
+    /* Editable state */
+    body.edit-mode .editable {
+      outline: 2px dashed rgba(233, 207, 164, 0.75);
+      outline-offset: 4px;
+      border-radius: 6px;
+      cursor: text;
+      user-select: text;
+    }
+    body.edit-mode .poster.light .editable {
+      outline-color: rgba(125, 21, 48, 0.7);
+    }
+
+    /* Photo swap slots */
+    .photo-slot {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-slot::after {
+      content: "Зураг солих (Дарах эсвэл чирэх)";
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 6, 9, 0.72);
+      color: var(--gold);
+      font-family: 'Manrope', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+    .photo-slot:hover::after,
+    .photo-slot.dragover::after { opacity: 1; }
+    body.exporting .photo-slot::after { display: none !important; }
+
+    /* Shared Editorial Chrome */
+    .zine-top {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--line-dark);
+    }
+    .poster.light .zine-top { border-bottom-color: var(--line-light); }
+
+    .zine-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+    }
+    .poster.light .zine-brand { color: var(--burgundy); }
+
+    .zine-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 18px;
+      border: 1.5px solid var(--gold);
+      color: var(--gold);
+      border-radius: 4px;
+    }
+    .poster.light .zine-tag {
+      border-color: var(--burgundy);
+      color: var(--burgundy);
+    }
+
+    /* Step Rail (1 2 3 4 5) */
+    .step-rail {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .step-dot {
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(27, 5, 12, 0.25);
+      border-radius: 4px;
+      color: rgba(27, 5, 12, 0.45);
+    }
+    .step-dot.active {
+      background: var(--burgundy);
+      color: var(--gold);
+      border-color: var(--burgundy);
+    }
+    .step-dot.done {
+      background: rgba(125, 21, 48, 0.14);
+      color: var(--wine);
+      border-color: var(--wine);
+    }
+    .poster.dark .step-dot,
+    .poster.ink .step-dot {
+      border-color: rgba(233, 207, 164, 0.25);
+      color: rgba(233, 207, 164, 0.4);
+    }
+    .poster.dark .step-dot.active,
+    .poster.ink .step-dot.active {
+      background: var(--gold);
+      color: var(--burgundy);
+      border-color: var(--gold);
+    }
+    .poster.dark .step-dot.done,
+    .poster.ink .step-dot.done {
+      background: rgba(233, 207, 164, 0.16);
+      color: var(--gold);
+      border-color: rgba(233, 207, 164, 0.5);
+    }
+
+    .zine-foot {
+      position: relative;
+      z-index: 5;
+      margin-top: auto;
+      padding-top: 22px;
+      border-top: 2px solid var(--line-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .poster.light .zine-foot { border-top-color: var(--line-light); }
+    .foot-url { color: var(--gold); }
+    .poster.light .foot-url { color: var(--wine); }
+
+    /* ============================================================
+       SLIDE 1 — COVER (Velvet Burgundy · Swiss Kinetic Type + 3-Col Bento)
+    ============================================================ */
+    .s1-hero {
+      position: relative;
+      z-index: 5;
+      margin-top: 34px;
+    }
+    .s1-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--burgundy);
+      background: var(--gold);
+      padding: 8px 18px;
+      border-radius: 4px;
+      margin-bottom: 24px;
+    }
+    .s1-outline {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 112px;
+      font-weight: 900;
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      color: transparent;
+      -webkit-text-stroke: 2.5px rgba(233, 207, 164, 0.52);
+      text-transform: uppercase;
+    }
+    .s1-filled {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 82px;
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      color: var(--porcelain);
+      margin-top: 4px;
+    }
+    .s1-serif {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 104px;
+      line-height: 0.92;
+      color: var(--gold);
+      display: block;
+      margin: 4px 0 8px;
+    }
+    .s1-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 26px;
+      padding: 18px 24px;
+      background: rgba(255, 250, 245, 0.06);
+      border: 1.5px solid var(--line-dark);
+      border-radius: 10px;
+    }
+    .s1-subtext {
+      font-size: 24px;
+      font-weight: 600;
+      color: rgba(247, 237, 230, 0.9);
+      line-height: 1.35;
+    }
+    .s1-badge-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+      padding: 10px 18px;
+      background: var(--wine);
+      border-radius: 6px;
+    }
+    .s1-bento {
+      position: relative;
+      z-index: 5;
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      flex: 1;
+      max-height: 430px;
+    }
+    .s1-tile {
+      display: flex;
+      flex-direction: column;
+      border: 1.5px solid var(--line-dark);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(17, 6, 9, 0.72);
+    }
+    .s1-tile .photo-slot {
+      flex: 1;
+      min-height: 0;
+    }
+    .s1-tile-cap {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1.5px solid var(--line-dark);
+      background: rgba(27, 5, 12, 0.92);
+    }
+    .s1-tile-name {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--porcelain);
+    }
+    .s1-tile-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* ============================================================
+       SLIDE 2 — STEP 01 (Blush Porcelain · Bento Tier Matrix)
+    ============================================================ */
+    .s2-head {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 195px 1fr;
+      gap: 24px;
+      align-items: end;
+      margin-top: 30px;
+    }
+    .giant-num {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 152px;
+      font-weight: 900;
+      line-height: 0.82;
+      letter-spacing: -0.05em;
+      color: var(--wine);
+    }
+    .s2-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 50px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--burgundy);
+    }
+    .s2-title em {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 64px;
+      font-weight: 700;
+      color: var(--wine);
+    }
+    .s2-desc {
+      margin-top: 12px;
+      font-size: 24px;
+      font-weight: 600;
+      color: rgba(27, 5, 12, 0.72);
+      line-height: 1.35;
+    }
+
+    .s2-bento {
+      position: relative;
+      z-index: 5;
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 345px 315px;
+      gap: 18px;
+    }
+    .tier-card {
+      border: 2px solid var(--burgundy);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 6px 6px 0 var(--burgundy);
+    }
+    .tier-card .photo-slot {
+      height: 205px;
+      border-bottom: 2px solid var(--burgundy);
+    }
+    .tier-body {
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      justify-content: center;
+    }
+    .tier-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tier-name {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--burgundy);
+    }
+    .tier-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 4px;
+      background: var(--burgundy);
+      color: var(--gold);
+    }
+    .tier-copy {
+      font-size: 20px;
+      font-weight: 600;
+      color: rgba(27, 5, 12, 0.76);
+      line-height: 1.3;
+    }
+
+    /* Featured Wide 3D Card */
+    .tier-card.featured {
+      grid-column: 1 / span 2;
+      flex-direction: row;
+      background: var(--burgundy);
+      color: var(--porcelain);
+      box-shadow: 8px 8px 0 var(--wine);
+    }
+    .tier-card.featured .photo-slot {
+      width: 52%;
+      height: 100%;
+      border-bottom: none;
+      border-right: 2px solid var(--gold);
+    }
+    .tier-card.featured .tier-body {
+      width: 48%;
+      padding: 28px 30px;
+      gap: 14px;
+    }
+    .tier-card.featured .tier-name {
+      color: var(--gold);
+      font-size: 34px;
+    }
+    .tier-card.featured .tier-pill {
+      background: var(--gold);
+      color: var(--burgundy);
+      font-size: 17px;
+    }
+    .tier-card.featured .tier-copy {
+      color: rgba(247, 237, 230, 0.88);
+      font-size: 22px;
+      line-height: 1.4;
+    }
+    .featured-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--rose);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .s2-note {
+      position: relative;
+      z-index: 5;
+      margin-top: 24px;
+      padding: 18px 24px;
+      background: var(--burgundy);
+      color: var(--porcelain);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .s2-note span { color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 18px; }
+
+    /* ============================================================
+       SLIDE 3 — STEP 02 (Deep Ink · Split Bento: Couple + Swatches + Letter Presets)
+    ============================================================ */
+    .s3-head {
+      position: relative;
+      z-index: 5;
+      margin-top: 28px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .s3-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1.08;
+      color: var(--porcelain);
+    }
+    .s3-title em {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 62px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .s3-num {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 106px;
+      font-weight: 900;
+      line-height: 0.85;
+      color: transparent;
+      -webkit-text-stroke: 2px var(--gold);
+    }
+
+    .s3-grid {
+      position: relative;
+      z-index: 5;
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 455px 1fr;
+      gap: 22px;
+      flex: 1;
+      max-height: 855px;
+    }
+    .s3-left {
+      display: flex;
+      flex-direction: column;
+      border: 1.5px solid var(--line-dark);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #1a090f;
+    }
+    .s3-left .photo-slot {
+      flex: 1;
+      min-height: 0;
+    }
+    .s3-left-info {
+      padding: 22px 24px;
+      border-top: 1.5px solid var(--line-dark);
+      background: var(--burgundy);
+    }
+    .s3-mini-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .s3-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .s3-field-chip {
+      padding: 11px 14px;
+      border: 1px solid rgba(233, 207, 164, 0.28);
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--porcelain);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .s3-right {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .s3-swatch-box {
+      padding: 24px 26px;
+      border: 1.5px solid var(--line-dark);
+      border-radius: 14px;
+      background: rgba(58, 12, 29, 0.45);
+    }
+    .s3-box-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--porcelain);
+      margin-bottom: 6px;
+    }
+    .s3-box-sub {
+      font-size: 19px;
+      color: rgba(247, 237, 230, 0.72);
+      margin-bottom: 20px;
+      line-height: 1.35;
+    }
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .swatch-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .swatch-dot {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .swatch-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      text-align: center;
+    }
+
+    .s3-letter-box {
+      flex: 1;
+      padding: 26px 28px;
+      border-radius: 14px;
+      background: var(--porcelain);
+      color: var(--burgundy);
+      border: 2px solid var(--gold);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s3-letter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1.5px solid var(--line-light);
+      padding-bottom: 14px;
+    }
+    .s3-letter-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--burgundy);
+    }
+    .s3-letter-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--wine);
+      color: var(--gold);
+      padding: 5px 12px;
+      border-radius: 4px;
+    }
+    .s3-letter-sub {
+      font-size: 20px;
+      font-weight: 600;
+      color: rgba(27, 5, 12, 0.78);
+      line-height: 1.38;
+      margin: 14px 0;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .preset-chip {
+      padding: 14px 16px;
+      background: var(--paper);
+      border: 1.5px solid var(--burgundy);
+      border-radius: 8px;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--burgundy);
+      box-shadow: 3px 3px 0 var(--burgundy);
+    }
+    .preset-chip span {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--wine);
+      margin-bottom: 3px;
+    }
+
+    /* ============================================================
+       SLIDE 4 — STEP 03–04 (Blush Porcelain · Film Strip + Preview Split)
+    ============================================================ */
+    .s4-head {
+      position: relative;
+      z-index: 5;
+      margin-top: 26px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .s4-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1.06;
+      color: var(--burgundy);
+    }
+    .s4-title em {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 62px;
+      color: var(--wine);
+    }
+    .s4-num {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 86px;
+      font-weight: 900;
+      line-height: 0.9;
+      color: var(--wine);
+      white-space: nowrap;
+    }
+
+    .s4-wide {
+      position: relative;
+      z-index: 5;
+      margin-top: 26px;
+      border: 2px solid var(--burgundy);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--burgundy);
+      box-shadow: 7px 7px 0 var(--burgundy);
+    }
+    .s4-wide .photo-slot {
+      height: 365px;
+    }
+    .s4-strip {
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--burgundy);
+      color: var(--porcelain);
+      border-top: 2px solid var(--gold);
+    }
+    .s4-strip-left {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .s4-strip-pills {
+      display: flex;
+      gap: 10px;
+    }
+    .s4-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border: 1px solid rgba(233, 207, 164, 0.4);
+      border-radius: 4px;
+      color: var(--porcelain);
+    }
+
+    .s4-bottom {
+      position: relative;
+      z-index: 5;
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      flex: 1;
+      max-height: 385px;
+    }
+    .s4-check-card {
+      background: var(--burgundy);
+      color: var(--porcelain);
+      border: 2px solid var(--burgundy);
+      border-radius: 14px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 7px 7px 0 var(--wine);
+    }
+    .s4-check-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+    }
+    .s4-check-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-top: 6px;
+    }
+    .s4-checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .s4-checklist li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 600;
+      color: rgba(247, 237, 230, 0.92);
+    }
+    .chk-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      background: var(--gold);
+      color: var(--burgundy);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .s4-preview-card {
+      border: 2px solid var(--burgundy);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 7px 7px 0 var(--burgundy);
+    }
+    .s4-preview-card .photo-slot {
+      flex: 1;
+      min-height: 0;
+      border-bottom: 2px solid var(--burgundy);
+    }
+    .s4-preview-bar {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--paper);
+    }
+    .s4-preview-txt {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--burgundy);
+    }
+    .s4-free-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 6px 12px;
+      background: var(--wine);
+      color: var(--gold);
+      border-radius: 4px;
+    }
+
+    /* ============================================================
+       SLIDE 5 — STEP 05 (Velvet Burgundy · Perforated VIP Museum Ticket)
+    ============================================================ */
+    .s5-head {
+      position: relative;
+      z-index: 5;
+      margin-top: 28px;
+      text-align: left;
+    }
+    .s5-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--porcelain);
+    }
+    .s5-title em {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 72px;
+      color: var(--gold);
+    }
+
+    /* Perforated Ticket */
+    .vip-ticket {
+      position: relative;
+      z-index: 5;
+      margin-top: 30px;
+      background: var(--porcelain);
+      color: var(--burgundy);
+      border-radius: 20px;
+      border: 2.5px solid var(--gold);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      max-height: 820px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+    }
+    .ticket-top {
+      padding: 28px 36px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .ticket-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--wine);
+      letter-spacing: 0.08em;
+    }
+    .ticket-url-box {
+      padding: 20px 26px;
+      background: var(--burgundy);
+      color: var(--gold);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 2px solid var(--wine);
+    }
+    .ticket-url-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      color: rgba(247, 237, 230, 0.65);
+      margin-bottom: 4px;
+    }
+    .ticket-url-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .ticket-live-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 8px 16px;
+      background: var(--gold);
+      color: var(--burgundy);
+      border-radius: 999px;
+    }
+
+    .ticket-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .ticket-stat {
+      padding: 16px 18px;
+      background: var(--paper);
+      border: 1.5px solid rgba(27, 5, 12, 0.2);
+      border-radius: 10px;
+    }
+    .ticket-stat-k {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--wine);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .ticket-stat-v {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--burgundy);
+    }
+
+    /* Perforation Tear Line */
+    .ticket-tear {
+      position: relative;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      padding: 0 36px;
+    }
+    .ticket-tear::before,
+    .ticket-tear::after {
+      content: "";
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--burgundy);
+      top: 50%;
+      transform: translateY(-50%);
+      border: 2.5px solid var(--gold);
+    }
+    .ticket-tear::before { left: -21px; }
+    .ticket-tear::after { right: -21px; }
+    .tear-dash {
+      width: 100%;
+      border-top: 3px dashed rgba(27, 5, 12, 0.28);
+    }
+
+    .ticket-bottom {
+      flex: 1;
+      padding: 20px 36px 32px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    .ticket-photo {
+      border-radius: 12px;
+      border: 2px solid var(--burgundy);
+      overflow: hidden;
+      min-height: 280px;
+    }
+    .ticket-qr-panel {
+      background: var(--paper);
+      border: 2px solid var(--burgundy);
+      border-radius: 12px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .qr-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 23px;
+      font-weight: 900;
+      color: var(--burgundy);
+      line-height: 1.2;
+    }
+    .qr-desc {
+      font-size: 19px;
+      font-weight: 600;
+      color: rgba(27, 5, 12, 0.78);
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+    .barcode-bars {
+      height: 54px;
+      margin-top: 18px;
+      background: repeating-linear-gradient(
+        to right,
+        var(--burgundy) 0 4px,
+        transparent 4px 8px,
+        var(--burgundy) 8px 10px,
+        transparent 10px 15px,
+        var(--burgundy) 15px 21px,
+        transparent 21px 25px
+      );
+      opacity: 0.88;
+    }
+    .cta-strip {
+      position: relative;
+      z-index: 5;
+      margin-top: 22px;
+      padding: 20px 28px;
+      background: var(--gold);
+      color: var(--burgundy);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">L'AMOUR</div>
+      <div class="brand-sub">Музей бүтээх заавар · Gen-Z Zine Edition · 1080×1350</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="toggleEditBtn">Текст засах: Унтраалттай</button>
+      <button class="btn btn-primary" id="exportAllBtn">Бүх 5 постерыг PNG татах</button>
+    </div>
+  </header>
+
+  <div class="hint-strip">
+    <div><strong>Зураг солих:</strong> Аль ч зураг дээр дарах эсвэл <code>lamour.mn/create</code> screenshot-оо чирж тавихад шууд солигдоно.</div>
+    <div>Локал хаяг: <code>http://127.0.0.1:4200/posters/create-guide.html</code></div>
+  </div>
+
+  <input type="file" id="hiddenFileInput" accept="image/*" style="display:none" />
+
+  <main class="gallery">
+    <!-- ======================================================
+         SLIDE 01 · COVER
+    ====================================================== -->
+    <section class="card-wrap">
+      <div class="card-meta">
+        <div class="card-label">Slide 01 <span>· Cover (Burgundy Zine)</span></div>
+        <button class="btn btn-sm" onclick="exportSlide('slide-1', 'lamour-create-01-cover.png')">PNG татах</button>
+      </div>
+      <div class="stage-viewport">
+        <div class="stage-scaler">
+          <div class="poster dark" id="slide-1">
+            <div class="grid-bg"></div>
+            <div class="glow-orb" style="width:520px;height:520px;background:#7d1530;top:-120px;right:-100px;opacity:0.55;"></div>
+
+            <div class="zine-top">
+              <div class="zine-brand">L'AMOUR</div>
+              <div class="zine-tag editable">CREATE GUIDE // 01–05</div>
+            </div>
+
+            <div class="s1-hero">
+              <div class="s1-kicker editable">★ 5 АЛХАМ · 3 МИНУТ · КОД БИЧИХГҮЙ</div>
+              <div class="s1-outline editable">CREATE</div>
+              <div class="s1-filled editable">ӨӨРСДИЙН</div>
+              <span class="s1-serif editable">дурсамжийн музейг</span>
+              <div class="s1-filled editable">ХЭРХЭН БҮТЭЭХ ВЭ?</div>
+
+              <div class="s1-subbar">
+                <div class="s1-subtext editable">Утаснаасаа зураг, бичлэгээ оруулаад хайртдаа зориулсан музейг 5 алхмаар бэлдээрэй.</div>
+                <div class="s1-badge-pill editable">lamour.mn/create</div>
+              </div>
+            </div>
+
+            <div class="s1-bento">
+              <div class="s1-tile">
+                <div class="photo-slot">
+                  <img src="../public/videos/poster-1d.jpg" alt="1D Цомог" />
+                </div>
+                <div class="s1-tile-cap">
+                  <div class="s1-tile-name editable">1D Цомог</div>
+                  <div class="s1-tile-tag editable">5 боломж</div>
+                </div>
+              </div>
+              <div class="s1-tile">
+                <div class="photo-slot">
+                  <img src="../public/videos/poster-2d.jpg" alt="2D Музей" />
+                </div>
+                <div class="s1-tile-cap">
+                  <div class="s1-tile-name editable">2D Музей</div>
+                  <div class="s1-tile-tag editable">8 боломж</div>
+                </div>
+              </div>
+              <div class="s1-tile">
+                <div class="photo-slot">
+                  <img src="../public/videos/poster-3d.jpg" alt="3D Ордон" />
+                </div>
+                <div class="s1-tile-cap">
+                  <div class="s1-tile-name editable">3D Ордон</div>
+                  <div class="s1-tile-tag editable">13 боломж</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="zine-foot">
+              <div class="foot-url editable">lamour.mn/create</div>
+              <div class="editable">ШУДАРЧ АЛХМУУДАА ХАРААРАЙ →</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SLIDE 02 · STEP 01 (TIER SELECTION)
+    ====================================================== -->
+    <section class="card-wrap">
+      <div class="card-meta">
+        <div class="card-label">Slide 02 <span>· Алхам 01 (Загвараа сонгох)</span></div>
+        <button class="btn btn-sm" onclick="exportSlide('slide-2', 'lamour-create-02-tier.png')">PNG татах</button>
+      </div>
+      <div class="stage-viewport">
+        <div class="stage-scaler">
+          <div class="poster light" id="slide-2">
+            <div class="grid-bg"></div>
+
+            <div class="zine-top">
+              <div class="zine-brand">L'AMOUR</div>
+              <div class="step-rail">
+                <div class="step-dot active">1</div>
+                <div class="step-dot">2</div>
+                <div class="step-dot">3</div>
+                <div class="step-dot">4</div>
+                <div class="step-dot">5</div>
+              </div>
+            </div>
+
+            <div class="s2-head">
+              <div class="giant-num editable">01</div>
+              <div>
+                <div class="s2-title editable">Музейн <em>загвараа</em> сонгоорой</div>
+                <div class="s2-desc editable">Хоёулангийн чинь дурсамжид хамгийн гоё зохих орчноо эхлээд сонгоно.</div>
+              </div>
+            </div>
+
+            <div class="s2-bento">
+              <div class="tier-card">
+                <div class="photo-slot">
+                  <img src="../public/videos/poster-1d.jpg" alt="1D Цомог" />
+                </div>
+                <div class="tier-body">
+                  <div class="tier-row">
+                    <div class="tier-name editable">1D Цомог</div>
+                    <div class="tier-pill editable">5 боломж</div>
+                  </div>
+                  <div class="tier-copy editable">Гүйлгэдэг 4 танхимтай дурсамжийн цомог.</div>
+                </div>
+              </div>
+
+              <div class="tier-card">
+                <div class="photo-slot">
+                  <img src="../public/videos/poster-2d.jpg" alt="2D Музей" />
+                </div>
+                <div class="tier-body">
+                  <div class="tier-row">
+                    <div class="tier-name editable">2D Музей</div>
+                    <div class="tier-pill editable">8 боломж</div>
+                  </div>
+                  <div class="tier-copy editable">Хамт алхаж бүжиглэх үлгэрийн галерей.</div>
+                </div>
+              </div>
+
+              <div class="tier-card featured">
+                <div class="photo-slot">
+                  <img src="../audit_halls/01-hall-rotunda.png" alt="3D Ордон" />
+                </div>
+                <div class="tier-body">
+                  <div class="featured-tag editable">★ ХАМГИЙН ИХ СОНГОГДДОГ</div>
+                  <div class="tier-row">
+                    <div class="tier-name editable">3D Ордон</div>
+                    <div class="tier-pill editable">13 боломж</div>
+                  </div>
+                  <div class="tier-copy editable">Бодит цагт хамт уулзаж алхах, бүжиглэх, цэцэг бэлэглэх бүрэн 3D ордон.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="s2-note">
+              <div class="editable">Оруулсан мэдээлэл чинь устахгүй — хүссэн үедээ загвараа сольж үзэж болно.</div>
+              <span class="editable">NO DATA LOSS</span>
+            </div>
+
+            <div class="zine-foot">
+              <div class="foot-url editable">АЛХАМ 01 / 05</div>
+              <div class="editable">lamour.mn/create</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SLIDE 03 · STEP 02 (COUPLE + CHARACTER + LETTER)
+    ====================================================== -->
+    <section class="card-wrap">
+      <div class="card-meta">
+        <div class="card-label">Slide 03 <span>· Алхам 02 (Дүр & Захиа)</span></div>
+        <button class="btn btn-sm" onclick="exportSlide('slide-3', 'lamour-create-03-couple-letter.png')">PNG татах</button>
+      </div>
+      <div class="stage-viewport">
+        <div class="stage-scaler">
+          <div class="poster ink" id="slide-3">
+            <div class="grid-bg"></div>
+            <div class="glow-orb" style="width:480px;height:480px;background:#7d1530;bottom:-120px;left:-100px;opacity:0.45;"></div>
+
+            <div class="zine-top">
+              <div class="zine-brand">L'AMOUR</div>
+              <div class="step-rail">
+                <div class="step-dot done">1</div>
+                <div class="step-dot active">2</div>
+                <div class="step-dot">3</div>
+                <div class="step-dot">4</div>
+                <div class="step-dot">5</div>
+              </div>
+            </div>
+
+            <div class="s3-head">
+              <div class="s3-title editable">Хоёр дүрээ <em>бүтээж,</em> захиагаа бичнэ</div>
+              <div class="s3-num editable">02</div>
+            </div>
+
+            <div class="s3-grid">
+              <div class="s3-left">
+                <div class="photo-slot">
+                  <img src="../screenshots/2d/05-room1-piano-dance.png" alt="Хоёр дүр музейд" />
+                </div>
+                <div class="s3-left-info">
+                  <div class="s3-mini-label editable">ХОСЫН МЭДЭЭЛЭЛ</div>
+                  <div class="s3-fields">
+                    <div class="s3-field-chip editable">Залуугийн нэр</div>
+                    <div class="s3-field-chip editable">Бүсгүйн нэр</div>
+                    <div class="s3-field-chip editable">Танилцсан өдөр</div>
+                    <div class="s3-field-chip editable">Бэлэглэгч тал</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="s3-right">
+                <div class="s3-swatch-box">
+                  <div class="s3-mini-label editable">ДҮРИЙН ТОХИРГОО</div>
+                  <div class="s3-box-title editable">Арьс, үс, гоёлын өнгөө тааруулна</div>
+                  <div class="s3-box-sub editable">Яг та хоёр шиг харагдах дүрүүдийг ганц товшилтоор угсарна.</div>
+                  <div class="swatch-row">
+                    <div class="swatch-item">
+                      <div class="swatch-dot" style="background:#f4d6c2;"></div>
+                      <div class="swatch-name editable">Цайвар</div>
+                    </div>
+                    <div class="swatch-item">
+                      <div class="swatch-dot" style="background:#d9a27c;"></div>
+                      <div class="swatch-name editable">Бор</div>
+                    </div>
+                    <div class="swatch-item">
+                      <div class="swatch-dot" style="background:#7d1530;"></div>
+                      <div class="swatch-name editable">Бургунди</div>
+                    </div>
+                    <div class="swatch-item">
+                      <div class="swatch-dot" style="background:#e9cfa4;"></div>
+                      <div class="swatch-name editable">Шампань</div>
+                    </div>
+                    <div class="swatch-item">
+                      <div class="swatch-dot" style="background:#161a26;"></div>
+                      <div class="swatch-name editable">Шөнийн хөх</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="s3-letter-box">
+                  <div>
+                    <div class="s3-letter-head">
+                      <div class="s3-letter-title editable">Хайртын захиа</div>
+                      <div class="s3-letter-tag editable">4 БЭЛЭН ЗАГВАР</div>
+                    </div>
+                    <div class="s3-letter-sub editable">Юу бичихээ бодож гацвал бэлэн загвараас сонгоод өөрсдийнхөөрөө засаарай:</div>
+                  </div>
+                  <div class="preset-grid">
+                    <div class="preset-chip editable"><span>01</span>Чин сэтгэлийн үг</div>
+                    <div class="preset-chip editable"><span>02</span>Ойн өдөр & Талархал</div>
+                    <div class="preset-chip editable"><span>03</span>Хол байхдаа бичсэн</div>
+                    <div class="preset-chip editable"><span>04</span>Хөгжилтэй & эрхэлсэн</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="zine-foot">
+              <div class="foot-url editable">АЛХАМ 02 / 05</div>
+              <div class="editable">lamour.mn/create</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SLIDE 04 · STEP 03–04 (12 MEMORIES + FREE PREVIEW)
+    ====================================================== -->
+    <section class="card-wrap">
+      <div class="card-meta">
+        <div class="card-label">Slide 04 <span>· Алхам 03–04 (12 дурсамж & Үнэгүй шалгах)</span></div>
+        <button class="btn btn-sm" onclick="exportSlide('slide-4', 'lamour-create-04-memories-preview.png')">PNG татах</button>
+      </div>
+      <div class="stage-viewport">
+        <div class="stage-scaler">
+          <div class="poster light" id="slide-4">
+            <div class="grid-bg"></div>
+
+            <div class="zine-top">
+              <div class="zine-brand">L'AMOUR</div>
+              <div class="step-rail">
+                <div class="step-dot done">1</div>
+                <div class="step-dot done">2</div>
+                <div class="step-dot active">3</div>
+                <div class="step-dot active">4</div>
+                <div class="step-dot">5</div>
+              </div>
+            </div>
+
+            <div class="s4-head">
+              <div class="s4-title editable">12 дурсамжаа оруулаад <em>үнэгүй</em> шалгана</div>
+              <div class="s4-num editable">03–04</div>
+            </div>
+
+            <div class="s4-wide">
+              <div class="photo-slot">
+                <img src="../screenshots/2d/01-room1-entrance.png" alt="12 жаазтай танхим" />
+              </div>
+              <div class="s4-strip">
+                <div class="s4-strip-left editable">12 ЖААЗ · ЗУРАГ + БОГИНО БИЧЛЭГ</div>
+                <div class="s4-strip-pills">
+                  <div class="s4-pill editable">ГАРЧИГ</div>
+                  <div class="s4-pill editable">ОГНОО</div>
+                  <div class="s4-pill editable">ТАЙЛБАР</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="s4-bottom">
+              <div class="s4-check-card">
+                <div>
+                  <div class="s4-check-kicker editable">АЛХАМ 04 · НИЙТЛЭХЭЭС ӨМНӨ</div>
+                  <div class="s4-check-title editable">Яг хайртынхаа нүдээр орж үзээрэй</div>
+                </div>
+                <ul class="s4-checklist">
+                  <li><span class="chk-box">✓</span><span class="editable">12 зураг, бичлэг бүгд жаазандаа орсон</span></li>
+                  <li><span class="chk-box">✓</span><span class="editable">Захиа, дүр, өрөөнүүдээ бүрэн шалгана</span></li>
+                  <li><span class="chk-box">✓</span><span class="editable">Таалагдтал хэдэн ч удаа үнэгүй засна</span></li>
+                </ul>
+              </div>
+
+              <div class="s4-preview-card">
+                <div class="photo-slot">
+                  <img src="../audit_halls/06-restaurant-dining.png" alt="3D Ордон урьдчилж харах" />
+                </div>
+                <div class="s4-preview-bar">
+                  <div class="s4-preview-txt editable">Шууд орж үзэх</div>
+                  <div class="s4-free-badge editable">0₮ · ҮНЭГҮЙ</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="zine-foot">
+              <div class="foot-url editable">АЛХАМ 03–04 / 05</div>
+              <div class="editable">lamour.mn/create</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SLIDE 05 · STEP 05 (VIP MUSEUM TICKET & PUBLISH)
+    ====================================================== -->
+    <section class="card-wrap">
+      <div class="card-meta">
+        <div class="card-label">Slide 05 <span>· Алхам 05 (VIP Тасалбар & Нийтлэх)</span></div>
+        <button class="btn btn-sm" onclick="exportSlide('slide-5', 'lamour-create-05-publish-ticket.png')">PNG татах</button>
+      </div>
+      <div class="stage-viewport">
+        <div class="stage-scaler">
+          <div class="poster dark" id="slide-5">
+            <div class="grid-bg"></div>
+            <div class="glow-orb" style="width:520px;height:520px;background:#7d1530;top:-90px;left:-90px;opacity:0.55;"></div>
+
+            <div class="zine-top">
+              <div class="zine-brand">L'AMOUR</div>
+              <div class="step-rail">
+                <div class="step-dot done">1</div>
+                <div class="step-dot done">2</div>
+                <div class="step-dot done">3</div>
+                <div class="step-dot done">4</div>
+                <div class="step-dot active">5</div>
+              </div>
+            </div>
+
+            <div class="s5-head">
+              <div class="s5-title editable">Хаягаа сонгоод <em>нийтэлнэ</em></div>
+            </div>
+
+            <div class="vip-ticket">
+              <div class="ticket-top">
+                <div class="ticket-meta">
+                  <span class="editable">ADMIT TWO // VIP MUSEUM PASS</span>
+                  <span class="editable">STEP 05 OF 05</span>
+                </div>
+
+                <div class="ticket-url-box">
+                  <div>
+                    <div class="ticket-url-label editable">ТА ХОЁРЫН ХУВИЙН ХАЯГ</div>
+                    <div class="ticket-url-val editable">lamour.mn/s/bat-saraa</div>
+                  </div>
+                  <div class="ticket-live-pill editable">LIVE ★</div>
+                </div>
+
+                <div class="ticket-stats">
+                  <div class="ticket-stat">
+                    <div class="ticket-stat-k editable">ТӨЛБӨР</div>
+                    <div class="ticket-stat-v editable">QPay · Шууд</div>
+                  </div>
+                  <div class="ticket-stat">
+                    <div class="ticket-stat-k editable">НЭЭГДЭХ ХУГАЦАА</div>
+                    <div class="ticket-stat-v editable">Тэр дор нь</div>
+                  </div>
+                  <div class="ticket-stat">
+                    <div class="ticket-stat-k editable">ХУВААЛЦАХ</div>
+                    <div class="ticket-stat-v editable">Линк + QR</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ticket-tear">
+                <div class="tear-dash"></div>
+              </div>
+
+              <div class="ticket-bottom">
+                <div class="photo-slot ticket-photo">
+                  <img src="../audit_gazebo/02-gazebo-presenting-noclip.png" alt="3D Ордон цэцэг бэлэглэх" />
+                </div>
+                <div class="ticket-qr-panel">
+                  <div>
+                    <div class="qr-title editable">Хэвлэхэд бэлэн QR бэлгийн карт</div>
+                    <div class="qr-desc editable">Нийтэлмэгц хайртдаа илгээх хувийн линк болон цэцэг, бэлгэнд хавчуулах QR карт шууд бэлэн болно.</div>
+                  </div>
+                  <div class="barcode-bars"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cta-strip">
+              <span class="editable">Өнөөдөр үнэгүй туршиж бүтээгээрэй</span>
+              <span class="editable">lamour.mn/create →</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Toggle inline text editing
+    const toggleEditBtn = document.getElementById('toggleEditBtn');
+    const editables = document.querySelectorAll('.editable');
+    let editOn = false;
+
+    toggleEditBtn.addEventListener('click', () => {
+      editOn = !editOn;
+      document.body.classList.toggle('edit-mode', editOn);
+      toggleEditBtn.classList.toggle('active', editOn);
+      toggleEditBtn.textContent = editOn ? 'Текст засах: Асаалттай' : 'Текст засах: Унтраалттай';
+      editables.forEach(el => el.setAttribute('contenteditable', editOn ? 'true' : 'false'));
+    });
+
+    // Click or drag-and-drop photo swap
+    const fileInput = document.getElementById('hiddenFileInput');
+    let activeSlotImg = null;
+
+    function applyFileToImg(file, imgEl) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = e => { imgEl.src = e.target.result; };
+      reader.readAsDataURL(file);
+    }
+
+    document.querySelectorAll('.photo-slot').forEach(slot => {
+      const img = slot.querySelector('img');
+      slot.addEventListener('click', () => {
+        activeSlotImg = img;
+        fileInput.value = '';
+        fileInput.click();
+      });
+      slot.addEventListener('dragover', e => {
+        e.preventDefault();
+        slot.classList.add('dragover');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('dragover'));
+      slot.addEventListener('drop', e => {
+        e.preventDefault();
+        slot.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        applyFileToImg(file, img);
+      });
+    });
+
+    fileInput.addEventListener('change', e => {
+      if (activeSlotImg && e.target.files[0]) {
+        applyFileToImg(e.target.files[0], activeSlotImg);
+      }
+    });
+
+    // High-res 1080x1350 PNG export
+    async function exportSlide(slideId, filename) {
+      const node = document.getElementById(slideId);
+      const prevEdit = editOn;
+      if (prevEdit) toggleEditBtn.click();
+      document.body.classList.add('exporting');
+
+      try {
+        await document.fonts.ready;
+        const dataUrl = await htmlToImage.toPng(node, {
+          width: 1080,
+          height: 1350,
+          pixelRatio: 2,
+          cacheBust: true,
+          style: { transform: 'none' }
+        });
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = dataUrl;
+        a.click();
+      } catch (err) {
+        alert('PNG татахад алдаа гарлаа. http://127.0.0.1:4200/posters/create-guide.html хаягаар нээсэн эсэхээ шалгаарай.\n' + err.message);
+      } finally {
+        document.body.classList.remove('exporting');
+        if (prevEdit) toggleEditBtn.click();
+      }
+    }
+
+    document.getElementById('exportAllBtn').addEventListener('click', async () => {
+      const list = [
+        ['slide-1', 'lamour-create-01-cover.png'],
+        ['slide-2', 'lamour-create-02-tier.png'],
+        ['slide-3', 'lamour-create-03-couple-letter.png'],
+        ['slide-4', 'lamour-create-04-memories-preview.png'],
+        ['slide-5', 'lamour-create-05-publish-ticket.png']
+      ];
+      for (const [id, name] of list) {
+        await exportSlide(id, name);
+        await new Promise(r => setTimeout(r, 350));
+      }
+    });
+  </script>
+</body>
+</html>

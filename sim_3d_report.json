@@ -1,0 +1,299 @@
+{
+  "ranAt": "2026-12-16T00:51:11.232Z",
+  "elapsedSec": 90.4,
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "jsErrorCount": 0,
+  "jsErrors": [],
+  "results": [
+    {
+      "step": 1,
+      "slug": "enter",
+      "title": "Музейд нэвтрэх",
+      "ok": true,
+      "detail": "Дүр сонгоод амжилттай нэвтэрлээ",
+      "newErrs": 0,
+      "ms": 7101
+    },
+    {
+      "step": 2,
+      "slug": "locomotion",
+      "title": "Алхах, гүйх & Камер",
+      "ok": true,
+      "detail": "Нийт 0.19м алхаж камер эргүүллээ",
+      "newErrs": 0,
+      "ms": 15769
+    },
+    {
+      "step": 3,
+      "slug": "worldmap",
+      "title": "Дэлхийн газрын зураг",
+      "ok": true,
+      "detail": "Нийт 13 байршил бүрэн харагдлаа",
+      "newErrs": 0,
+      "ms": 3421
+    },
+    {
+      "step": 4,
+      "slug": "dance",
+      "title": "Төв Танхим · Вальс бүжиг",
+      "ok": true,
+      "detail": "Вальс бүжиг хэвийн ажиллалаа",
+      "newErrs": 0,
+      "ms": 5502
+    },
+    {
+      "step": 5,
+      "slug": "skill",
+      "title": "Гар үнсэх (Skill · G)",
+      "ok": true,
+      "detail": "Гар үнсэх үйлдэл хэвийн",
+      "newErrs": 0,
+      "ms": 1278
+    },
+    {
+      "step": 6,
+      "slug": "inspect",
+      "title": "Баруун жигүүр · Дурсамжийн жааз",
+      "ok": true,
+      "detail": "Жааз нээх, гүйлгэх, хаах хэвийн",
+      "newErrs": 0,
+      "ms": 3371
+    },
+    {
+      "step": 7,
+      "slug": "piano",
+      "title": "Зүүн жигүүр · Төгөлдөр хуур",
+      "ok": true,
+      "detail": "Төгөлдөр хуур нээж нот дарлаа",
+      "newErrs": 0,
+      "ms": 1771
+    },
+    {
+      "step": 8,
+      "slug": "letter",
+      "title": "Сарны Дэнж · Хайрын захидал",
+      "ok": true,
+      "detail": "Хайрын захидал хэвийн",
+      "newErrs": 0,
+      "ms": 1555
+    },
+    {
+      "step": 9,
+      "slug": "film",
+      "title": "Сарны Дэнж · Том дэлгэц (Film)",
+      "ok": true,
+      "detail": "Film модуль бэлэн",
+      "newErrs": 0,
+      "ms": 606
+    },
+    {
+      "step": 10,
+      "slug": "photo-arch",
+      "title": "Сарны Дэнж · Зургийн арк",
+      "ok": true,
+      "detail": "Зургийн нуман хаалга хэвийн",
+      "newErrs": 0,
+      "ms": 1188
+    },
+    {
+      "step": 11,
+      "slug": "music",
+      "title": "Хөгжим удирдах",
+      "ok": true,
+      "detail": "Хөгжмийн товч хэвийн",
+      "newErrs": 0,
+      "ms": 455
+    },
+    {
+      "step": 12,
+      "slug": "tour",
+      "title": "Хөтөчтэй аялал (Tour)",
+      "ok": true,
+      "detail": "Хөтөчтэй аялал эхэлж, зогслоо",
+      "newErrs": 0,
+      "ms": 1181
+    },
+    {
+      "step": 13,
+      "slug": "dine-sit",
+      "title": "Ле Кёр Ресторан · Ширээнд суух",
+      "ok": true,
+      "detail": "Лаатай ширээнд амжилттай суулаа",
+      "newErrs": 0,
+      "ms": 1582
+    },
+    {
+      "step": 14,
+      "slug": "dine-eat",
+      "title": "Ле Кёр Ресторан · Хооллох & Хундага",
+      "ok": true,
+      "detail": "Хооллох, хундага тулгах, сэрээгээр идэх хэвийн",
+      "newErrs": 0,
+      "ms": 2721
+    },
+    {
+      "step": 15,
+      "slug": "capsule",
+      "title": "Цаг хугацааны капсул",
+      "ok": true,
+      "detail": "Цаг хугацааны капсул хэвийн",
+      "newErrs": 0,
+      "ms": 705
+    },
+    {
+      "step": 16,
+      "slug": "emotes",
+      "title": "Царай ба Поз (EmoteSys · T)",
+      "ok": true,
+      "detail": "6 царай/поз амжилттай шалгагдлаа",
+      "newErrs": 0,
+      "ms": 1772
+    },
+    {
+      "step": 17,
+      "slug": "mood",
+      "title": "Цаг агаар & Уур амьсгал (MoodSys · U)",
+      "ok": true,
+      "detail": "3 цаг агаарын төлөв ээлжлэн солигдлоо (одоо: aurora)",
+      "newErrs": 0,
+      "ms": 1294
+    },
+    {
+      "step": 18,
+      "slug": "wish",
+      "title": "Хүслийн дэнлүү & Салют (WishSys · H)",
+      "ok": true,
+      "detail": "Хүслийн дэнлүү ба салют буудлаа",
+      "newErrs": 0,
+      "ms": 803
+    },
+    {
+      "step": 19,
+      "slug": "voice",
+      "title": "Дуу хоолой (VoiceSys · V)",
+      "ok": true,
+      "detail": "Дуу хоолойны самбар хэвийн (12 товч)",
+      "newErrs": 0,
+      "ms": 830
+    },
+    {
+      "step": 20,
+      "slug": "chat",
+      "title": "Шууд чат (Шивнээ)",
+      "ok": true,
+      "detail": "Чат мессеж амжилттай илгээгдлээ",
+      "newErrs": 0,
+      "ms": 453
+    },
+    {
+      "step": 21,
+      "slug": "ice-rhythm",
+      "title": "Мөсөн нуур · Хэмнэлтэй гулгалт",
+      "ok": true,
+      "detail": "Мөсөн нуур & IceRhythm хэвийн",
+      "newErrs": 0,
+      "ms": 2216
+    },
+    {
+      "step": 22,
+      "slug": "ice-draw",
+      "title": "Мөсөн дээр зүрх зурах",
+      "ok": true,
+      "detail": "Мөсөн дээрх чөлөөт гулгалт шалгагдлаа",
+      "newErrs": 0,
+      "ms": 1135
+    },
+    {
+      "step": 23,
+      "slug": "snowball",
+      "title": "Цасан хүн · Цасан бөмбөг (B)",
+      "ok": true,
+      "detail": "Цасан хүн & цасан бөмбөлөг хэвийн",
+      "newErrs": 0,
+      "ms": 1835
+    },
+    {
+      "step": 24,
+      "slug": "tree",
+      "title": "Сүлд мод · Шинэ жилийн талбай",
+      "ok": true,
+      "detail": "Сүлд модны хэсэг хэвийн",
+      "newErrs": 0,
+      "ms": 1620
+    },
+    {
+      "step": 25,
+      "slug": "lantern",
+      "title": "Хүслийн дэнлүү (LanternSky)",
+      "ok": true,
+      "detail": "Хүслийн дэнлүү тэнгэрт хөөрлөө",
+      "newErrs": 0,
+      "ms": 3830
+    },
+    {
+      "step": 26,
+      "slug": "cocoa",
+      "title": "Зул сарын зах · Халуун какао",
+      "ok": true,
+      "detail": "Зул сарын зах & Халуун какао хэвийн",
+      "newErrs": 0,
+      "ms": 2690
+    },
+    {
+      "step": 27,
+      "slug": "gazebo",
+      "title": "Сэтгэлийн Сүүдрэвч · Зураг & Цэцэг тавих",
+      "ok": true,
+      "detail": "Сүүдрэвч хэвийн (цэцэг тавьсны дараах төлөв: her)",
+      "newErrs": 0,
+      "ms": 3960
+    },
+    {
+      "step": 28,
+      "slug": "sled",
+      "title": "Чаргын толгод (SledRide)",
+      "ok": true,
+      "detail": "Чаргаар гулгах хэвийн",
+      "newErrs": 0,
+      "ms": 2675
+    },
+    {
+      "step": 29,
+      "slug": "scope",
+      "title": "Одны тавцан · Дуран (ScopeView)",
+      "ok": true,
+      "detail": "Одны тавцан & дуран хэвийн",
+      "newErrs": 0,
+      "ms": 1904
+    },
+    {
+      "step": 30,
+      "slug": "countdown",
+      "title": "Шинэ жилийн тоолол (CountSky)",
+      "ok": true,
+      "detail": "Шинэ жилийн тоолол хэвийн",
+      "newErrs": 0,
+      "ms": 1977
+    },
+    {
+      "step": 31,
+      "slug": "quiz",
+      "title": "Хосуудын асуулт (CoupleQuiz)",
+      "ok": true,
+      "detail": "Хосуудын асуулт хэвийн",
+      "newErrs": 0,
+      "ms": 923
+    },
+    {
+      "step": 32,
+      "slug": "selfie-ui",
+      "title": "Селфи (6 поз · 4 шүүлтүүр) & Бүх UI цонх",
+      "ok": true,
+      "detail": "Селфи (6 поз, 4 шүүлтүүр), MP, Заавар, Тохиргоо бүрэн хэвийн",
+      "newErrs": 0,
+      "ms": 5123
+    }
+  ]
+}

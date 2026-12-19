@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>L'AMOUR — Gen-Z Editorial Poster Studio (1080×1350)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600;1,700&family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<style>
+  :root {
+    --obsidian: #12080d;
+    --paper: #f6efe4;
+    --ink: #1c0b10;
+    --ink-soft: #5c4048;
+    --gold: #e4c48e;
+    --crimson: #86213e;
+    --crimson-bright: #a82b4f;
+    --blush: #ebd0c8;
+    --scale: 0.42;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0608;
+    color: #f6efe4;
+    font-family: 'Golos Text', -apple-system, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  .studio-bar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(18, 8, 13, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(228, 196, 142, 0.16);
+    padding: 16px 28px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .studio-brand { display: flex; align-items: baseline; gap: 12px; }
+  .studio-brand h1 { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 600; letter-spacing: 0.14em; color: var(--gold); }
+  .studio-brand span { font-size: 13px; color: rgba(246, 239, 228, 0.62); }
+  .studio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+  .btn {
+    border: 1px solid rgba(228, 196, 142, 0.28);
+    background: rgba(246, 239, 228, 0.06);
+    color: var(--paper);
+    font-family: 'Golos Text', sans-serif; font-size: 13px; font-weight: 600;
+    padding: 10px 16px; border-radius: 10px; cursor: pointer; transition: all 0.16s ease;
+  }
+  .btn:hover { background: rgba(228, 196, 142, 0.16); border-color: var(--gold); }
+  .btn-primary { background: var(--gold); color: var(--obsidian); border-color: var(--gold); }
+  .btn-primary:hover { background: #eed2a3; }
+  .btn.active { background: var(--crimson); border-color: var(--crimson-bright); color: #fff; }
+  .btn:disabled { opacity: 0.5; cursor: wait; }
+
+  .notice-bar { max-width: 1460px; margin: 18px auto 0; padding: 0 28px; }
+  .notice-inner {
+    background: rgba(134, 33, 62, 0.22); border: 1px solid rgba(228, 196, 142, 0.24);
+    border-radius: 12px; padding: 12px 16px; font-size: 13px; line-height: 1.5; color: var(--blush); display: none;
+  }
+  .notice-inner code { background: rgba(0, 0, 0, 0.45); padding: 2px 7px; border-radius: 6px; color: var(--gold); font-size: 12px; }
+
+  .grid {
+    max-width: 1520px; margin: 28px auto 0; padding: 0 28px;
+    display: flex; flex-wrap: wrap; gap: 32px; justify-content: center;
+  }
+  .slide-card { display: flex; flex-direction: column; gap: 12px; }
+  .slide-meta { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: rgba(246, 239, 228, 0.72); }
+  .slide-meta strong { color: var(--gold); font-weight: 600; }
+
+  .poster-viewport {
+    width: calc(1080px * var(--scale)); height: calc(1350px * var(--scale));
+    overflow: hidden; border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(228, 196, 142, 0.16); background: var(--obsidian);
+  }
+  .poster-scaler { width: 1080px; height: 1350px; transform: scale(var(--scale)); transform-origin: top left; }
+
+  /* 1080x1350 POSTER CANVAS */
+  .poster { width: 1080px; height: 1350px; position: relative; overflow: hidden; user-select: none; }
+  body.editing-mode .poster [data-edit] { outline: 2px dashed rgba(228, 196, 142, 0.65); outline-offset: 6px; cursor: text; user-select: text; }
+
+  .poster-dark {
+    background:
+      radial-gradient(circle at 82% 18%, rgba(134, 33, 62, 0.34), transparent 48%),
+      radial-gradient(circle at 14% 86%, rgba(228, 196, 142, 0.11), transparent 44%),
+      linear-gradient(160deg, #170910 0%, #12080d 55%, #0c0508 100%);
+    color: var(--paper);
+  }
+  .poster-light {
+    background:
+      radial-gradient(circle at 16% 14%, rgba(235, 208, 200, 0.52), transparent 44%),
+      radial-gradient(circle at 88% 88%, rgba(228, 196, 142, 0.28), transparent 46%),
+      linear-gradient(165deg, #faf5ec 0%, #f6efe4 55%, #efe4d4 100%);
+    color: var(--ink);
+  }
+
+  .poster-frame { position: absolute; inset: 34px; border: 1px solid rgba(228, 196, 142, 0.22); border-radius: 26px; pointer-events: none; z-index: 8; }
+  .poster-light .poster-frame { border-color: rgba(28, 11, 16, 0.14); }
+
+  .p-top { position: absolute; top: 66px; left: 74px; right: 74px; display: flex; align-items: center; justify-content: space-between; z-index: 10; }
+  .p-brand { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 600; letter-spacing: 0.22em; color: var(--gold); }
+  .poster-light .p-brand { color: var(--ink); }
+  .p-pill {
+    font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: 0.08em;
+    padding: 10px 22px; border-radius: 999px; border: 1px solid rgba(228, 196, 142, 0.36);
+    color: var(--gold); background: rgba(18, 8, 13, 0.55);
+  }
+  .poster-light .p-pill { border-color: rgba(28, 11, 16, 0.22); color: var(--ink); background: rgba(255, 255, 255, 0.55); }
+
+  .bg-word {
+    position: absolute; font-family: 'Unbounded', sans-serif; font-weight: 800;
+    line-height: 0.88; letter-spacing: -0.04em; pointer-events: none; z-index: 1; white-space: nowrap;
+  }
+  .poster-dark .bg-word { color: rgba(228, 196, 142, 0.065); }
+  .poster-light .bg-word { color: rgba(134, 33, 62, 0.075); }
+
+  .phone-shell {
+    position: relative; background: #140b0f; border-radius: 52px; padding: 16px;
+    box-shadow: 0 38px 90px rgba(0, 0, 0, 0.62), 0 0 0 2px rgba(228, 196, 142, 0.32), inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+  }
+  .phone-notch { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: 118px; height: 28px; border-radius: 999px; background: #090507; z-index: 6; }
+  .phone-screen { width: 100%; height: 100%; border-radius: 38px; overflow: hidden; position: relative; background: #12080d; }
+  .phone-screen img, .photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-slot { position: relative; cursor: pointer; }
+  .slot-overlay {
+    position: absolute; inset: 0; background: rgba(18, 8, 13, 0.72);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    opacity: 0; transition: opacity 0.18s ease; z-index: 20; padding: 20px; text-align: center;
+  }
+  .photo-slot:hover .slot-overlay, .photo-slot.drag-over .slot-overlay { opacity: 1; }
+  .slot-overlay span {
+    background: var(--gold); color: var(--obsidian);
+    font-family: 'Golos Text', sans-serif; font-size: 24px; font-weight: 700;
+    padding: 14px 26px; border-radius: 14px;
+  }
+  .slot-overlay small { color: var(--paper); font-size: 18px; opacity: 0.9; }
+  body.exporting .slot-overlay { display: none !important; }
+
+  .sticker {
+    position: absolute; z-index: 12; padding: 16px 26px; border-radius: 18px;
+    font-family: 'Golos Text', sans-serif; font-size: 25px; font-weight: 700; line-height: 1.2;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+  }
+  .sticker-gold { background: var(--gold); color: var(--obsidian); }
+  .sticker-crimson { background: var(--crimson); color: var(--paper); border: 1px solid rgba(228, 196, 142, 0.26); }
+  .sticker-paper { background: var(--paper); color: var(--ink); border: 1px solid rgba(28, 11, 16, 0.14); }
+  .sticker-dark { background: var(--obsidian); color: var(--paper); border: 1px solid rgba(228, 196, 142, 0.35); }
+
+  .callout-svg { position: absolute; inset: 0; width: 1080px; height: 1350px; pointer-events: none; z-index: 11; }
+
+  .p-foot {
+    position: absolute; bottom: 62px; left: 74px; right: 74px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 12; font-size: 22px; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .poster-dark .p-foot { color: rgba(246, 239, 228, 0.72); }
+  .poster-light .p-foot { color: rgba(28, 11, 16, 0.68); }
+  .p-domain { font-family: 'Unbounded', sans-serif; font-size: 20px; font-weight: 700; color: var(--gold); }
+  .poster-light .p-domain { color: var(--crimson); }
+
+  /* SLIDE 1 */
+  .s1-bg-1 { top: 140px; left: -30px; font-size: 210px; }
+  .s1-bg-2 { bottom: 240px; right: -40px; font-size: 195px; }
+  .s1-headline { position: absolute; top: 156px; left: 74px; right: 74px; z-index: 12; }
+  .s1-kicker {
+    display: inline-block; font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700;
+    letter-spacing: 0.12em; color: var(--obsidian); background: var(--gold);
+    padding: 10px 22px; border-radius: 10px; margin-bottom: 22px; transform: rotate(-1.5deg);
+  }
+  .s1-title { font-family: 'Unbounded', sans-serif; font-size: 66px; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; color: var(--paper); }
+  .s1-title .serif-accent {
+    font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600;
+    font-size: 100px; color: var(--gold); line-height: 0.92; display: inline-block; padding: 0 8px 0 2px;
+  }
+  .s1-shot-main {
+    position: absolute; left: 74px; top: 475px; width: 790px; height: 500px;
+    border-radius: 30px; overflow: hidden; transform: rotate(-2.2deg); z-index: 5;
+    border: 2px solid rgba(228, 196, 142, 0.42); box-shadow: 0 38px 90px rgba(0, 0, 0, 0.72);
+  }
+  .s1-shot-sub {
+    position: absolute; right: 72px; top: 755px; width: 495px; height: 310px;
+    border-radius: 26px; overflow: hidden; transform: rotate(3.2deg); z-index: 7;
+    border: 2px solid rgba(228, 196, 142, 0.58); box-shadow: 0 30px 72px rgba(0, 0, 0, 0.78);
+  }
+
+  /* SLIDE 2 */
+  .s2-bg-num { top: 88px; right: 20px; font-size: 320px; }
+  .s2-phone {
+    position: absolute; left: 84px; top: 175px; width: 525px; height: 745px; transform: rotate(-2deg); z-index: 5;
+    box-shadow: 0 34px 80px rgba(28, 11, 16, 0.28), 0 0 0 2px rgba(28, 11, 16, 0.18);
+  }
+  .s2-phone .phone-screen img { object-position: center 68%; }
+
+  .s2-bottom, .s3-bottom, .s4-bottom, .s5-bottom { position: absolute; left: 74px; right: 74px; bottom: 134px; z-index: 12; }
+  .step-headline { font-family: 'Unbounded', sans-serif; font-size: 55px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+  .step-headline .serif-it { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; font-size: 82px; line-height: 0.9; }
+  .poster-light .step-headline .serif-it { color: var(--crimson); }
+  .poster-dark .step-headline .serif-it { color: var(--gold); }
+  .step-sub { margin-top: 14px; font-size: 26px; line-height: 1.38; font-weight: 500; opacity: 0.84; max-width: 860px; }
+
+  /* SLIDE 3 — LANDSCAPE PHONE HUD */
+  .s3-bg-num { top: 84px; left: 36px; font-size: 300px; }
+  .s3-bg-word { bottom: 300px; right: -40px; font-size: 165px; }
+  .s3-phone-land {
+    position: absolute; left: 66px; top: 278px; width: 948px; height: 454px;
+    background: #140b0f; border-radius: 46px; padding: 14px;
+    transform: rotate(-1.2deg); z-index: 6;
+    box-shadow: 0 38px 90px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(228, 196, 142, 0.42);
+  }
+  .s3-phone-land .phone-screen { border-radius: 34px; }
+  .s3-phone-land .phone-screen img { object-fit: cover; object-position: center; }
+
+  /* SLIDE 4 — OPENED MEMORY MODAL */
+  .s4-bg-num { top: 82px; right: 24px; font-size: 310px; }
+  .s4-bg-word { bottom: 320px; left: -30px; font-size: 160px; }
+  .s4-modal-shot {
+    position: absolute; left: 74px; top: 235px; width: 932px; height: 558px;
+    border-radius: 30px; overflow: hidden; transform: rotate(-1.2deg); z-index: 6;
+    box-shadow: 0 34px 80px rgba(28, 11, 16, 0.28); border: 4px solid #fff;
+  }
+  .s4-modal-shot img { object-fit: cover; object-position: center top; }
+
+  /* SLIDE 5 — GAZEBO + RESTAURANT */
+  .s5-bg-word { top: 135px; left: -30px; font-size: 190px; }
+  .s5-bg-num { bottom: 320px; right: 20px; font-size: 290px; }
+  .s5-gazebo-shot {
+    position: absolute; left: 72px; top: 205px; width: 645px; height: 455px;
+    border-radius: 30px; overflow: hidden; transform: rotate(-2.4deg); z-index: 5;
+    border: 2px solid rgba(228, 196, 142, 0.48); box-shadow: 0 38px 90px rgba(0, 0, 0, 0.72);
+  }
+  .s5-gazebo-shot img { object-position: center 42%; }
+  .s5-dining-shot {
+    position: absolute; right: 72px; top: 438px; width: 545px; height: 405px;
+    border-radius: 28px; overflow: hidden; transform: rotate(2.6deg); z-index: 8;
+    border: 2px solid rgba(228, 196, 142, 0.62); box-shadow: 0 34px 78px rgba(0, 0, 0, 0.78);
+  }
+  .s5-dining-shot img { object-position: center 45%; }
+
+  @media (max-width: 1100px) { :root { --scale: 0.34; } }
+</style>
+</head>
+<body>
+
+<header class="studio-bar">
+  <div class="studio-brand">
+    <h1>L'AMOUR</h1>
+    <span>Бодит дэлгэцийн зурагтай Poster Studio · 1080×1350</span>
+  </div>
+  <div class="studio-actions">
+    <button class="btn" id="toggleEditBtn" type="button">Текст засах: Унтраалттай</button>
+    <button class="btn btn-primary" id="downloadAllBtn" type="button">Бүх 5 постерыг PNG татах</button>
+  </div>
+</header>
+
+<div class="notice-bar">
+  <div class="notice-inner" id="infoNotice" style="display:block;">
+    <strong>Зураг &amp; Текст 100% таарсан хувилбар:</strong> Хүсвэл аль ч зураг дээр <strong>дарж</strong> эсвэл өөр screenshot <strong>чирж тавиад</strong> сольж болно.
+  </div>
+</div>
+
+<input type="file" id="hiddenFileInput" accept="image/*" style="display:none;" />
+
+<main class="grid">
+
+  <!-- SLIDE 1: COVER -->
+  <section class="slide-card">
+    <div class="slide-meta">
+      <span><strong>Slide 01</strong> · Cover (Dark)</span>
+      <button class="btn" data-export="slide-1" data-filename="lamour-01-cover.png" type="button">PNG татах</button>
+    </div>
+    <div class="poster-viewport"><div class="poster-scaler">
+      <article class="poster poster-dark" id="slide-1">
+        <div class="poster-frame"></div>
+        <div class="p-top"><div class="p-brand">L'AMOUR</div><div class="p-pill">01 / 05</div></div>
+        <div class="bg-word s1-bg-1">МУЗЕЙ</div>
+        <div class="bg-word s1-bg-2">L'AMOUR</div>
+
+        <div class="s1-headline">
+          <div class="s1-kicker" data-edit>АШИГЛАХ ЗААВАР</div>
+          <h2 class="s1-title" data-edit>L'AMOUR музейгээр<br /><span class="serif-accent">яаж аялах</span> вэ?</h2>
+        </div>
+
+        <div class="s1-shot-main photo-slot" data-slot="01-rotunda">
+          <img src="shots/01-rotunda.png" data-fallback="../audit_halls/01-hall-rotunda.png" alt="L'AMOUR 3D Төв Танхим" />
+          <div class="slot-overlay"><span>Зураг солих</span><small>3D Төв танхим</small></div>
+        </div>
+
+        <div class="s1-shot-sub photo-slot" data-slot="01-ballroom">
+          <img src="shots/01-ballroom.png" data-fallback="../screenshots/2d/05-room1-piano-dance.png" alt="L'AMOUR 2D Бүжиг ба Төгөлдөр хуур" />
+          <div class="slot-overlay"><span>Зураг солих</span><small>2D Галерей ба Бүжиг</small></div>
+        </div>
+
+        <div class="sticker sticker-crimson" style="left: 74px; top: 1035px; transform: rotate(-2deg);" data-edit>
+          Апп татахгүй · Утсаар шууд орно
+        </div>
+        <div class="p-foot"><span class="p-domain">lamour.mn</span><span data-edit>Шударч үзээрэй →</span></div>
+      </article>
+    </div></div>
+  </section>
+
+  <!-- SLIDE 2: STEP 01 — ДҮРЭЭ СОНГООД ОРНО -->
+  <section class="slide-card">
+    <div class="slide-meta">
+      <span><strong>Slide 02</strong> · Алхам 01 — Дүрээ сонгох (Light)</span>
+      <button class="btn" data-export="slide-2" data-filename="lamour-02-enter.png" type="button">PNG татах</button>
+    </div>
+    <div class="poster-viewport"><div class="poster-scaler">
+      <article class="poster poster-light" id="slide-2">
+        <div class="poster-frame"></div>
+        <div class="p-top"><div class="p-brand">L'AMOUR</div><div class="p-pill">АЛХАМ 01 · 02 / 05</div></div>
+        <div class="bg-word s2-bg-num">01</div>
+
+        <div class="phone-shell s2-phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen photo-slot" data-slot="02-enter">
+            <img src="shots/02-enter.png" data-fallback="../screenshots/2d/14-mobile-cover.png" alt="Хэн болж орох вэ дэлгэц" />
+            <div class="slot-overlay"><span>Зураг солих</span><small>Музей рүү нэвтрэх дэлгэц</small></div>
+          </div>
+        </div>
+
+        <svg class="callout-svg" viewBox="0 0 1080 1350" fill="none">
+          <path d="M685 450 C635 470, 585 505, 515 535" stroke="#86213e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M540 540 L512 536 L526 512" stroke="#86213e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M680 645 C620 658, 560 662, 488 660" stroke="#1c0b10" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M510 647 L485 660 L508 674" stroke="#1c0b10" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M685 815 C615 820, 555 805, 492 752" stroke="#86213e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M517 754 L490 750 L498 776" stroke="#86213e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <div class="sticker sticker-crimson" style="left: 652px; top: 365px; transform: rotate(2.5deg);" data-edit>1. Хэн болж орохоо<br />сонгоно (Эр / Эм)</div>
+        <div class="sticker sticker-dark" style="left: 646px; top: 575px; transform: rotate(-2deg);" data-edit>2. Ганцаараа үзэх бол<br />энд дарна</div>
+        <div class="sticker sticker-gold" style="left: 650px; top: 745px; transform: rotate(2deg);" data-edit>3. Хайрттайгаа хамт<br />алхах бол энд дарна</div>
+
+        <div class="s2-bottom">
+          <h2 class="step-headline" data-edit><span class="serif-it">Дүрээ</span> сонгоод<br />музей рүү орно</h2>
+          <p class="step-sub" data-edit>Хоёр утсаараа зэрэг холбогдоод нэг танхимд хамт алхах боломжтой.</p>
+        </div>
+        <div class="p-foot"><span class="p-domain">lamour.mn</span><span>02 / 05</span></div>
+      </article>
+    </div></div>
+  </section>
+
+  <!-- SLIDE 3: STEP 02 — УДИРДЛАГА БА ТОВЧНУУД -->
+  <section class="slide-card">
+    <div class="slide-meta">
+      <span><strong>Slide 03</strong> · Алхам 02 — Алхах ба товчнууд (Dark)</span>
+      <button class="btn" data-export="slide-3" data-filename="lamour-03-controls.png" type="button">PNG татах</button>
+    </div>
+    <div class="poster-viewport"><div class="poster-scaler">
+      <article class="poster poster-dark" id="slide-3">
+        <div class="poster-frame"></div>
+        <div class="p-top"><div class="p-brand">L'AMOUR</div><div class="p-pill">АЛХАМ 02 · 03 / 05</div></div>
+        <div class="bg-word s3-bg-num">02</div>
+        <div class="bg-word s3-bg-word">АЯЛАЛ</div>
+
+        <div class="s3-phone-land">
+          <div class="phone-screen photo-slot" data-slot="03-hud">
+            <img src="shots/03-hud.png" data-fallback="../audit_mobile/02-3d-landscape-hud.png" alt="3D гар утасны удирдлагын дэлгэц" />
+            <div class="slot-overlay"><span>Зураг солих</span><small>3D утасны үндсэн дэлгэц</small></div>
+          </div>
+        </div>
+
+        <svg class="callout-svg" viewBox="0 0 1080 1350" fill="none">
+          <path d="M210 218 C170 245, 145 275, 132 325" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M121 302 L131 328 L151 310" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M845 218 C888 242, 912 270, 922 315" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M902 300 L923 318 L932 292" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M235 805 C215 765, 210 725, 222 678" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M204 696 L223 675 L234 702" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M775 805 C810 770, 825 735, 830 688" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M812 708 L830 685 L844 711" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <div class="sticker sticker-gold" style="left: 78px; top: 146px; transform: rotate(-1.5deg);" data-edit>Өрөөний газрын зураг</div>
+        <div class="sticker sticker-crimson" style="right: 78px; top: 146px; transform: rotate(1.8deg);" data-edit>Хөгжим · Заавар · Цэс</div>
+        <div class="sticker sticker-paper" style="left: 78px; top: 790px; transform: rotate(-1.8deg);" data-edit>Энэ дугуйгаар<br />чөлөөтэй алхана</div>
+        <div class="sticker sticker-gold" style="right: 78px; top: 790px; transform: rotate(1.8deg);" data-edit>Эмоци · Мик · Камер<br />Зүрх гаргах товч</div>
+
+        <div class="s3-bottom">
+          <h2 class="step-headline" data-edit>Утсаа хэвтүүлээд<br /><span class="serif-it">чөлөөтэй</span> алхана</h2>
+          <p class="step-sub" data-edit>Зүүн доод дугуйгаар алхаж, баруун талын товчоор зураг дарж, дуугаа солино.</p>
+        </div>
+        <div class="p-foot"><span class="p-domain">lamour.mn</span><span>03 / 05</span></div>
+      </article>
+    </div></div>
+  </section>
+
+  <!-- SLIDE 4: STEP 03 — ДУРСАМЖАА НЭЭЖ УНШИНА -->
+  <section class="slide-card">
+    <div class="slide-meta">
+      <span><strong>Slide 04</strong> · Алхам 03 — Дурсамж нээх (Light)</span>
+      <button class="btn" data-export="slide-4" data-filename="lamour-04-memories.png" type="button">PNG татах</button>
+    </div>
+    <div class="poster-viewport"><div class="poster-scaler">
+      <article class="poster poster-light" id="slide-4">
+        <div class="poster-frame"></div>
+        <div class="p-top"><div class="p-brand">L'AMOUR</div><div class="p-pill">АЛХАМ 03 · 04 / 05</div></div>
+        <div class="bg-word s4-bg-num">03</div>
+        <div class="bg-word s4-bg-word">ДУРСАМЖ</div>
+
+        <div class="s4-modal-shot photo-slot" data-slot="04-memory">
+          <img src="shots/04-memory.png" data-fallback="../screenshots/2d/03-inspect-modal.png" alt="Дурсамжийн жааз нээсэн дэлгэц" />
+          <div class="slot-overlay"><span>Зураг солих</span><small>Дурсамжийн зураг нээсэн дэлгэц</small></div>
+        </div>
+
+        <svg class="callout-svg" viewBox="0 0 1080 1350" fill="none">
+          <path d="M320 202 C335 235, 345 270, 340 318" stroke="#86213e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M324 297 L340 321 L356 298" stroke="#86213e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M775 828 C820 790, 848 705, 842 458" stroke="#1c0b10" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M826 480 L842 455 L858 480" stroke="#1c0b10" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <div class="sticker sticker-crimson" style="left: 84px; top: 146px; transform: rotate(-2deg);" data-edit>1. Ханан дээрх зураг, бичлэг дээр дарна</div>
+        <div class="sticker sticker-dark" style="left: 265px; top: 805px; transform: rotate(1.5deg);" data-edit>2. Огноо, тайлбараа уншаад &lt; &gt; шилжинэ</div>
+
+        <div class="s4-bottom">
+          <h2 class="step-headline" data-edit>Дурсамж бүрээ<br /><span class="serif-it">нээж</span> уншина</h2>
+          <p class="step-sub" data-edit>12 зураг, богино бичлэг бүр дээр дарахад дурсамжийн түүх болон огноо нь гарч ирнэ.</p>
+        </div>
+        <div class="p-foot"><span class="p-domain">lamour.mn</span><span>04 / 05</span></div>
+      </article>
+    </div></div>
+  </section>
+
+  <!-- SLIDE 5: STEP 04 — ЦЭЦЭГ БЭЛЭГЛЭЖ, ОРОЙН ЗООГ БАРИНА -->
+  <section class="slide-card">
+    <div class="slide-meta">
+      <span><strong>Slide 05</strong> · Алхам 04 — Болзоо ба бэлэг (Dark)</span>
+      <button class="btn" data-export="slide-5" data-filename="lamour-05-date.png" type="button">PNG татах</button>
+    </div>
+    <div class="poster-viewport"><div class="poster-scaler">
+      <article class="poster poster-dark" id="slide-5">
+        <div class="poster-frame"></div>
+        <div class="p-top"><div class="p-brand">L'AMOUR</div><div class="p-pill">АЛХАМ 04 · 05 / 05</div></div>
+        <div class="bg-word s5-bg-word">L'AMOUR</div>
+        <div class="bg-word s5-bg-num">04</div>
+
+        <div class="s5-gazebo-shot photo-slot" data-slot="05-gazebo">
+          <img src="shots/05-gazebo.png" data-fallback="../audit_gazebo/02-gazebo-presenting-noclip.png" alt="Цэцэрлэгт хүрээлэнд цэцэг бэлэглэх" />
+          <div class="slot-overlay"><span>Зураг солих</span><small>Цэцэг бэлэглэх хэсэг</small></div>
+        </div>
+
+        <div class="s5-dining-shot photo-slot" data-slot="05-dining">
+          <img src="shots/05-dining.png" data-fallback="../audit_halls/06-restaurant-dining.png" alt="Лааны гэрэлд оройн зоог барих" />
+          <div class="slot-overlay"><span>Зураг солих</span><small>Ресторанд хооллох хэсэг</small></div>
+        </div>
+
+        <svg class="callout-svg" viewBox="0 0 1080 1350" fill="none">
+          <path d="M740 248 C690 250, 650 270, 610 308" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M635 308 L608 310 L614 284" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M360 765 C405 765, 445 752, 488 725" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M463 722 L491 723 L480 749" stroke="#e4c48e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <div class="sticker sticker-gold" style="right: 74px; top: 185px; transform: rotate(2.5deg);" data-edit>
+          Цэцэрлэгт хүрээлэнд<br />цэцэг бэлэглэнэ
+        </div>
+        <div class="sticker sticker-crimson" style="left: 74px; top: 710px; transform: rotate(-2.5deg);" data-edit>
+          Ресторанд лааны<br />гэрэлд хооллоно
+        </div>
+
+        <div class="s5-bottom">
+          <h2 class="step-headline" data-edit><span class="serif-it">Хайрттайгаа</span><br />болзоогоо хийгээрэй</h2>
+          <p class="step-sub" data-edit>Бүжиглэх, цэцэг бэлэглэх, лааны гэрэлд хооллох бүх мөчийг lamour.mn дээр хамт мэдрээрэй.</p>
+        </div>
+        <div class="p-foot"><span class="p-domain">lamour.mn</span><span data-edit>Одоо турших →</span></div>
+      </article>
+    </div></div>
+  </section>
+
+</main>
+
+<script>
+  document.querySelectorAll('img[data-fallback]').forEach((img) => {
+    img.addEventListener('error', function onErr() {
+      img.removeEventListener('error', onErr);
+      if (img.dataset.fallback) img.src = img.dataset.fallback;
+    });
+  });
+
+  const fileInput = document.getElementById('hiddenFileInput');
+  let activeSlotImg = null;
+
+  function loadFileIntoImg(file, imgEl) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => { imgEl.src = ev.target.result; };
+    reader.readAsDataURL(file);
+  }
+
+  document.querySelectorAll('.photo-slot').forEach((slot) => {
+    const img = slot.querySelector('img');
+    slot.addEventListener('click', () => {
+      if (editing) return;
+      activeSlotImg = img;
+      fileInput.value = '';
+      fileInput.click();
+    });
+    slot.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      slot.classList.add('drag-over');
+    });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', (e) => {
+      e.preventDefault();
+      slot.classList.remove('drag-over');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadFileIntoImg(file, img);
+    });
+  });
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (file && activeSlotImg) loadFileIntoImg(file, activeSlotImg);
+  });
+
+  const toggleBtn = document.getElementById('toggleEditBtn');
+  let editing = false;
+  toggleBtn.addEventListener('click', () => {
+    editing = !editing;
+    document.body.classList.toggle('editing-mode', editing);
+    document.querySelectorAll('[data-edit]').forEach((el) => {
+      el.setAttribute('contenteditable', editing ? 'true' : 'false');
+    });
+    toggleBtn.classList.toggle('active', editing);
+    toggleBtn.textContent = editing ? 'Текст засах: Асаалттай' : 'Текст засах: Унтраалттай';
+  });
+
+  async function exportSlide(slideId, filename) {
+    const node = document.getElementById(slideId);
+    if (!node || typeof htmlToImage === 'undefined') {
+      alert('PNG экспорт хийх сан ачааллаагүй байна. Интернэтээ шалгаад дахин оролдоно уу.');
+      return;
+    }
+    const prevEdit = editing;
+    if (prevEdit) document.body.classList.remove('editing-mode');
+    document.body.classList.add('exporting');
+    try {
+      await document.fonts.ready;
+      const dataUrl = await htmlToImage.toPng(node, {
+        width: 1080, height: 1350, pixelRatio: 2, cacheBust: true,
+        style: { transform: 'none', margin: '0' }
+      });
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      console.error(err);
+      alert('PNG татахад алдаа гарлаа. Terminal дээр python3 -m http.server 4200 ажиллуулаад http://127.0.0.1:4200/posters/ хаягаар нээнэ үү.');
+    } finally {
+      document.body.classList.remove('exporting');
+      if (prevEdit) document.body.classList.add('editing-mode');
+    }
+  }
+
+  document.querySelectorAll('[data-export]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const orig = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Бэлдэж байна...';
+      await exportSlide(btn.dataset.export, btn.dataset.filename);
+      btn.disabled = false; btn.textContent = orig;
+    });
+  });
+
+  const downloadAllBtn = document.getElementById('downloadAllBtn');
+  downloadAllBtn.addEventListener('click', async () => {
+    const orig = downloadAllBtn.textContent;
+    downloadAllBtn.disabled = true;
+    const buttons = Array.from(document.querySelectorAll('[data-export]'));
+    for (let i = 0; i < buttons.length; i++) {
+      downloadAllBtn.textContent = `Татаж байна (${i + 1}/${buttons.length})...`;
+      await exportSlide(buttons[i].dataset.export, buttons[i].dataset.filename);
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    downloadAllBtn.disabled = false;
+    downloadAllBtn.textContent = orig;
+  });
+</script>
+</body>
+</html>

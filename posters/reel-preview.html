@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L'AMOUR — «Бэлэг авч чадсангүй гэж худлаа хэлээд…» Reel Preview (9:16)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,700&family=Manrope:wght@500;600;700;800&family=Unbounded:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0507;
+      --burgundy: #1b050c;
+      --wine: #7d1530;
+      --gold: #e9cfa4;
+      --ivory: #f7ede6;
+      --mint: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ivory);
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 18px;
+    }
+    .studio-bar {
+      width: 100%;
+      max-width: 1020px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: rgba(27, 5, 12, 0.88);
+      border: 1px solid rgba(233, 207, 164, 0.22);
+    }
+    .studio-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .studio-sub { font-size: 12px; color: rgba(247, 237, 230, 0.68); }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(233, 207, 164, 0.3);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ivory);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover { border-color: var(--gold); background: rgba(233, 207, 164, 0.16); }
+    .btn-gold { background: var(--gold); color: var(--burgundy); border-color: var(--gold); }
+    .layout {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 28px;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 1020px;
+    }
+    .phone-shell {
+      position: relative;
+      width: 380px;
+      height: 676px;
+      border-radius: 34px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(233, 207, 164, 0.24);
+      flex-shrink: 0;
+    }
+    body.clean-record .studio-bar,
+    body.clean-record .timeline-panel { display: none; }
+    body.clean-record .phone-shell {
+      width: 432px;
+      height: 768px;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .reel-progress {
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: rgba(255, 255, 255, 0.18); z-index: 60;
+    }
+    .reel-progress-fill { height: 100%; width: 0%; background: var(--gold); transition: width 0.1s linear; }
+    .start-overlay {
+      position: absolute; inset: 0; z-index: 50;
+      background: radial-gradient(circle at 50% 35%, rgba(125, 21, 48, 0.62), rgba(10, 5, 7, 0.94));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; text-align: center; padding: 28px; cursor: pointer;
+    }
+    .start-overlay.hidden { display: none; }
+    .play-circle {
+      width: 78px; height: 78px; border-radius: 50%; background: var(--gold); color: var(--burgundy);
+      display: flex; align-items: center; justify-content: center; font-size: 30px; padding-left: 5px;
+      box-shadow: 0 14px 40px rgba(233, 207, 164, 0.42);
+    }
+    .scene {
+      position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+    }
+    .scene.active { opacity: 1; pointer-events: auto; }
+
+    /* SCENE 1: HOOK + PLAYFUL BANTER */
+    .scene-hook {
+      background: radial-gradient(circle at 50% 18%, #2e1022 0%, #140810 60%, #090407 100%);
+      display: flex; flex-direction: column;
+    }
+    .dm-status {
+      display: flex; justify-content: space-between; padding: 12px 22px 6px;
+      font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85);
+    }
+    .hook-banner {
+      margin: 10px 16px 4px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: #ffffff;
+      color: #111111;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.32;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      transform: scale(0.95);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hook-banner.show { transform: scale(1); opacity: 1; }
+    .hook-tag {
+      display: inline-block;
+      margin-bottom: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .dm-header {
+      display: flex; align-items: center; gap: 10px; padding: 8px 16px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .dm-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #f472b6, #881337);
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .dm-name { font-size: 13.5px; font-weight: 700; color: #fff; }
+    .dm-active { font-size: 11px; color: var(--mint); }
+    .dm-body {
+      flex: 1; padding: 12px 14px; display: flex; flex-direction: column;
+      justify-content: flex-end; gap: 8px;
+    }
+    .msg {
+      max-width: 82%; padding: 9px 13px; border-radius: 18px; font-size: 13.5px; line-height: 1.35;
+      opacity: 0; transform: translateY(12px) scale(0.96);
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .msg.show { opacity: 1; transform: translateY(0) scale(1); }
+    .msg.me { align-self: flex-end; background: linear-gradient(135deg, #c84b76, #8f1d45); color: #fff; border-bottom-right-radius: 5px; }
+    .msg.them { align-self: flex-start; background: rgba(255, 255, 255, 0.14); color: #fff; border-bottom-left-radius: 5px; }
+    .voice-msg {
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .voice-msg .bars { display: inline-flex; gap: 2px; align-items: center; height: 14px; }
+    .voice-msg .bars span { width: 2.5px; background: #fff; border-radius: 2px; animation: eq 0.65s ease-in-out infinite alternate; }
+    .voice-msg .bars span:nth-child(2) { animation-delay: 0.15s; }
+    .voice-msg .bars span:nth-child(3) { animation-delay: 0.3s; }
+    .voice-msg .bars span:nth-child(4) { animation-delay: 0.1s; }
+    .dm-link-card {
+      align-self: flex-end; width: 232px; border-radius: 16px; overflow: hidden; background: #240c16;
+      border: 1px solid rgba(233, 207, 164, 0.4); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0; transform: translateY(14px) scale(0.95); transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .dm-link-card.show { opacity: 1; transform: translateY(0) scale(1); }
+    .dm-link-card img { width: 100%; height: 110px; object-fit: cover; display: block; }
+    .dm-link-meta { padding: 8px 11px; }
+    .dm-link-title { font-size: 12.5px; font-weight: 800; color: var(--gold); }
+    .dm-link-sub { font-size: 10.5px; color: rgba(255, 255, 255, 0.65); margin-top: 2px; }
+    .tap-ring {
+      position: absolute; width: 46px; height: 46px; border-radius: 50%; border: 3px solid #fff;
+      background: rgba(233, 207, 164, 0.38); top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0); opacity: 0; pointer-events: none;
+    }
+    .tap-ring.pulse { animation: tapPop 0.65s ease-out forwards; }
+    @keyframes tapPop {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(1.75); opacity: 0; }
+    }
+    .dm-input {
+      margin: 6px 12px 16px; padding: 9px 14px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05);
+      font-size: 12.5px; color: rgba(255, 255, 255, 0.42);
+    }
+
+    /* VIDEO / IMAGE SCENES */
+    .media-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .ken-burns { transform: scale(1.04); transition: transform 11s ease-out; }
+    .scene.active .ken-burns { transform: scale(1.16); }
+    .vignette {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(to bottom, rgba(12, 4, 7, 0.65) 0%, rgba(12, 4, 7, 0.08) 28%, rgba(12, 4, 7, 0.18) 60%, rgba(12, 4, 7, 0.9) 100%);
+    }
+    .mp-pill {
+      position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(15, 6, 10, 0.76); border: 1px solid rgba(74, 222, 128, 0.45);
+      font-size: 11.5px; font-weight: 700; color: #fff; white-space: nowrap; backdrop-filter: blur(8px);
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--mint);
+      box-shadow: 0 0 10px var(--mint); animation: blink 1.2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .top-pill {
+      position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(27, 5, 12, 0.72); border: 1px solid rgba(233, 207, 164, 0.38);
+      font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--gold); white-space: nowrap; backdrop-filter: blur(8px);
+    }
+    .reaction-bubble {
+      position: absolute; top: 68px; left: 18px;
+      max-width: 255px; padding: 9px 13px; border-radius: 16px; border-bottom-left-radius: 4px;
+      background: rgba(255, 255, 255, 0.95); color: #16070d;
+      font-size: 13px; font-weight: 800; line-height: 1.3;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0; transform: translateY(-8px) scale(0.92);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reaction-bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+    .reaction-sender { font-size: 10px; font-weight: 800; color: #9d174d; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .vo-caption {
+      position: absolute; left: 18px; right: 18px; bottom: 52px;
+      text-align: center; font-size: 17px; font-weight: 800; line-height: 1.38; color: #fff;
+      padding: 12px 15px; border-radius: 14px;
+      background: rgba(12, 4, 7, 0.72); border: 1px solid rgba(233, 207, 164, 0.25);
+      backdrop-filter: blur(8px);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+      opacity: 0; transform: translateY(10px); transition: all 0.35s ease;
+    }
+    .vo-caption.show { opacity: 1; transform: translateY(0); }
+    .vo-label {
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 4px;
+    }
+
+    .voice-pill {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+      background: rgba(125, 21, 48, 0.82); border: 1px solid rgba(233, 207, 164, 0.45);
+      font-size: 12px; font-weight: 700; color: var(--gold); white-space: nowrap; backdrop-filter: blur(8px);
+    }
+    .wave-bars { display: inline-flex; gap: 2.5px; align-items: center; height: 14px; }
+    .wave-bars span { width: 2.5px; background: var(--gold); border-radius: 2px; animation: eq 0.75s ease-in-out infinite alternate; }
+    .wave-bars span:nth-child(2) { animation-delay: 0.2s; }
+    .wave-bars span:nth-child(3) { animation-delay: 0.4s; }
+    .wave-bars span:nth-child(4) { animation-delay: 0.15s; }
+    @keyframes eq { 0% { height: 4px; } 100% { height: 14px; } }
+
+    .voice-sub {
+      position: absolute; left: 18px; right: 18px; bottom: 52px;
+      background: rgba(17, 5, 9, 0.74); border: 1px solid rgba(233, 207, 164, 0.32);
+      backdrop-filter: blur(10px); border-radius: 16px; padding: 15px 17px; text-align: center;
+      font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 22px; line-height: 1.32;
+      color: var(--ivory); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    /* CTA SCENE */
+    .scene-cta {
+      background: radial-gradient(circle at 50% 24%, #4a0e23 0%, #1b050c 60%, #0d0306 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 30px 24px; gap: 16px;
+    }
+    .cta-logo { font-family: 'Cormorant Garamond', serif; font-size: 32px; letter-spacing: 0.26em; color: var(--gold); font-weight: 700; }
+    .cta-badge { padding: 6px 14px; border-radius: 999px; background: rgba(233, 207, 164, 0.14); border: 1px solid var(--gold); color: var(--gold); font-size: 11.5px; font-weight: 800; }
+    .cta-headline { font-family: 'Unbounded', sans-serif; font-size: 20px; line-height: 1.3; color: var(--ivory); }
+    .cta-price { display: flex; align-items: baseline; gap: 10px; justify-content: center; }
+    .cta-price .now { font-family: 'Unbounded', sans-serif; font-size: 34px; color: var(--gold); }
+    .cta-price .old { font-size: 16px; color: rgba(247, 237, 230, 0.45); text-decoration: line-through; }
+    .cta-comment-box {
+      margin-top: 6px; padding: 14px 18px; border-radius: 16px; background: var(--gold); color: var(--burgundy);
+      font-size: 14.5px; font-weight: 800; line-height: 1.38; box-shadow: 0 16px 40px rgba(233, 207, 164, 0.35);
+    }
+
+    /* RIGHT DIRECTOR PANEL */
+    .timeline-panel {
+      flex: 1; min-width: 300px; max-width: 500px;
+      background: rgba(27, 5, 12, 0.68); border: 1px solid rgba(233, 207, 164, 0.2);
+      border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .timeline-panel h2 { font-family: 'Cormorant Garamond', serif; font-size: 24px; color: var(--gold); }
+    .panel-desc { font-size: 12px; color: rgba(247, 237, 230, 0.68); margin-bottom: 4px; line-height: 1.45; }
+    .step-row {
+      padding: 11px 14px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.025); cursor: pointer; transition: all 0.2s ease;
+    }
+    .step-row:hover { border-color: rgba(233, 207, 164, 0.35); }
+    .step-row.active { border-color: var(--gold); background: rgba(233, 207, 164, 0.12); }
+    .step-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .step-time { font-size: 11px; font-weight: 800; color: var(--gold); }
+    .step-why {
+      font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: rgba(233, 207, 164, 0.14); color: var(--gold);
+    }
+    .step-name { font-size: 13.5px; font-weight: 800; margin-top: 3px; color: #fff; }
+    .step-note { font-size: 12px; color: rgba(247, 237, 230, 0.72); margin-top: 3px; line-height: 1.42; }
+    .timer-readout { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--gold); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="studio-bar">
+    <div>
+      <div class="studio-title">L'AMOUR · VIRAL REEL STORYBOARD</div>
+      <div class="studio-sub">42 сек (9:16) · Зөрчилтэй хүүк → Хосын маазраа → 2 утас 3D Ордон → Сүүдрэвч уйлуулдаг төгсгөл</div>
+    </div>
+    <div class="controls">
+      <span class="timer-readout" id="timerDisplay">00:00 / 00:42</span>
+      <button class="btn btn-gold" id="playBtn">▶ Тоглуулах</button>
+      <button class="btn" id="cleanBtn">Цэвэр дэлгэц</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="phone-shell">
+      <div class="reel-progress"><div class="reel-progress-fill" id="progressFill"></div></div>
+
+      <div class="start-overlay" id="startOverlay">
+        <div class="play-circle">▶</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:27px;color:var(--gold);font-weight:700;line-height:1.2;">
+          «Бэлэг авч чадсангүй»<br/>Viral Hook Preview
+        </div>
+        <div style="font-size:13px;color:rgba(247,237,230,0.8);max-width:265px;line-height:1.48;">
+          Эхний 3 секундийн дэгээ, 18 дахь секундийн гүүр, сүүдрэвчийн хоолойн эргэлтийг босоо дэлгэц дээр шалгаарай.
+        </div>
+      </div>
+
+      <!-- SCENE 1: 0–10s HOOK & BANTER -->
+      <section class="scene scene-hook" id="scene1">
+        <div class="dm-status"><span>21:14</span><span>5G · 88%</span></div>
+        <div class="hook-banner" id="hookBanner">
+          <div class="hook-tag">ЭХНИЙ 3 СЕК ХҮҮК</div>
+          <div>Найз охиндоо «бэлэг авч чадсангүй» гэж худлаа хэлээд… 5 минутын дараа уйлуулчихлаа 💀😭</div>
+        </div>
+        <div class="dm-header">
+          <div class="dm-avatar">🤎</div>
+          <div>
+            <div class="dm-name">Хайрт ❤️</div>
+            <div class="dm-active">● Яг одоо идэвхтэй</div>
+          </div>
+        </div>
+        <div class="dm-body">
+          <div class="msg me" id="m1">
+            <div class="voice-msg">
+              <span>▶</span>
+              <div class="bars"><span></span><span></span><span></span><span></span></div>
+              <span>0:04 · «Хайраа, нүдээ ань даа…»</span>
+            </div>
+          </div>
+          <div class="msg them" id="m2">Ёоё чи дахиад л цас атгаад өгөх гэж байгаа биз дээ?! 😒❄️</div>
+          <div class="msg me" id="m3">Үгүй ээ, энэ удаа үнэхээр мөнгөгүй болчихсон… ганцхан энийг л дарчих</div>
+          <div class="dm-link-card" id="m4">
+            <img src="../public/videos/poster-3d.jpg" alt="L'AMOUR 3D Ордон" />
+            <div class="dm-link-meta">
+              <div class="dm-link-title">Анар &amp; Хүслэн — Бидний Ордон</div>
+              <div class="dm-link-sub">lamour · Зөвхөн чамд зориулав</div>
+            </div>
+            <div class="tap-ring" id="tapRing"></div>
+          </div>
+        </div>
+        <div class="dm-input">Мессеж бичих...</div>
+      </section>
+
+      <!-- SCENE 2: 10–20s 3D MULTIPLAYER REVEAL + MID-HOOK -->
+      <section class="scene" id="scene2">
+        <video class="media-bg" id="vid3d" src="../public/videos/trailer-3d.mp4" muted playsinline preload="auto"></video>
+        <div class="vignette"></div>
+        <div class="mp-pill"><span class="live-dot"></span><span>Анар &amp; Хүслэн · 2 утсаар хамт байна</span></div>
+        <div class="reaction-bubble" id="react2">
+          <div class="reaction-sender">Хайрт ❤️</div>
+          <div>Хөөх, чи яг хажууд хөдлөөд байна уу?! 😭✨</div>
+        </div>
+        <div class="vo-caption" id="cap2">
+          <div class="vo-label">🎙 Залуугийн хоолой (VO)</div>
+          <div id="cap2Text">«Хүлээгээрэй… миний утсан дээрээс ч бас би орчихлоо. Наад хажууд чинь байгаа нь би шүү дээ.»</div>
+        </div>
+      </section>
+
+      <!-- SCENE 3: 20–27s MEMORIES + LETTER -->
+      <section class="scene" id="scene3">
+        <video class="media-bg" id="vid2d" src="../public/videos/trailer-2d.mp4" muted playsinline preload="auto"></video>
+        <div class="vignette"></div>
+        <div class="top-pill">12 ЗУРАГ · БОДИТ БИЧЛЭГ · ЛАЦТАЙ ЗАХИА</div>
+        <div class="vo-caption" id="cap3">
+          <div class="vo-label">🎙 Залуугийн хоолой (VO)</div>
+          <div>«Энэ жилийн бид хоёрын бүх нандин зураг, бичлэг, миний хэлж чадаагүй үгс бүгд энд байсан…»</div>
+        </div>
+      </section>
+
+      <!-- SCENE 4: 27–37s GAZEBO VOICEOVER CLIMAX -->
+      <section class="scene" id="scene4">
+        <img class="media-bg ken-burns" src="../audit_gazebo/02-gazebo-presenting-noclip.png" alt="Сүүдрэвч" />
+        <div class="vignette"></div>
+        <div class="top-pill">СҮҮДРЭВЧ · ЖИНХЭНЭ ХООЛОЙ</div>
+        <div class="voice-pill">
+          <div class="wave-bars"><span></span><span></span><span></span><span></span></div>
+          <span>Залуугийн бичсэн дуу хоолой явж байна…</span>
+        </div>
+        <div class="reaction-bubble" id="react4" style="top: 112px; left: auto; right: 18px; border-bottom-left-radius: 16px; border-bottom-right-radius: 4px;">
+          <div class="reaction-sender">Хайрт ❤️</div>
+          <div>За яг уйлах нь ээ… 🥹❤️</div>
+        </div>
+        <div class="voice-sub" id="voiceSub">«Чамтай учирсан тэр өдрөөс хойш миний бүх өдрүүд өнгө орчихсон...»</div>
+      </section>
+
+      <!-- SCENE 5: 37–42s CTA -->
+      <section class="scene scene-cta" id="scene5">
+        <div class="cta-logo">L'AMOUR</div>
+        <div class="cta-badge">✦ 12-Р САРЫГ ДУУСТАЛ −20% · WELCOME20</div>
+        <div class="cta-headline">Өөрийнхөө хайртыг ингэж<br/>догдлуулмаар байна уу?</div>
+        <div class="cta-price">
+          <span class="now">11,920₮</span>
+          <span class="old">14,900₮</span>
+        </div>
+        <div style="font-size:12.5px;color:rgba(247,237,230,0.78);line-height:1.45;">
+          1D Цомог 3,920₮ · 2D Музей 7,920₮<br/>2 утсаар зэрэг орох 3D Ордон + QR карт
+        </div>
+        <div class="cta-comment-box">Үнэ &amp; заавраа шууд авах бол<br/>доор «ЛИНК» гэж бичээрэй 💌</div>
+      </section>
+    </div>
+
+    <aside class="timeline-panel">
+      <h2>Зохиол ба Retention задаргаа</h2>
+      <div class="panel-desc">Хэсэг бүр дээр дарж шууд гүйлгэж үзээрэй. Зураг авалтаа хийхдээ яг энэ хэмнэлээр эвлүүлнэ.</div>
+
+      <div class="step-row" data-seek="0">
+        <div class="step-top">
+          <span class="step-time">00:00 — 00:10</span>
+          <span class="step-why">Open Loop хүүк</span>
+        </div>
+        <div class="step-name">1. «Бэлэг авч чадсангүй» маазраа</div>
+        <div class="step-note">Эхний 1 секундэд «яаж уйлуулсан юм бол?» гэж сонирхол төрүүлнэ. Бодит дүрс авахдаа гадаа цастайд өдөж буй 3 сек клип дээр энэ текстийг давхарлавал бүр ч хүчтэй.</div>
+      </div>
+
+      <div class="step-row" data-seek="10">
+        <div class="step-top">
+          <span class="step-time">00:10 — 00:20</span>
+          <span class="step-why">Wow + 18с гүүр</span>
+        </div>
+        <div class="step-name">2. 2 утсаар зэрэг 3D ордонд орох</div>
+        <div class="step-note">Өрсөлдөгчид байхгүй Multiplayer давуу талаа шууд харуулна. 18 дахь секундэд «сүүдрэвч рүү очоод дуугаа чангал» гээд төгсгөл рүү татна.</div>
+      </div>
+
+      <div class="step-row" data-seek="20">
+        <div class="step-top">
+          <span class="step-time">00:20 — 00:27</span>
+          <span class="step-why">Сэтгэл хөдлөл өсгөх</span>
+        </div>
+        <div class="step-name">3. 12 зураг, бодит бичлэг, захиа</div>
+        <div class="step-note">Зүгээр нэг тоглоом биш, өөрсдийн жинхэнэ дурсамжийн музей гэдгийг 7 секундэд батална.</div>
+      </div>
+
+      <div class="step-row" data-seek="27">
+        <div class="step-top">
+          <span class="step-time">00:27 — 00:37</span>
+          <span class="step-why">Payoff (Тайлал)</span>
+        </div>
+        <div class="step-name">4. Сүүдрэвчийн амьд дуу хоолой</div>
+        <div class="step-note">Ая зөөлрөөд залуугийн өөрийн хоолой явна. Эхний 3 секундийн «уйлуулчихлаа» амлалтын яг тайлал хэсэг.</div>
+      </div>
+
+      <div class="step-row" data-seek="37">
+        <div class="step-top">
+          <span class="step-time">00:37 — 00:42</span>
+          <span class="step-why">ManyChat CTA</span>
+        </div>
+        <div class="step-name">5. 11,920₮ + «ЛИНК» коммент</div>
+        <div class="step-note">Сэтгэл хөдлөл дээд цэгтээ байх үед ердөө 11,920₮ гэдгийг харуулаад коммент бичүүлнэ.</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const DURATION = 42;
+    let playing = false, currentTime = 0, lastTs = 0, rafId = null;
+    let audioCtx = null, musicTimer = null, chordStep = 0;
+    const CHORDS = [
+      [261.63, 329.63, 392.0, 493.88],
+      [220.0, 261.63, 329.63, 392.0],
+      [174.61, 220.0, 261.63, 329.63],
+      [196.0, 246.94, 293.66, 392.0]
+    ];
+
+    function playPianoNote(freq, delay, vol) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 2.4);
+    }
+    function startMusic() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      stopMusic();
+      const tick = () => {
+        const chord = CHORDS[chordStep % CHORDS.length];
+        const duck = currentTime >= 27 && currentTime < 37 ? 0.42 : 1.0;
+        chord.forEach((f, i) => playPianoNote(f, i * 0.14, 0.042 * duck));
+        chordStep++;
+      };
+      tick();
+      musicTimer = setInterval(tick, 2300);
+    }
+    function stopMusic() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
+
+    const scenes = [1, 2, 3, 4, 5].map(n => document.getElementById('scene' + n));
+    const vid3d = document.getElementById('vid3d'), vid2d = document.getElementById('vid2d');
+    const hookBanner = document.getElementById('hookBanner');
+    const react2 = document.getElementById('react2'), react4 = document.getElementById('react4');
+    const cap2 = document.getElementById('cap2'), cap2Text = document.getElementById('cap2Text');
+    const cap3 = document.getElementById('cap3');
+    const voiceSub = document.getElementById('voiceSub');
+    const progressFill = document.getElementById('progressFill');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const playBtn = document.getElementById('playBtn');
+    const startOverlay = document.getElementById('startOverlay');
+    const rows = document.querySelectorAll('.step-row');
+    let tapTriggered = false;
+
+    const fmt = t => `00:${String(Math.floor(t)).padStart(2, '0')}`;
+
+    function render(t) {
+      progressFill.style.width = `${Math.min(100, (t / DURATION) * 100)}%`;
+      timerDisplay.textContent = `${fmt(t)} / 00:${DURATION}`;
+      const idx = t < 10 ? 0 : t < 20 ? 1 : t < 27 ? 2 : t < 37 ? 3 : 4;
+      scenes.forEach((sc, i) => sc.classList.toggle('active', i === idx));
+      rows.forEach((r, i) => r.classList.toggle('active', i === idx));
+
+      hookBanner.classList.toggle('show', t >= 0.05 && t < 10);
+      document.getElementById('m1').classList.toggle('show', t >= 1.4);
+      document.getElementById('m2').classList.toggle('show', t >= 3.4);
+      document.getElementById('m3').classList.toggle('show', t >= 5.3);
+      document.getElementById('m4').classList.toggle('show', t >= 7.0);
+
+      const ring = document.getElementById('tapRing');
+      if (t >= 8.7 && t < 9.8 && !tapTriggered) {
+        tapTriggered = true;
+        ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse');
+      } else if (t < 8.5) {
+        tapTriggered = false; ring.classList.remove('pulse');
+      }
+
+      if (idx === 1) {
+        if (playing && vid3d.paused) vid3d.play().catch(() => {});
+        cap2.classList.add('show');
+        react2.classList.toggle('show', t >= 13.4 && t < 17.6);
+        cap2Text.textContent = t < 16.5
+          ? '«Хүлээгээрэй… миний утсан дээрээс ч бас би орчихлоо. Наад хажууд чинь байгаа нь би шүү дээ.»'
+          : '«Тэгснээ би “цаашаа сүүдрэвч рүү очоод дуугаа чангал” гэсэн юм…»';
+      } else {
+        if (!vid3d.paused) vid3d.pause();
+        cap2.classList.remove('show');
+        react2.classList.remove('show');
+      }
+
+      if (idx === 2) {
+        if (playing && vid2d.paused) vid2d.play().catch(() => {});
+        cap3.classList.add('show');
+      } else {
+        if (!vid2d.paused) vid2d.pause();
+        cap3.classList.remove('show');
+      }
+
+      if (idx === 3) {
+        react4.classList.toggle('show', t >= 34.0);
+        voiceSub.textContent = t < 30.2
+          ? '«Чамтай учирсан тэр өдрөөс хойш миний бүх өдрүүд өнгө орчихсон...»'
+          : t < 33.6
+            ? '«Хэдэн мянган хүн дундаас зүрх минь ганцхан чамайг л сонгосон юм.»'
+            : '«Миний гарыг хэзээ ч битгий тавиарай. Би чамд үнэхээр их хайртай.»';
+      } else {
+        react4.classList.remove('show');
+      }
+    }
+
+    function loop(ts) {
+      if (!playing) return;
+      if (!lastTs) lastTs = ts;
+      currentTime += (ts - lastTs) / 1000;
+      lastTs = ts;
+      if (currentTime >= DURATION) {
+        currentTime = DURATION; render(currentTime); pause();
+        playBtn.textContent = '↻ Дахин үзэх'; return;
+      }
+      render(currentTime);
+      rafId = requestAnimationFrame(loop);
+    }
+    function play() {
+      if (currentTime >= DURATION - 0.1) { currentTime = 0; vid3d.currentTime = 0; vid2d.currentTime = 0; }
+      playing = true; lastTs = 0; startOverlay.classList.add('hidden');
+      playBtn.textContent = '⏸ Түр зогсоох'; startMusic(); rafId = requestAnimationFrame(loop);
+    }
+    function pause() {
+      playing = false; if (rafId) cancelAnimationFrame(rafId); stopMusic();
+      vid3d.pause(); vid2d.pause(); playBtn.textContent = '▶ Үргэлжлүүлэх';
+    }
+    playBtn.addEventListener('click', () => (playing ? pause() : play()));
+    startOverlay.addEventListener('click', play);
+    rows.forEach(row => row.addEventListener('click', () => {
+      currentTime = Number(row.dataset.seek); vid3d.currentTime = 0; vid2d.currentTime = 0;
+      render(currentTime); if (!playing) play();
+    }));
+    document.getElementById('cleanBtn').addEventListener('click', () => document.body.classList.toggle('clean-record'));
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') document.body.classList.remove('clean-record');
+      if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
+    });
+    render(0);
+  </script>
+</body>
+</html>

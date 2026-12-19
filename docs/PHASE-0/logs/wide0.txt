@@ -1,0 +1,9 @@
+load 19377
+wide-home 0|false||0|0||loco|Төв Танхим
+wide-intro 2.1452999999821194|true||0|0||loco|Төв Танхим
+wide-skip 3.049300000041722|false||0|0||loco|Төв Танхим
+wide-free 3.049300000041722|false||0|0||loco|Төв Танхим
+phone [ 22.97643274474396, 78.5 ]
+wide-map 3.049300000041722|false||0|0||loco|Төв Танхим
+wide-menu 3.049300000041722|false||0|0||loco|Төв Танхим
+err []
