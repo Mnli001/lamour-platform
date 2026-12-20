@@ -9859,7 +9859,7 @@ const IntroCine = {
         this.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); // user motion setting only, not the low-GPU class
         this._doorSfx = false;
         this.gate = winterGate();
-        this.on = true; this.time = 0; this.joined = false; this._sceneIdx = -1;
+        this.on = true; this.time = 0; this.joined = false; this._sceneIdx = -1; this._autoJoinT = 0;
         document.body.classList.add('cine');
         document.body.classList.remove('playing');
         Cam.mode = 'intro';
@@ -10005,13 +10005,17 @@ const IntroCine = {
         const vIn = t < 5 ? 1 : 1 - ease(clamp((t - 5) / 2.5, 0, 1));
         $('veil').style.opacity = String(vIn);
 
-        // Pause at t = 22s for the single iconic prompt: ♡ Гараас нь атгах
-        if (!this.joined && t >= 22 && $('ic-next').hidden) {
-            this._setCenter(false, '', '', '', true);
-            setExpr(partner, 'happy'); setExpr(me, 'happy');
-            $('ic-next').hidden = false;
-            $('ic-title').textContent = 'Хамтдаа алхах уу?';
-            $('ic-desc').textContent = 'Гараас нь атгаад өөрсдийн хайрын ордон руугаа ороорой.';
+        // Pause briefly at t = 22s for ♡ Гараас нь атгах, then auto-continue after 2.2s so the intro never looks stuck
+        if (!this.joined && t >= 22) {
+            if ($('ic-next').hidden) {
+                this._setCenter(false, '', '', '', true);
+                setExpr(partner, 'happy'); setExpr(me, 'happy');
+                $('ic-next').hidden = false;
+                $('ic-title').textContent = 'Хамтдаа алхах уу?';
+                $('ic-desc').textContent = 'Гараас нь атгаад өөрсдийн хайрын ордон руугаа ороорой.';
+            }
+            this._autoJoinT = (this._autoJoinT || 0) + dt;
+            if (this._autoJoinT >= 2.2) this.next(false);
         }
     },
     update(dt, pos, look) {
