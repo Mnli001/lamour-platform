@@ -124,7 +124,8 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
   if (!museum && status) return <Closed slug={slug} deleted={status.deleted} />;
   if (!museum || !status) notFound();
 
-  const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}`;
+  const templateVer = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || "20261220c").slice(0, 8);
+  const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}&v=${encodeURIComponent(templateVer)}`;
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#1d090d] select-none">

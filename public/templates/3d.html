@@ -26183,9 +26183,11 @@ function updateShadowCam() {
 // even when the display presents every frame at a steady refresh rate.
 let lastFrameTime = null, sceneSeconds = 0;
 document.addEventListener('visibilitychange', () => { lastFrameTime = null; });
+let _loopErrCount = 0;
 function loop(frameTime) {
     requestAnimationFrame(loop);
     if (document.hidden) { lastFrameTime = null; PERF.last = 0; return; }
+    try {
     const dt = lastFrameTime == null ? 1/60 : clamp((frameTime - lastFrameTime)*.001, 0, window.__DTMAX || .05);
     lastFrameTime = frameTime;
     const t = sceneSeconds += dt;
@@ -26522,6 +26524,10 @@ function loop(frameTime) {
     }
     if (shotRequested || (Photo.on && Photo.capture)) { shotRequested = false; Photo.capture = false; captureCanvas(); }
     if (Selfie.captureNext) { Selfie.captureNext = false; Selfie.capture(); }
+    } catch (_loopErr) {
+        if (++_loopErrCount <= 3) console.error('[3d loop]', _loopErr);
+        try { if (renderer && scene && camera) renderer.render(scene, camera); } catch {}
+    }
 }
 
 // test hook for automated checks: only with ?debug in the address
