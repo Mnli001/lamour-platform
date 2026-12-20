@@ -9910,7 +9910,6 @@ const IntroCine = {
         this.on = false;
         Audio.wind(0);
         this._setCenter(false, '', '', '', true);
-        if (!this.gate) return;
         const seamlessInside = Boolean(completedNaturally) && !TRIAL_LOCKED;
         for (const a of [HIM, HER]) {
             setExpr(a, null);
@@ -9922,9 +9921,9 @@ const IntroCine = {
             }
             a.heading = a.prevHeading = Math.PI; a.speed = a.mb = a.trailAngle = 0; a.vel.set(0, 0, 0);
         }
-        this.gate.dispose(); this.gate = null;
+        if (this.gate) { this.gate.dispose(); this.gate = null; }
         Cam.yaw = 0;
-        Cam.snap = !seamlessInside;
+        Cam.snap = true;
         $('intro-cine').classList.add('hidden'); $('veil').style.opacity = '0';
     },
     advance(dt) {
@@ -11147,13 +11146,15 @@ function finishIntro(completedNaturally) {
     IntroCine.stop(completedNaturally);
     Cam.fp = false; Cam.hand = null; Cam.mode = 'follow';
     Cam.yaw = 0; Cam.pitch = 0.20;
-    Cam.dist = Cam.distT = IS_TOUCH ? 3.2 : 3.8;
+    Cam.dist = Cam.distT = IS_TOUCH ? 3.6 : 4.0;
     Cam.manualT = 0;
+    Cam.snap = true;
     document.body.classList.remove('cine');
     document.body.classList.add('playing');
     if (IntroCine.story) { startTour(); return; }
     followDesired(0, _cp, _cl);
     camera.position.copy(_cp); Cam.look.copy(_cl); camera.lookAt(Cam.look);
+    if (typeof updateHUD === 'function') updateHUD();
     showPersonalCrest();
     if (typeof Tasks !== 'undefined' && Tasks.render) Tasks.render();
     setTimeout(() => {
@@ -26373,7 +26374,7 @@ function loop(frameTime) {
         RomSys.props.umb.rotation.set(0, HIM.heading, 0);
         RomSys.props.umb.updateMatrixWorld(true);
     }
-    if (IntroCine.on && IntroCine.gate.rose.visible) {
+    if (IntroCine.on && IntroCine.gate && IntroCine.gate.rose.visible) {
         const rose = IntroCine.gate.rose;
         partner.arms.R.wr.updateWorldMatrix(true, false);
         rose.position.set(-0.012, -0.178, 0.012).applyMatrix4(partner.arms.R.wr.matrixWorld);
