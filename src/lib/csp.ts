@@ -6,9 +6,10 @@ const dev = process.env.NODE_ENV !== "production";
 
 // The 1D/2D/3D templates: one inline script each (vendored Three.js and PeerJS are inlined or local),
 // Google Fonts, piano samples and recordings, media from the private bucket, PeerJS signalling.
-const templateCsp = (wasm: boolean) => [
+// The IFrame API loads its versioned widget script from /s/player/.
+const templateCsp = (is3D: boolean) => [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'" + (wasm ? " 'wasm-unsafe-eval'" : "") + (dev ? " 'unsafe-eval'" : ""),
+  "script-src 'self' 'unsafe-inline'" + (is3D ? " 'wasm-unsafe-eval' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/" : "") + (dev ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   `img-src 'self' data: blob: ${R2}`,

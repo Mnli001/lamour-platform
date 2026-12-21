@@ -17,3 +17,13 @@ test("wasm-unsafe-eval only on the 3D template; no unsafe-eval anywhere in produ
     assert.match(cspFor(p), /frame-ancestors 'self'/);
   }
 });
+
+test("only the 3D player may load YouTube's API and versioned widget scripts", () => {
+  const sources = scriptSrc(cspFor("/templates/3d.html")).split(" ");
+  assert.deepEqual(sources.filter(s => s.includes("youtube")), [
+    "https://www.youtube.com/iframe_api", "https://www.youtube.com/s/player/"
+  ]);
+  for (const path of ["/templates/1d.html", "/templates/2d.html", "/create", "/s/abc", "/admin"]) {
+    assert.doesNotMatch(scriptSrc(cspFor(path)), /youtube/);
+  }
+});
