@@ -511,21 +511,26 @@ body.selfie #photo-modal{z-index:80}
 #jb .jb-yt input::placeholder{color:#a99288}
 #jb .jb-yt button{flex:none;padding:9px 12px;border-radius:11px;border:0;background:linear-gradient(180deg,#e54252,#b91c2c);color:#fff;font:600 12.5px 'Playfair Display', Georgia, serif;cursor:pointer;white-space:nowrap}
 #jb .jb-yt button:hover{filter:brightness(1.08)}
-#jb-yt-wrap{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(64px,env(safe-area-inset-top));width:202px;background:rgba(20,8,14,.92);border:1px solid rgba(242,220,166,.42);box-shadow:0 14px 36px rgba(0,0,0,.62),inset 0 1px 0 rgba(242,220,166,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:44;display:none;border-radius:14px;overflow:hidden;touch-action:none}
+#jb-yt-wrap{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(64px,env(safe-area-inset-top));width:202px;height:202px;background:rgba(20,8,14,.92);border:1px solid rgba(242,220,166,.42);box-shadow:0 14px 36px rgba(0,0,0,.62),inset 0 1px 0 rgba(242,220,166,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:44;display:none;border-radius:14px;overflow:hidden;touch-action:none}
 #jb-yt-wrap.active{display:block}
-#jb-yt-wrap .jb-yt-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;height:28px;padding:0 8px 0 10px;background:linear-gradient(180deg,rgba(48,17,29,.95),rgba(24,9,16,.95));border-bottom:1px solid rgba(242,220,166,.22);color:#f2dca6;font:600 11px system-ui,-apple-system,sans-serif;letter-spacing:.03em;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+#jb-yt-wrap .jb-yt-bar{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px;height:28px;padding:0 6px 0 9px;background:linear-gradient(180deg,rgba(24,8,15,.88),rgba(24,8,15,.35) 75%,transparent);color:#f2dca6;font:600 11px system-ui,-apple-system,sans-serif;letter-spacing:.02em;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
 #jb-yt-wrap .jb-yt-bar:active{cursor:grabbing}
-#jb-yt-wrap .jb-yt-title{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#jb-yt-wrap .jb-yt-close{width:22px;height:22px;border-radius:999px;border:1px solid rgba(242,220,166,.3);background:rgba(255,255,255,.08);color:#f4ede1;font:600 11px/1 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
-#jb-yt-wrap .jb-yt-close:hover{background:rgba(217,184,114,.28)}
+#jb-yt-wrap .jb-yt-title{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#jb-yt-wrap .jb-yt-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+#jb-yt-wrap .jb-yt-min,#jb-yt-wrap .jb-yt-close{width:22px;height:22px;border-radius:999px;border:1px solid rgba(242,220,166,.35);background:rgba(20,8,14,.72);color:#f4ede1;font:600 11px/1 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
+#jb-yt-wrap .jb-yt-min:hover,#jb-yt-wrap .jb-yt-close:hover{background:rgba(217,184,114,.32)}
 #jb-yt-wrap iframe{display:block;width:200px;height:200px;border:0}
+#jb-yt-wrap .jb-yt-pill{display:none;align-items:center;gap:6px;padding:7px 12px;border:0;background:transparent;color:#f2dca6;font:600 12px system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer}
+#jb-yt-wrap.minimized{width:auto;height:auto;border-radius:999px}
+#jb-yt-wrap.minimized .jb-yt-bar,#jb-yt-wrap.minimized .jb-yt-stage{display:none}
+#jb-yt-wrap.minimized .jb-yt-pill{display:inline-flex}
 @media(max-height:460px){#jb-yt-wrap:not(.dragged){top:max(54px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:auto}}
 body:has(#mp-modal:not(.hidden)) #jb-yt-wrap.active{z-index:81;top:8px;left:max(8px,env(safe-area-inset-left));right:auto}
-body:has(#jb-yt-wrap.active) #mp-modal{padding-left:calc(222px + env(safe-area-inset-left))}
+body:has(#jb-yt-wrap.active:not(.minimized)) #mp-modal{padding-left:calc(222px + env(safe-area-inset-left))}
 @media(max-width:600px){
  body:has(#mp-modal:not(.hidden)) #jb-yt-wrap.active{left:50%;transform:translateX(-50%)}
- body:has(#jb-yt-wrap.active) #mp-modal{padding:244px 8px 8px}
- body:has(#jb-yt-wrap.active) #mp-modal .mcard{max-height:calc(100dvh - 254px);overflow:auto}
+ body:has(#jb-yt-wrap.active:not(.minimized)) #mp-modal{padding:216px 8px 8px}
+ body:has(#jb-yt-wrap.active:not(.minimized)) #mp-modal .mcard{max-height:calc(100dvh - 226px);overflow:auto}
 }
 #jb-sync-btn{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:85;display:none;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(243,212,155,.65);background:linear-gradient(180deg,#e6c27a,#c79849);color:#230d12;font:600 13px 'Playfair Display', Georgia, serif;box-shadow:0 12px 32px rgba(0,0,0,.55);cursor:pointer;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 #jb-sync-btn.on{display:inline-flex}
@@ -13590,9 +13595,41 @@ const Jukebox = {
             clearTimeout(session.timer);
             session.player?.destroy();
         }
-        $('jb-yt-wrap').replaceChildren();
-        $('jb-yt-wrap').classList.remove('active');
+        const w = $('jb-yt-wrap');
+        w.replaceChildren();
+        w.classList.remove('active', 'minimized');
         this.hideSyncBtn();
+    },
+    setYTMinimized(min) {
+        const w = $('jb-yt-wrap');
+        const s = this.ytSession;
+        if (!w || !s) return;
+        s.minimized = Boolean(min);
+        w.classList.toggle('minimized', s.minimized);
+        if (s.minimized) {
+            // Pause YouTube when hidden to stay compliant with YouTube player visibility rules.
+            try { s.player?.pauseVideo?.(); } catch {}
+            $('jb-st').textContent = 'Эвхэгдсэн — нээх бол ♪ Бидний дуу дарна уу';
+        } else {
+            if (w.classList.contains('dragged')) {
+                const r = w.getBoundingClientRect();
+                const maxX = Math.max(6, innerWidth - w.offsetWidth - 6);
+                const maxY = Math.max(6, innerHeight - w.offsetHeight - 6);
+                w.style.left = Math.max(6, Math.min(maxX, r.left)) + 'px';
+                w.style.top = Math.max(6, Math.min(maxY, r.top)) + 'px';
+            }
+            if (s.requested && s.ready) {
+                try {
+                    if (MP.open && !MP.host && s.remoteSync && MP.rtt !== null) {
+                        const pos = s.remoteSync.pos + (performance.now() + MP.off - s.remoteSync.at) / 1000;
+                        const dur = s.player?.getDuration?.() || 0;
+                        if (pos >= 0 && (!dur || pos < dur)) s.player.seekTo(pos, true);
+                    }
+                    if (soundWanted) s.player?.unMute?.();
+                    s.player?.playVideo?.();
+                } catch {}
+            }
+        }
     },
     bindYTDrag(w, bar) {
         let drag = null;
@@ -13604,7 +13641,7 @@ const Jukebox = {
             w.style.right = 'auto';
         };
         bar.onpointerdown = (e) => {
-            if (e.target.closest?.('.jb-yt-close')) return;
+            if (e.target.closest?.('.jb-yt-close, .jb-yt-min')) return;
             e.preventDefault(); e.stopPropagation();
             const r = w.getBoundingClientRect();
             drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
@@ -13640,13 +13677,21 @@ const Jukebox = {
         const vid = this.parseYT(raw);
         if (!vid || this.ytSession?.vid === vid) return;
         this.clearYT();
-        const session = this.ytSession = {vid, ready:false, requested:false, loop:true};
+        const session = this.ytSession = {vid, ready:false, requested:false, loop:true, minimized:false};
         const w = $('jb-yt-wrap');
         const bar = document.createElement('div');
         bar.className = 'jb-yt-bar';
         const title = document.createElement('span');
         title.className = 'jb-yt-title';
         title.textContent = '⋮⋮ ♪ Бидний дуу';
+        const actions = document.createElement('span');
+        actions.className = 'jb-yt-actions';
+        const minBtn = document.createElement('button');
+        minBtn.type = 'button'; minBtn.className = 'jb-yt-min'; minBtn.title = 'Түр эвхэх'; minBtn.textContent = '—';
+        minBtn.onclick = (e) => {
+            e.stopPropagation();
+            this.setYTMinimized(true);
+        };
         const stop = document.createElement('button');
         stop.type = 'button'; stop.className = 'jb-yt-close'; stop.title = 'Дууг зогсоох'; stop.textContent = '✕';
         stop.onclick = (e) => {
@@ -13654,9 +13699,19 @@ const Jukebox = {
             if (session.lobby) this.lobbyStopped = true;
             this.stop(true);
         };
-        bar.append(title, stop);
+        actions.append(minBtn, stop);
+        bar.append(title, actions);
+        const stage = document.createElement('div');
+        stage.className = 'jb-yt-stage';
         const mount = document.createElement('div');
-        w.append(bar, mount);
+        stage.append(mount);
+        const pill = document.createElement('button');
+        pill.type = 'button'; pill.className = 'jb-yt-pill'; pill.title = 'Нээж үргэлжлүүлэх'; pill.textContent = '♪ Бидний дуу ▸';
+        pill.onclick = (e) => {
+            e.stopPropagation();
+            this.setYTMinimized(false);
+        };
+        w.append(bar, stage, pill);
         this.bindYTDrag(w, bar);
         const current = () => this.ytSession === session;
         const fail = () => {
