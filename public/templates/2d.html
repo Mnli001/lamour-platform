@@ -526,14 +526,14 @@ body.touch:not(.hud-clean) #hud-tr .ib.edit span{display:none}
     <button class="cb mclose" id="mp-close" aria-label="Хаах">✕</button>
     <div class="eyebrow" style="color:#9e6a46">Live Multiplayer</div>
     <h2 class="serif" id="mp-modal-title">Хоёулаа хамт орох</h2>
-    <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 8 оронтой кодоор холбогдоод хамт алхаж, бүжиглэж, бие биедээ үг бичээрэй. (Интернэттэй байх шаардлагатай)</p>
+    <p class="small" style="margin:0">Хоёр утас эсвэл компьютерээс 4 тэмдэгттэй кодоор холбогдоод хамт алхаж, бүжиглэж, бие биедээ үг бичээрэй. (Интернэттэй байх шаардлагатай)</p>
     <div class="box">
       <div class="row" style="align-items:center"><b style="font-size:13px">1. Өрөө үүсгэх</b><button class="pbtn dark" id="mp-create" style="max-width:130px;padding:8px">Код үүсгэх</button></div>
       <div id="mp-created" class="hidden" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><div><div class="small" style="margin:0">Таны код:</div><div id="mp-code" style="font-size:28px;font-weight:800;letter-spacing:.25em;color:#9e3b55">----</div></div><span id="mp-wait" class="chip">Хүлээж байна...</span></div>
     </div>
     <div class="box">
       <b style="font-size:13px">2. Хайртынхаа өрөөнд орох</b>
-      <div class="row" style="margin-top:8px"><input class="in" id="mp-join-code" maxlength="9" inputmode="numeric" placeholder="8 оронтой код" style="text-align:center;letter-spacing:.3em;font-weight:700"><button class="pbtn gold" id="mp-join" style="max-width:100px">Нэгдэх</button></div>
+      <div class="row" style="margin-top:8px"><input class="in" id="mp-join-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 тэмдэгт (жнь: K7M4)" style="text-align:center;letter-spacing:.28em;font-weight:700;text-transform:uppercase"><button class="pbtn gold" id="mp-join" style="max-width:100px">Нэгдэх</button></div>
     </div>
     <div id="mp-dis-wrap" class="hidden" style="text-align:center;margin-top:12px"><button class="chip alt" id="mp-dis">Холболтыг салгах</button></div>
   </div>
@@ -4652,9 +4652,9 @@ function closeRecorder() {
 
 /* ---------- multiplayer (PeerJS) ---------- */
 const MP = { peer: null, conn: null, open: false, state: null, host: false, last: 0, waitTimer: null, hello: false };
-// Room ids: the gift's own link plus an 8-digit code from crypto, so a room cannot be found by trying codes.
+// Room ids: the gift's own link plus a 4-char unambiguous alphanumeric code from crypto (32^4 = 1,048,576 per gift).
 function mpRoom(code) { const k = String(new URLSearchParams(location.search).get('slug') || data.slug || 'local').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) || 'local'; return 'lamour-2d-' + k + '-' + code; }
-function mpCode() { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(10000000 + (a[0] % 90000000)); }
+function mpCode() { const a = new Uint8Array(4), c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; crypto.getRandomValues(a); return Array.from(a, x => c[x & 31]).join(''); }
 // A partner's messages are checked before use: known type, bounded size, finite numbers only.
 function mpValid(d) {
     if (!d || typeof d !== 'object' || typeof d.t !== 'string' || d.t.length > 16) return false;
@@ -4838,8 +4838,8 @@ function setupMP() {
     };
     $('mp-join').onclick = () => {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
-        const code = $('mp-join-code').value.replace(/\D/g, '');
-        if (!/^\d{8}$/.test(code)) { showToast('8 оронтой кодоо оруулна уу'); return; }
+        const code = $('mp-join-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!/^[A-Z0-9]{4}$/.test(code)) { showToast('4 тэмдэгттэй кодоо оруулна уу'); return; }
         startJoin(code);
     };
     $('mp-dis').onclick = () => { if (MP.conn) MP.conn.close(); if (MP.peer) MP.peer.destroy(); mpReset(); $('mp-modal').classList.add('hidden'); };

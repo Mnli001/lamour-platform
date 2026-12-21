@@ -17,7 +17,7 @@ interface Room {
   touchedAt: number;
 }
 
-const ROOM_RE = /^lamour-(2d|3d)-[a-z0-9-]{1,40}-\d{8}$/;
+const ROOM_RE = /^lamour-(2d|3d)-[a-z0-9-]{1,40}-[A-Za-z0-9]{4,8}$/;
 const CID_RE = /^[a-z0-9]{6,32}$/i;
 const MAX_ROOMS = 500;
 const ROOM_IDLE_MS = 15 * 60_000;
