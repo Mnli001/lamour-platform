@@ -962,3 +962,59 @@ test('Retina walking buffer stays within budget while CSS dimensions stay unchan
   assert.equal(ratio(600,400),2);
   assert.equal(ratio(2560,1440),1);
 });
+
+test('gallery video keeps its cover through metadata and ignores stale decodes', () => {
+  const v = {videoWidth: 1280, videoHeight: 720, readyState: 1};
+  const m = {}, tex = {}, media = [m], fr = {picMat: {map: {}}};
+  let swaps = 0;
+  const reveal = runInNewContext(section('const revealVideo = () =>', "for (const event of ['loadeddata'") + 'revealVideo', {
+    i: 0, media, m, tex, v, fr, setFrameTexture(i, map) { fr.picMat.map = map; swaps++; },
+  });
+  reveal();
+  assert.equal(swaps, 0);
+  v.readyState = 2;
+  media[0] = null;
+  reveal();
+  assert.equal(swaps, 0);
+  media[0] = m;
+  reveal();
+  reveal();
+  assert.equal(swaps, 1);
+  assert.equal(fr.picMat.map, tex);
+});
+
+test('the intro clock waits for a choice and cannot accept the invitation itself', () => {
+  const advance = section('advance(dt) {\n        // The animation', 'update(dt, pos, look)');
+  assert.match(advance, /Math\.min\(22,/);
+  assert.doesNotMatch(advance, /this\.next\(|this\.joined\s*=\s*true/);
+});
+
+test('YouTube entry reuses the loaded player and only manual changes go to the peer', () => {
+  const calls = [], sent = [], nodes = {};
+  const player = {
+    unMute() { calls.push('sound'); },
+    playVideo() { calls.push('play'); },
+    seekTo() { calls.push('seek'); },
+  };
+  const ctx = {
+    $: id => nodes[id] ??= {classList: {add() {}}, getBoundingClientRect: () => ({width:200,top:0,bottom:236})},
+    document: {hidden:false}, innerHeight:390, soundWanted:true, Audio:{enabled:true},
+    MP:{open:true,send: msg => sent.push(msg)}, clearTimeout() {}, setTimeout() {},
+  };
+  const box = runInNewContext('({' + section('    startYT() {', '    render() {\n        const L =') + '})', ctx);
+  box.parseYT = x => x;
+  box.render = () => {};
+  box.prepareYT = vid => { box.ytSession ??= {vid, ready:true, player}; };
+  box.clearYT = () => { box.ytSession = null; };
+  box.prepareYT('initial');
+  const loaded = box.ytSession;
+  box.playYT('initial', false, Date.now(), true);
+  assert.equal(box.ytSession, loaded);
+  assert.deepEqual(calls, ['sound','play']);
+  assert.equal(sent.length, 0);
+  box.playYT('manual');
+  assert.equal(sent.length, 1);
+  box.playYT('remote', true, Date.now()-3000);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(calls.slice(-3), ['seek','sound','play']);
+});
