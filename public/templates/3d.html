@@ -12617,10 +12617,14 @@ function mpAttach(conn) {
         else if (d.t.startsWith('vo-')) VoiceSys.onChunk(d);
         else if (d.t === 'yt-time' && !MP.host && MP.rtt !== null) {
             const song = Jukebox.ytSession;
-            if (song?.playing && song.vid === d.vid && Number.isFinite(d.pos) && Number.isFinite(d.at)) {
-                const pos = d.pos + (performance.now() + MP.off - d.at) / 1000;
-                if (pos >= 0 && pos < song.player.getDuration() && Math.abs(song.player.getCurrentTime() - pos) > 0.45)
-                    song.player.seekTo(pos, true);
+            if (song && song.vid === d.vid && Number.isFinite(d.pos) && Number.isFinite(d.at)) {
+                song.remoteSync = { pos: d.pos, at: d.at };
+                if (song.playing && song.player?.getDuration) {
+                    const dur = song.player.getDuration();
+                    const pos = d.pos + (performance.now() + MP.off - d.at) / 1000;
+                    if (pos >= 0 && (!dur || pos < dur) && Math.abs(song.player.getCurrentTime() - pos) > 0.25)
+                        song.player.seekTo(pos, true);
+                }
             }
         }
         else if (d.t === 'bg-ready' || d.t === 'bg-start' || d.t === 'bg-sync') EntranceSong.receive(d);
@@ -12766,6 +12770,7 @@ function setupMP() {
         if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
         Music.prime();
         EntranceSong.prime();
+        Jukebox.primeYT();
     };
     $('mp-create').onclick = () => {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
@@ -13666,8 +13671,16 @@ const Jukebox = {
             if (!current() || !session.requested || session.playing || session.blocked) return;
             clearTimeout(session.timer);
             session.blocked = true;
-            $('jb-st').textContent = 'YouTube дээр ▶ дарж дуугаа асаана уу';
-            showToast($('jb-st').textContent);
+            $('jb-st').textContent = 'Дээрх «🎵 Бидний дууг асаах» товч эсвэл YouTube ▶ дарна уу';
+            let btn = $('jb-sync-btn');
+            if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.id = 'jb-sync-btn'; document.body.appendChild(btn); }
+            btn.textContent = '🎵 Бидний дууг асаах';
+            btn.onclick = () => {
+                this.hideSyncBtn();
+                if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
+                this.startYT();
+            };
+            btn.classList.add('on');
         };
         session.blockedPrompt = blocked;
         const install = () => {
@@ -13688,10 +13701,22 @@ const Jukebox = {
                         if (state === 1) {
                             clearTimeout(session.timer);
                             session.playing = true; session.blocked = false;
+                            this.hideSyncBtn();
                             if (soundWanted) session.player.unMute();
                             if (typeof EntranceSong !== 'undefined') EntranceSong.syncYTV();
                             Music.duck(true, 'jb');
                             $('jb-st').textContent = 'YouTube тоглож байна';
+                            if (MP.open && MP.host && session.player?.getCurrentTime) {
+                                const now = performance.now();
+                                session.lastSync = now;
+                                MP.send({t:'yt-time', vid:session.vid, pos:session.player.getCurrentTime(), at:now});
+                            } else if (MP.open && !MP.host && session.remoteSync && MP.rtt !== null) {
+                                const pos = session.remoteSync.pos + (performance.now() + MP.off - session.remoteSync.at) / 1000;
+                                const dur = session.player?.getDuration?.() || 0;
+                                if (pos >= 0 && (!dur || pos < dur) && Math.abs(session.player.getCurrentTime() - pos) > 0.25) {
+                                    try { session.player.seekTo(pos, true); } catch {}
+                                }
+                            }
                         } else if (state === 0) {
                             if (session.loop) { try { session.player.seekTo(0, true); session.player.playVideo(); } catch {} }
                             else this.stop('remote');
@@ -13717,6 +13742,20 @@ const Jukebox = {
             });
             this.ytApi.then(install).catch(() => { this.ytApi = null; fail(); });
         }
+    },
+    primeYT() {
+        const s = this.ytSession;
+        if (!s?.ready || s.requested || s.primed || !s.player?.playVideo) return;
+        s.primed = true;
+        try {
+            s.player.mute();
+            s.player.playVideo();
+            setTimeout(() => {
+                if (this.ytSession === s && !s.requested) {
+                    try { s.player.pauseVideo(); s.player.seekTo(0, true); } catch {}
+                }
+            }, 150);
+        } catch {}
     },
     startYT() {
         const s = this.ytSession;
@@ -26643,7 +26682,7 @@ function loop(frameTime) {
         if (now - MP.ping > (MP.rtt === null ? 500 : 4000)) { MP.ping = now; MP.send({ t:'pi', a:now }); }
         EntranceSong.tick();
         const song = Jukebox.ytSession;
-        if (MP.host && song?.playing && (!song.lastSync || now - song.lastSync > 4000)) {
+        if (MP.host && song?.playing && (!song.lastSync || now - song.lastSync > 2000)) {
             song.lastSync = now;
             MP.send({t:'yt-time', vid:song.vid, pos:song.player.getCurrentTime(), at:now});
         }
