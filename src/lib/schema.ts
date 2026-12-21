@@ -32,6 +32,8 @@ export interface MuseumData {
   avatar?: Avatar;
   speechAudio?: string | null;
   ytMusic?: string | null;
+  bgMusic?: string | null;
+  bgMusicName?: string | null;
   frames: Frame[];
   sculpt: Sculpture[];
 }

@@ -525,6 +525,8 @@ body:has(#jb-yt-wrap.active) #mp-modal{padding-left:calc(220px + env(safe-area-i
 }
 #jb-sync-btn{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:85;display:none;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(243,212,155,.65);background:linear-gradient(180deg,#e6c27a,#c79849);color:#230d12;font:600 13px 'Playfair Display', Georgia, serif;box-shadow:0 12px 32px rgba(0,0,0,.55);cursor:pointer;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 #jb-sync-btn.on{display:inline-flex}
+#bgm-unlock-btn{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:86;display:none;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;border:1px solid rgba(243,212,155,.7);background:rgba(28,11,17,.92);color:#f3d49b;font:600 12.5px system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(8px);cursor:pointer;white-space:nowrap}
+#bgm-unlock-btn.on{display:inline-flex}
 body.touch input,body.touch textarea,body.touch select{font-size:16px!important}
 @media (pointer:coarse){input,textarea,select{font-size:16px!important}}
 #jb .jb-own{margin-top:10px;display:flex;gap:8px}
@@ -1726,6 +1728,10 @@ body.story-ending #ending{left:auto;right:max(2.6vw,env(safe-area-inset-right));
       <div class="row" style="margin-top:8px"><button class="pbtn soft" id="q-high" style="margin:0">Өндөр</button><button class="pbtn soft" id="q-medium" style="margin:0">Дунд</button><button class="pbtn soft" id="q-low" style="margin:0">⚡ Хэмнэлттэй</button></div>
     </div>
     <div class="box">
+      <b style="font-size:13px">Хөгжим &amp; Дууны түвшин · <span id="vol-val">80%</span></b>
+      <div class="row" style="margin-top:8px;align-items:center;gap:10px"><input id="set-vol" type="range" min="0" max="100" step="5" value="80" style="flex:1;accent-color:#e8c27a"><button class="pbtn soft" id="set-mute" type="button" style="margin:0;white-space:nowrap">🔊 Асаалттай</button></div>
+    </div>
+    <div class="box">
       <b style="font-size:13px">Камерын мэдрэгч (Motion Sensitivity) · <span id="sens-val">1.0×</span></b>
       <div class="row" style="margin-top:8px;align-items:center"><input id="set-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" style="width:100%;accent-color:#e8c27a"></div>
     </div>
@@ -2111,6 +2117,9 @@ function matchesMuseumContract(data) {
   if (data.speechAudio !== undefined && data.speechAudio !== null && data.speechAudio !== "" && !isMediaURL(data.speechAudio)) return false;
   if (data.ytMusic !== undefined && data.ytMusic !== null && data.ytMusic !== "" && !isYouTubeRef(data.ytMusic) &&
       !(typeof data.ytMusic === "string" && /^\/api\/media\/[a-zA-Z0-9_-]{1,81}\.mp3(?:\?e=\d+&s=[\w-]+)?$/.test(data.ytMusic))) return false;
+  if (data.bgMusic !== undefined && data.bgMusic !== null && data.bgMusic !== "" &&
+      !(typeof data.bgMusic === "string" && /^\/api\/media\/[a-zA-Z0-9_-]{1,81}\.(mp3|m4a|ogg|wav)(?:\?e=\d+&s=[\w-]+)?$/.test(data.bgMusic))) return false;
+  if (data.bgMusicName !== undefined && data.bgMusicName !== null && (typeof data.bgMusicName !== "string" || data.bgMusicName.length > 120)) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");
@@ -6653,6 +6662,7 @@ const Film = {
     quietMusic(k) {
         if (Music.el && Music.on && !Music.ducked) Music.el.volume = Music.vol * k;
         if (Jukebox.el) Jukebox.el.volume = k;
+        if (typeof EntranceSong !== 'undefined' && EntranceSong.running) EntranceSong.setDuck(k < 0.95, 'film', clamp(k, 0.15, 1));
     }
 };
 async function handleFilmUpload(file) {
@@ -11011,12 +11021,17 @@ function fadeThen(fn, dur = 0.32) {
 }
 function setSound(on) {
     soundWanted = on;
-    if (EntranceSong.el) EntranceSong.el.muted = !on;
+    if (typeof EntranceSong !== 'undefined') {
+        EntranceSong.setMuted(!on);
+        if (on && EntranceSong.hasSong() && EntranceSong.running) Music.duck(true, 'entrance');
+    }
     if (Jukebox.ytSession?.ready) Jukebox.ytSession.player[on ? 'unMute' : 'mute']();
     Audio.setEnabled(on);
     Music.setOn(on);
     if (on && Dance.on) Music.duck(true, 'waltz');
     $('btn-sound').classList.toggle('on', on);
+    const sm = $('set-mute');
+    if (sm) sm.textContent = on ? '🔊 Асаалттай' : '🔇 Хаалттай';
 }
 function abToB64(ab) {
     const u = new Uint8Array(ab); let s = '';
@@ -11100,83 +11115,265 @@ function pickRole(r) {
 }
 // Keep signed media local. Peers exchange timing only, never URLs or audio files.
 const EntranceSong = {
-    el:null, running:false, timer:0, readySent:0, start:0, lastSync:0,
+    el: null, src: '', running: false, retry: false, timer: 0, readySent: 0, start: 0, lastSync: 0, lastHostSync: 0,
+    baseVol: (() => { try { const v = parseFloat(localStorage.getItem('lamour-bgm-vol')); return Number.isFinite(v) ? clamp(v, 0, 1) : 0.8; } catch { return 0.8; } })(),
+    duckOwners: new Map(), fadeTm: 0, lastDriftMs: 0, maxDriftMs: 0,
+    hasSong() { return Boolean(this.el && this.src); },
+    targetVol() {
+        if (!soundWanted) return 0;
+        let mult = 1;
+        for (const v of this.duckOwners.values()) if (v < mult) mult = v;
+        return clamp(this.baseVol * mult, 0, 1);
+    },
+    fadeTo(target, ms = 420) {
+        clearInterval(this.fadeTm);
+        const el = this.el;
+        if (!el) return;
+        const to = clamp(target, 0, 1);
+        if (ms <= 0) { try { el.volume = to; } catch {} return; }
+        const from = Number.isFinite(el.volume) ? el.volume : 0;
+        if (Math.abs(from - to) < 0.005) { try { el.volume = to; } catch {} return; }
+        const t0 = performance.now();
+        this.fadeTm = setInterval(() => {
+            const u = Math.min(1, (performance.now() - t0) / ms);
+            try { el.volume = clamp(from + (to - from) * u, 0, 1); } catch {}
+            if (u >= 1) { clearInterval(this.fadeTm); this.fadeTm = 0; }
+        }, 30);
+    },
+    setVolume(v) {
+        this.baseVol = clamp(Number(v), 0, 1);
+        try { localStorage.setItem('lamour-bgm-vol', String(this.baseVol)); } catch {}
+        if (this.el && this.running && !this.el.muted) this.fadeTo(this.targetVol(), 120);
+        if (typeof Music !== 'undefined') {
+            Music.vol = clamp(0.26 * (this.baseVol / 0.8), 0.02, 0.42);
+            if (Music.el && Music.on && !Music.ducked) try { Music.el.volume = Music.vol; } catch {}
+        }
+    },
+    setMuted(m) {
+        if (!this.el) return;
+        this.el.muted = Boolean(m);
+        if (!m && this.running) {
+            this.fadeTo(this.targetVol(), 260);
+            if (this.el.paused && this.start && performance.now() >= this.start) this.play();
+        }
+    },
+    setDuck(on, who = 'media', level = 0.18) {
+        const prev = this.duckOwners.get(who);
+        const next = on ? clamp(level, 0.15, 0.25) : undefined;
+        if (on) {
+            if (prev !== undefined && Math.abs(prev - next) < 0.01) return;
+            this.duckOwners.set(who, next);
+        } else {
+            if (!this.duckOwners.has(who)) return;
+            this.duckOwners.delete(who);
+        }
+        if (this.el && this.running && soundWanted) this.fadeTo(this.targetVol(), on ? 380 : 680);
+    },
+    showUnlockBtn(show) {
+        let btn = $('bgm-unlock-btn');
+        if (show) {
+            if (!btn) {
+                btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = 'bgm-unlock-btn';
+                btn.textContent = '🎵 Арын ая асаах';
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
+                    this.retry = false;
+                    this.showUnlockBtn(false);
+                    this.play();
+                };
+                document.body.appendChild(btn);
+            }
+            btn.classList.add('on');
+        } else if (btn) {
+            btn.classList.remove('on');
+        }
+    },
     prepare(url) {
         if (!url?.startsWith('/api/media/')) return;
+        if (this.el && this.src === url) return;
+        if (this.el) {
+            clearTimeout(this.timer); clearInterval(this.fadeTm);
+            try { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); } catch {}
+            this.el.onplaying = null; this.el.onerror = null;
+        }
+        this.src = url;
         const el = this.el = new window.Audio();
-        el.preload = 'auto'; el.loop = true;
-        el.onplaying = () => { if (this.running) Music.duck(true, 'entrance'); };
+        el.preload = 'auto';
+        el.loop = true;
+        el.playsInline = true;
+        el.setAttribute('playsinline', '');
+        el.volume = 0;
+        el.onplaying = () => {
+            if (!this.running) return;
+            this.retry = false;
+            this.showUnlockBtn(false);
+            Music.duck(true, 'entrance');
+        };
         el.onerror = () => { this.stop(); showToast('Ая ачаалагдсангүй.'); };
         el.src = url;
+        try { el.load(); } catch {}
     },
     prime() {
         const el = this.el;
         if (!el || this.running) return;
         // Unlock playback inside the room create/join gesture, without audible lobby music.
         el.muted = true;
-        el.play().then(() => { if (!this.running) el.pause(); }).catch(() => {});
+        const p = el.play();
+        if (p && p.then) p.then(() => { if (!this.running) { el.pause(); el.currentTime = 0; } }).catch(() => {});
     },
     enter() {
-        if (!this.el || this.running) return;
+        if (!this.hasSong() || this.running) return;
         this.running = true;
-        if (!MP.open) this.play();
-        else {
-            this.timer = setTimeout(() => { if (!this.start) this.play(); }, 10000);
+        // Immediately silence built-in piano/Chopin so there is never any double music.
+        Music.duck(true, 'entrance');
+        if (!MP.open) {
+            this.start = performance.now();
+            this.play();
+        } else {
+            this.timer = setTimeout(() => {
+                if (this.running && !this.start) {
+                    this.start = performance.now();
+                    this.play();
+                }
+            }, 4000);
             this.tick();
         }
+    },
+    expectedPos(now = performance.now()) {
+        const el = this.el;
+        if (!el || !this.start) return 0;
+        const elapsed = Math.max(0, (now - this.start) / 1000);
+        return Number.isFinite(el.duration) && el.duration > 0 ? (elapsed % el.duration) : elapsed;
     },
     play() {
         const el = this.el;
         if (!el || !this.running) return;
+        if (!this.start) this.start = performance.now();
         el.muted = !soundWanted;
-        if (el.readyState) el.currentTime = Math.max(0, (performance.now() - (this.start || performance.now())) / 1000);
-        el.play().then(() => { if (this.running) Music.duck(true, 'entrance'); }).catch(() => {
-            if (this.running) this.retry = true;
-        });
+        el.playbackRate = 1.0;
+        if (el.readyState >= 1) {
+            const pos = this.expectedPos();
+            if (Math.abs((el.currentTime || 0) - pos) > 0.08) {
+                try { el.currentTime = pos; } catch {}
+            }
+        }
+        try { el.volume = 0; } catch {}
+        const p = el.play();
+        const onOk = () => {
+            if (!this.running) return;
+            this.retry = false;
+            this.showUnlockBtn(false);
+            Music.duck(true, 'entrance');
+            this.fadeTo(this.targetVol(), 550);
+        };
+        const onFail = () => {
+            if (!this.running) return;
+            this.retry = true;
+            this.showUnlockBtn(true);
+        };
+        if (p && p.then) p.then(onOk).catch(onFail);
+        else onOk();
     },
     schedule(time) {
         clearTimeout(this.timer);
         this.start = time;
-        this.timer = setTimeout(() => this.play(), Math.max(0, time - performance.now()));
+        const delay = time - performance.now();
+        if (delay <= 20) this.play();
+        else this.timer = setTimeout(() => this.play(), delay);
     },
     receive(d) {
-        if (!MP.open || !this.running) return;
-        if (d.t === 'bg-ready' && MP.host && this.el.readyState >= 3) {
-            if (!this.start) this.schedule(performance.now() + 900);
-            MP.send({ t:'bg-start', at:this.start });
-        } else if (d.t === 'bg-start' && !MP.host && !this.start && Number.isFinite(d.at)) {
-            const at = d.at - MP.off;
-            if (Math.abs(at - performance.now()) < 5000) this.schedule(at);
+        if (!MP.open || !this.running || !this.el) return;
+        if (d.t === 'bg-ready' && MP.host && this.el.readyState >= 2) {
+            if (!this.start) this.schedule(performance.now() + 700);
+            MP.send({ t: 'bg-start', at: this.start });
+        } else if ((d.t === 'bg-start' || d.t === 'bg-sync') && !MP.host && Number.isFinite(d.at)) {
+            const localStart = d.at - MP.off;
+            if (!this.start) {
+                // Supports synchronized start, late joiners, and reconnects without restarting at 0:00.
+                this.schedule(localStart);
+            } else {
+                this.start = localStart;
+                if (this.el.paused && !this.retry && performance.now() >= this.start) this.play();
+                else this.syncDrift(performance.now());
+            }
+        }
+    },
+    syncDrift(now = performance.now()) {
+        const el = this.el;
+        if (!el || !this.running || !this.start || now < this.start || el.paused || !Number.isFinite(el.duration) || el.duration <= 0) return;
+        const dur = el.duration;
+        const expected = ((now - this.start) / 1000) % dur;
+        let diff = expected - el.currentTime;
+        if (diff > dur / 2) diff -= dur;
+        else if (diff < -dur / 2) diff += dur;
+        const absMs = Math.abs(diff) * 1000;
+        this.lastDriftMs = Math.round(absMs);
+        if (absMs > this.maxDriftMs) this.maxDriftMs = Math.round(absMs);
+        if (absMs > 220) {
+            try { el.currentTime = expected; } catch {}
+            el.playbackRate = 1.0;
+        } else if (absMs > 45) {
+            el.playbackRate = clamp(1.0 + diff * 0.35, 0.96, 1.04);
+        } else if (el.playbackRate !== 1.0) {
+            el.playbackRate = 1.0;
         }
     },
     tick() {
-        if (!this.running || !MP.open) return;
+        if (!this.running || !MP.open || !this.el) return;
         const now = performance.now();
-        if (!this.start && !MP.host && this.el.readyState >= 3 && MP.rtt !== null && now - this.readySent > 450) {
-            this.readySent = now; MP.send({t:'bg-ready'});
+        if (!this.start && !MP.host && this.el.readyState >= 2 && MP.rtt !== null && now - this.readySent > 400) {
+            this.readySent = now;
+            MP.send({ t: 'bg-ready' });
         }
-        if (this.start && now > this.start && now - this.lastSync > 2500 && !this.el.paused && this.el.duration > 0) {
+        if (MP.host && this.start && now - this.lastHostSync > 4000) {
+            this.lastHostSync = now;
+            MP.send({ t: 'bg-sync', at: this.start });
+        }
+        if (this.start && now > this.start && now - this.lastSync > 850) {
             this.lastSync = now;
-            const pos = ((now - this.start) / 1000) % this.el.duration;
-            if (Math.abs(this.el.currentTime - pos) > 0.25) this.el.currentTime = pos;
+            this.syncDrift(now);
         }
+    },
+    onResumeVisible() {
+        if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
+        if (!this.running || !this.el || !this.start) return;
+        const now = performance.now();
+        if (now < this.start) return;
+        if (this.el.paused && !this.retry) this.play();
+        else this.syncDrift(now);
+    },
+    getSyncStats() {
+        return { running: this.running, start: this.start, lastDriftMs: this.lastDriftMs, maxDriftMs: this.maxDriftMs, playbackRate: this.el?.playbackRate ?? 1 };
     },
     stop() {
         clearTimeout(this.timer);
-        this.el?.pause();
+        clearInterval(this.fadeTm);
+        this.fadeTm = 0;
+        if (this.el) { try { this.el.pause(); this.el.playbackRate = 1.0; } catch {} }
         this.running = this.retry = false;
         this.start = 0;
+        this.duckOwners.clear();
+        this.showUnlockBtn(false);
         Music.duck(false, 'entrance');
     }
 };
-document.addEventListener('click', () => {
-    if (EntranceSong.retry) { EntranceSong.retry = false; EntranceSong.play(); }
-}, true);
+const _unlockEntranceSong = () => {
+    if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
+    if (EntranceSong.retry) { EntranceSong.retry = false; EntranceSong.showUnlockBtn(false); EntranceSong.play(); }
+};
+document.addEventListener('pointerdown', _unlockEntranceSong, { capture: true, passive: true });
+document.addEventListener('click', _unlockEntranceSong, true);
 
 function enterMuseum(opts) {
     if ($('title').classList.contains('out')) return;
     if (IS_TOUCH) { Cam.dist = Cam.distT = 3.2; }
-    Audio.init(); setSound(true);
+    Audio.init();
+    if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
+    if (EntranceSong.hasSong()) Music.duck(true, 'entrance');
+    setSound(true);
     me = selectedRole === 'her' ? HER : HIM; partner = me === HIM ? HER : HIM;
     refreshSkillBtn();
     $('title').classList.add('out');
@@ -12412,7 +12609,7 @@ function mpAttach(conn) {
                     song.player.seekTo(pos, true);
             }
         }
-        else if (d.t === 'bg-ready' || d.t === 'bg-start') EntranceSong.receive(d);
+        else if (d.t === 'bg-ready' || d.t === 'bg-start' || d.t === 'bg-sync') EntranceSong.receive(d);
         else if (d.t === 'pi' && Number.isFinite(d.a)) MP.send({ t: 'po', a: d.a, b: performance.now() });
         else if (d.t === 'po' && Number.isFinite(d.a) && Number.isFinite(d.b)) { const rtt = performance.now() - d.a; if (rtt >= 0 && rtt < 3000 && (MP.rtt === null || rtt <= MP.rtt)) { MP.rtt = rtt; MP.off = d.b - (d.a + rtt / 2); } }
     });
@@ -15903,8 +16100,9 @@ function setupUI() {
     $('i-prev').onclick = () => inspectStep(-1);
     $('i-next').onclick = () => inspectStep(1);
     $('i-sound').onclick = () => { if(isStoryPaused()) return; const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { m.el.muted = !m.el.muted; if (!m.el.muted) m.el.play().catch(() => { }); updateSoundBtn(); } };
-    $('letter-voice').onplay=()=>Music.duck(true, 'voice');
-    $('letter-voice').onpause=()=>Music.duck(false, 'voice');
+    $('letter-voice').onplay=()=>{ Music.duck(true, 'voice'); EntranceSong.setDuck(true, 'voice', 0.18); };
+    $('letter-voice').onpause=()=>{ Music.duck(false, 'voice'); EntranceSong.setDuck(false, 'voice'); };
+    $('letter-voice').onended=()=>{ Music.duck(false, 'voice'); EntranceSong.setDuck(false, 'voice'); };
     $('ending-photo').onclick=requestShot;
     $('l-close').onclick = () => Tour.on ? tourRun() : closeLetter();
     $('letter').addEventListener('click', e => { if (e.target.id === 'letter' && !Tour.on) closeLetter(); });
@@ -16417,10 +16615,13 @@ async function boot() {
     await loadData();
     refreshNames();
     if (ENGINE_MODE) return startEngineMode();
-    // Load the player alongside the scene, before the entry gesture.
-    if (data.ytMusic?.startsWith('/api/media/')) EntranceSong.prepare(data.ytMusic);
-    else if (Jukebox.parseYT(data.ytMusic)) {
-        // Only explicit playback should open a visible video over the game.
+    // Load the background audio alongside the scene, before the entry gesture.
+    const bgUrl = (typeof data.bgMusic === 'string' && data.bgMusic.startsWith('/api/media/'))
+        ? data.bgMusic
+        : ((typeof data.ytMusic === 'string' && data.ytMusic.startsWith('/api/media/')) ? data.ytMusic : '');
+    if (bgUrl) EntranceSong.prepare(bgUrl);
+    if (Jukebox.parseYT(data.ytMusic)) {
+        // Keep YouTube strictly as an explicit user-triggered Jukebox video action.
         $('jb-yt-in').value = data.ytMusic;
     }
     try { await Promise.race([Promise.all([document.fonts.load('400 24px "Playfair Display"'), document.fonts.load('600 28px "Playfair Display"'), document.fonts.load('italic 700 48px "Playfair Display"')]), sleep(750)]); } catch (e) { }
@@ -21955,11 +22156,12 @@ const GazeboScene = {
     duckBGM(on) {
         if (this.ducked === on) return;
         this.ducked = on;
-        if (Music.el && Music.on) {
+        if (typeof EntranceSong !== 'undefined' && EntranceSong.running) EntranceSong.setDuck(on, 'story', 0.18);
+        if (Music.el && Music.on && !Music.ducked) {
             if (on) {
                 this._prevVol = Music.vol;
                 Music.fade(Music.vol * 0.20, 650);
-            } else if (!Music.ducked) {
+            } else {
                 Music.fade(this._prevVol || Music.vol, 1100);
             }
         }
@@ -27657,12 +27859,16 @@ const Phase10 = (() => {
                 if (m && m.type === 'video' && m.el && !m.el.paused && !m.el.muted) { vidOn = true; break; }
             }
         }
-        const target = (voiceOn || vidOn) ? 0.22 : 1.0;
+        const duckActive = voiceOn || vidOn;
+        const target = duckActive ? 0.18 : 1.0;
         duckLevel = damp(duckLevel, target, 4.5, dt);
+        if (typeof EntranceSong !== 'undefined' && EntranceSong.running) {
+            EntranceSong.setDuck(duckActive, 'media', 0.18);
+        }
         if (Audio && Audio.music && Audio.ctx) {
             Audio.music.gain.setTargetAtTime(0.32 * duckLevel, Audio.ctx.currentTime, 0.12);
         }
-        if (typeof Music !== 'undefined' && Music.el && Music.on) {
+        if (typeof Music !== 'undefined' && Music.el && Music.on && !Music.ducked) {
             Music.el.volume = clamp((Music.vol || 0.26) * duckLevel, 0.04, 0.35);
         }
     }
@@ -27753,6 +27959,24 @@ const Phase10 = (() => {
             const outdoors = !(Math.abs(me.root.position.x) < 17.5 && me.root.position.z > -22.5 && me.root.position.z < 25.5);
             windGain.gain.setTargetAtTime(outdoors ? 0.018 * duckLevel : 0.001, Audio.ctx.currentTime, 0.4);
         }
+    }
+
+    // Wire Audio Volume & Mute controls in #set-modal
+    const vl = $('set-vol'), vv = $('vol-val'), sm = $('set-mute');
+    if (vl && typeof EntranceSong !== 'undefined') {
+        const initPct = Math.round(EntranceSong.baseVol * 100);
+        vl.value = String(initPct);
+        if (vv) vv.textContent = initPct + '%';
+        vl.oninput = () => {
+            const pct = clamp(parseInt(vl.value, 10) || 0, 0, 100);
+            if (vv) vv.textContent = pct + '%';
+            EntranceSong.setVolume(pct / 100);
+            if (pct > 0 && !soundWanted) setSound(true);
+        };
+    }
+    if (sm) {
+        sm.textContent = soundWanted ? '🔊 Асаалттай' : '🔇 Хаалттай';
+        sm.onclick = () => setSound(!soundWanted);
     }
 
     // Wire Motion Sensitivity slider in #set-modal
@@ -27926,7 +28150,10 @@ const Phase12Opt = (() => {
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) { frames = 0; lastSampleMs = performance.now(); }
+            if (!document.hidden) {
+                frames = 0; lastSampleMs = performance.now();
+                if (typeof EntranceSong !== 'undefined') EntranceSong.onResumeVisible();
+            }
         }, { passive: true });
 
         // Clean audio & video teardown on pagehide / tab close (prevent iOS Safari/in-app memory leaks)
@@ -27934,6 +28161,7 @@ const Phase12Opt = (() => {
             try {
                 if (Array.isArray(media)) media.forEach(m => { if (m && m.el && m.el.pause) m.el.pause(); });
                 const lv = $('letter-voice'); if (lv && lv.pause) lv.pause();
+                if (typeof EntranceSong !== 'undefined' && EntranceSong.el) EntranceSong.el.pause();
                 if (typeof Music !== 'undefined' && Music.el) Music.el.pause();
                 if (Audio && Audio.ctx && Audio.ctx.state !== 'closed') Audio.ctx.close().catch(() => {});
             } catch {}

@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { PRICES_MNT, type MuseumData, type Role } from "@/lib/schema";
 import { LETTER_PRESETS, TIER_CARDS } from "./constants";
 import { renameCouple, type CheckItem } from "./logic";
@@ -144,8 +144,38 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
   );
 }
 
+/** Format seconds as MM:SS for audio duration display. */
+function fmtAudioDuration(sec: number | null): string {
+  if (sec === null || !Number.isFinite(sec) || sec <= 0) return "";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 /** Names (the gift link follows them), the start date and who gives the gift. */
 export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { draft: MuseumData; setDraft: SetDraft; uploadSong: (file: File) => void; songProgress: number | null }) {
+  const [songDuration, setSongDuration] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const legacyMp3 = typeof draft.ytMusic === "string" && draft.ytMusic.startsWith("/api/media/") ? draft.ytMusic : "";
+  const activeBgAudio = draft.bgMusic || legacyMp3;
+  const activeBgName = draft.bgMusicName || (activeBgAudio ? "Арын ая (MP3)" : "");
+  const youtubeLink = legacyMp3 ? "" : (draft.ytMusic ?? "");
+
+  function removeBgAudio() {
+    setSongDuration(null);
+    setDraft((p) => {
+      const hasLegacy = typeof p.ytMusic === "string" && p.ytMusic.startsWith("/api/media/");
+      return {
+        ...p,
+        bgMusic: "",
+        bgMusicName: "",
+        // Never remove a user's saved YouTube link; only clear legacy MP3 path
+        ...(hasLegacy ? { ytMusic: "" } : {}),
+      };
+    });
+  }
+
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -175,31 +205,118 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
         </div>
       </div>
 
-      <div>
-        {draft.tier === "3d" && <div className="mb-4">
-          <label className={fieldLabel} htmlFor="entrance-song">🎵 Арын ая · MP3</label>
-          <input className={input} id="entrance-song" type="file" accept=".mp3,audio/mpeg" disabled={songProgress !== null}
-            onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) uploadSong(file); }} />
-          <p className="text-xs text-mute mt-2" aria-live="polite">{songProgress !== null ? `Хуулж байна ${songProgress}%` :
-            "10 МБ хүртэл. Тоглуулагч харагдахгүй. Файл сонговол өмнөх ая эсвэл YouTube линкийг солино."}</p>
-        </div>}
-        {draft.ytMusic?.startsWith("/api/media/") ? <div className="flex items-center gap-2">
-          <audio controls preload="none" className="min-w-0 flex-1" src={draft.ytMusic} />
-          <button type="button" disabled={songProgress !== null} onClick={() => setDraft(p => ({ ...p, ytMusic: "" }))}>Ая хасах</button>
-        </div> : <>
-        <label className={fieldLabel}>YouTube линк {draft.tier === "3d" ? "(пянз тоглуулагчаас дарж үзнэ)" : "(тоглуулагчтай)"}</label>
-        <input
-          type="text"
-          disabled={songProgress !== null} value={draft.ytMusic ?? ""}
-          onChange={(e) => setDraft((p) => ({ ...p, ytMusic: e.target.value.trim() }))}
-          maxLength={256}
-          className={input}
-          placeholder="https://youtu.be/... эсвэл YouTube линк хуулна уу"
-          autoComplete="off"
-        />
-        <p className="text-[11px] text-mute mt-1 leading-snug">
-          YouTube сонговол видео дэлгэц дээр харагдана. Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ.
-        </p></>}
+      <div className="space-y-4">
+        {draft.tier === "3d" && (
+          <div className="rounded-xl border border-gilt/25 bg-black/30 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-[#f4ede1]" htmlFor="entrance-song">
+                🎵 Арын ая · MP3 (Үндсэн сонголт)
+              </label>
+              <span className="text-[11px] text-gilt-hi">10 МБ хүртэл · Popup гарахгүй</span>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              className={activeBgAudio ? "sr-only" : input}
+              id="entrance-song"
+              type="file"
+              accept=".mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav"
+              disabled={songProgress !== null}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) {
+                  setSongDuration(null);
+                  uploadSong(file);
+                }
+              }}
+            />
+
+            {songProgress !== null && (
+              <div className="space-y-1.5" aria-live="polite">
+                <div className="flex items-center justify-between text-xs text-gilt-hi">
+                  <span>Арын ая хуулж байна...</span>
+                  <span className="tabular-nums font-medium">{songProgress}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-gilt transition-all duration-150"
+                    style={{ width: `${Math.max(4, Math.min(100, songProgress))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeBgAudio ? (
+              <div className="space-y-2.5 rounded-lg border border-white/10 bg-black/40 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[#f4ede1] truncate" title={activeBgName}>
+                      {activeBgName}
+                    </div>
+                    <div className="text-[11px] text-mute">
+                      {songDuration ? `Үргэлжлэх хугацаа: ${fmtAudioDuration(songDuration)}` : "Тоглоомд ороход автоматаар давтагдан эгшиглэнэ"}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={songProgress !== null}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-gilt/40 text-gilt-hi hover:bg-gilt/15 disabled:opacity-50 cursor-pointer"
+                    >
+                      Солих
+                    </button>
+                    <button
+                      type="button"
+                      disabled={songProgress !== null}
+                      onClick={removeBgAudio}
+                      className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-rose-300/35 text-rose-200 hover:bg-rose-400/15 disabled:opacity-50 cursor-pointer"
+                    >
+                      Устгах
+                    </button>
+                  </div>
+                </div>
+                <audio
+                  key={activeBgAudio}
+                  controls
+                  preload="metadata"
+                  className="w-full h-9"
+                  src={activeBgAudio}
+                  onLoadedMetadata={(e) => {
+                    const d = e.currentTarget.duration;
+                    if (Number.isFinite(d) && d > 0) setSongDuration(d);
+                  }}
+                />
+              </div>
+            ) : (
+              <p className="text-[11px] text-mute leading-snug">
+                MP3 оруулбал музейд орох товч дарахад шууд арын хөгжим болж эгшиглэнэ (видео цонх гарахгүй). Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ.
+              </p>
+            )}
+          </div>
+        )}
+
+        <div>
+          <label className={fieldLabel}>
+            YouTube линк {draft.tier === "3d" ? "(сонголттой — пянз тоглуулагчаас дарж үзнэ)" : "(тоглуулагчтай)"}
+          </label>
+          <input
+            type="text"
+            disabled={songProgress !== null}
+            value={youtubeLink}
+            onChange={(e) => setDraft((p) => ({ ...p, ytMusic: e.target.value.trim() }))}
+            maxLength={256}
+            className={input}
+            placeholder="https://youtu.be/... эсвэл YouTube линк хуулна уу"
+            autoComplete="off"
+          />
+          <p className="text-[11px] text-mute mt-1 leading-snug">
+            {draft.tier === "3d"
+              ? "Арын MP3 аянаас тусдаа хадгалагдана. Пянз тоглуулагч дээр очоод өөрөө дарсан үед л YouTube видео нээгдэнэ."
+              : "YouTube сонговол видео дэлгэц дээр харагдана. Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ."}
+          </p>
+        </div>
       </div>
     </>
   );

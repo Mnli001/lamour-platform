@@ -74,15 +74,26 @@ export default function StudioEditor({
   const [songProgress, setSongProgress] = useState<number | null>(null);
   const uploading = media.isUploadingAny || songProgress !== null;
   async function uploadSong(file: File) {
-    if (!/\.mp3$/i.test(file.name) || !file.size || file.size > MAX_AUDIO) {
-      notify("error", "10 МБ хүртэлх MP3 файл сонгоорой.");
+    if (!/\.(mp3|m4a|ogg|wav)$/i.test(file.name) || !file.size || file.size > MAX_AUDIO) {
+      notify("error", "10 МБ хүртэлх MP3 (эсвэл M4A/OGG/WAV) аудио файл сонгоорой.");
       return;
     }
+    const cleanName = file.name.replace(/\.(mp3|m4a|ogg|wav)$/i, "").trim().slice(0, 120) || "Арын ая";
     setSongProgress(0);
     try {
       const url = await uploadAudioToServer(file, draft.id, editToken, setSongProgress);
-      setDraft(prev => prev.id === draft.id ? { ...prev, ytMusic: url } : prev);
-      notify("ok", "Ая орлоо. Нийтэлсэн бэлэгтээ оруулахын тулд өөрчлөлтөө хадгалаарай.");
+      setDraft(prev => {
+        if (prev.id !== draft.id) return prev;
+        // Preserve any saved YouTube link; only clear ytMusic if it was a legacy MP3 path
+        const legacyMp3InYt = typeof prev.ytMusic === "string" && prev.ytMusic.startsWith("/api/media/");
+        return {
+          ...prev,
+          bgMusic: url,
+          bgMusicName: cleanName,
+          ...(legacyMp3InYt ? { ytMusic: "" } : {}),
+        };
+      });
+      notify("ok", "Арын ая орлоо. Хадгалаад нийтэлсний дараа музейд шууд эгшиглэнэ.");
     } catch (err) {
       notify("error", err instanceof Error ? err.message : "Ая хуулж чадсангүй.");
     } finally {

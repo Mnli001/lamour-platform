@@ -133,6 +133,9 @@ export function matchesMuseumContract(data) {
   if (data.speechAudio !== undefined && data.speechAudio !== null && data.speechAudio !== "" && !isMediaURL(data.speechAudio)) return false;
   if (data.ytMusic !== undefined && data.ytMusic !== null && data.ytMusic !== "" && !isYouTubeRef(data.ytMusic) &&
       !(typeof data.ytMusic === "string" && /^\/api\/media\/[a-zA-Z0-9_-]{1,81}\.mp3(?:\?e=\d+&s=[\w-]+)?$/.test(data.ytMusic))) return false;
+  if (data.bgMusic !== undefined && data.bgMusic !== null && data.bgMusic !== "" &&
+      !(typeof data.bgMusic === "string" && /^\/api\/media\/[a-zA-Z0-9_-]{1,81}\.(mp3|m4a|ogg|wav)(?:\?e=\d+&s=[\w-]+)?$/.test(data.bgMusic))) return false;
+  if (data.bgMusicName !== undefined && data.bgMusicName !== null && (typeof data.bgMusicName !== "string" || data.bgMusicName.length > 120)) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");
