@@ -95,3 +95,13 @@ for (const tier of tiers) {
     assert.equal(host(tier).live.isolated, false);
   });
 }
+
+test("3D entrance song accepts uploaded MP3 and signed playback URLs but not arbitrary media", () => {
+  const valid = ytMusic => matchesMuseumContract({ ...gift("3d"), ytMusic });
+  const song = "/api/media/1777777777777-abcdef0123456789.mp3";
+  assert.ok(valid(song));
+  assert.ok(valid(song + "?e=1800000000&s=" + "a".repeat(64)));
+  assert.ok(valid("https://youtu.be/abcdefghijk"));
+  for (const url of ["https://example.org/song.mp3", "/api/media/../song.mp3", "/api/media/test.jpg"])
+    assert.equal(valid(url), false);
+});

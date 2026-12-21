@@ -715,3 +715,9 @@ test("storage rollback (REAL R2): --pull brings R2-only files back to the volume
   if (r2.skip) return t.skip(r2.skip);
   try { await pullScenario(r2, r2.cfg); } finally { await r2.close(); }
 });
+
+test("entrance song and letter recording retain independent media ownership", () => {
+  const song = guard.newMediaName(".mp3"), letter = guard.newMediaName(".m4a");
+  assert.deepEqual(guard.mediaNamesIn({ speechAudio: "/api/media/" + letter, ytMusic: "/api/media/" + song }), [letter, song]);
+  assert.deepEqual(guard.mediaNamesIn({ ytMusic: "https://youtu.be/abcdefghijk" }), []);
+});

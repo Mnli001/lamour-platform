@@ -19,14 +19,16 @@ export function newMediaName(ext: string): string {
 }
 
 /** The stored names a museum's frames and speech audio point at (only this site's own media). */
-export function mediaNamesIn(draft: { frames?: { mediaUrl?: string | null }[]; speechAudio?: string | null }): string[] {
+export function mediaNamesIn(draft: { frames?: { mediaUrl?: string | null }[]; speechAudio?: string | null; ytMusic?: string | null }): string[] {
   const names = new Set<string>();
   for (const f of draft.frames || []) {
     const m = /^\/api\/media\/([^/?#]+)$/.exec(f?.mediaUrl || "");
     if (m && isMediaName(m[1])) names.add(m[1]);
   }
-  const speech = /^\/api\/media\/([^/?#]+)$/.exec(draft.speechAudio || "");
-  if (speech && isMediaName(speech[1])) names.add(speech[1]);
+  for (const audio of [draft.speechAudio, draft.ytMusic]) {
+    const match = /^\/api\/media\/([^/?#]+)$/.exec(audio || "");
+    if (match && isMediaName(match[1])) names.add(match[1]);
+  }
   return [...names];
 }
 

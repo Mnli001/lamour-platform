@@ -28,7 +28,7 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-async function uploadAudioToServer(
+export async function uploadAudioToServer(
   file: File,
   museumId: string,
   editToken: string,

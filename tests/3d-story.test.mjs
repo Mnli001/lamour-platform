@@ -998,7 +998,7 @@ test('YouTube entry reuses the loaded player and only manual changes go to the p
   };
   const ctx = {
     $: id => nodes[id] ??= {classList: {add() {}}, getBoundingClientRect: () => ({width:200,top:0,bottom:236})},
-    document: {hidden:false}, innerHeight:390, soundWanted:true, Audio:{enabled:true},
+    EntranceSong: {running:false}, document: {hidden:false}, innerHeight:390, soundWanted:true, Audio:{enabled:true},
     MP:{open:true,send: msg => sent.push(msg)}, clearTimeout() {}, setTimeout() {},
   };
   const box = runInNewContext('({' + section('    startYT() {', '    render() {\n        const L =') + '})', ctx);

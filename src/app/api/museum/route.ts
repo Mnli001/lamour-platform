@@ -41,6 +41,7 @@ function withSignedMedia(m: MuseumData): MuseumData {
   return {
     ...m,
     frames: m.frames.map(f => (f.mediaUrl ? { ...f, mediaUrl: signMediaUrl(f.mediaUrl) } : f)),
+    ...(m.ytMusic?.startsWith("/api/media/") ? { ytMusic: signMediaUrl(m.ytMusic) } : {}),
     ...(m.speechAudio ? { speechAudio: signMediaUrl(m.speechAudio) } : {}),
   } as MuseumData;
 }

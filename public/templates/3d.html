@@ -559,7 +559,7 @@ body.dining #prompt,body.dining #joy,body.dining #act,body.dining #help,body.din
 
 /* ---------- Clean, Labeled HUD & Intuitive Controls ---------- */
 #help,#joy-hint{display:none!important}
-body.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-photo):not(#btn-voice){display:none!important}
+body.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-photo):not(#btn-voice):not(#btn-skill):not(#btn-emote){display:none!important}
 body.hud-clean #hud-tr .ib .ib-lbl{display:none}
 body.hud-clean #hud-tr #btn-map{width:auto;padding:0 12px;gap:6px}
 body.hud-clean #hud-tr #btn-map .ib-lbl{display:inline;font-size:12px;font-weight:600;color:#f6e4c8;letter-spacing:.01em}
@@ -777,8 +777,8 @@ body.hud-clean #hud-tr {
   right:max(14px, env(safe-area-inset-right));
   display:flex!important; flex-direction:row!important; align-items:center!important; gap:6px!important;
 }
-body.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-photo):not(#btn-voice) { display:none!important; }
-body.hud-clean #hud-tr #btn-photo, body.hud-clean #hud-tr #btn-voice {
+body.hud-clean #hud-tr > *:not(#btn-hud-toggle):not(#btn-photo):not(#btn-voice):not(#btn-skill):not(#btn-emote) { display:none!important; }
+body.hud-clean #hud-tr :is(#btn-photo,#btn-voice,#btn-emote,#btn-skill) {
   display:inline-flex!important; align-items:center; justify-content:center;
   width:44px!important; height:44px!important; min-width:44px!important; min-height:44px!important;
   padding:0!important; border-radius:999px!important; pointer-events:auto;
@@ -791,6 +791,14 @@ body.hud-clean #hud-tr #btn-photo svg, body.hud-clean #hud-tr #btn-voice svg { w
 body.hud-clean #hud-tr #btn-photo:hover, body.hud-clean #hud-tr #btn-voice:hover { border-color:rgba(242,216,166,.82)!important; background:rgba(28,20,38,.88)!important; transform:translateY(-1px); }
 body.hud-clean #hud-tr #btn-voice.on { border-color:rgba(242,216,166,.92)!important; background:rgba(148,36,68,.88)!important; }
 
+body.hud-clean:not(.touch) #hud-tr :is(#btn-skill,#btn-emote){display:none!important}
+body.touch.hud-clean #hud-tr :is(#btn-skill,#btn-emote) svg{width:21px;height:21px}
+@media(max-width:580px){
+ body.touch.hud-clean #quest-dock{top:max(17px,env(safe-area-inset-top))}
+ body.touch.hud-clean #loc-pill{max-width:calc(100vw - 188px)!important}
+ body.touch.hud-clean:has(#chat-bar:not(.hidden)) #quick-hint{display:none!important}
+ body.touch.hud-clean:not(.touring) #hud-tr{top:calc(max(12px,env(safe-area-inset-top)) + 52px)!important;gap:5px!important}
+}
 #loc-pill {
   display:inline-flex; align-items:center; gap:8px;
   min-height:44px; min-width:44px; padding:8px 16px;
@@ -1399,8 +1407,8 @@ body.story-ending #ending{left:auto;right:max(2.6vw,env(safe-area-inset-right));
   </div>
   <div id="hud-tr" class="hc">
     <button class="ib glass" id="btn-map" title="Газрын зураг ба шилжих (M)"><svg viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg><span class="ib-lbl">Зураг</span></button>
-    <button class="ib glass" id="btn-photo" title="Камер ба Селфи (P)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="ib-lbl">Камер · Селфи</span></button>
-    <button class="ib glass" id="btn-emote" title="Царай ба Поз (T)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/></svg><span class="ib-lbl">Царай · Поз</span></button>
+    <button class="ib glass" id="btn-photo" aria-label="Селфи" title="Камер ба Селфи (P)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="ib-lbl">Камер · Селфи</span></button>
+    <button class="ib glass" id="btn-emote" aria-label="Поз" title="Царай ба Поз (T)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/></svg><span class="ib-lbl">Царай · Поз</span></button>
     <button class="ib glass" id="btn-wish" title="Хүслийн дэнлүү ба Салют (H)"><svg viewBox="0 0 24 24"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg><span class="ib-lbl">Дэнлүү · Салют</span></button>
     <button class="ib glass" id="btn-snow" title="Цасан бөмбөлөг шидэх (B)"><svg viewBox="0 0 24 24"><circle cx="14.5" cy="9.5" r="5.5"/><path d="M3 19l5.5-5.5M4 13l3-3M9 20l3-3"/></svg><span class="ib-lbl">Цасан бөмбөг</span></button>
     <button class="ib glass" id="btn-mood" title="Цаг агаар &amp; Уур амьсгал (U)"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="ib-lbl">Цаг агаар</span></button>
@@ -2098,7 +2106,8 @@ function matchesMuseumContract(data) {
     data.look[key] === undefined || (Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit))) return false;
   if (data.avatar !== undefined && !isAvatar(data.avatar, data.look)) return false;
   if (data.speechAudio !== undefined && data.speechAudio !== null && data.speechAudio !== "" && !isMediaURL(data.speechAudio)) return false;
-  if (data.ytMusic !== undefined && data.ytMusic !== null && data.ytMusic !== "" && !isYouTubeRef(data.ytMusic)) return false;
+  if (data.ytMusic !== undefined && data.ytMusic !== null && data.ytMusic !== "" && !isYouTubeRef(data.ytMusic) &&
+      !(typeof data.ytMusic === "string" && /^\/api\/media\/[a-zA-Z0-9_-]{1,81}\.mp3(?:\?e=\d+&s=[\w-]+)?$/.test(data.ytMusic))) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");
@@ -9400,7 +9409,7 @@ function refreshSkillBtn() {
         : '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7-4.6-8.6-9.2A4.8 4.8 0 0 1 12 6.8a4.8 4.8 0 0 1 8.6 4.5c-1.6 4.6-8.6 9.2-8.6 9.2z"/></svg>';
     const label = isHim ? 'Гар үнсэх (G)' : 'Өлмий дээр үнсэх (G)';
     const shortLbl = isHim ? 'гар үнсэх' : 'үнсэх';
-    if ($('btn-skill')) { $('btn-skill').innerHTML = svg; $('btn-skill').title = label; }
+    if ($('btn-skill')) { $('btn-skill').innerHTML = svg; $('btn-skill').title = label; $('btn-skill').setAttribute('aria-label',label); }
     if ($('btn-skill-m')) { $('btn-skill-m').innerHTML = svg; $('btn-skill-m').title = label; }
     if ($('k-skill')) $('k-skill').textContent = shortLbl;
 }
@@ -10289,7 +10298,7 @@ function setupInput() {
     document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
 }
 function onPDown(e) {
-    if (!playing() || e.target.closest?.('#jb-yt-wrap')) return;
+    if (!playing() || e.target.closest?.('#jb-yt-wrap, #hud-tr')) return;
     const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
     if (!touch && (e.button === 2 || (Input.wantLock && performance.now() - Input.wantLock < 3000))) {
         Input.wantLock = 0; e.preventDefault(); toggleMouseLock(); return;
@@ -10999,6 +11008,7 @@ function fadeThen(fn, dur = 0.32) {
 }
 function setSound(on) {
     soundWanted = on;
+    if (EntranceSong.el) EntranceSong.el.muted = !on;
     if (Jukebox.ytSession?.ready) Jukebox.ytSession.player[on ? 'unMute' : 'mute']();
     Audio.setEnabled(on);
     Music.setOn(on);
@@ -11085,6 +11095,81 @@ function pickRole(r) {
     selectedRole = r;
     $('role-him').classList.toggle('sel', r === 'him'); $('role-her').classList.toggle('sel', r === 'her');
 }
+// Keep signed media local. Peers exchange timing only, never URLs or audio files.
+const EntranceSong = {
+    el:null, running:false, timer:0, readySent:0, start:0, lastSync:0,
+    prepare(url) {
+        if (!url?.startsWith('/api/media/')) return;
+        const el = this.el = new window.Audio();
+        el.preload = 'auto'; el.loop = true;
+        el.onplaying = () => { if (this.running) Music.duck(true, 'entrance'); };
+        el.onerror = () => { this.stop(); showToast('Ая ачаалагдсангүй.'); };
+        el.src = url;
+    },
+    prime() {
+        const el = this.el;
+        if (!el || this.running) return;
+        // Unlock playback inside the room create/join gesture, without audible lobby music.
+        el.muted = true;
+        el.play().then(() => { if (!this.running) el.pause(); }).catch(() => {});
+    },
+    enter() {
+        if (!this.el || this.running) return;
+        this.running = true;
+        if (!MP.open) this.play();
+        else {
+            this.timer = setTimeout(() => { if (!this.start) this.play(); }, 10000);
+            this.tick();
+        }
+    },
+    play() {
+        const el = this.el;
+        if (!el || !this.running) return;
+        el.muted = !soundWanted;
+        if (el.readyState) el.currentTime = Math.max(0, (performance.now() - (this.start || performance.now())) / 1000);
+        el.play().then(() => { if (this.running) Music.duck(true, 'entrance'); }).catch(() => {
+            if (this.running) this.retry = true;
+        });
+    },
+    schedule(time) {
+        clearTimeout(this.timer);
+        this.start = time;
+        this.timer = setTimeout(() => this.play(), Math.max(0, time - performance.now()));
+    },
+    receive(d) {
+        if (!MP.open || !this.running) return;
+        if (d.t === 'bg-ready' && MP.host && this.el.readyState >= 3) {
+            if (!this.start) this.schedule(performance.now() + 900);
+            MP.send({ t:'bg-start', at:this.start });
+        } else if (d.t === 'bg-start' && !MP.host && !this.start && Number.isFinite(d.at)) {
+            const at = d.at - MP.off;
+            if (Math.abs(at - performance.now()) < 5000) this.schedule(at);
+        }
+    },
+    tick() {
+        if (!this.running || !MP.open) return;
+        const now = performance.now();
+        if (!this.start && !MP.host && this.el.readyState >= 3 && MP.rtt !== null && now - this.readySent > 450) {
+            this.readySent = now; MP.send({t:'bg-ready'});
+        }
+        if (this.start && now > this.start && now - this.lastSync > 2500 && !this.el.paused && this.el.duration > 0) {
+            this.lastSync = now;
+            const pos = ((now - this.start) / 1000) % this.el.duration;
+            if (Math.abs(this.el.currentTime - pos) > 0.25) this.el.currentTime = pos;
+        }
+    },
+    stop() {
+        clearTimeout(this.timer);
+        this.el?.pause();
+        this.running = this.retry = false;
+        this.start = 0;
+        Music.duck(false, 'entrance');
+    }
+};
+document.addEventListener('click', () => {
+    if (EntranceSong.retry) { EntranceSong.retry = false; EntranceSong.play(); }
+}, true);
+
 function enterMuseum(opts) {
     if ($('title').classList.contains('out')) return;
     if (IS_TOUCH) { Cam.dist = Cam.distT = 3.2; }
@@ -11097,6 +11182,7 @@ function enterMuseum(opts) {
     document.body.classList.add('cine');
     // Play the opening bridge & castle-entrance animation, then drop directly into free third-person play (no auto-tour)
     IntroCine.start(false);
+    EntranceSong.enter();
     // If the creator attached a YouTube song link, start it immediately inside this user gesture
     if (data && data.ytMusic && typeof Jukebox !== 'undefined' && Jukebox.parseYT(data.ytMusic)) {
         const session = Jukebox.ytSession;
@@ -12328,6 +12414,15 @@ function mpAttach(conn) {
         else if (d.t === 'ic-join' && IntroCine.on && !IntroCine.joined) { IntroCine.time = Math.max(IntroCine.time, 22); IntroCine.next(true); }
         else if (d.t.startsWith('w-')) Winter.onRemote(d);
         else if (d.t.startsWith('vo-')) VoiceSys.onChunk(d);
+        else if (d.t === 'yt-time' && !MP.host && MP.rtt !== null) {
+            const song = Jukebox.ytSession;
+            if (song?.playing && song.vid === d.vid && Number.isFinite(d.pos) && Number.isFinite(d.at)) {
+                const pos = d.pos + (performance.now() + MP.off - d.at) / 1000;
+                if (pos >= 0 && pos < song.player.getDuration() && Math.abs(song.player.getCurrentTime() - pos) > 0.45)
+                    song.player.seekTo(pos, true);
+            }
+        }
+        else if (d.t === 'bg-ready' || d.t === 'bg-start') EntranceSong.receive(d);
         else if (d.t === 'pi' && Number.isFinite(d.a)) MP.send({ t: 'po', a: d.a, b: performance.now() });
         else if (d.t === 'po' && Number.isFinite(d.a) && Number.isFinite(d.b)) { const rtt = performance.now() - d.a; if (rtt >= 0 && rtt < 3000 && (MP.rtt === null || rtt <= MP.rtt)) { MP.rtt = rtt; MP.off = d.b - (d.a + rtt / 2); } }
     });
@@ -12343,6 +12438,10 @@ function mpReset() {
     if (typeof RomSys !== 'undefined' && RomSys.on) RomSys.stop(false);
     $('mp-pill').classList.add('hidden'); $('chat-bar').classList.add('hidden'); $('mp-dis-wrap').classList.add('hidden'); $('btn-mp').classList.remove('on');
     if (was) {
+        if (EntranceSong.running && !EntranceSong.start) {
+            clearTimeout(EntranceSong.timer);
+            EntranceSong.play();
+        }
         if (Dance.on && Dance.remote) stopDance(true);
         if (typeof Dine !== 'undefined' && Dine.active && Dine.phase === 'order') {
             const myRole = me === HIM ? 'him' : 'her', oth = myRole === 'him' ? 'her' : 'him';
@@ -12471,6 +12570,7 @@ function setupMP() {
         Audio.init();
         if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
         Music.prime();
+        EntranceSong.prime();
         if (!$('title').classList.contains('out') && Jukebox.parseYT(data.ytMusic) &&
             !Jukebox.lobbyStopped && !Jukebox.ytSession?.requested) {
             Jukebox.playYT(data.ytMusic, false, Date.now(), true);
@@ -12516,7 +12616,7 @@ function setupMP() {
 function mpTick() {
     if (!MP.open) return;
     const now = performance.now();
-    if (now - MP.ping > (MP.rtt === null ? 500 : 4000)) { MP.ping = now; MP.send({ t: 'pi', a: now }); }
+
     if (now - MP.last < 66) return; MP.last = now;
     const p = me.root.position;
     MP.send({ t: 'st', x: +p.x.toFixed(3), z: +p.z.toFixed(3), h: +me.heading.toFixed(3), s: +me.speed.toFixed(2), m: me.mode === 'sit' ? 1 : 0 });
@@ -13393,6 +13493,7 @@ const Jukebox = {
         const vid = this.parseYT(raw);
         if (!vid) { $('jb-st').textContent = 'YouTube линк буруу байна'; return; }
         if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); }
+        if (EntranceSong.running) EntranceSong.stop();
         if (!initial && !Audio.enabled) setSound(true);
         if (this.ytSession?.requested) this.clearYT();
         this.prepareYT(vid);
@@ -13426,6 +13527,7 @@ const Jukebox = {
         $('jb-sub').textContent = MP.open ? 'Файл эсвэл YouTube линк тавихад хоёулаа зэрэг сонсоно' : 'Файл эсвэл YouTube линкээр өөрийн дуугаа тавиарай';
     },
     start(src, key, name, own, fromRemote) {
+        if (EntranceSong.running) EntranceSong.stop();
         this.clearYT();
         this.ensure();
         if (!Audio.enabled) setSound(true);
@@ -13488,6 +13590,7 @@ const Jukebox = {
         } finally { this.sending = false; }
     },
     stop(local) {
+        if (EntranceSong.running) EntranceSong.stop();
         if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); }
         this.clearYT();
         const was = this.cur; this.cur = null;
@@ -16336,7 +16439,8 @@ async function boot() {
     refreshNames();
     if (ENGINE_MODE) return startEngineMode();
     // Load the player alongside the scene, before the entry gesture.
-    if (data.ytMusic) Jukebox.prepareYT(data.ytMusic);
+    if (data.ytMusic?.startsWith('/api/media/')) EntranceSong.prepare(data.ytMusic);
+    else if (data.ytMusic) Jukebox.prepareYT(data.ytMusic);
     try { await Promise.race([Promise.all([document.fonts.load('400 24px "Playfair Display"'), document.fonts.load('600 28px "Playfair Display"'), document.fonts.load('italic 700 48px "Playfair Display"')]), sleep(750)]); } catch (e) { }
     setLoad(14, 'Шалаа гялалзуулж байна...'); await nextFrame();
     initRenderer();
@@ -26283,6 +26387,16 @@ function loop(frameTime) {
     lastFrameTime = frameTime;
     const t = sceneSeconds += dt;
     frameN++;
+    if (MP.open) {
+        const now = performance.now();
+        if (now - MP.ping > (MP.rtt === null ? 500 : 4000)) { MP.ping = now; MP.send({ t:'pi', a:now }); }
+        EntranceSong.tick();
+        const song = Jukebox.ytSession;
+        if (MP.host && song?.playing && (!song.lastSync || now - song.lastSync > 4000)) {
+            song.lastSync = now;
+            MP.send({t:'yt-time', vid:song.vid, pos:song.player.getCurrentTime(), at:now});
+        }
+    }
     if (IntroCine.on) IntroCine.advance(dt);
     const storyPaused = Boolean(Tour.on && Tour.paused);
     if (Tour.on && !storyPaused && Tour.stage==='finale' && Tour.age<15 && Math.floor(Tour.age/3)!==Math.floor((Tour.age+dt)/3)) {

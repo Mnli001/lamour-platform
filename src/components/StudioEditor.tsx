@@ -8,7 +8,8 @@ import { createDefaultFrames, DEFAULT_LETTER, DEFAULT_LOOK, DEFAULT_SCULPT, STEP
 import { autoSlug, newMuseumId, publishChecklist } from "./studio/logic";
 import MemoriesStep from "./studio/MemoriesStep";
 import PublishStep from "./studio/PublishStep";
-import SpeechRecorder from "./studio/SpeechRecorder";
+import { MAX_AUDIO } from "@/lib/upload-limits";
+import SpeechRecorder, { uploadAudioToServer } from "./studio/SpeechRecorder";
 import { CoupleFields, LetterEditor, ReviewStep, StepButtons, StepTitle, TierStep } from "./studio/steps";
 import { saveDraftToServer, useDraftPersistence } from "./studio/useDraftPersistence";
 import { useMediaUpload } from "./studio/useMediaUpload";
@@ -70,16 +71,35 @@ export default function StudioEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, [previewFull]);
 
+  const [songProgress, setSongProgress] = useState<number | null>(null);
+  const uploading = media.isUploadingAny || songProgress !== null;
+  async function uploadSong(file: File) {
+    if (!/\.mp3$/i.test(file.name) || !file.size || file.size > MAX_AUDIO) {
+      notify("error", "10 МБ хүртэлх MP3 файл сонгоорой.");
+      return;
+    }
+    setSongProgress(0);
+    try {
+      const url = await uploadAudioToServer(file, draft.id, editToken, setSongProgress);
+      setDraft(prev => prev.id === draft.id ? { ...prev, ytMusic: url } : prev);
+      notify("ok", "Ая орлоо. Нийтэлсэн бэлэгтээ оруулахын тулд өөрчлөлтөө хадгалаарай.");
+    } catch (err) {
+      notify("error", err instanceof Error ? err.message : "Ая хуулж чадсангүй.");
+    } finally {
+      setSongProgress(null);
+    }
+  }
+
   // Warn before closing the tab while media is actively uploading or saving.
   useEffect(() => {
-    if (!media.isUploadingAny && !saving) return;
+    if (!uploading && !saving) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [media.isUploadingAny, saving]);
+  }, [uploading, saving]);
 
   const saveDraft = () => saveDraftToServer({ draft, editToken, phone, email });
 
@@ -99,16 +119,16 @@ export default function StudioEditor({
   }
 
   const checklist = publishChecklist(draft);
-  const readyToPublish = checklist.every((c) => c.ok) && !media.isUploadingAny;
+  const readyToPublish = checklist.every((c) => c.ok) && !uploading;
 
   function go(target: number) {
     const next = Math.min(STEP_COUNT, Math.max(1, target));
     if (next === 5 && !isPublished && !readyToPublish) {
-      notify("error", media.isUploadingAny ? "Файл хуулж дуусахыг хүлээнэ үү." : "Нийтлэхийн өмнө дутуу зүйлээ нөхнө үү.");
+      notify("error", uploading ? "Файл хуулж дуусахыг хүлээнэ үү." : "Нийтлэхийн өмнө дутуу зүйлээ нөхнө үү.");
       setStep(4);
       return;
     }
-    if (next === 4 && media.isUploadingAny) {
+    if (next === 4 && uploading) {
       notify("ok", "Зарим файл хуулагдаж байна — дуусахаар урьдчилан харах дээр автоматаар гарч ирнэ.");
     }
     // background save on the way to checkout (checkout itself awaits a fresh save); a failure still reaches the user
@@ -133,7 +153,7 @@ export default function StudioEditor({
         onStartOver={startOver}
         isPublished={isPublished}
         onPublishChanges={publishChanges}
-        publishDisabled={saving || media.isUploadingAny}
+        publishDisabled={saving || uploading}
         saving={saving}
       />
       <NoticeToast notice={notice} />
@@ -151,7 +171,7 @@ export default function StudioEditor({
           {step === 2 && (
             <div className="space-y-6">
               <StepTitle title="Хосын мэдээлэл & Дүр төрх" />
-              <CoupleFields draft={draft} setDraft={setDraft} />
+              <CoupleFields draft={draft} setDraft={setDraft} uploadSong={uploadSong} songProgress={songProgress} />
               <CharacterCustomizer
                 draft={draft}
                 setDraft={setDraft}
@@ -184,7 +204,7 @@ export default function StudioEditor({
             <ReviewStep
               checklist={checklist}
               photoCount={draft.frames.filter((f) => Boolean(f.mediaUrl)).length}
-              isUploadingAny={media.isUploadingAny}
+              isUploadingAny={uploading}
               readyToPublish={readyToPublish}
               isPublished={isPublished}
               setStep={setStep}

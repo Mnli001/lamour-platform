@@ -131,7 +131,8 @@ export function matchesMuseumContract(data) {
     data.look[key] === undefined || (Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit))) return false;
   if (data.avatar !== undefined && !isAvatar(data.avatar, data.look)) return false;
   if (data.speechAudio !== undefined && data.speechAudio !== null && data.speechAudio !== "" && !isMediaURL(data.speechAudio)) return false;
-  if (data.ytMusic !== undefined && data.ytMusic !== null && data.ytMusic !== "" && !isYouTubeRef(data.ytMusic)) return false;
+  if (data.ytMusic !== undefined && data.ytMusic !== null && data.ytMusic !== "" && !isYouTubeRef(data.ytMusic) &&
+      !(typeof data.ytMusic === "string" && /^\/api\/media\/[a-zA-Z0-9_-]{1,81}\.mp3(?:\?e=\d+&s=[\w-]+)?$/.test(data.ytMusic))) return false;
   if (data.start !== "") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.start)) return false;
     const date = new Date(data.start + "T00:00:00Z");

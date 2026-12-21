@@ -145,7 +145,7 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
 }
 
 /** Names (the gift link follows them), the start date and who gives the gift. */
-export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft: SetDraft }) {
+export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { draft: MuseumData; setDraft: SetDraft; uploadSong: (file: File) => void; songProgress: number | null }) {
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -176,10 +176,21 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
       </div>
 
       <div>
-        <label className={fieldLabel}>🎵 Нэвтрэх дуу — YouTube линк (сонголтоор)</label>
+        {draft.tier === "3d" && <div className="mb-4">
+          <label className={fieldLabel} htmlFor="entrance-song">🎵 Арын ая · MP3</label>
+          <input className={input} id="entrance-song" type="file" accept=".mp3,audio/mpeg" disabled={songProgress !== null}
+            onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) uploadSong(file); }} />
+          <p className="text-xs text-mute mt-2" aria-live="polite">{songProgress !== null ? `Хуулж байна ${songProgress}%` :
+            "10 МБ хүртэл. Тоглуулагч харагдахгүй. Файл сонговол өмнөх ая эсвэл YouTube линкийг солино."}</p>
+        </div>}
+        {draft.ytMusic?.startsWith("/api/media/") ? <div className="flex items-center gap-2">
+          <audio controls preload="none" className="min-w-0 flex-1" src={draft.ytMusic} />
+          <button type="button" disabled={songProgress !== null} onClick={() => setDraft(p => ({ ...p, ytMusic: "" }))}>Ая хасах</button>
+        </div> : <>
+        <label className={fieldLabel}>YouTube линк (тоглуулагчтай)</label>
         <input
           type="text"
-          value={draft.ytMusic ?? ""}
+          disabled={songProgress !== null} value={draft.ytMusic ?? ""}
           onChange={(e) => setDraft((p) => ({ ...p, ytMusic: e.target.value.trim() }))}
           maxLength={256}
           className={input}
@@ -187,8 +198,8 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
           autoComplete="off"
         />
         <p className="text-[11px] text-mute mt-1 leading-snug">
-          Тавьсан дуу чинь музей рүү оронгуут шууд эгшиглэнэ. Хоосон орхивол музейн төгөлдөр хуур ая явна.
-        </p>
+          YouTube сонговол видео дэлгэц дээр харагдана. Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ.
+        </p></>}
       </div>
     </>
   );
