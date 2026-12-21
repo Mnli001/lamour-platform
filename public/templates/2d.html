@@ -1085,10 +1085,27 @@ async function saveNow() {
         else await IDB.del('media:' + i);
     }
 }
+const DEMO_MEDIA = [
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-01.mp4' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-02.jpg' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-03.mp4' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-04.jpg' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-05.mp4' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-06.jpg' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-07.mp4' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-08.jpg' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-09.mp4' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-10.jpg' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-11.mp4' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-12.mp4' }
+];
 async function loadData() {
     const incoming = await host.initial();
     if (incoming) { data = incoming; return; }
-    if (host.isolated && !host.embeddedGift) return;
+    if (host.isolated && !host.embeddedGift) {
+        if (SAMPLE_ART) DEMO_MEDIA.forEach((m, i) => { if (data.frames[i] && !data.frames[i].mediaType) Object.assign(data.frames[i], m); });
+        return;
+    }
     if (!host.isolated) await IDB.open();
     const stored = await IDB.get('museum');
     let base = null, fromEmb = false;
