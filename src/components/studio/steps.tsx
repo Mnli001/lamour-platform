@@ -299,7 +299,7 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
 
         <div>
           <label className={fieldLabel}>
-            YouTube линк {draft.tier === "3d" ? "(сонголттой — пянз тоглуулагчаас дарж үзнэ)" : "(тоглуулагчтай)"}
+            🎵 YouTube дууны линк {draft.tier === "3d" ? "(MP3 шаардахгүй — музейд ороход шууд эгшиглэнэ)" : "(тоглуулагчтай)"}
           </label>
           <input
             type="text"
@@ -313,7 +313,7 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
           />
           <p className="text-[11px] text-mute mt-1 leading-snug">
             {draft.tier === "3d"
-              ? "Арын MP3 аянаас тусдаа хадгалагдана. Пянз тоглуулагч дээр очоод өөрөө дарсан үед л YouTube видео нээгдэнэ."
+              ? "Дуртай дууныхаа YouTube линкийг хуулж тавихад музейд оронгуут алтан хүрээтэй чирч зөөдөг мини-жаазаар шууд эгшиглэнэ. Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ."
               : "YouTube сонговол видео дэлгэц дээр харагдана. Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ."}
           </p>
         </div>
