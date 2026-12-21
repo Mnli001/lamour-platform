@@ -1161,6 +1161,9 @@ body.gift-mode #title #btn-enter-tour{padding:15px 40px;font-size:16px;box-shado
 @media (max-height:460px){body.gift-mode #title #btn-enter-tour{padding:9px 24px;font-size:13.5px}body.gift-mode #title .enter-row{margin-top:10px}#t-more-btn{margin-top:6px;padding:4px 11px;font-size:11px}}
 #veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 14% 22%,rgba(255,244,214,.9),transparent),radial-gradient(1.5px 1.5px at 32% 14%,rgba(255,228,196,.75),transparent),radial-gradient(2px 2px at 48% 28%,rgba(255,248,224,.85),transparent),radial-gradient(1.5px 1.5px at 66% 18%,rgba(255,214,226,.8),transparent),radial-gradient(2px 2px at 82% 26%,rgba(255,244,214,.9),transparent),radial-gradient(1.5px 1.5px at 22% 64%,rgba(255,232,202,.7),transparent),radial-gradient(1.5px 1.5px at 76% 68%,rgba(255,214,226,.7),transparent),radial-gradient(1.5px 1.5px at 90% 48%,rgba(255,248,224,.75),transparent),radial-gradient(ellipse at 50% 42%,#241132 0%,#0b0514 62%,#030106 100%);opacity:0;z-index:26}
 #ic-skip{position:fixed!important;right:max(18px,env(safe-area-inset-right))!important;bottom:max(20px,env(safe-area-inset-bottom))!important;z-index:34!important;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px!important;min-width:96px!important;padding:0 18px!important;border-radius:999px!important;font-family:var(--font-ui)!important;font-size:13px!important;font-weight:600!important;background:rgba(16,12,24,.84)!important;border:1px solid rgba(242,220,166,.58)!important;color:#fff4e2!important;box-shadow:0 8px 24px rgba(0,0,0,.45)!important;pointer-events:auto!important;cursor:pointer;white-space:nowrap}
+@media (orientation:portrait) {
+  #intro-cine #ic-skip { top:calc(12px + env(safe-area-inset-top))!important;bottom:auto!important }
+}
 #ic-skip:hover,#ic-skip:active{background:rgba(36,24,42,.94)!important;border-color:rgba(242,220,166,.92)!important}
 #intro-cine:not(.hidden){text-align:center;background:linear-gradient(transparent,rgba(9,5,17,.86));border:none;box-shadow:none;backdrop-filter:none;bottom:0;width:100%;padding:22px 18px max(22px,env(safe-area-inset-bottom));pointer-events:none}
 #intro-cine .ic-acts{pointer-events:auto;justify-content:center;width:100%}
@@ -11183,19 +11186,6 @@ function enterMuseum(opts) {
     // Play the opening bridge & castle-entrance animation, then drop directly into free third-person play (no auto-tour)
     IntroCine.start(false);
     EntranceSong.enter();
-    // If the creator attached a YouTube song link, start it immediately inside this user gesture
-    if (data && data.ytMusic && typeof Jukebox !== 'undefined' && Jukebox.parseYT(data.ytMusic)) {
-        const session = Jukebox.ytSession;
-        if (session?.lobby) {
-            session.lobby = false;
-            session.sync = true;
-            Jukebox.cur.startedAt = Date.now();
-            if (session.playing) session.player.seekTo(0, true);
-            else if (session.ready) Jukebox.startYT();
-        } else if (!Jukebox.lobbyStopped) {
-            Jukebox.playYT(data.ytMusic, false, Date.now(), true);
-        }
-    }
     if (IS_TOUCH && innerWidth >= innerHeight && window.self === window.top && !document.fullscreenElement) {
         try { document.documentElement.requestFullscreen?.().catch?.(() => {}); } catch {}
     }
@@ -12472,12 +12462,6 @@ function setupMP() {
     }
     $('btn-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; } ensurePeerJS(); $('mp-modal').classList.remove('hidden'); };
     $('mp-close').onclick = () => $('mp-modal').classList.add('hidden');
-    new MutationObserver(() => {
-        if (!MP.open && $('mp-modal').classList.contains('hidden') && Jukebox.ytSession?.lobby) {
-            Jukebox.stop('remote');
-            Jukebox.prepareYT(data.ytMusic);
-        }
-    }).observe($('mp-modal'), {attributes:true, attributeFilter:['class']});
     const createRelay = (room, role, onReady, onJoined, onErr) => {
         const cid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
         const esUrl = `/api/mp?room=${encodeURIComponent(room)}&role=${role}&cid=${encodeURIComponent(cid)}`;
@@ -12571,11 +12555,6 @@ function setupMP() {
         if (Audio.ctx && Audio.ctx.state === 'suspended') Audio.ctx.resume().catch(() => {});
         Music.prime();
         EntranceSong.prime();
-        if (!$('title').classList.contains('out') && Jukebox.parseYT(data.ytMusic) &&
-            !Jukebox.lobbyStopped && !Jukebox.ytSession?.requested) {
-            Jukebox.playYT(data.ytMusic, false, Date.now(), true);
-            if (Jukebox.ytSession) Jukebox.ytSession.lobby = true;
-        }
     };
     $('mp-create').onclick = () => {
         if (TRIAL_LOCKED) { trialLockMsg('Хостойгоо холбогдох'); return; }
@@ -16440,7 +16419,10 @@ async function boot() {
     if (ENGINE_MODE) return startEngineMode();
     // Load the player alongside the scene, before the entry gesture.
     if (data.ytMusic?.startsWith('/api/media/')) EntranceSong.prepare(data.ytMusic);
-    else if (data.ytMusic) Jukebox.prepareYT(data.ytMusic);
+    else if (Jukebox.parseYT(data.ytMusic)) {
+        // Only explicit playback should open a visible video over the game.
+        $('jb-yt-in').value = data.ytMusic;
+    }
     try { await Promise.race([Promise.all([document.fonts.load('400 24px "Playfair Display"'), document.fonts.load('600 28px "Playfair Display"'), document.fonts.load('italic 700 48px "Playfair Display"')]), sleep(750)]); } catch (e) { }
     setLoad(14, 'Шалаа гялалзуулж байна...'); await nextFrame();
     initRenderer();

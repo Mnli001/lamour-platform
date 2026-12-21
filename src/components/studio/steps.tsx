@@ -187,7 +187,7 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
           <audio controls preload="none" className="min-w-0 flex-1" src={draft.ytMusic} />
           <button type="button" disabled={songProgress !== null} onClick={() => setDraft(p => ({ ...p, ytMusic: "" }))}>Ая хасах</button>
         </div> : <>
-        <label className={fieldLabel}>YouTube линк (тоглуулагчтай)</label>
+        <label className={fieldLabel}>YouTube линк {draft.tier === "3d" ? "(пянз тоглуулагчаас дарж үзнэ)" : "(тоглуулагчтай)"}</label>
         <input
           type="text"
           disabled={songProgress !== null} value={draft.ytMusic ?? ""}
