@@ -102,20 +102,27 @@ export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoVie
 
       {/* Bottom Floating Conversion Bar */}
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-24px)] max-w-lg pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-gilt/40 bg-[#14060a]/88 backdrop-blur-xl px-3.5 py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.75)]">
-          <Link
-            href={editHref}
-            className="shrink-0 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-ivory hover:bg-white/10 transition-colors"
-          >
-            Засах
-          </Link>
-          <button
-            type="button"
-            onClick={() => setCheckoutOpen(true)}
-            className="btn btn-gilt flex-1 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-lg cursor-pointer"
-          >
-            {publishedSlug ? "QR бэлгийн картаа харах ✨" : `Бүрэн хувилбар нээх · ${fmtMnt(discPrice)}`}
-          </button>
+        <div className="rounded-2xl border border-gilt/45 bg-[#14060a]/92 backdrop-blur-xl px-3.5 py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.8)] space-y-2">
+          {!publishedSlug && (
+            <p className="text-[11px] text-center text-blush/85 leading-snug">
+              Энэ бол түр Demo · QPay-ээр нээмэгц <strong className="text-gilt-hi">бэлгийн линк, QR карт &amp; хамт орох горим</strong> шууд идэвхжинэ
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href={editHref}
+              className="shrink-0 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs sm:text-sm font-medium text-ivory hover:bg-white/10 transition-colors"
+            >
+              Захиа, дуу нэмэх
+            </Link>
+            <button
+              type="button"
+              onClick={() => setCheckoutOpen(true)}
+              className="btn btn-gilt flex-1 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-lg cursor-pointer"
+            >
+              {publishedSlug ? "QR бэлгийн картаа харах ✨" : `Худалдаж авах · ${fmtMnt(discPrice)}`}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -141,9 +148,11 @@ export default function DemoViewer({ signedDraft, rawDraft, editToken }: DemoVie
                   {rawDraft.him} &amp; {rawDraft.her}
                 </h2>
                 {!publishedSlug && (
-                  <p className="mt-1 text-xs sm:text-sm text-blush/80">
-                    Төлбөр баталгаажмагц хайртдаа илгээх бүрэн линк болон QR бэлгийн карт шууд нээгдэнэ.
-                  </p>
+                  <ol className="mt-2 space-y-1 text-xs text-blush/85 list-decimal list-inside">
+                    <li>Доор хайртдаа илгээх <strong className="text-ivory">музейн хаягаа</strong> сонгоно.</li>
+                    <li><strong className="text-ivory">QPay-ээр төлнө</strong> (1 удаа төлөхөд хоёулаа ордог).</li>
+                    <li>Бэлгийн линк &amp; QR карт шууд нээгдэнэ — төлсний дараа ч зураг, захиа, дуугаа хүссэн үедээ засна.</li>
+                  </ol>
                 )}
               </div>
               <button

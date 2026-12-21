@@ -297,7 +297,7 @@ export default function QuickDemoBuilder() {
                 Утаснаасаа 1–12 зураг, бичлэгээ зэрэг сонгох
               </p>
               <p className="mt-1 text-xs text-mute">
-                JPG, PNG, WebP болон богино MP4 бичлэг · Автоматаар жаазанд өлгөнө
+                Зураг (JPG/PNG/WebP) болон 20 секунд хүртэлх богино бичлэг (MP4) · Автоматаар жаазанд өлгөнө
               </p>
             </div>
 
@@ -374,9 +374,12 @@ export default function QuickDemoBuilder() {
                 : "Үнэгүй Demo харах →"}
           </button>
 
-          <p className="text-center text-xs text-mute">
-            Төлбөр төлөх шаардлагагүй · Demo-гоо үзээд таалагдвал дараа нь бүрэн хувилбараа нээж болно.
-          </p>
+          <div className="rounded-xl border border-gilt/20 bg-wall-deep/50 px-4 py-3 text-xs text-blush/85 space-y-1">
+            <p className="font-semibold text-gilt-hi">Дараа нь хэрхэн худалдаж авах вэ?</p>
+            <p>1. Эхлээд үнэгүй Demo ордныхоо дотор орж үзнэ (төлбөр төлөхгүй).</p>
+            <p>2. Таалагдвал доод талын <strong className="text-ivory">«Худалдаж авах»</strong> товч дээр дараад QPay-ээр төлнө.</p>
+            <p>3. Төлбөр ормогц хайртдаа илгээх бэлгийн линк, QR карт болон хамт орох горим шууд нээгдэнэ.</p>
+          </div>
         </div>
 
         {/* Secondary link to full studio */}

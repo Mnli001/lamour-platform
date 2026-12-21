@@ -225,6 +225,34 @@ function without<T>(map: Record<number, T>, index: number): Record<number, T> {
   return next;
 }
 
+/** Reads video duration in seconds via an off-DOM <video> element; returns null if unreadable. */
+function readVideoDuration(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.muted = true;
+    v.playsInline = true;
+    let done = false;
+    const finish = (dur: number | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      v.onloadedmetadata = v.onerror = null;
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(url);
+      resolve(dur);
+    };
+    const timer = setTimeout(() => finish(null), 8000);
+    v.onloadedmetadata = () => finish(Number.isFinite(v.duration) && v.duration > 0 ? v.duration : null);
+    v.onerror = () => finish(null);
+    v.src = url;
+  });
+}
+
+const MAX_VIDEO_SECONDS = 20;
+
 /** Upload state per frame (progress, local preview while it uploads) and the actions on it. */
 export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetStateAction<MuseumData>>; editToken: string; notify: Notify }) {
   const [uploadingFrames, setUploadingFrames] = useState<Record<number, number>>({});
@@ -251,6 +279,15 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     // photos are shrunk before upload, so only a video can be judged by its original size here
     const early = isVideo ? sizeError(file.size, true) : null;
     if (early) return notify("error", `${index + 1}-р жааз: ${early}`);
+    if (isVideo) {
+      const dur = await readVideoDuration(file);
+      if (dur !== null && dur > MAX_VIDEO_SECONDS + 0.5) {
+        return notify(
+          "error",
+          `${index + 1}-р жааз: Бичлэг ${Math.round(dur)} секунд байна. ${MAX_VIDEO_SECONDS} секундээс богино болгож тайраад дахин оруулна уу.`
+        );
+      }
+    }
     uploadingRef.current.add(index);
     const localUrl = URL.createObjectURL(file);
     setLocalPreviews((prev) => {
