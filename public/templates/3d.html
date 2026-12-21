@@ -2459,18 +2459,18 @@ async function saveNow() {
     }
 }
 const DEMO_MEDIA = [
-    { mediaType: 'video', mediaUrl: '/demo-media/frame-01.mp4' },
-    { mediaType: 'image', mediaUrl: '/demo-media/frame-02.jpg' },
-    { mediaType: 'video', mediaUrl: '/demo-media/frame-03.mp4' },
-    { mediaType: 'image', mediaUrl: '/demo-media/frame-04.jpg' },
-    { mediaType: 'video', mediaUrl: '/demo-media/frame-05.mp4' },
-    { mediaType: 'image', mediaUrl: '/demo-media/frame-06.jpg' },
-    { mediaType: 'video', mediaUrl: '/demo-media/frame-07.mp4' },
-    { mediaType: 'image', mediaUrl: '/demo-media/frame-08.jpg' },
-    { mediaType: 'video', mediaUrl: '/demo-media/frame-09.mp4' },
-    { mediaType: 'image', mediaUrl: '/demo-media/frame-10.jpg' },
-    { mediaType: 'video', mediaUrl: '/demo-media/frame-11.mp4' },
-    { mediaType: 'video', mediaUrl: '/demo-media/frame-12.mp4' }
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-01.mp4', title: 'Анхны догдлол', date: '2024.10.14', desc: 'Чам руу харах бүрд зүрх минь догдолж, эргэн тойрон өнгө өнгөөр гэрэлтдэг болчихсон.' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-02.jpg', title: 'Хамтдаа маск тавьсан орой', date: '2024.11.02', desc: 'Хэн ч хараагүй гэртээ хоёулхнаа маск тавиад инээлдсэн хамгийн хөгжилтэй, дотно орой.' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-03.mp4', title: 'Өвлийн хүйтэнд дулаан уулзалт', date: '2024.11.24', desc: 'Гадаа цастай, жавартай байсан ч чиний инээмсэглэлийг харахад бүх хүйтэн мартагдчихдаг.' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-04.jpg', title: 'Машинтай зугаалга', date: '2024.12.08', desc: 'Дуртай дуугаа тавиад, хоёулхнаа хаашаа ч хамаагүй давхиад явчихмаар тэр гоё өдөр.' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-05.mp4', title: 'Чанга тэврэлт', date: '2024.12.22', desc: 'Уулзах бүрдээ санаснаа хэлээд чанга тэврэх энэ л мөч миний хамгийн дуртай хэсэг.' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-06.jpg', title: 'Толины өмнөх дурсамж', date: '2025.01.15', desc: 'Чи камер руу хараад зураг дарж байхад, би харин чам руу л харж суусан мөч.' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-07.mp4', title: 'Цаст нуурын эрэг дээр', date: '2025.02.09', desc: 'Өвлийн нар жаргах үед цаст нуурын дэргэд бие биеэ дулаацуулан тэврэлдсэн тэр үдэш.' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-08.jpg', title: 'Хөдөөний дулаахан өдөр', date: '2025.06.18', desc: 'Хотын чимээнээс холдоод, цэвэр агаарт чамтай хамт инээж өнгөрүүлсэн хамгийн сайхан аялал.' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-09.mp4', title: 'Цасан дундах захидал', date: '2025.11.11', desc: 'Шөнийн цас бударч байхад чамд үлдээсэн шар дугтуйтай жижигхэн захидал, том сэтгэл.' },
+    { mediaType: 'image', mediaUrl: '/demo-media/frame-10.jpg', title: 'Ганцхан чихрийн инээмсэглэл', date: '2025.11.29', desc: 'Том бэлэг биш ч гэсэн дуртай чихрийг чинь бариад ирэхэд чиний инээх царай бүхнээс үнэтэй.' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-11.mp4', title: 'Онцгой болзооны үдэш', date: '2025.12.14', desc: 'Гоёлын даашинзтай чамайг хараад үг ч хэлж чадахгүй ширтээд зогсчихсон тэр үдэш.' },
+    { mediaType: 'video', mediaUrl: '/demo-media/frame-12.mp4', title: '«Тийм ээ, би чамд хайртай»', date: '2025.12.21', desc: 'Шөнийн замд инээд алдан зүрх гаргаад «би чамд хайртай» гэж хэлсэн хамгийн хөөрхөн бичлэг.' }
 ];
 async function loadData() {
     const incoming = await host.initial();
