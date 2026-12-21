@@ -387,6 +387,8 @@ test('GEMINI-01-PARK: Ferris wheel upright gondolas, unified ride sync/exit, fen
     HIM,
     HER,
     me: HIM,
+    // An embedded music player is a cross-origin WindowProxy, never a gallery frame.
+    frames: [new Proxy({}, { get() { throw new Error('Unexpected cross-origin iframe access'); } })],
     onIce: () => false,
     Tour: { on: false },
     Dance: { on: false },

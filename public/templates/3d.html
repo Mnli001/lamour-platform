@@ -19135,16 +19135,6 @@ const Phase6FX = {
             const tr = this.skateTrails[i];
             if (tr.material.opacity > 0.01) tr.material.opacity = Math.max(0, tr.material.opacity - dt * 0.14);
         }
-        // 6.2 Gallery Frame Proximity Golden Glow
-        if (me && typeof frames !== 'undefined' && frames.length) {
-            const px = me.root.position.x, pz = me.root.position.z;
-            for (let i = 0; i < frames.length; i++) {
-                const fr = frames[i];
-                if (!fr || !fr.group) continue;
-                const d = Math.hypot(fr.pos.x - px, fr.pos.z - pz);
-                if (fr.frameMat) fr.frameMat.emissiveIntensity = damp(fr.frameMat.emissiveIntensity || 0, d < 4.0 ? 0.35 : 0.04, 4, dt);
-            }
-        }
     }
 };
 window.Phase6FX = Phase6FX;
