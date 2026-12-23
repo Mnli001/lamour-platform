@@ -1,11 +1,12 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { Tier } from "@/lib/schema";
 import { Plate, TALL } from "../NightPalace";
-import { attachAndPlay, stillsOnly } from "./Trailers";
+import { attachAndPlay, onTouch, stillsOnly } from "./Trailers";
 
 /*
  * Every version has a world of its own on the first screen: an album by candlelight, a tree that blossoms, a palace in the snow.
  * Each is four files of one recording: live-<tier>-<shape>-dark.webp, -lit.webp, -open.mp4 (dark to lit, once) and -loop.mp4 (lit, for ever).
+ * On a phone the whole world also drifts a little closer and back, so it is never still, not even where no film may play.
  * The film begins with the dark picture and ends with the lit one, and the loop begins there, so no change is ever seen.
  */
 const WORLD_V = 3;
@@ -29,6 +30,8 @@ const World = memo(function World({ tier, lit, running, position, lazy }: { tier
   const [rolling, setRolling] = useState(false);
   const [opened, setOpened] = useState(false);
   const [alive, setAlive] = useState(false);
+  /** the world is lit, by its film or without it, and its endless film may be seen */
+  const toLoop = opened || plain;
 
   useEffect(() => {
     if (!lit) return;
@@ -49,28 +52,37 @@ const World = memo(function World({ tier, lit, running, position, lazy }: { tier
     if (!films) return;
     const play = () => {
       const go = running && !document.hidden, first = opening.current;
-      if (!opened && first) {
-        attachAndPlay(first, films.open, 1, go);
+      if (!toLoop && first) {
+        attachAndPlay(first, films.open, 1, go, () => setPlain(true));
         first.loop = false;
+      } else if (plain && first?.hasAttribute("src")) {
+        // too late to open the evening: the slow network is left to the film that stays
+        first.removeAttribute("src");
+        first.load();
       }
       // the second film is fetched while the first one plays
-      if (opened || rolling) attachAndPlay(living.current, films.loop, 1, go && opened);
+      if (toLoop || rolling) attachAndPlay(living.current, films.loop, 1, go && toLoop);
     };
-    play();
+    // a phone that saves its battery gives its leave film by film, so one touch starts both; the second waits at its first picture
+    const touched = () => {
+      play();
+      if (!toLoop && running) attachAndPlay(living.current, films.loop, 1, true);
+    };
+    if (navigator.userActivation?.isActive) touched();
+    else play();
     document.addEventListener("visibilitychange", play);
-    window.addEventListener("pointerdown", play, { passive: true, once: true });
+    const off = onTouch(touched);
     return () => {
       document.removeEventListener("visibilitychange", play);
-      window.removeEventListener("pointerdown", play);
+      off();
     };
-  }, [films, running, opened, rolling]);
+  }, [films, running, plain, toLoop, rolling]);
 
-  const cover = `absolute inset-0 h-full w-full object-cover ${position}`;
-  const showLit = plain || opened;
+  const cover = `absolute inset-0 h-full w-full object-cover ${position} on-${tier}`;
   return (
     <>
       <Plate kind="dark" plate={worldPlate(tier)} lazy={lazy} className={cover} />
-      {showLit && (
+      {toLoop && (
         <div className={`absolute inset-0 ${opened ? "" : "hero-lit"}`}>
           <Plate kind="lit" plate={worldPlate(tier)} className={cover} />
         </div>
@@ -92,7 +104,11 @@ const World = memo(function World({ tier, lit, running, position, lazy }: { tier
             muted
             playsInline
             disablePictureInPicture
-            onPlaying={() => opened && setAlive(true)}
+            onPlaying={(e) => {
+              if (toLoop) return setAlive(true);
+              e.currentTarget.pause();
+              e.currentTarget.currentTime = 0;
+            }}
             className={`${cover} transition-opacity duration-500 ${alive ? "opacity-100" : "opacity-0"}`}
           />
         </>
@@ -115,15 +131,17 @@ export const LiveWorld = memo(function LiveWorld({ tier, lit = true, running = t
 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-      {stack.map((w) => (
-        <div
-          key={w.id}
-          className={`absolute inset-0 ${w.id ? "world-in" : ""}`}
-          onAnimationEnd={(e) => e.animationName === "worldIn" && setStack((s) => s.filter((x) => x.id >= w.id))}
-        >
-          <World tier={w.tier} lit={lit} running={running && w.id === top.id} position={position} lazy={lazy} />
-        </div>
-      ))}
+      <div className="world-breathe absolute inset-0">
+        {stack.map((w) => (
+          <div
+            key={w.id}
+            className={`absolute inset-0 ${w.id ? "world-in" : ""}`}
+            onAnimationEnd={(e) => e.animationName === "worldIn" && setStack((s) => s.filter((x) => x.id >= w.id))}
+          >
+            <World tier={w.tier} lit={lit} running={running && w.id === top.id} position={position} lazy={lazy} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 });

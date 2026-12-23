@@ -39,7 +39,7 @@ const filmSrc = (t: Tier, alwaysTall: boolean) =>
  * Setting `muted` + `playsInline` BEFORE assigning `src` (and only mounting `<video>`
  * on the client) guarantees immediate autoplay on page load without scrolling or tapping.
  */
-export function attachAndPlay(v: HTMLVideoElement | null, src: string, rate: number, running: boolean) {
+export function attachAndPlay(v: HTMLVideoElement | null, src: string, rate: number, running: boolean, onRefused?: () => void) {
   if (!v) return;
   v.defaultMuted = true;
   v.muted = true;
@@ -65,8 +65,17 @@ export function attachAndPlay(v: HTMLVideoElement | null, src: string, rate: num
 
   if (v.paused) {
     const p = v.play();
-    if (p && typeof p.catch === "function") p.catch(() => {});
+    if (p && typeof p.catch === "function") p.catch((e: DOMException) => e?.name === "NotAllowedError" && onRefused?.());
   }
+}
+
+/** A phone that saves its battery lets a film begin only from a touch: `play` is tried again at every one. */
+export function onTouch(play: () => void) {
+  const kinds = ["touchend", "pointerup", "click"] as const;
+  for (const k of kinds) window.addEventListener(k, play, { passive: true });
+  return () => {
+    for (const k of kinds) window.removeEventListener(k, play);
+  };
 }
 
 /* One trailer plays at a time: the one best on screen after a short stay, or the one under the pointer. */
@@ -79,7 +88,7 @@ let waiting: ReturnType<typeof setTimeout> | undefined;
 function settle() {
   let best = pointed && (shown.get(pointed)?.ratio ?? 0) > 0.3 ? pointed : null;
   if (!best) {
-    const most = Math.max(0.55, ...[...shown.values()].map((t) => t.ratio));
+    const most = Math.max(window.innerWidth < 640 ? 0.42 : 0.55, ...[...shown.values()].map((t) => t.ratio));
     // the one already playing keeps its turn while it is as visible as any other
     if (playing && (shown.get(playing)?.ratio ?? 0) >= most) best = playing;
     else best = [...shown].find(([, t]) => t.ratio >= most)?.[0] ?? null;
@@ -97,10 +106,10 @@ function settleSoon() {
   waiting = setTimeout(settle, DWELL_MS);
 }
 
-/** Data saver, slow networks and reduced motion keep the still picture. */
+/** Data saver, the slowest networks and reduced motion keep the still picture. "3g" is what an ordinary phone here reports, and the films are light enough for it. */
 export function stillsOnly() {
   const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return Boolean(net?.saveData || /(^|-)[23]g$/.test(net?.effectiveType ?? "")) || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return Boolean(net?.saveData || /(^|-)2g$/.test(net?.effectiveType ?? "")) || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** A window into a version: it lights up as it comes on screen, and the whole of it leads inside. */
@@ -138,7 +147,7 @@ export const WorldWindow = memo(function WorldWindow({ tier, alwaysTall = false,
         entry.ratio = e.intersectionRatio;
         settleSoon();
       },
-      { threshold: [0, 0.3, 0.36, 0.56, 0.75, 1] },
+      { threshold: [0, 0.3, 0.36, 0.43, 0.56, 0.75, 1] },
     );
     io.observe(el);
     return () => {
@@ -153,7 +162,10 @@ export const WorldWindow = memo(function WorldWindow({ tier, alwaysTall = false,
   if (active && !film) setFilm(filmSrc(tier, alwaysTall));
 
   useEffect(() => {
-    if (film) attachAndPlay(video.current, film, 1, active);
+    if (!film) return;
+    const play = () => attachAndPlay(video.current, film, 1, active);
+    play();
+    return active ? onTouch(play) : undefined;
   }, [film, active]);
 
   const point = (on: boolean) => {
@@ -185,12 +197,12 @@ export const WorldWindow = memo(function WorldWindow({ tier, alwaysTall = false,
           playsInline
           disablePictureInPicture
           onCanPlay={(e) => active && e.currentTarget.paused && attachAndPlay(e.currentTarget, film, 1, true)}
-          onPlaying={() => setMoving(true)}
+          onPlaying={(e) => (active ? setMoving(true) : e.currentTarget.pause())}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${moving ? "opacity-100" : "opacity-0"}`}
         />
       )}
       <span className="lamp-shade pointer-events-none absolute inset-0" />
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(10,3,6,0.78)] to-transparent px-5 pb-4 pt-16 text-left text-sm text-ivory sm:px-6 sm:pb-5">
+      <span aria-hidden="true" className="world-enter pointer-events-none absolute text-sm text-ivory">
         Дотор нь орж үзэх
       </span>
     </button>
