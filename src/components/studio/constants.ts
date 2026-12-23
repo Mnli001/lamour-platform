@@ -41,27 +41,27 @@ export const EYE_SWATCHES: Swatch[] = [
   { hex: "#6d4528", label: "Зөгийн бал" },
   { hex: "#2a4f78", label: "Тэнгэрийн хөх" },
   { hex: "#28543d", label: "Маргад ногоон" },
-  { hex: "#525a66", label: "Саарал мөнгөлөг" },
+  { hex: "#525a66", label: "Мөнгөлөг саарал" },
 ];
 
 export const SUIT_SWATCHES: Swatch[] = [
   { hex: "#161a26", label: "Шөнийн хөх" },
   { hex: "#0b0b0e", label: "Сонгодог хар" },
-  { hex: "#2d2f35", label: "Саарал бал" },
+  { hex: "#2d2f35", label: "Бал саарал" },
   { hex: "#1d2950", label: "Хааны хөх" },
   { hex: "#4a1020", label: "Дарсны хүрэн" },
-  { hex: "#efe8dc", label: "Цагаан ясан" },
+  { hex: "#efe8dc", label: "Ясан цагаан" },
 ];
 
 export const DRESS_SWATCHES: Swatch[] = [
   { hex: "#7d1530", label: "Бургунди" },
-  { hex: "#b0102e", label: "Скарлет улаан" },
+  { hex: "#b0102e", label: "Час улаан" },
   { hex: "#e8a3b4", label: "Цэцгэн ягаан" },
   { hex: "#e9cfa4", label: "Шампань алт" },
   { hex: "#f4eee4", label: "Сүйт бүсгүйн цагаан" },
   { hex: "#0f5c46", label: "Маргад ногоон" },
   { hex: "#1c2a4f", label: "Оддын хөх" },
-  { hex: "#5b2a6e", label: "Хатан ягаан" },
+  { hex: "#5b2a6e", label: "Нил ягаан" },
 ];
 
 export const LIP_SWATCHES: Swatch[] = [
@@ -94,15 +94,31 @@ export const DEFAULT_SCULPT: Sculpture[] = [
 ];
 
 export const DEFAULT_LETTER =
-  "Хайрт минь, чамтай учирснаас хойш миний өдөр бүр өөр өнгөтэй, илүү гоё болсон. Энэ жижигхэн музейд хоёулангийнх нь хамгийн гоё дурсамжуудыг цуглууллаа. Үргэлж дэргэд минь байгаарай. Хайртай шүү.";
+  "Хайрт минь, чамтай учирснаас хойш миний өдөр бүр өөр өнгөтэй, илүү гоё болсон. Энэ жижигхэн музейд бид хоёрын хамгийн гоё дурсамжуудыг цуглууллаа. Үргэлж дэргэд минь байгаарай. Хайртай шүү.";
 
+/** What an untouched studio draft says; shown to the buyer once more before publishing. */
+export const STUDIO_START = "2024-01-01";
+
+/** What a quick demo (/try) says until the couple fills it in; checked with the buyer before payment. */
+export const DEMO_DEFAULTS = { him: "Анар", her: "Хүслэн", start: "2024-02-14" };
+
+/** Half sentences to go on from; each is added after what is already written. */
+export const LETTER_STARTS = [
+  "Чамайг анх харсан өдөр би ",
+  "Чамд нэг юм хэлж байгаагүй юм байна. ",
+  "Чамд баярлалаа гэж хэлмээр байна. Яагаад гэвэл ",
+  "Уучлаарай. Би ",
+  "Цаашдаа чамтай хамт ",
+];
+
+/** Whole letters to look at and change; also only added, never put in place of someone's own words. */
 export const LETTER_PRESETS = [
   {
     label: "Чин сэтгэлийн үг",
-    text: "Хайрт минь, чамтай хамт байхаар энгийн өдөр ч гэсэн гоё санагддаг. Хоёулангийнх нь хамтдаа бүтээсэн бүх дурсамжийг энд хадгаллаа. Миний дэргэд байдагт баярлалаа, үргэлж хамтдаа шүү. Хайртай.",
+    text: "Хайрт минь, чамтай хамт байхаар энгийн өдөр ч гэсэн гоё санагддаг. Бид хоёрын хамтдаа бүтээсэн бүх дурсамжийг энд хадгаллаа. Миний дэргэд байдагт баярлалаа, үргэлж хамтдаа шүү. Хайртай.",
   },
   {
-    label: "Ойн өдөр & Талархал",
+    label: "Ойн өдөр, талархал",
     text: "Хамтдаа өнгөрүүлсэн өдөр хоног бүр надад үнэхээр үнэ цэнэтэй. Инээж хөхөрсөн ч, жаахан маргалдсан ч гар гараасаа бариад даваад л гардаг даа. Чамдаа маш их баярлалаа, жилд жилд улам л хайрламаар санагддаг шүү.",
   },
   {
@@ -110,11 +126,18 @@ export const LETTER_PRESETS = [
     text: "Хоёр тийшээ хол байгаа ч гэсэн миний бодолд чи минь үргэлж дэргэд байдаг шүү. Санах болгондоо орж ирээд зургуудаа харж байгаарай гэж энэ музейг хийлээ. Удахгүй тэврэлдэх өдрийг л хүлээж байна даа.",
   },
   {
-    label: "Хөгжилтэй & эрхэлсэн",
+    label: "Хөгжилтэй, эрх",
     text: "Дэлхийн хамгийн хөөрхөн, хааяа жаахан зөрүүд, гэхдээ яалт ч үгүй миний хамгийн хайртай хүнд! Чи байхгүй бол миний амьдрал ямар уйтгартай байх байсан бол оо. Намайг үргэлж инээлгэдэгт баярлалаа, чамдаа бөөн хайртай шүү!",
   },
 ];
 
+/** What an empty frame used to say, together with the title «Дурсамж #n»; kept for the same reason as the list below. */
+export const DEFAULT_FRAME_DESC = "Бид хоёрын хамгийн гоё, дулаахан өдрүүдийн нэг.";
+
+/**
+ * Sentences the studio used to put under photos by itself. Nothing adds them any more; the list stays because gifts made
+ * with them are still being opened, and feel.mjs (ownFrame) and the templates leave these words out.
+ */
 export const FINE_ART_PRESETS = [
   { title: "Анхны харц", desc: "Чамайг анх хараад л дотор минь нэг л өөр болчихсон шүү." },
   { title: "Нар жаргах үе", desc: "Шаргал нарны доор хоёулаа суугаад баахан юм ярьсан гоё орой." },
@@ -138,7 +161,7 @@ export const TIER_CARDS: { id: Tier; kind: string; name: string; blurb: string; 
     blurb: "Гүйлгэдэг 4 танхимтай дурсамжийн цомог.",
     features: [
       "12 зураг, богино бичлэгээ 4 танхимд байршуулж гүйлгэж үзнэ",
-      "Гацуур мод асааж, цасан бөмбөлөг сэгсэрч, 2027 оны хундага тулгана",
+      "Гацуурын гэрэл асааж, цасан бөмбөлөг сэгсэрч, шинэ оны хундага тулгана",
       "Төгөлдөр хуур, гал, борооны чимээ сольж, дэнлүү ба салют хөөргөнө",
       "Хөтөчтэй аялал асааж, 3 «Хайрын эрх» купон болон захидлаа нээнэ",
       "Story постер хадгалж авна",
@@ -152,11 +175,11 @@ export const TIER_CARDS: { id: Tier; kind: string; name: string; blurb: string; 
     features: [
       "2D галерей дотор дүрээ удирдаж чөлөөтэй алхана",
       "Хайрттайгаа нэг өрөөнд хамт орж уулзана",
-      "Гарнаас нь барьж, гар үнсэж, хамтдаа вальс бүжиглэнэ",
+      "Гараас нь хөтөлж, гарыг нь үнсэж, хамтдаа вальс бүжиглэнэ",
       "12 зураг/бичлэг, 3 уран баримлаа үзэж, хөтөчтэй аялал хийнэ",
       "Муур эсвэл гөлөг сонгож илээд, нуугдсан 7 одыг цуглуулна",
       "4 улирал сольж, дэнлүү хөөргөж, салют буудуулна",
-      "Пянз тоглуулагчаас сонгодог ая сонсож, дуу хоолойн мэндчилгээ бичнэ",
+      "Пянз тоглуулагчаас сонгодог ая, эсвэл та хоёрын дууг сонсоно",
       "Хайрын захидлаа нээж, дурсгалын зураг авна",
     ],
   },
@@ -164,33 +187,34 @@ export const TIER_CARDS: { id: Tier; kind: string; name: string; blurb: string; 
     id: "3d",
     kind: "3D",
     name: "Ордон",
-    blurb: "Бодит цагт хамт уулзах бүрэн 3D ордон.",
+    blurb: "Хоёр утаснаас зэрэг орж, хамт алхдаг 3D ордон.",
     features: [
       "3D ордон, цэцэрлэгт хүрээлэн, сарны дэнжээр чөлөөтэй алхана",
-      "Хайрттайгаа бодит цагт хамт орж, шууд дуу хоолойгоор ярилцана",
+      "Хайрттайгаа хоёр утаснаас зэрэг орж, хамт алхаж, бие биедээ үг бичнэ",
       "Өөрсдийн царай, үс, хувцас, галбиртай 3D дүрээ бүтээнэ",
       "Даллах, зүрх хийх, гар үнсэх, өвдөг сөгдөх зэрэг поз, царайны хувирал хийнэ",
       "Жинхэнэ 3D төгөлдөр хуур дээр өөрөө дарж тоглоно",
       "YouTube-ээс дуртай дуугаа тавьж хамтдаа сонсоно",
       "Вальсын талбай дээр бүжиглэж, лаатай ширээнд болзоно",
       "Хоорондоо цасан бөмбөлөг шидэлцэж тоглоно",
-      "Гацуур мод асааж, хүслийн дэнлүү хөөргөж, салют буудуулна",
+      "Гацуурын гэрэл асааж, хүслийн дэнлүү хөөргөж, салют буудуулна",
       "Цаг агаар, орчны гэрэлтүүлгээ хүссэнээрээ солино",
       "12 зураг/бичлэг, 3 уран баримал, хамтын өдрийн хөшөөгөөр аялна",
-      "«Цаг хугацааны капсул»-д хүсэл үлдээж, лацтай захидлаа нээнэ",
+      "Захидлын хайрцагт хүсэл үлдээж, лацтай захидлаа нээнэ",
       "Хүссэн өнцгөөсөө 3D селфи авч хадгална",
     ],
   },
 ];
 
-/** Placeholder description of an untouched frame; the fine-art presets replace only this. */
-export const DEFAULT_FRAME_DESC = "Бид хоёрын хамгийн гоё, дулаахан өдрүүдийн нэг.";
+/** Asked under a photo, a different one from photo to photo. Whatever stands under a photo is written by the couple. */
+const PHOTO_QUESTIONS = ["Энэ хаана билээ?", "Энэ зургийг харахаар юу санаанд ордог вэ?", "Тэр өдөр юу болсон бэ?"];
+export const photoQuestion = (index: number) => PHOTO_QUESTIONS[index % PHOTO_QUESTIONS.length];
 
 export function createDefaultFrames(): Frame[] {
-  return Array.from({ length: 12 }, (_, i) => ({
-    title: `Дурсамж #${i + 1}`,
+  return Array.from({ length: 12 }, () => ({
+    title: "",
     date: "",
-    desc: DEFAULT_FRAME_DESC,
+    desc: "",
     mediaType: null,
     mediaUrl: "",
   }));
@@ -199,3 +223,6 @@ export function createDefaultFrames(): Frame[] {
 export const MEDIA_ACCEPT = "image/*,video/*,.mov,.mp4,.webm,.m4v";
 export type PreviewZoom = "body" | "face" | "museum";
 export const STEP_COUNT = 5;
+
+// 16px text on phones: iOS zooms the page into anything smaller
+export const input = "field !rounded-[0.875rem] min-h-12 !py-2.5 text-base [color-scheme:dark]";

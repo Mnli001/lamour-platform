@@ -55,9 +55,18 @@ async function studio(step) {
   const uploads = [];
   page.on("request", r => { if (r.url().includes("/api/upload")) uploads.push(r.url()); });
   await page.goto(app.base + "/create?new=1");
-  if (step > 1) await page.locator("nav button").nth(step - 1).click();
+  if (step > 1) await openStep(page, step);
   return { page, uploads };
 }
+
+/** On a phone the names in the header open the list of steps. */
+async function openStep(page, step) {
+  await page.locator("header button[aria-controls=studio-steps]").click();
+  await page.locator("#studio-steps button").nth(step - 1).click();
+}
+// 1x1 PNG
+const PNG = { name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") };
+const onward = page => page.locator(".studio-foot").getByRole("button", { name: "Үргэлжлүүлэх", exact: true });
 
 const toast = page => page.locator("[aria-live=polite] [role=alert]");
 
@@ -73,16 +82,27 @@ test("1. studio text fields carry the contract limits and show a counter near th
   assert.equal((await him.inputValue()).length, TEXT_LIMITS.him);
   await page.getByText(`${TEXT_LIMITS.him} / ${TEXT_LIMITS.him}`).waitFor();
 
-  await page.locator("nav button").nth(2).click();
-  assert.equal(Number(await page.getByLabel("1-р жаазны гарчиг", { exact: true }).getAttribute("maxlength")), TEXT_LIMITS.title);
-  assert.equal(Number(await page.getByLabel("1-р жаазны тайлбар", { exact: true }).getAttribute("maxlength")), TEXT_LIMITS.desc);
-  assert.equal(Number(await page.getByPlaceholder("Нэр").first().getAttribute("maxlength")), TEXT_LIMITS.title);
+  // a photo's words are asked for when the photo is opened
+  await page.route("**/api/upload", r => r.fulfill({ json: { url: "/media/test.webp", mediaType: "image" } }));
+  await page.route("**/api/museum", r => r.request().method() === "POST" ? r.fulfill({ json: { ok: true } }) : r.continue());
+  await openStep(page, 3);
+  await page.locator("input[type=file][multiple]").setInputFiles(PNG);
+  await page.locator(".memory-wall > button").first().click();
+  const sheet = page.locator("dialog[open]");
+  assert.equal(Number(await sheet.locator("input[type=text]").getAttribute("maxlength")), TEXT_LIMITS.title);
+  assert.equal(Number(await sheet.locator("textarea").getAttribute("maxlength")), TEXT_LIMITS.desc);
+  await sheet.locator("textarea").fill("а".repeat(TEXT_LIMITS.desc + 5));
+  await sheet.getByText(`${TEXT_LIMITS.desc} / ${TEXT_LIMITS.desc}`).waitFor();
+  await sheet.getByRole("button", { name: "Болсон" }).click();
+  await page.getByText("Танхимын гурван баримал").click();
+  const plinth = page.locator(".closed-row, details").filter({ hasText: "Танхимын гурван баримал" }).locator("input[type=text]").first();
+  assert.equal(Number(await plinth.getAttribute("maxlength")), TEXT_LIMITS.title);
   await page.close();
 });
 
-test("2. the mobile bottom bar hides while a text field is focused (keyboard open)", { skip }, async () => {
+test("2. the mobile bottom bar hides while the keyboard is open, and only then", { skip }, async () => {
   const { page } = await studio(2);
-  const next = page.getByRole("button", { name: "Дараах", exact: true });
+  const next = onward(page);
   await next.waitFor();
   await page.getByPlaceholder("Сараа").focus();
   await page.setViewportSize({ width: 375, height: 420 }); // the keyboard takes half the screen
@@ -90,6 +110,12 @@ test("2. the mobile bottom bar hides while a text field is focused (keyboard ope
   await page.waitForTimeout(800);
   const box = await page.getByPlaceholder("Сараа").boundingBox();
   assert.ok(box.y >= 0 && box.y + box.height <= 420, "focused field is on screen above the keyboard");
+  // Android's back key closes the keyboard and leaves the focus in the field: the way on must come back
+  await page.setViewportSize({ width: 375, height: 812 });
+  await next.waitFor();
+  assert.equal(await page.getByPlaceholder("Сараа").evaluate(el => el === document.activeElement), true);
+  await page.setViewportSize({ width: 375, height: 420 });
+  await next.waitFor({ state: "detached" });
   await page.getByPlaceholder("Сараа").blur();
   await page.setViewportSize({ width: 375, height: 812 });
   await next.waitFor();
@@ -106,19 +132,18 @@ test("3. a failed save on the way to checkout reaches the user", { skip }, async
   await page.getByPlaceholder("Сараа").fill("Сараа");
   await page.locator("input[type=date]").first().fill("2024-01-01");
   await page.locator("textarea").first().fill("Хайрт минь, чамдаа зориулсан бяцхан музей.");
-  await page.locator("nav button").nth(2).click();
-  // 1x1 PNG
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-  await page.locator("input[type=file]:not([multiple])").first().setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
-  await page.locator("nav button").nth(3).click();
-  await page.getByRole("button", { name: "Холбоос сонгож нийтлэх" }).click();
+  await openStep(page, 3);
+  await page.locator("input[type=file][multiple]").setInputFiles(PNG);
+  await page.locator(".memory-wall > button").first().waitFor();
+  await openStep(page, 4);
+  await onward(page).click();
   await toast(page).filter({ hasText: "аль хэдийн авагдсан" }).waitFor();
   await page.close();
 });
 
 test("4. an oversized video is refused before any upload request", { skip }, async () => {
   const { page, uploads } = await studio(3);
-  await page.locator("input[type=file]:not([multiple])").first().setInputFiles({ name: "big.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(36 * 1024 * 1024) });
+  await page.locator("input[type=file][multiple]").setInputFiles({ name: "big.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(36 * 1024 * 1024) });
   await toast(page).filter({ hasText: "хэт том" }).waitFor();
   await page.waitForTimeout(300);
   assert.deepEqual(uploads, []);
@@ -134,9 +159,13 @@ const tapHeight = async loc => { await loc.scrollIntoViewIfNeeded(); return loc.
   return bottom - top;
 }); };
 
-test("5. step tabs and the review fix buttons are at least 40px tall to tap", { skip }, async () => {
+test("5. the list of steps and the review fix buttons are at least 40px tall to tap", { skip }, async () => {
   const { page } = await studio(4);
-  for (const tab of await page.locator("nav button").all()) { const h = await tapHeight(tab); assert.ok(h >= 40, "step tab tap height " + h); }
+  await page.locator("header button[aria-controls=studio-steps]").click();
+  const tabs = await page.locator("#studio-steps button").all();
+  assert.equal(tabs.length, 5);
+  for (const tab of tabs) { const h = await tapHeight(tab); assert.ok(h >= 40, "step tap height " + h); }
+  await page.locator("header button[aria-controls=studio-steps]").click();
   const fixes = page.getByRole("button", { name: /^(Засах|Нөхөх)$/ });
   assert.ok(await fixes.count() > 0);
   for (const b of await fixes.all()) { const h = await tapHeight(b); assert.ok(h >= 40, "fix button tap height " + h); }

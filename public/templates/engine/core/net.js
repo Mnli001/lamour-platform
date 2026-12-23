@@ -9,9 +9,9 @@ export const PEER_OPTS = { config: { iceServers: [
     { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
     { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
 ], iceCandidatePoolSize: 4 } };
-/** 3d.html room id: gift slug + 8-digit code. */
+/** 3d.html room id: gift slug + 4-char alphanumeric code. */
 export const roomId = (slug, code) => 'lamour-3d-' + String(slug || 'local').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) + '-' + code;
-export function newCode() { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(10000000 + (a[0] % 90000000)); }
+export function newCode() { const a = new Uint8Array(4), c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; crypto.getRandomValues(a); return Array.from(a, x => c[x & 31]).join(''); }
 
 const LIMIT = 500;                 // metres: no position outside this box is believed
 const finite = (v, lim = LIMIT) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= lim;

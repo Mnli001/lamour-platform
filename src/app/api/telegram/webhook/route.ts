@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getTelegramConfig, handleTelegramUpdate, type TelegramUpdate } from "@/lib/telegram";
 import { readJson, BodyError, bodyErrorResponse } from "@/lib/http";
+import { isRateLimited } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,11 @@ export async function POST(req: Request) {
   }
   if (!secretMatches(req.headers.get("x-telegram-bot-api-secret-token"), webhookSecret)) {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+  }
+  // Without TELEGRAM_WEBHOOK_SECRET anyone can post here (the start-up log warns about it). The bot keeps
+  // working for the owner, but each address gets only a few commands, so it cannot be used to flood a chat.
+  if (!webhookSecret && (await isRateLimited(req, "telegram", 30, 10 * 60_000))) {
+    return NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
   }
 
   let update: TelegramUpdate;

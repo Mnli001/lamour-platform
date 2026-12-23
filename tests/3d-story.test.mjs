@@ -23,15 +23,28 @@ test('tour keeps the letter and memories open until an explicit action', () => {
   for (const trial of [false, true]) {
     const context = {
       TRIAL_LOCKED: trial,
-      data: { frames: [{}, { mediaType: 'video' }], sculpt: [{ title: 'Хамт' }] },
+      data: { letter: 'Чамдаа', frames: [{}, { mediaType: 'video' }], sculpt: [{ title: 'Хамт' }] },
       Insp: { list: [{ kind: 'frame', idx: 0 }, { kind: 'sculpt', idx: 0 }, { kind: 'frame', idx: 1 }] },
-      daysTogether: () => 400,
+      daysTogether: () => 400, FRAMES: [],
     };
     const chapters = Array.from(runInNewContext(story + '\nstoryChapters()', context));
-    assert.deepEqual(chapters.slice(0,2).map(c => c.i), [1,2]);
+    assert.deepEqual(chapters.slice(0,2).map(c => c.i), [2,1]); // a clip of theirs comes before a sculpture
     assert.equal(chapters.some(c => c.stage === 'dinner'), !trial);
     assert.deepEqual(chapters.slice(-4).map(c => c.stage), ['embrace', 'waltz', 'letter', 'finale']);
+    // nobody wrote and nobody spoke: no letter is announced; a recorded voice alone still is one
+    context.data.letter = '';
+    assert.equal(runInNewContext(story + '\nstoryChapters()', context).some(c => c.stage === 'letter'), false);
+    context.data.speechAudio = '/api/media/voice';
+    assert.equal(runInNewContext(story + '\nstoryChapters()', context).some(c => c.stage === 'letter'), true);
   }
+});
+
+test('a photograph the network never delivered is not one of the three the story asks about', () => {
+  const FRAMES = Array.from({ length: 5 }, () => ({})), data = { letter: '', sculpt: [], frames: FRAMES.map((_, i) => ({ mediaType: 'image', mediaUrl: '/m/' + i, title: i === 1 ? 'Зун' : '' })) };
+  const memories = runInNewContext(section('function storyMemories()', 'function storyBookmark(') + '\nstoryMemories', { data, FRAMES, Insp: { list: FRAMES.map((_, idx) => ({ kind: 'frame', idx })) } });
+  assert.deepEqual(Array.from(memories(), m => m.rank), [0, 0, 0, 0, 0]);
+  FRAMES[1].lost = FRAMES[2].lost = {};
+  assert.deepEqual(Array.from(memories(), m => [m.i, m.rank].join()), ['0,0', '1,1', '3,0', '4,0']); // its own words stay, an empty frame without words does not
 });
 
 test('tour bookmark survives reopening and tolerates disabled browser storage', () => {
@@ -170,45 +183,16 @@ test('Multi-agent audit: zero burstHearts typos, bounded garden instance cells, 
     assert.equal(walkable(x, z), true, `Phase8 secret ${id} at (${x}, ${z}) must be walkable`);
   }
 });
-test('GEMINI-3D-FIX-02 F01: updateReel copies canvas pixels via drawImage and styles canvas like img', () => {
-  assert.match(html, /#memory-reel img,#memory-reel canvas\{/);
-  let drew = false;
-  const fakeSrcCanvas = { width: 512, height: 256, getContext: () => ({}), tagName: 'CANVAS' };
-  const appended = [];
-  const reelRoot = {
-    hidden: false,
-    querySelectorAll: () => [],
-    replaceChildren() { this.children = []; },
-    append(...els) { appended.push(...els); },
-  };
-  const doc = {
-    getElementById: id => id === 'memory-reel' ? reelRoot : null,
-    createElement(tag) {
-      if (tag === 'canvas') {
-        return {
-          width: 0, height: 0, attrs: {},
-          setAttribute(k, v) { this.attrs[k] = v; },
-          getContext: () => ({ drawImage(src, x, y, w, h) { drew = (src === fakeSrcCanvas && w === 512 && h === 256); } }),
-        };
-      }
-      return { textContent: '' };
-    },
-  };
-  const fnSrc = section('function cleanupMemoryReel()', 'function syncTourPauseUI()') + '\n' + section('function updateReel()', 'function storyHug()');
-  const updateReel = runInNewContext(fnSrc + '\nupdateReel', {
-    document: doc,
-    $: id => doc.getElementById(id),
-    Tour: { on: true, paused: false, age: 0, slide: -1, reel: [0] },
-    media: [{ type: 'image', tex: { image: fakeSrcCanvas } }],
-    data: { frames: [{ title: 'Төгсгөлийн зураг', date: '2026.12.17' }] },
-    daysTogether: () => 400,
-    HTMLCanvasElement: class {},
+test('the last light raises every photograph and clip that is really there, not only the three of the story', () => {
+  const canvas = { width: 512, height: 256 }, clip = { videoWidth: 320 };
+  const Ending = runInNewContext(section('const Ending = {', '/** one voice from beginning to end') + '\nEnding', {
+    storyMemories: () => [0, 1, 2, 3, 4].map(i => ({ i })),
+    Insp: { list: [{ kind: 'frame', idx: 0 }, { kind: 'frame', idx: 1 }, { kind: 'frame', idx: 2 }, { kind: 'sculpt', idx: 0 }, { kind: 'frame', idx: 3 }] },
+    media: [{ type: 'image', tex: { image: canvas } }, { type: 'video', el: clip }, null, { type: 'image', tex: null }],
   });
-  updateReel();
-  assert.equal(drew, true, 'updateReel must drawImage pixels from scaled canvas instead of cloneNode(false)');
-  assert.equal(appended[0]?.attrs?.role, 'img');
-  assert.equal(appended[0]?.attrs?.['aria-label'], 'Төгсгөлийн зураг');
-  assert.equal(appended[1]?.textContent, '2026.12.17 · Төгсгөлийн зураг');
+  assert.deepEqual(Array.from(Ending.photos()), [canvas, clip]);
+  // the program adds no fireworks, hearts or chimes of its own while the story is being told
+  for (const start of ['chime() {', 'function heartBurst(', 'function nyBurst(']) assert.match(section(start, '\n    for (').slice(0, 220), /inStory\(\)/);
 });
 
 test('GEMINI-3D-FIX-02 F02: manageVideos never calls play() while Story Mode is paused', () => {
@@ -274,9 +258,9 @@ test('GEMINI-3D-FIX-02 F05-F07: umbrella grip marker, solo selfie visibility res
   assert.match(html, /function applyAvatarVisibility\(showMe = true\)/);
   assert.match(html, /const hidePartner = typeof Selfie !== 'undefined' && Selfie\.on && Selfie\.cam === 'solo';/);
   assert.match(html, /\} finally \{[\s\S]*applyAvatarVisibility\(true\)/);
-  assert.match(html, /id="tour-paused-badge"/);
+  // the badge over the picture is gone: the one gold button itself says how to go on
+  assert.match(html, /\$\('btn-tour-next'\)\.textContent = paused \? 'Үргэлжлүүлэх' : 'Цааш';/);
   assert.doesNotMatch(html, /body\.tour-paused #tour-lbl::after\{/);
-  assert.match(html, /btn\.setAttribute\('aria-label', paused \? 'Үргэлжлүүлэх' : 'Түр зогсоох'\)/);
 });
 
 
@@ -640,7 +624,7 @@ test('followDesired camera collision pulls in instantly and holds 160ms before r
   const ctx = {
     Cam,
     me: { root: { position: new V3(0, 0, 0) }, mode: 'loco', heading: 0, speed: 0 },
-    partner: null,
+    partner: null, camera: { aspect: 1.6 }, curInter: null, media: [],
     RomSys: { on: false, walkView: null, holdLock: false },
     Input: { moveMag: 0, mr: 0, mf: 0 },
     _dir: new V3(), _v1: new V3(),
@@ -649,6 +633,7 @@ test('followDesired camera collision pulls in instantly and holds 160ms before r
     clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
     damp: (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)),
     dampA: (a, b) => b,
+    smooth: (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); },
     wrapA: a => a
   };
   const followDesired = runInNewContext(section('function followDesired(', 'const Studio =') + '\nfollowDesired', ctx);
@@ -848,8 +833,8 @@ test('short tour keeps the full gallery and resumes old chapters after the highl
   const list = Array.from({length:15}, (_,i) =>
     i%5===4 ? {kind:'sculpt',idx:Math.floor(i/5)} : {kind:'frame',idx:i-Math.floor(i/5)});
   const ctx = {
-    data:{frames:Array.from({length:12},()=>({mediaType:'video'})), sculpt:Array(3).fill({title:'Сарнай'})},
-    TRIAL_LOCKED:false, daysTogether:()=>365, Insp:{list}, W_KEY:()=>'date',
+    data:{letter:'Чамдаа', frames:Array.from({length:12},()=>({mediaType:'video'})), sculpt:Array(3).fill({title:'Сарнай'})},
+    TRIAL_LOCKED:false, daysTogether:()=>365, Insp:{list}, W_KEY:()=>'date', FRAMES:[],
     localStorage:{getItem:k=>values.get(k)??null, setItem:(k,v)=>values.set(k,v)}
   };
   const {storyChapters,storyBookmark,storyMemories} = runInNewContext(
@@ -1017,4 +1002,163 @@ test('YouTube entry reuses the loaded player and only manual changes go to the p
   box.playYT('remote', true, Date.now()-3000);
   assert.equal(sent.length, 1);
   assert.deepEqual(calls.slice(-3), ['seek','sound','play']);
+});
+
+test('an older iPhone can read the whole script: no look-behind anywhere', () => {
+  assert.doesNotMatch(html, /\(\?<[=!]/);
+});
+
+test('messages to the couple carry no emoji', () => {
+  const picture = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{FE0F}]/u, found = [];
+  for (const m of html.matchAll(/(?:showToast|this\.say|bubble)\([^\n]{0,240}/g)) { const line = m[0].split(');')[0]; if (picture.test(line)) found.push(line.slice(0, 90)); }
+  assert.deepEqual(found, []);
+});
+
+test('days are counted the same way on the plaque and in the last line', () => {
+  const count = days => runInNewContext(section('const daysText = ', 'function daysTogether') + '\ndaysText()', { daysTogether: () => days });
+  assert.equal(count(0), '0'); assert.equal(count(752), '752'); assert.equal(count(1407), '1,407'); assert.equal(count(12045), '12,045');
+});
+
+test('a sentence spoken at the edge of the screen stays whole', () => {
+  const ctx = { innerWidth: 390, clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)) };
+  const at = runInNewContext(section('function bubbleX(', 'function projectBubbles(') + '\nbubbleX', ctx);
+  const el = { textContent: 'Сайн байна уу', offsetWidth: 260 };
+  assert.equal(at(el, -40), 140); assert.equal(at(el, 200), 200); assert.equal(at(el, 900), 250);
+  assert.equal(at({ textContent: 'x', offsetWidth: 600 }, 10), 195);
+});
+
+test('at dinner the one across the table is in the picture on a phone and on a desktop', () => {
+  class V {
+    constructor(x = 0, y = 0, z = 0) { this.set(x, y, z); }
+    set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+    copy(v) { return this.set(v.x, v.y, v.z); }
+    normalize() { const l = Math.hypot(this.x, this.y, this.z); return this.set(this.x / l, this.y / l, this.z / l); }
+    addScaledVector(v, s) { return this.set(this.x + v.x * s, this.y + v.y * s, this.z + v.z * s); }
+  }
+  const fov = runInNewContext(section('function computeResponsiveFov(', 'function syncRenderScale(') + '\ncomputeResponsiveFov');
+  const HIM = {}, HER = {}, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  for (const [aspect, both] of [[390 / 844, false], [844 / 390, true], [1.6, true]]) for (const me of [HER, HIM]) {
+    const ctx = { REST: { table: new V(0, 0, 19) }, me, HER, HIM, camera: { aspect }, Cam: { distT: 4.4 }, _dir: new V(), clamp, lerp: (a, b, t) => a + (b - a) * t, calmMotion: () => true, camCollide: (a, b, d) => d };
+    const cp = new V(), cl = new V();
+    runInNewContext(section('const DINECAM = ', 'const Dine = {') + '\n({ va: 0, el: () => 0, ' + section('    shot(dt, cp, cl) {', '    turn(dx) {') + '})', ctx).shot(.016, cp, cl);
+    const across = me === HER ? -1.1 : 1.1, half = Math.atan(Math.tan(fov(aspect, aspect > 2 ? 390 : 844) * Math.PI / 360) * aspect);
+    const off = x => { const a = Math.atan2(cl.x - cp.x, cl.z - cp.z), b = Math.atan2(x - cp.x, 19 - cp.z); return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); };
+    assert.ok(off(across) < half, 'across the table, aspect ' + aspect);
+    if (both) assert.ok(off(-across) < half, 'both of them, aspect ' + aspect);
+  }
+});
+
+test('in a preview the story leads, because two phones cannot meet there yet', () => {
+  assert.match(html, /const lead = \$\(data\.giftMode && !TRIAL_LOCKED \? 'btn-enter-mp' : 'btn-enter-tour'\);/);
+});
+
+test('one of them speaks at a time, and nobody loses a sentence', () => {
+  let now = 0; const timers = new Map(); let id = 0;
+  const box = () => ({ style: { opacity: '0' }, textContent: '' }), els = { 'bubble-0': box(), 'bubble-1': box() };
+  const bubble = runInNewContext(section('function bubble(k, text', '/* ---------- photo capture') + '\nbubble', {
+    $: k => els[k], performance: { now: () => now }, clearTimeout: t => timers.delete(t), setTimeout: (fn, ms) => (timers.set(++id, { fn, at: now + ms }), id),
+  });
+  const run = to => { for (;;) { const due = [...timers].filter(([, t]) => t.at <= to).sort((a, b) => a[1].at - b[1].at)[0]; if (!due) break; timers.delete(due[0]); now = due[1].at; due[1].fn(); } now = to; };
+  bubble(0, 'нэг'); bubble(1, 'хоёр');
+  assert.equal(els['bubble-0'].style.opacity, '1'); assert.equal(els['bubble-1'].style.opacity, '0');
+  run(1700);
+  assert.equal(els['bubble-0'].style.opacity, '0'); assert.equal(els['bubble-1'].style.opacity, '1'); assert.equal(els['bubble-1'].textContent, 'хоёр');
+  run(9000);
+  assert.equal(els['bubble-1'].style.opacity, '0');
+});
+
+test('at midnight the two of them stand in front of the camera, with the sky above', () => {
+  const vec = () => ({ set(x, y, z) { Object.assign(this, { x, y, z }); } }), who = () => ({ root: { position: vec(), rotation: vec() }, spine: { rotation: vec() }, head: { rotation: vec() } });
+  const HIM = who(), HER = who(), cp = vec(), cl = vec(), camera = { aspect: 390 / 844 };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), lerp = (a, b, t) => a + (b - a) * t;
+  const scene = runInNewContext(section('const HUG = {', '\n};') + '\n};' + section('function embrace(', '\n}\n') + '\n}\n({ on: true, celebT: 5, ' + section('    placeAvatars() {\n        if (!this.on) return;\n        const [cx, cz] = W_SPOT.clock;', '    armsActive() { return this.on && this.phase === \'fire\'; }') +
+    section('    camTarget(cp, cl) {\n        const [cx, cz] = W_SPOT.clock;', '    onRemote(d) {\n        if (!this.on) return;\n        if (d.act === \'stop\') { this.stop(true, true); return; }\n        if (d.act === \'tap\')') + '})',
+    { W_SPOT: { clock: [24, -35.8] }, HIM, HER, camera, ease: x => x, lerp, clamp, smooth: (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); } });
+  for (const phase of ['count', 'fire']) {
+    scene.phase = phase; scene.placeAvatars(); scene.camTarget(cp, cl);
+    const look = Math.atan2(cl.x - cp.x, cl.z - cp.z), half = Math.atan(Math.tan(31 * Math.PI / 180) * 390 / 844);
+    for (const A of [HIM, HER]) assert.ok(Math.abs(Math.atan2(A.root.position.x - cp.x, A.root.position.z - cp.z) - look) < half, phase);
+    assert.ok(cl.y > cp.y, 'looks up');
+  }
+  assert.ok(HIM.root.rotation.y < -1.5 && HER.root.rotation.y > 1.5 && HER.root.position.x < HIM.root.position.x, 'they hold each other face to face, as in the story');
+  camera.aspect = 844 / 390; scene.camTarget(cp, cl);
+  const off = Math.abs(Math.atan2(24 - cp.x, -35.8 - cp.z) - Math.atan2(cl.x - cp.x, cl.z - cp.z));
+  assert.ok(off > Math.atan(Math.tan(25 * Math.PI / 180) * 844 / 390) + .1, 'the street clock does not stand behind the buttons of a sideways phone');
+});
+
+test('an iPhone on iOS 15 gets the two small things it lacks before anything uses them', () => {
+  // the shared part brings Array.at for all three gifts, the palace its own rounded corners
+  const at = section('if (![].at) Object', '\n'), fill = at + section('if (!CanvasRenderingContext2D.prototype.roundRect)', "const host = createMuseumHost('3d', EMBEDDED);");
+  assert.ok(html.indexOf(at) < html.indexOf('.at('), 'before anything uses it');
+  const path = [], rec = name => (...a) => path.push([name, ...a]);
+  const list = runInNewContext('delete Array.prototype.at; function CanvasRenderingContext2D() {}\n' + fill + '\n({ last: [1, 2, 3].at(-1), first: [1, 2, 3].at(0), none: [].at(-1), keys: Object.keys([1]).length, R: CanvasRenderingContext2D })');
+  assert.deepEqual([list.last, list.first, list.none, list.keys], [3, 1, undefined, 1]);
+  const g = Object.assign(new list.R(), { moveTo: rec('m'), arcTo: rec('a'), closePath: rec('z') }); g.roundRect(0, 0, 40, 20, 99);
+  assert.deepEqual(path.map(p => p[0]), ['m', 'a', 'a', 'a', 'a', 'z']); assert.equal(path[1].at(-1), 10, 'no corner is rounder than half the box');
+});
+
+test('nobody is graded with empty stars, and midnight shows none at all', () => {
+  assert.doesNotMatch(html, /☆/);
+  assert.equal(runInNewContext(section('const starStr = ', ';') + '; starStr(0) + starStr(2)'), '★★');
+  assert.doesNotMatch(section('    tap(fromRemote) {\n        if (!this.on || this.phase !== \'count\') return;', '    tick(dt, t) {'), /starStr|heartBurst/);
+});
+
+test('a locked phone hears nothing, and only what was playing goes on afterwards', () => {
+  const player = paused => ({ paused, pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); } });
+  const music = player(false), voice = player(true), song = player(false), calls = [], ctx = { state: 'running', suspend() { calls.push('off'); this.state = 'suspended'; return Promise.resolve(); }, resume() { calls.push('on'); this.state = 'running'; return Promise.resolve(); } };
+  const Quiet = runInNewContext(section('const Quiet = {', '\n};') + '\n}; Quiet', { document: { querySelectorAll: () => [music, voice] }, Music: { el: music }, EntranceSong: { el: song }, Audio: { ctx } });
+  Quiet.set(true); assert.ok(music.paused && voice.paused && song.paused); assert.equal(ctx.state, 'suspended');
+  Quiet.set(false); assert.ok(!music.paused && voice.paused && !song.paused); assert.deepEqual(calls, ['off', 'on']);
+  ctx.state = 'suspended'; music.paused = song.paused = true; Quiet.set(true); Quiet.set(false);
+  assert.ok(music.paused && song.paused && ctx.state === 'suspended', 'who had the sound off keeps it off');
+});
+
+test('two phones: he at the door reads about her, and no code of an error is shown to them', () => {
+  const line = section('            // on two phones one of them stands at the door', '            else if (line === 2 || line === 5)');
+  const read = (me, no, names = { him: 'Бат', her: 'Сараа' }) => { let said = ''; runInNewContext(`(function () { ${line} }).call(T)`, { T: { near: 'her', far: 'him', say: t => { said = t; } }, me, line: no, name: A => names[A] }); return said; };
+  assert.equal(read('her', 1), 'Хэн нэгэн чамайг хүлээж байна.'); assert.equal(read('her', 3), 'Бат байна.');
+  assert.equal(read('him', 1), 'Сараа чам руу ирж байна.'); assert.equal(read('him', 3), 'Сараа байна.');
+  assert.equal(read('him', 1, {}), 'Хэн нэгэн чам руу ирж байна.');
+  const trouble = runInNewContext(section('const mpTrouble = et => ({', 'const startHost') + '; mpTrouble');
+  for (const et of ['peer-unavailable', 'room-full', 'too-many', 'busy', 'network', 'anything']) assert.match(trouble(et), /^[А-ЯӨҮ][^a-zA-Z{}]+\.$/);
+});
+
+test('the dishes on the menu are painted, not typed as pictures of a phone', () => {
+  const ids = [...section('const MENU = {', '\n};').matchAll(/\['([a-z]\d+)'/g)].map(m => m[1]), art = section('const DISH_ART = ', '\nfunction dishCanvas');
+  assert.equal(ids.length, 18); for (const id of ids.filter(id => id[0] !== 'w')) assert.match(art, new RegExp(`\\b${id}\\b`), id);
+  assert.doesNotMatch(section('function dishCanvas(', '\n}\n'), /fillText/);
+});
+
+test('after an embrace the two go on side by side, he on the left, both seen', () => {
+  const code = section('function sideBySide(', '\nfunction stopTour(');
+  for (const yaw of [0, Math.PI, 1.1]) {
+    const person = (x, z) => ({ root: { position: { x, z, set(a, b, c) { this.x = a; this.z = c; } }, rotation: { set() {} } }, vel: { set() {} } });
+    const HIM = person(3, 5), HER = person(3.4, 5), Cam = { yaw: 9 };
+    runInNewContext(code + '\nsideBySide(yaw)', { HIM, HER, Cam, yaw });
+    // the camera stands behind them, at +yaw: right on the screen is (cos yaw, -sin yaw)
+    const right = p => p.root.position.x * Math.cos(yaw) - p.root.position.z * Math.sin(yaw), deep = p => p.root.position.x * Math.sin(yaw) + p.root.position.z * Math.cos(yaw);
+    assert.ok(right(HER) - right(HIM) > .5); assert.ok(Math.abs(deep(HER) - deep(HIM)) < 1e-9);
+    assert.equal(HIM.heading, HER.heading); assert.equal(Cam.yaw, yaw); assert.ok(Cam.snap);
+  }
+  assert.match(section('function stopTour(', '\n}\n'), /held = storyHug\(\);[\s\S]*leaveChapter\(\)[\s\S]*if \(held\) sideBySide\(\)/);
+});
+
+test('whoever closed the page in the middle goes on from there, and the letter stays a surprise', () => {
+  const read = (ended, at) => { const calls = [], T = { marks: () => new Set(ended ? ['ended'] : []), enter: o => calls.push({ ...o }) };
+    const list = runInNewContext(`({ ${section('    choices() {', '\n    light(done)').trim().replace(/,$/, '')} }).choices.call(T)`, { T, storyBookmark: () => at, storyChapters: () => Array(9), storyMemories: () => [1], data: { letter: 'Чамдаа' } });
+    list[0].onClick(); return [list.map(c => c.label).join(), calls[0]]; };
+  assert.deepEqual(read(false, 4), ['Үргэлжлүүлэх,Эхнээс нь дахин үзэх', { to: 'story', at: 4 }]);
+  assert.equal(read(false, 0)[0], 'Захидал,Дурсамжууд,Эхнээс нь дахин үзэх');
+  assert.equal(read(true, 4)[1].to, 'letter');
+});
+
+test('a frame whose photograph never came holds their own words, never a sample', () => {
+  const made = [], ink = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'measureText' ? t => ({ width: t.length * parseInt(o.font.slice(11)) * .5 }) : k === 'fillText' ? t => made.push(t) : () => {}, set: (o, k, v) => (o[k] = v, true) });
+  const run = (title, SAMPLE_ART = false) => { made.length = 0; const FRAMES = [{}]; let set = 0;
+    runInNewContext(section('function loseMedia(', '\nasync function applyMedia(') + '\nloseMedia(0, rec, "")', { FRAMES, rec: 7, SAMPLE_ART, showToast() {}, frameWords: () => ({ title }), canvasTex: (w, h, draw) => draw(ink, w, h), paintEmptyFrame() {}, setFrameTexture() { set++; } });
+    assert.equal(FRAMES[0].lost, 7); return [set, made.join(' '), made.length]; };
+  assert.deepEqual(run('Анхны цас'), [1, 'Анхны цас', 1]);
+  const long = 'Хамгийн анх хамтдаа Хөвсгөл нуур руу явсан зуны нэг мартагдашгүй өдөр', out = run(long);
+  assert.equal(out[1], long); assert.ok(out[2] <= 3);
+  assert.deepEqual(run(''), [0, '', 0]); assert.deepEqual(run('Зураг', true), [0, '', 0]);
 });

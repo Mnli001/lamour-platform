@@ -39,6 +39,7 @@ html {
 .font-serif {
   font-synthesis: none;
   letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
 }
 
 :focus-visible {
@@ -46,49 +47,30 @@ html {
   outline-offset: 3px;
 }
 
+.field:focus-visible { outline: none; }
+/* a date in a .row: the row itself turns gold while it has the focus */
+.date-quiet:focus-visible { outline: none; }
+/* a sheet or a panel that only a script gives the focus to: it is read from its start, it is not a control */
+[tabindex="-1"]:focus-visible { outline: none; }
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-/* ---------- Velvet Burgundy Gallery Wall ---------- */
-.wall {
+/* ---------- One night ----------
+   The same dark and the same stars behind everything. Light comes only from a lamp, a candle or a photo,
+   so there is no coloured glow here; .warm-pool below is the one glow a section may add, behind the thing that shines. */
+.night, .wall, .wall-deep {
+  --stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720'%3E%3Ccircle cx='543' cy='256' r='0.6' fill='%23dfe4ff' opacity='0.5'/%3E%3Ccircle cx='78' cy='678' r='0.8' fill='%23ffe9bd' opacity='0.56'/%3E%3Ccircle cx='410' cy='407' r='0.9' fill='%23dfe4ff' opacity='0.34'/%3E%3Ccircle cx='370' cy='270' r='0.6' fill='%23ffe9bd' opacity='0.32'/%3E%3Ccircle cx='532' cy='157' r='0.8' fill='%23dfe4ff' opacity='0.6'/%3E%3Ccircle cx='285' cy='172' r='0.7' fill='%23dfe4ff' opacity='0.47'/%3E%3Ccircle cx='613' cy='349' r='0.6' fill='%23fff' opacity='0.52'/%3E%3Ccircle cx='395' cy='417' r='0.6' fill='%23fff' opacity='0.22'/%3E%3Ccircle cx='626' cy='100' r='1' fill='%23ffe9bd' opacity='0.7'/%3E%3Ccircle cx='596' cy='607' r='1.3' fill='%23fff' opacity='0.54'/%3E%3Ccircle cx='100' cy='502' r='1.3' fill='%23fff' opacity='0.51'/%3E%3Ccircle cx='467' cy='643' r='1' fill='%23ffe9bd' opacity='0.53'/%3E%3Ccircle cx='516' cy='264' r='0.7' fill='%23ffe9bd' opacity='0.43'/%3E%3Ccircle cx='289' cy='291' r='0.6' fill='%23fff' opacity='0.24'/%3E%3Ccircle cx='425' cy='120' r='0.6' fill='%23dfe4ff' opacity='0.19'/%3E%3Ccircle cx='439' cy='495' r='1.3' fill='%23fff' opacity='0.45'/%3E%3Ccircle cx='470' cy='320' r='1.3' fill='%23ffe9bd' opacity='0.27'/%3E%3Ccircle cx='613' cy='101' r='0.9' fill='%23ffe9bd' opacity='0.42'/%3E%3Ccircle cx='464' cy='634' r='0.8' fill='%23fff' opacity='0.43'/%3E%3Ccircle cx='504' cy='277' r='0.9' fill='%23fff' opacity='0.21'/%3E%3Ccircle cx='419' cy='437' r='1' fill='%23dfe4ff' opacity='0.41'/%3E%3Ccircle cx='380' cy='486' r='0.6' fill='%23dfe4ff' opacity='0.36'/%3E%3Ccircle cx='197' cy='47' r='0.8' fill='%23dfe4ff' opacity='0.36'/%3E%3Ccircle cx='101' cy='401' r='1.3' fill='%23ffe9bd' opacity='0.47'/%3E%3Ccircle cx='29' cy='4' r='0.6' fill='%23ffe9bd' opacity='0.2'/%3E%3Ccircle cx='370' cy='261' r='1' fill='%23dfe4ff' opacity='0.44'/%3E%3Ccircle cx='207' cy='5' r='0.6' fill='%23fff' opacity='0.2'/%3E%3Ccircle cx='274' cy='190' r='0.7' fill='%23dfe4ff' opacity='0.31'/%3E%3Ccircle cx='343' cy='302' r='0.7' fill='%23dfe4ff' opacity='0.29'/%3E%3Ccircle cx='36' cy='578' r='1.3' fill='%23ffe9bd' opacity='0.58'/%3E%3Ccircle cx='524' cy='664' r='1' fill='%23fff' opacity='0.57'/%3E%3Ccircle cx='254' cy='401' r='0.7' fill='%23ffe9bd' opacity='0.37'/%3E%3Ccircle cx='503' cy='631' r='1' fill='%23ffe9bd' opacity='0.47'/%3E%3Ccircle cx='484' cy='351' r='0.6' fill='%23ffe9bd' opacity='0.31'/%3E%3Ccircle cx='137' cy='209' r='0.6' fill='%23fff' opacity='0.32'/%3E%3Ccircle cx='220' cy='268' r='0.6' fill='%23fff' opacity='0.54'/%3E%3Ccircle cx='393' cy='56' r='0.9' fill='%23dfe4ff' opacity='0.41'/%3E%3Ccircle cx='558' cy='439' r='0.6' fill='%23ffe9bd' opacity='0.31'/%3E%3Ccircle cx='96' cy='154' r='0.9' fill='%23fff' opacity='0.25'/%3E%3Ccircle cx='688' cy='231' r='1.3' fill='%23fff' opacity='0.27'/%3E%3Ccircle cx='613' cy='676' r='1.3' fill='%23ffe9bd' opacity='0.63'/%3E%3Ccircle cx='420' cy='483' r='1' fill='%23dfe4ff' opacity='0.55'/%3E%3Ccircle cx='82' cy='378' r='0.8' fill='%23ffe9bd' opacity='0.68'/%3E%3Ccircle cx='667' cy='559' r='0.6' fill='%23dfe4ff' opacity='0.7'/%3E%3Ccircle cx='440' cy='121' r='0.6' fill='%23fff' opacity='0.66'/%3E%3Ccircle cx='73' cy='4' r='0.6' fill='%23fff' opacity='0.61'/%3E%3Ccircle cx='392' cy='607' r='1.3' fill='%23fff' opacity='0.34'/%3E%3Ccircle cx='483' cy='511' r='0.7' fill='%23ffe9bd' opacity='0.18'/%3E%3Ccircle cx='87' cy='281' r='1.3' fill='%23ffe9bd' opacity='0.45'/%3E%3Ccircle cx='665' cy='524' r='0.7' fill='%23dfe4ff' opacity='0.33'/%3E%3Ccircle cx='11' cy='370' r='0.6' fill='%23fff' opacity='0.47'/%3E%3Ccircle cx='395' cy='460' r='0.6' fill='%23ffe9bd' opacity='0.62'/%3E%3Ccircle cx='33' cy='262' r='0.8' fill='%23ffe9bd' opacity='0.36'/%3E%3Ccircle cx='322' cy='225' r='0.7' fill='%23dfe4ff' opacity='0.33'/%3E%3Ccircle cx='30' cy='665' r='1' fill='%23ffe9bd' opacity='0.48'/%3E%3Ccircle cx='594' cy='397' r='0.6' fill='%23ffe9bd' opacity='0.7'/%3E%3Ccircle cx='432' cy='208' r='1' fill='%23dfe4ff' opacity='0.4'/%3E%3Ccircle cx='491' cy='254' r='0.6' fill='%23dfe4ff' opacity='0.38'/%3E%3Ccircle cx='231' cy='245' r='0.9' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='256' cy='96' r='0.7' fill='%23fff' opacity='0.31'/%3E%3Ccircle cx='55' cy='32' r='0.9' fill='%23dfe4ff' opacity='0.63'/%3E%3Ccircle cx='622' cy='669' r='0.7' fill='%23dfe4ff' opacity='0.53'/%3E%3Ccircle cx='474' cy='234' r='0.8' fill='%23ffe9bd' opacity='0.58'/%3E%3Ccircle cx='192' cy='385' r='1.3' fill='%23fff' opacity='0.22'/%3E%3Ccircle cx='113' cy='620' r='0.9' fill='%23ffe9bd' opacity='0.54'/%3E%3Ccircle cx='360' cy='345' r='0.8' fill='%23dfe4ff' opacity='0.43'/%3E%3Ccircle cx='55' cy='183' r='0.9' fill='%23ffe9bd' opacity='0.46'/%3E%3Ccircle cx='285' cy='490' r='1' fill='%23fff' opacity='0.51'/%3E%3Ccircle cx='60' cy='537' r='0.8' fill='%23fff' opacity='0.46'/%3E%3Ccircle cx='377' cy='654' r='0.6' fill='%23ffe9bd' opacity='0.53'/%3E%3Ccircle cx='182' cy='138' r='0.8' fill='%23dfe4ff' opacity='0.37'/%3E%3Ccircle cx='138' cy='606' r='0.6' fill='%23fff' opacity='0.29'/%3E%3Ccircle cx='416' cy='609' r='0.7' fill='%23ffe9bd' opacity='0.65'/%3E%3Ccircle cx='185' cy='363' r='0.9' fill='%23ffe9bd' opacity='0.61'/%3E%3Ccircle cx='654' cy='364' r='0.7' fill='%23dfe4ff' opacity='0.62'/%3E%3Ccircle cx='117' cy='19' r='0.8' fill='%23ffe9bd' opacity='0.61'/%3E%3Ccircle cx='179' cy='311' r='0.6' fill='%23ffe9bd' opacity='0.34'/%3E%3Ccircle cx='121' cy='528' r='0.7' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='292' cy='612' r='1.3' fill='%23ffe9bd' opacity='0.3'/%3E%3Ccircle cx='452' cy='622' r='0.9' fill='%23fff' opacity='0.24'/%3E%3Ccircle cx='251' cy='64' r='0.6' fill='%23dfe4ff' opacity='0.55'/%3E%3Ccircle cx='555' cy='606' r='1' fill='%23dfe4ff' opacity='0.46'/%3E%3Ccircle cx='138' cy='376' r='0.9' fill='%23fff' opacity='0.28'/%3E%3Ccircle cx='86' cy='96' r='1.3' fill='%23fff' opacity='0.43'/%3E%3Ccircle cx='112' cy='140' r='1' fill='%23fff' opacity='0.48'/%3E%3Ccircle cx='399' cy='527' r='0.9' fill='%23ffe9bd' opacity='0.47'/%3E%3C/svg%3E");
   background-color: #120509;
-  background-image:
-    radial-gradient(65% 42% at 50% 0%, rgba(142, 24, 54, 0.24), transparent 70%),
-    radial-gradient(45% 35% at 85% 30%, rgba(216, 181, 108, 0.05), transparent 65%);
+  background-image: var(--stars);
 }
-.wall-deep {
-  background-color: #0a0306;
-  background-image:
-    radial-gradient(55% 40% at 50% 0%, rgba(112, 18, 42, 0.16), transparent 68%);
-}
-
-/* Couture velvet-glass editorial surface */
-.lux-card {
-  background: linear-gradient(165deg, rgba(48, 12, 24, 0.52) 0%, rgba(15, 4, 8, 0.86) 100%);
-  border: 1px solid rgba(242, 220, 166, 0.18);
-  box-shadow:
-    0 1px 0 rgba(255, 244, 218, 0.12) inset,
-    0 28px 64px -32px rgba(0, 0, 0, 0.92);
-  transition: border-color 0.35s var(--ease-curtain), background-color 0.35s var(--ease-curtain), transform 0.35s var(--ease-curtain), box-shadow 0.35s var(--ease-curtain);
-}
-.lux-card:hover {
-  border-color: rgba(242, 220, 166, 0.34);
-  box-shadow:
-    0 1px 0 rgba(255, 244, 218, 0.18) inset,
-    0 32px 72px -28px rgba(0, 0, 0, 0.96),
-    0 0 36px -18px rgba(216, 181, 108, 0.22);
-}
-
-/* Sleek cinema viewport */
-.cinema-frame {
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.15rem;
-  background: #0a0306;
-  border: 1px solid rgba(242, 220, 166, 0.28);
-  box-shadow:
-    0 1px 0 rgba(255, 248, 232, 0.16) inset,
-    0 36px 80px -26px rgba(0, 0, 0, 0.95);
+.warm-pool {
+  position: absolute;
+  width: 700px;
+  height: 700px;
+  max-width: none;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 184, 92, 0.16), rgba(255, 184, 92, 0.05) 56%, transparent);
 }
 
 /* Scroll reveal */
@@ -102,46 +84,11 @@ html {
   transform: none;
 }
 
-/* Warm candlelight halo behind frames */
-.picture-light { position: relative; }
-.picture-light::before {
-  content: "";
-  position: absolute;
-  inset: -6% -4% -2%;
-  background: radial-gradient(58% 48% at 50% 35%, rgba(232, 198, 134, 0.11), transparent 70%);
-  pointer-events: none;
-}
-
 /* Brass plate */
 .plate {
   background: linear-gradient(180deg, #f5e5ba 0%, #d4ae62 55%, #ad853c 100%);
   color: var(--color-ink);
   box-shadow: 0 1px 0 rgba(255, 250, 225, 0.8) inset, 0 -1px 0 rgba(70, 45, 10, 0.5) inset, 0 10px 22px -10px rgba(0, 0, 0, 0.9);
-}
-
-/* Dark burgundy form surface with champagne hairline */
-.panel {
-  background: linear-gradient(165deg, rgba(46, 12, 22, 0.62), rgba(14, 4, 8, 0.88));
-  border: 1px solid rgba(242, 220, 166, 0.28);
-  border-radius: 1rem;
-  box-shadow: 0 1px 0 rgba(255, 244, 218, 0.1) inset, 0 28px 60px -26px rgba(0, 0, 0, 0.94);
-}
-.field {
-  width: 100%;
-  background: rgba(8, 2, 5, 0.62);
-  border: 1px solid rgba(242, 220, 166, 0.2);
-  border-radius: 0.65rem;
-  padding: 0.82rem 0.95rem;
-  font-size: 0.975rem;
-  color: var(--color-ivory);
-  outline: none;
-  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-}
-.field::placeholder { color: rgba(232, 207, 199, 0.42); }
-.field:focus {
-  border-color: var(--color-gilt-hi);
-  background: rgba(12, 3, 7, 0.82);
-  box-shadow: 0 0 0 3px rgba(216, 181, 108, 0.12);
 }
 
 /* Real burnished champagne-gold metallic text gradient */
@@ -151,12 +98,6 @@ html {
   background-clip: text;
   color: transparent;
 }
-
-/* Trailer stage: stacked films that cross-fade; the tab under the active one fills as it plays. */
-.stage-film { transition: opacity 0.9s var(--ease-curtain); }
-@keyframes tabFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.tab-fill { transform-origin: left; animation: tabFill var(--dwell, 8s) linear forwards; }
-.tab-fill[data-paused="true"] { animation-play-state: paused; }
 
 /* ---------- Gilt picture frame ---------- */
 .frame {
@@ -206,30 +147,85 @@ html {
 .placard-input::placeholder { color: rgba(35, 9, 14, 0.42); }
 .placard-input:focus { border-bottom-color: var(--color-wall); box-shadow: 0 1px 0 var(--color-wall); }
 
+/* In a layer, so a utility class on the same element (hidden, rounded-xl, py-2) wins over these. */
+@layer components {
+/* Couture velvet-glass editorial surface */
+.lux-card {
+  background: linear-gradient(165deg, rgba(48, 12, 24, 0.52) 0%, rgba(15, 4, 8, 0.86) 100%);
+  border: 1px solid rgba(242, 220, 166, 0.18);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 218, 0.12) inset,
+    0 28px 64px -32px rgba(0, 0, 0, 0.92);
+  transition: border-color 0.35s var(--ease-curtain), background-color 0.35s var(--ease-curtain), transform 0.35s var(--ease-curtain), box-shadow 0.35s var(--ease-curtain);
+}
+.lux-card:hover {
+  border-color: rgba(242, 220, 166, 0.34);
+  box-shadow:
+    0 1px 0 rgba(255, 244, 218, 0.18) inset,
+    0 32px 72px -28px rgba(0, 0, 0, 0.96),
+    0 0 36px -18px rgba(216, 181, 108, 0.22);
+}
+
+/* Dark burgundy form surface with champagne hairline */
+.panel {
+  background: linear-gradient(165deg, rgba(46, 12, 22, 0.62), rgba(14, 4, 8, 0.88));
+  border: 1px solid rgba(242, 220, 166, 0.28);
+  border-radius: 1rem;
+  box-shadow: 0 1px 0 rgba(255, 244, 218, 0.1) inset, 0 28px 60px -26px rgba(0, 0, 0, 0.94);
+}
+.field {
+  width: 100%;
+  background: rgba(8, 2, 5, 0.62);
+  border: 1px solid rgba(242, 220, 166, 0.2);
+  border-radius: 0.65rem;
+  padding: 0.82rem 0.95rem;
+  font-size: 1rem;
+  color: var(--color-ivory);
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.field::placeholder { color: rgba(232, 207, 199, 0.42); }
+.field:focus {
+  border-color: var(--color-gilt-hi);
+  background: rgba(12, 3, 7, 0.82);
+  box-shadow: 0 0 0 3px rgba(216, 181, 108, 0.12);
+}
+.field[type="date"] { color-scheme: dark; min-height: 3rem; }
+/* a date inside a .row: the whole of it opens the calendar, and no icon lies over the words */
+.date-quiet { position: relative; appearance: none; -webkit-appearance: none; }
+.date-quiet::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* the date ends where the other answers end */
+.date-quiet::-webkit-datetime-edit { flex: 0 1 auto; margin-left: auto; padding: 0; }
+.date-quiet::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+.date-quiet::-webkit-date-and-time-value { text-align: right; }
+/* over the palace picture */
+.field-night { background: rgba(10, 3, 6, 0.75); border-color: rgba(216, 181, 108, 0.45); font-size: 1rem; }
+
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: 9999px;
+  text-align: center;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.14s var(--ease-curtain), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.26s var(--ease-curtain), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
-.btn:active { transform: translateY(1px); }
+.btn:active, .btn-gilt:active, .btn-line:active, .btn-couture-gold:active, .btn-couture-glass:active, .choice:active { transform: scale(0.97); transition-duration: 0.09s; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 .btn-gilt, .btn-couture-gold {
+  min-height: 3.25rem;
   background: linear-gradient(180deg, #efdcab 0%, #d3ae63 100%);
   color: var(--color-ink);
-  border-radius: 0.5rem;
+  border-radius: 9999px;
   font-weight: 600;
   box-shadow: 0 1px 0 rgba(255, 250, 230, 0.7) inset, 0 8px 18px -8px rgba(20, 3, 6, 0.8);
-  transition: transform 0.14s var(--ease-curtain), filter 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.26s var(--ease-curtain), filter 0.16s ease, box-shadow 0.16s ease;
 }
 .btn-gilt:hover, .btn-couture-gold:hover { filter: brightness(1.06); box-shadow: 0 1px 0 rgba(255, 250, 230, 0.8) inset, 0 12px 22px -8px rgba(20, 3, 6, 0.85); }
-.btn-gilt:active, .btn-couture-gold:active { transform: translateY(1px); }
 
 .btn-ink {
   background: var(--color-ink);
@@ -238,13 +234,60 @@ html {
 .btn-ink:hover { background: #3a1018; }
 
 .btn-line, .btn-couture-glass {
+  min-height: 3rem;
   background: transparent;
   color: var(--color-ivory);
   border: 1px solid rgba(234, 212, 155, 0.45);
-  border-radius: 0.5rem;
-  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease-curtain);
+  border-radius: 9999px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.26s var(--ease-curtain);
 }
 .btn-line:hover, .btn-couture-glass:hover { background: rgba(234, 212, 155, 0.1); border-color: var(--color-gilt-hi); }
+
+/* One of a few answers (who gives, how to hand it over): the chosen one is lit, never filled with gold */
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(242, 220, 166, 0.32);
+  background: rgba(10, 3, 6, 0.55);
+  color: var(--color-ivory);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.26s var(--ease-curtain), background-color 0.26s ease, border-color 0.26s ease, box-shadow 0.4s ease;
+}
+.choice:hover { border-color: rgba(242, 220, 166, 0.6); }
+.choice[aria-checked="true"], .choice[aria-expanded="true"] {
+  border-color: var(--color-gilt-hi);
+  background: rgba(82, 50, 22, 0.55);
+  box-shadow: 0 0 34px -10px rgba(255, 184, 92, 0.55);
+}
+.choice-missed { border-color: rgba(242, 220, 166, 0.75); }
+
+/* A quiet closed row: what it is on the left, its value on the right */
+.row {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid rgba(242, 220, 166, 0.14);
+  text-align: left;
+  font-size: 0.9375rem;
+  color: var(--color-ivory);
+}
+
+/* The scenes of the home page */
+.scene { position: relative; padding: 3.5rem 1.25rem; }
+.scene-title { font-family: var(--font-display); font-weight: 500; font-size: 2.625rem; line-height: 1.04; color: var(--color-ivory); text-wrap: balance; }
+.scene-text { font-size: 1.0625rem; line-height: 1.6; color: rgba(248, 236, 220, 0.78); }
+@media (min-width: 640px) { .scene { padding-inline: 2rem; } }
+@media (min-width: 1024px) {
+  .scene { padding-block: 5.5rem; }
+  .scene-title { font-size: 4rem; line-height: 1; }
+  .scene-text { font-size: 1.125rem; }
+}
 
 .link-quiet {
   text-decoration: underline;
@@ -253,6 +296,7 @@ html {
   transition: text-decoration-color 0.16s ease, color 0.16s ease;
 }
 .link-quiet:hover { text-decoration-color: currentColor; }
+}
 
 /* Wax seal */
 .wax-seal-emblem {
@@ -260,7 +304,193 @@ html {
   box-shadow: 0 6px 16px rgba(20, 3, 6, 0.6), inset 0 1px 3px rgba(255, 212, 224, 0.42);
 }
 
-/* ---------- Hero: the lights come up once ---------- */
+/* ---------- Home hero: the palace lights up from its door ---------- */
+.hero-plate { height: 88svh; min-height: 34rem; }
+@media (min-width: 1024px) { .hero-plate { height: 100%; } }
+/* Small phones: the start button stays on the first screen */
+@media (max-width: 639px) and (max-height: 739px) { .hero-sub { display: none; } }
+@property --lit { syntax: "<percentage>"; inherits: false; initial-value: 150%; }
+@keyframes lightsOn { from { --lit: 0%; } to { --lit: 150%; } }
+.hero-lit {
+  -webkit-mask-image: radial-gradient(circle at 50% 56%, #000 calc(var(--lit) - 34%), transparent var(--lit));
+  mask-image: radial-gradient(circle at 50% 56%, #000 calc(var(--lit) - 34%), transparent var(--lit));
+  animation: lightsOn 2.6s cubic-bezier(0.45, 0.05, 0.3, 1) 0.35s both;
+}
+/* Only the lower part darkens, so the sky and palace keep their light while the words stay readable. */
+.hero-dusk {
+  background:
+    linear-gradient(to bottom, rgba(10, 3, 6, 0.5) 0%, transparent 15%),
+    linear-gradient(to bottom, transparent 48%, rgba(18, 5, 9, 0.8) 62%, #120509 84%);
+}
+@media (min-width: 1024px) {
+  .hero-dusk {
+    background:
+      linear-gradient(to bottom, rgba(10, 3, 6, 0.5) 0%, transparent 14%),
+      linear-gradient(to bottom, transparent 56%, rgba(18, 5, 9, 0.6) 72%, rgba(18, 5, 9, 0.94) 92%, #120509 100%);
+  }
+}
+@keyframes ctaGlow {
+  0%, 100% { box-shadow: 0 1px 0 rgba(255, 250, 230, 0.7) inset, 0 0 0 0 rgba(242, 220, 166, 0.45); }
+  60% { box-shadow: 0 1px 0 rgba(255, 250, 230, 0.7) inset, 0 0 0 14px rgba(242, 220, 166, 0); }
+}
+.hero-cta { animation: ctaGlow 2.8s ease-out 3.2s infinite; }
+
+/* The same palace elsewhere: --glow 0..1 says how far the lights have spread. */
+.night-lit {
+  --lit: calc(var(--glow, 1) * 150%);
+  -webkit-mask-image: radial-gradient(circle at 50% 56%, #000 calc(var(--lit) - 34%), transparent var(--lit));
+  mask-image: radial-gradient(circle at 50% 56%, #000 calc(var(--lit) - 34%), transparent var(--lit));
+  transition: --lit 2.6s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+.night-dusk {
+  background:
+    linear-gradient(to bottom, rgba(10, 3, 6, 0.45) 0%, transparent 14%),
+    linear-gradient(to bottom, transparent 38%, rgba(18, 5, 9, 0.62) 62%, #120509 97%);
+}
+
+/* The last scene is taller than the screen: only its foot, where the words and the page's end lie, grows dark. */
+.closing-dusk {
+  background:
+    linear-gradient(to bottom, #120509 0%, transparent 16%),
+    linear-gradient(to bottom, transparent 52%, rgba(18, 5, 9, 0.66) 68%, rgba(14, 4, 7, 0.94) 84%, #0e0407 100%);
+}
+
+/* ---------- Home: a phone lights up, someone is receiving the gift ----------
+   Its height follows the screen, so one line of text and the whole phone always fit together. */
+.receiving-phone {
+  position: relative;
+  height: clamp(25rem, 64svh, 35rem);
+  aspect-ratio: 27 / 56;
+  padding: 6px;
+  border: 1px solid rgba(242, 220, 166, 0.3);
+  border-radius: 44px;
+  background: var(--color-wall-deep);
+}
+@media (min-width: 1024px) { .receiving-phone { height: clamp(30rem, 76svh, 51rem); } }
+/* a phone held sideways: the words beside it, and the whole of it in sight */
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  #receiving { flex-direction: row; gap: 3rem; padding-block: 1rem; }
+  #receiving .receiving-lines { width: 20rem; align-items: center; text-align: left; }
+  #receiving .receiving-phone { height: 25rem; zoom: 0.76; }
+  #receiving .receiving-lines + div { margin-top: 0; }
+}
+/* no pale line where the snow meets the round corners */
+.receiving-phone::after { content: ""; position: absolute; inset: 5px; border-radius: 39px; box-shadow: inset 0 0 0 2px var(--color-wall-deep); pointer-events: none; }
+/* what the screen gives to the dark around it: a little when the message comes, all of it with the palace */
+.receiving-phone::before { content: ""; position: absolute; inset: -1px; border-radius: 44px; box-shadow: 0 0 130px 10px rgba(255, 190, 110, 0.2); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+.receiving-phone.is-awake::before { opacity: 0.6; }
+.receiving-phone.is-lit::before { opacity: 1; transition-duration: 2.6s; }
+.receiving-world { display: none; transition: opacity 2.6s cubic-bezier(0.45, 0.05, 0.3, 1); }
+@media (min-width: 1024px) and (min-aspect-ratio: 4/5) {
+  .receiving-world {
+    display: block; position: absolute; top: 7px; bottom: 7px; left: 50%; aspect-ratio: 16 / 9; transform: translateX(-50%); pointer-events: none;
+    mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.74) 40%, rgba(0, 0, 0, 0.74) 60%, transparent), linear-gradient(to bottom, transparent, #000 38%, #000 58%, transparent 92%);
+    mask-composite: intersect;
+  }
+}
+/* no star of the page stands between the letters */
+.receiving-lines { position: relative; z-index: 1; padding: 0.5rem 0; background: radial-gradient(closest-side, rgba(18, 5, 9, 0.9) 60%, transparent); }
+/* the light it throws on the ground around it */
+.receiving-pool { left: 50%; bottom: 0; transform: translate(-50%, 34%) scaleY(0.8); transition: opacity 2.6s cubic-bezier(0.45, 0.05, 0.3, 1); }
+.receiving-note {
+  padding: 0.625rem 0.875rem 0.75rem;
+  border-radius: 18px;
+  background: rgba(255, 246, 232, 0.94);
+  transition: transform 0.5s var(--ease-curtain), opacity 0.45s ease;
+}
+@keyframes receivingBuzz { 0%, 30%, 60%, 100% { transform: none; } 8%, 38% { transform: translateX(2px); } 20%, 50% { transform: translateX(-2px); } }
+.receiving-buzz { animation: receivingBuzz 0.62s ease-in-out 0.1s both; }
+.receiving-ring { position: absolute; left: 50%; top: 44%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 2px solid rgba(255, 246, 232, 0.9); opacity: 0; }
+@keyframes receivingRing { 0% { opacity: 0; transform: scale(0.5); } 35% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.5); } }
+.receiving-ring.is-on { animation: receivingRing 0.6s ease-out both; }
+.receiving-photo { border: 1px solid rgba(242, 220, 166, 0.55); box-shadow: 0 0 60px 6px rgba(255, 184, 92, 0.42); }
+
+/* ---------- /try: the couple's palace above, the few questions below ----------
+   --sky is how much of the screen the palace takes. The picture itself never changes size while the page is filled in:
+   it slides, so the door stays just above the lower edge. On the way in the palace comes nearer and fills the screen. */
+.try-sky, .try-form { --sky: 54svh; }
+[data-sky="asked"] > :is(.try-sky, .try-form) { --sky: 45svh; }
+[data-sky="photos"] > :is(.try-sky, .try-form) { --sky: 38svh; }
+@media (max-height: 660px) { .try-sky, .try-form, [data-sky="asked"] > :is(.try-sky, .try-form) { --sky: 44svh; } }
+[data-sky="typing"] > :is(.try-sky, .try-form) { --sky: 30svh; }
+.try-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--sky);
+  overflow: hidden;
+  transition: height 0.6s var(--ease-curtain);
+}
+.try-plate {
+  --plate: 177.78vw;
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--plate);
+  transform-origin: 50% 56%;
+  transform: translateY(min(0px, calc(var(--sky) * 0.9 - var(--plate) * 0.56)));
+  transition: transform 0.6s var(--ease-curtain);
+}
+.try-sky::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 18%;
+  background: linear-gradient(to bottom, transparent, rgba(18, 5, 9, 0.72) 60%, #120509);
+}
+.try-names { position: absolute; inset: 0 0 auto; width: 100%; height: 184px; }
+@media (max-height: 660px) { .try-names { height: 134px; } }
+.try-form { padding-top: calc(var(--sky) + 0.25rem); transition: padding-top 0.6s var(--ease-curtain); }
+[data-sky="open"] > .try-sky { height: 100dvh; transition: none; }
+[data-sky="open"] > .try-sky .try-plate { transform: scale(1.4); transition: transform 2.6s cubic-bezier(0.45, 0.05, 0.3, 1); }
+@media (min-width: 1024px) {
+  .try-sky { inset: 0 auto 0 0; width: 58%; height: auto; transition: none; }
+  .try-plate { height: 100%; transform: none; }
+  .try-names { height: 44%; }
+  .try-sky::after { inset: 0; height: auto; background: linear-gradient(to right, transparent 72%, #120509), linear-gradient(to bottom, transparent 78%, rgba(18, 5, 9, 0.75)); }
+  [data-sky="open"] > .try-sky { width: 100%; }
+  [data-sky="open"] > .try-sky .try-plate { transform: scale(1.08); }
+  .try-form { padding-top: 0; }
+}
+
+/* The three steps: small lights on one thin line, down the side on phones and across on desktop. */
+.steps { position: relative; }
+.steps::before {
+  content: "";
+  position: absolute;
+  left: 6px; top: 0.8rem; bottom: 0.8rem; width: 1px;
+  background: linear-gradient(to bottom, #f2dca6, rgba(216, 181, 108, 0.35));
+}
+.steps > li::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0.45em; width: 13px; height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fff6dc 0%, #efd596 45%, #cfa758 100%);
+  box-shadow: 0 0 0 5px #120509, 0 0 22px 5px rgba(255, 201, 120, 0.42);
+}
+@media (min-width: 768px) {
+  .steps::before {
+    left: 16.6%; right: 16.6%; top: 6px; bottom: auto; width: auto; height: 1px;
+    background: linear-gradient(to right, rgba(216, 181, 108, 0.35), #f2dca6, rgba(216, 181, 108, 0.35));
+  }
+  .steps > li::before { left: calc(50% - 6.5px); top: 0; }
+}
+
+/* A picture in the dark until it is properly on screen; then its light comes on and warms the wall around it. */
+.lamp {
+  position: relative;
+  overflow: hidden;
+  background: #0a0306;
+  box-shadow: 0 0 0 1px rgba(242, 220, 166, 0.16);
+  transition: box-shadow 0.9s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+.lamp-shade { background: #0a0306; opacity: 0.75; transition: opacity 0.9s cubic-bezier(0.45, 0.05, 0.3, 1); }
+.lamp[data-lit="true"] { box-shadow: 0 0 0 1px rgba(242, 220, 166, 0.34), 0 34px 90px -30px rgba(255, 184, 92, 0.42); }
+.lamp[data-lit="true"] .lamp-shade { opacity: 0; }
+/* a small picture in a row warms only what is right next to it */
+.lamp-small[data-lit="true"] { box-shadow: 0 0 0 1px rgba(242, 220, 166, 0.34), 0 6px 24px -8px rgba(255, 184, 92, 0.5); }
+
+/* ---------- Entrances ---------- */
 @keyframes lightsUp {
   /* Never starts invisible: if the animation is skipped the picture is simply lit. */
   from { filter: brightness(0.3) saturate(0.6); transform: translateY(10px); }
@@ -271,7 +501,10 @@ html {
   to { opacity: 1; transform: none; }
 }
 .lights-up { animation: lightsUp 0.9s var(--ease-curtain) 0.1s both; }
-.rise-in { animation: riseIn 0.55s var(--ease-curtain) both; animation-delay: var(--d, 0s); }
+.rise-in { animation: riseIn 0.6s var(--ease-curtain) both; animation-delay: var(--d, 0s); }
+/* the one sign that something is still coming: a lamp far away */
+@keyframes nightBreath { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.night-breath { box-shadow: 0 0 14px 4px rgba(255, 184, 92, 0.5); animation: nightBreath 2.6s ease-in-out infinite; }
 
 /* ---------- Interactive demo dialog ---------- */
 .museum-dialog {
@@ -294,6 +527,24 @@ html {
   .museum-dialog { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border: 0; }
 }
 
+/* A sheet from below on phones, a card on desktop (demo checkout). */
+.sheet-dialog {
+  margin: auto auto 0;
+  padding: 0;
+  width: 100%;
+  max-width: 36rem;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(242, 220, 166, 0.3);
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--color-wall);
+  color: var(--color-ivory);
+}
+.sheet-dialog::backdrop { background: rgba(8, 2, 8, 0.72); }
+.sheet-dialog[open] { animation: riseIn 0.35s var(--ease-curtain); }
+@media (min-width: 640px) { .sheet-dialog { margin: auto; border-radius: 1.5rem; } }
+
 /* ---------- Accordion (FAQ) ---------- */
 .faq-accordion-content {
   display: grid;
@@ -305,6 +556,67 @@ html {
 .faq-accordion .faq-mark { transition: transform 0.22s var(--ease-curtain); }
 .faq-accordion[data-open="true"] .faq-mark { transform: rotate(45deg); }
 
+/* ---------- Studio ---------- */
+/* Three worlds as three pictures: the chosen one is lit, the others wait in the dark. */
+.world-choice {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(242, 220, 166, 0.16);
+  transition: box-shadow 0.6s var(--ease-curtain);
+}
+@media (min-width: 1024px) { .world-choice { aspect-ratio: 21 / 9; } }
+.world-dark { position: absolute; inset: 0; background: #0a0306; opacity: 0.55; transition: opacity 0.6s var(--ease-curtain); }
+.world-choice:hover .world-dark { opacity: 0.35; }
+.world-choice[aria-checked="true"] { box-shadow: 0 0 0 2px var(--color-gilt-hi), 0 24px 60px -24px rgba(255, 184, 92, 0.5); }
+.world-choice[aria-checked="true"] .world-dark { opacity: 0; }
+.world-choice:disabled { cursor: default; }
+.world-choice:disabled .world-dark { opacity: 0.7; }
+
+/* Photos in rows of one height, each at its own shape, so nobody is cut off. */
+.memory-wall { --row: 7rem; display: flex; flex-wrap: wrap; gap: 10px; }
+.memory-wall[data-few] { --row: 8.5rem; }
+/* the last row keeps its height instead of stretching one photo over the whole width */
+.memory-wall::after { content: ""; flex-grow: 1000; height: 0; }
+@media (min-width: 640px) { .memory-wall { --row: 10.5rem; } .memory-wall[data-few] { --row: 13rem; } }
+
+/* the one button of a sheet stays in reach however long the sheet is */
+.sheet-foot { position: sticky; bottom: 0; margin-inline: -1.25rem; padding: 1.25rem 1.25rem max(1rem, env(safe-area-inset-bottom)); background: linear-gradient(to top, #120509 70%, rgba(18, 5, 9, 0)); }
+
+.closed-row .closed-mark { transition: transform 0.22s var(--ease-curtain); }
+.closed-row[open] .closed-mark { transform: rotate(45deg); }
+
+/* On wide screens the live museum at the right stays lit behind an open photo. */
+@media (min-width: 1024px) {
+  .memory-sheet { margin-left: max(1rem, calc(25vw - 18rem)); max-width: min(36rem, calc(50vw - 2rem)); }
+  .memory-sheet::backdrop { background: linear-gradient(to right, rgba(8, 2, 8, 0.72) 50%, transparent 50%); }
+}
+
+/* The way on lies on the night itself; what scrolls under it fades out. */
+.studio-foot, .step-buttons { background: linear-gradient(to top, #120509 62%, rgba(18, 5, 9, 0)); }
+@media (min-width: 1024px) { .step-buttons { position: sticky; bottom: -2rem; z-index: 10; padding: 2rem 0 1.5rem; margin-bottom: -2rem; } }
+
+/* A night made of nothing but colour: one lit door far away, a few stars. */
+.night-plain {
+  background:
+    radial-gradient(1.5px 1.5px at 18% 16%, rgba(242, 220, 166, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 72% 11%, rgba(248, 242, 231, 0.7), transparent),
+    radial-gradient(1px 1px at 41% 24%, rgba(248, 242, 231, 0.6), transparent),
+    radial-gradient(1px 1px at 86% 30%, rgba(242, 220, 166, 0.6), transparent),
+    radial-gradient(1px 1px at 9% 38%, rgba(248, 242, 231, 0.5), transparent),
+    radial-gradient(1.2rem 1.9rem at 50% 47%, rgba(255, 201, 120, 0.85), rgba(255, 184, 92, 0.25) 55%, transparent 75%),
+    radial-gradient(70vmax 34vmax at 50% 50%, rgba(255, 184, 92, 0.13), transparent 70%),
+    linear-gradient(to bottom, #050720, #120509 70%);
+}
+
+/* ---------- Paying ---------- */
+.pay-foot { padding-top: 1.5rem; }
+@media (max-width: 1023px) { .pay-foot { position: sticky; bottom: 0; z-index: 5; padding-bottom: max(0.875rem, env(safe-area-inset-bottom)); background: linear-gradient(to top, #120509 82%, rgba(18, 5, 9, 0)); } }
+
 /* ---------- Studio notices ---------- */
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(8px); }
@@ -314,8 +626,9 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *:not(.tab-fill), *::before, *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

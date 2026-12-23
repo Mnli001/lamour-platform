@@ -104,11 +104,11 @@ test("multiplayer: malformed, oversized or hostile partner messages are dropped 
   assert.ok(ok3({ t: "jb-part", key: "k", i: 3, d: "x".repeat(15000) }));
 });
 
-test("multiplayer: rooms are tied to the gift and use 8-digit codes from crypto; the host keeps one partner", () => {
+test("multiplayer: rooms are tied to the gift and use 4-char alphanumeric codes from crypto; the host keeps one partner", () => {
   for (const file of ["2d.html", "3d.html"]) {
     const src = readFileSync(path.join(ROOT, "public", "templates", file), "utf8");
     assert.ok(!/Math\.random\(\) \* 9000/.test(src), `${file} still uses Math.random room codes`);
-    assert.match(src, /crypto\.getRandomValues\(a\); return String\(10000000/);
+    assert.match(src, /crypto\.getRandomValues\(a\); return Array\.from\(a, x => c\[x & 31\]\)\.join\(''\)/);
     assert.match(src, /if \(MP\.conn && MP\.conn !== conn\)\s*\{\s*conn\.on\('open',\s*\(\)\s*=>\s*conn\.close\(\)\);/);
     assert.match(src, /if \(MP\.hello\) return; MP\.hello = true;/);
     assert.ok(!/'lamour-museum-[23]d-'/.test(src), `${file} still uses the old guessable room ids`);

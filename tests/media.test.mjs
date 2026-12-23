@@ -20,6 +20,7 @@ import { startMockS3 } from "./helpers/mock-s3.mjs";
 import { realR2 } from "./helpers/real-r2.mjs";
 import { run as migrateMedia } from "../scripts/migrate-media-to-r2.mjs";
 import * as guard from "../src/lib/media-guard.ts";
+import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "../src/lib/site.ts";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
 const built = existsSync(path.join(ROOT, ".next", "BUILD_ID"));
@@ -84,6 +85,24 @@ test("signed links: bound to the file and the time, rounded to the hour", () => 
   assert.equal(guard.signatureValid(name, q.get("e"), q.get("s"), Number(q.get("e")) * 1000 + 1), false, "expired");
   assert.equal(guard.signatureValid(name, null, null, now), false);
   assert.equal(guard.signMediaUrl("https://elsewhere/x.png"), "https://elsewhere/x.png");
+});
+
+test("a link stored with an old signature is owned like any other and is signed anew", () => {
+  const name = guard.newMediaName(".mp3"), then = Date.now() - 90 * 86_400_000, now = Date.now();
+  const old = guard.signMediaUrl(`/api/media/${name}`, then), fresh = guard.signMediaUrl(old, now), q = new URL(fresh, "http://x");
+  assert.equal(q.pathname, `/api/media/${name}`);
+  assert.equal(q.searchParams.getAll("s").length, 1);
+  assert.ok(guard.signatureValid(name, q.searchParams.get("e"), q.searchParams.get("s"), now));
+  // whatever signMediaUrl would sign, the ownership check must have seen
+  for (const query of ["?e=1&s=2", "?", "?x", "?/api/media/other.png"]) {
+    const url = `/api/media/${name}${query}`;
+    assert.deepEqual(guard.mediaNamesIn({ frames: [{ mediaUrl: url }] }), [name], url);
+    assert.deepEqual(guard.mediaNamesIn({ bgMusic: url }), [name], url);
+  }
+  for (const url of [`/api/media/${name}/x?e=1`, `/api/media/${name}#x`, `/api/media/?${name}`, `https://elsewhere/api/media/${name}?e=1`]) {
+    assert.equal(guard.signMediaUrl(url, now), url);
+    assert.deepEqual(guard.mediaNamesIn({ ytMusic: url }), []);
+  }
 });
 
 test("owner cookies: one per museum, not transferable", () => {
@@ -449,12 +468,12 @@ async function scenario(t, { store: given, mode, bucket }) {
     });
 
     await t.test("expired museum: nothing served, to anyone; renewal restores it", async () => {
-      await store.setPeriod(A.slug, { publishedDaysAgo: 45, paidUntilDays: null });
+      await store.setPeriod(A.slug, { publishedDaysAgo: STORAGE_DAYS + 5, paidUntilDays: null });
       assert.equal((await c.get(`/api/museum?slug=${A.slug}`)).status, 404);
       assert.equal((await c.get(A.signed)).status, 404, "old signed link");
       assert.equal((await c.get(A.file, { cookie: A.cookie })).status, 404, "owner too");
       assert.ok(await stored(A.name), "the file itself is kept for renewal");
-      await store.setPeriod(A.slug, { publishedDaysAgo: 45, paidUntilDays: 20 });
+      await store.setPeriod(A.slug, { publishedDaysAgo: STORAGE_DAYS + 5, paidUntilDays: 20 });
       assert.equal((await c.read(A.signed)).status, 200);
     });
 
@@ -514,8 +533,9 @@ async function scenario(t, { store: given, mode, bucket }) {
         return { slug: await store.publish(m), name: u.body.url.split("/").pop() };
       };
       const old = await make(), recent = await make();
-      await store.setPeriod(old.slug, { publishedDaysAgo: 38, paidUntilDays: null });
-      await store.setPeriod(recent.slug, { publishedDaysAgo: 33, paidUntilDays: null });
+      await store.setPeriod(old.slug, { publishedDaysAgo: STORAGE_DAYS + DELETE_AFTER_CLOSED_DAYS + 1, paidUntilDays: null });
+      await store.backdate(old.name, "created_at", STORAGE_DAYS + DELETE_AFTER_CLOSED_DAYS + 1); // uploaded before the sale, as in life: later uploads are new work and wait
+      await store.setPeriod(recent.slug, { publishedDaysAgo: STORAGE_DAYS + 3, paidUntilDays: null });
       const done = await cleanup();
       assert.ok(done.removed >= 1, JSON.stringify(done));
       assert.equal(await stored(old.name), undefined, "file removed");
@@ -525,7 +545,9 @@ async function scenario(t, { store: given, mode, bucket }) {
       const renew = slug => fetch(app.base + "/api/qpay", { method: "POST", headers: { "content-type": "application/json", origin: app.base, "x-real-ip": ip() }, body: JSON.stringify({ action: "create_renewal", slug }) });
       assert.equal((await renew(old.slug)).status, 410);
       assert.match(await (await c.get(`/s/${old.slug}`)).text(), /устсан/);
-      assert.match(await (await c.get(`/s/${recent.slug}`)).text(), /Музейг сунгах/);
+      const closedPage = await (await c.get(`/s/${recent.slug}`)).text();
+      assert.match(closedPage, /гэрэл унтарсан/);
+      assert.ok(closedPage.includes(`href="/renew/${recent.slug}"`), "a closed museum links to its renewal");
     });
 
     if (store.name === "json" && !s3) {

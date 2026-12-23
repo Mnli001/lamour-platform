@@ -6,6 +6,7 @@ import { MAX_AUDIO, MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 import { newMediaName } from "@/lib/media-guard";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { getMuseumTokenHash, hashToken, isReadOnly, READ_ONLY, reserveMedia } from "@/lib/supabase";
+import { bodyErrorResponse, readJson } from "@/lib/http";
 import { logError } from "@/lib/ops";
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ direct: false });
     }
 
-    const body = (await req.json().catch(() => null)) as {
+    const body = (await readJson(req, 4 * 1024)) as {
       museumId?: string;
       editToken?: string;
       fileName?: string;
@@ -45,17 +46,17 @@ export async function POST(req: Request) {
     const museumId = String(body.museumId || "");
     const editToken = String(body.editToken || "");
     if (!/^[\w-]{6,64}$/.test(museumId) || editToken.trim().length < 6) {
-      return fail("Музейн мэдээлэл дутуу байна. Хуудсаа шинэчлээд дахин оролдоно уу.", 400);
+      return fail("Музейн мэдээлэл дутуу байна. Хуудсаа шинэчлээд дахин оролдоорой.", 400);
     }
 
     const declaredType = String(body.contentType || "").split(";")[0].trim().toLowerCase();
     const rawFileName = String(body.fileName || "");
     const ext = (rawFileName.toLowerCase().match(/\.[a-z0-9]+$/)?.[0]) || "";
     if (ext === ".heic" || ext === ".heif" || declaredType === "image/heic" || declaredType === "image/heif") {
-      return fail("iPhone-ийн HEIC форматтай зураг дэмжигдэхгүй байна. Зургаа JPG/PNG болгох эсвэл скриншот авч оруулна уу.", 400);
+      return fail("iPhone-ийн HEIC форматтай зураг дэмжигдэхгүй байна. Зургаа JPG/PNG болгох эсвэл скриншот авч оруулаарай.", 400);
     }
     const mime = isAllowedMediaMime(declaredType) ? declaredType : (MIME_BY_EXT[ext] || "");
-    if (!mime) return fail("Зөвхөн зураг, видео эсвэл дуу хоолойн файл оруулна уу.", 400);
+    if (!mime) return fail("Зөвхөн зураг, видео эсвэл дуу хоолойн файл оруулаарай.", 400);
 
     const isVideo = mime.startsWith("video/");
     const isAudio = mime.startsWith("audio/");
@@ -86,6 +87,8 @@ export async function POST(req: Request) {
       mediaType: isVideo ? "video" : isAudio ? "audio" : "image",
     });
   } catch (err: unknown) {
+    const bad = bodyErrorResponse(err);
+    if (bad) return bad;
     await logError("Upload presign error:", err);
     return NextResponse.json({ direct: false });
   }

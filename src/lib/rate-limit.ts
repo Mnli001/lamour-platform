@@ -15,7 +15,17 @@ const hits = new Map<string, number[]>();
 export function clientIp(req: Request): string {
   const header = (process.env.TRUSTED_IP_HEADER || "x-real-ip").toLowerCase();
   const value = (req.headers.get(header) || "").split(",")[0].trim();
-  return /^[0-9a-fA-F:.]{2,45}$/.test(value) ? value : "unknown";
+  return addressKey(value);
+}
+
+/** One home or phone holds a whole IPv6 /64 network, so all of it counts as one address. */
+export function addressKey(value: string): string {
+  if (!/^[0-9a-fA-F:.]{2,45}$/.test(value)) return "unknown";
+  if (!value.includes(":") || value.includes(".")) return value; // IPv4, also when written inside IPv6
+  const [head, tail] = value.toLowerCase().split("::");
+  const left = head ? head.split(":") : [], right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }
 
 function memoryHit(key: string, limit: number, windowMs: number): boolean {
@@ -50,4 +60,4 @@ export async function isRateLimited(req: Request, bucket: string, limit: number,
   return sharedHit(k, limit, windowMs);
 }
 
-export const TOO_MANY = { error: "Хэт олон хүсэлт илгээлээ. Түр хүлээгээд дахин оролдоно уу." };
+export const TOO_MANY = { error: "Хэт олон хүсэлт илгээлээ. Түр хүлээгээд дахин оролдоорой." };

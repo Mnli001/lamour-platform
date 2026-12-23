@@ -1,16 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MuseumData, Tier } from "@/lib/schema";
-import { clearStoredStudio } from "@/lib/studio-storage";
+import { clearStoredStudio, loadStoredStudio } from "@/lib/studio-storage";
 import CharacterCustomizer from "./studio/CharacterCustomizer";
-import { MobileBottomBar, MobileReviewTabs, MobileStepNav, NoticeToast, PreviewPanel, StudioHeader, type StepItem } from "./studio/chrome";
-import { createDefaultFrames, DEFAULT_LETTER, DEFAULT_LOOK, DEFAULT_SCULPT, STEP_COUNT, type PreviewZoom } from "./studio/constants";
-import { autoSlug, newMuseumId, publishChecklist } from "./studio/logic";
+import { MobileBottomBar, MobileReviewTabs, NoticeToast, PreviewPanel, StudioHeader, type StepItem } from "./studio/chrome";
+import { createDefaultFrames, DEFAULT_LETTER, DEFAULT_LOOK, DEFAULT_SCULPT, DEMO_DEFAULTS, STEP_COUNT, STUDIO_START, type PreviewZoom } from "./studio/constants";
+import { autoSlug, newMuseumId, ourWords, publishChecklist, untouchedParts } from "./studio/logic";
 import MemoriesStep from "./studio/MemoriesStep";
 import PublishStep from "./studio/PublishStep";
 import { MAX_AUDIO } from "@/lib/upload-limits";
 import SpeechRecorder, { uploadAudioToServer } from "./studio/SpeechRecorder";
-import { CoupleFields, LetterEditor, ReviewStep, StepButtons, StepTitle, TierStep } from "./studio/steps";
+import { CoupleFields, LetterEditor, ReviewStep, SongFields, StepButtons, StepTitle, TierStep } from "./studio/steps";
 import { saveDraftToServer, useDraftPersistence } from "./studio/useDraftPersistence";
 import { useMediaUpload } from "./studio/useMediaUpload";
 import { useNotice } from "./studio/useNotice";
@@ -47,8 +47,8 @@ export default function StudioEditor({
     slug: initialHim && initialHer ? autoSlug(initialHim, initialHer) : "",
     him: initialHim || "Бат",
     her: initialHer || "Сараа",
-    start: "2024-01-01",
-    letter: DEFAULT_LETTER,
+    start: STUDIO_START,
+    letter: "",
     creatorRole: "him",
     giftMode: false,
     look: DEFAULT_LOOK,
@@ -57,7 +57,7 @@ export default function StudioEditor({
   }));
 
   const { notice, notify } = useNotice();
-  useDraftPersistence(
+  const { aside, backToAside } = useDraftPersistence(
     { draft, setDraft, editToken, setEditToken, phone, setPhone, email, setEmail, step, setStep, isPublished, setIsPublished, publishedSlug, setPublishedSlug },
     notify
   );
@@ -75,7 +75,7 @@ export default function StudioEditor({
   const uploading = media.isUploadingAny || songProgress !== null;
   async function uploadSong(file: File) {
     if (!/\.(mp3|m4a|ogg|wav)$/i.test(file.name) || !file.size || file.size > MAX_AUDIO) {
-      notify("error", "10 МБ хүртэлх MP3 (эсвэл M4A/OGG/WAV) аудио файл сонгоорой.");
+      notify("error", "10 МБ хүртэлх MP3, M4A, OGG, WAV файл сонгоорой.");
       return;
     }
     const cleanName = file.name.replace(/\.(mp3|m4a|ogg|wav)$/i, "").trim().slice(0, 120) || "Арын ая";
@@ -93,9 +93,9 @@ export default function StudioEditor({
           ...(legacyMp3InYt ? { ytMusic: "" } : {}),
         };
       });
-      notify("ok", "Арын ая орлоо. Хадгалаад нийтэлсний дараа музейд шууд эгшиглэнэ.");
+      notify("ok", "Дуу орлоо. Музейд ороход эгшиглэнэ.");
     } catch (err) {
-      notify("error", err instanceof Error ? err.message : "Ая хуулж чадсангүй.");
+      notify("error", ourWords(err, "Ая хуулж чадсангүй."));
     } finally {
       setSongProgress(null);
     }
@@ -129,18 +129,38 @@ export default function StudioEditor({
     window.location.assign("/create?new=1");
   }
 
+  // says that the work is kept only after looking: private windows and full phones keep nothing
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setKept(loadStoredStudio()?.draft.id === draft.id), 700);
+    return () => clearTimeout(t);
+  }, [draft]);
+
+  // every step begins at its own first line
+  const form = useRef<HTMLDivElement>(null);
+  const lastStep = useRef(step);
+  useEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    form.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  // the names the studio or an unnamed quick demo began with
+  const sampleNames = [["Бат", "Сараа"], [DEMO_DEFAULTS.him, DEMO_DEFAULTS.her]].some(([him, her]) => draft.him === him && draft.her === her);
+  const sampleStart = draft.start === DEMO_DEFAULTS.start ? draft.start : STUDIO_START;
   const checklist = publishChecklist(draft);
   const readyToPublish = checklist.every((c) => c.ok) && !uploading;
 
   function go(target: number) {
     const next = Math.min(STEP_COUNT, Math.max(1, target));
     if (next === 5 && !isPublished && !readyToPublish) {
-      notify("error", uploading ? "Файл хуулж дуусахыг хүлээнэ үү." : "Нийтлэхийн өмнө дутуу зүйлээ нөхнө үү.");
+      notify("error", uploading ? "Файл орж дуусахыг хүлээгээрэй." : "Эхлээд дутуугаа нөхөөрэй.");
       setStep(4);
       return;
     }
     if (next === 4 && uploading) {
-      notify("ok", "Зарим файл хуулагдаж байна — дуусахаар урьдчилан харах дээр автоматаар гарч ирнэ.");
+      notify("ok", "Зарим зураг орж байна. Дуусахаараа өөрөө гарч ирнэ.");
     }
     // background save on the way to checkout (checkout itself awaits a fresh save); a failure still reaches the user
     if (next === 5) void saveDraft().then(({ error }) => { if (error) notify("error", error); });
@@ -156,11 +176,14 @@ export default function StudioEditor({
   ];
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#1d090d] text-[#f4ede1] flex flex-col font-sans">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-wall text-ivory flex flex-col font-sans">
       <StudioHeader
         steps={steps}
         step={step}
         go={go}
+        names={[draft.him.trim(), draft.her.trim()].filter(Boolean).join(" & ") || "Та хоёр"}
+        kept={kept}
+        busy={saving || uploading}
         onStartOver={startOver}
         isPublished={isPublished}
         onPublishChanges={publishChanges}
@@ -168,21 +191,29 @@ export default function StudioEditor({
         saving={saving}
       />
       <NoticeToast notice={notice} />
-      <MobileStepNav steps={steps} step={step} go={go} />
       {step === 4 && <MobileReviewTabs tab={mobileTab} setTab={setMobileTab} />}
 
       <main className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-x-clip lg:overflow-hidden relative">
         <div
-          className={`flex-1 min-h-0 lg:overflow-y-auto p-4 sm:p-8 max-w-3xl mx-auto w-full ${
+          ref={form}
+          className={`flex-1 min-h-0 lg:overflow-y-auto px-5 pt-7 pb-10 sm:p-8 max-w-3xl mx-auto w-full ${
             step === 4 && mobileTab === "preview" ? "hidden lg:block lg:max-w-md" : ""
           }`}
         >
-          {step === 1 && <TierStep draft={draft} setDraft={setDraft} isPublished={isPublished} onNext={() => setStep(2)} />}
+          {aside && (
+            <p className="mb-5 flex items-center justify-between gap-x-4 border-b border-gilt/15 text-[0.9375rem] leading-snug text-blush">
+              <span className="min-w-0 py-2 [overflow-wrap:anywhere]">«{aside}» хэвээрээ байгаа.</span>
+              <button type="button" onClick={backToAside} disabled={uploading} className="min-h-11 shrink-0 cursor-pointer text-gilt-hi link-quiet disabled:opacity-50">Түүнийгээ нээх</button>
+            </p>
+          )}
+
+          {step === 1 && <TierStep draft={draft} setDraft={setDraft} isPublished={isPublished} onNext={() => setStep(2)} onStartOver={startOver} />}
 
           {step === 2 && (
             <div className="space-y-6">
-              <StepTitle title="Хосын мэдээлэл & Дүр төрх" />
-              <CoupleFields draft={draft} setDraft={setDraft} uploadSong={uploadSong} songProgress={songProgress} />
+              <StepTitle title="Та хоёр" />
+              <CoupleFields draft={draft} setDraft={setDraft} />
+              <LetterEditor letter={draft.letter} setDraft={setDraft} />
               <CharacterCustomizer
                 draft={draft}
                 setDraft={setDraft}
@@ -192,8 +223,8 @@ export default function StudioEditor({
                 setAvatarTab={setAvatarTab}
                 locked={isPublished}
               />
-              <LetterEditor letter={draft.letter} setDraft={setDraft} />
-              <StepButtons back={{ label: "Буцах", onClick: () => setStep(1) }} next={{ label: "Дараах: 12 Зураг оруулах", onClick: () => setStep(3) }} />
+              <SongFields draft={draft} setDraft={setDraft} uploadSong={uploadSong} songProgress={songProgress} />
+              <StepButtons quiet={isPublished} back={() => setStep(1)} next={() => setStep(3)} />
             </div>
           )}
 
@@ -203,10 +234,13 @@ export default function StudioEditor({
               setDraft={setDraft}
               uploadingFrames={media.uploadingFrames}
               localPreviews={media.localPreviews}
+              failedFrames={media.failedFrames}
               onFile={media.uploadSingleFile}
               onBatch={media.uploadBatch}
+              onRetry={media.retryUpload}
               onRemove={media.removeMedia}
               setStep={setStep}
+              isPublished={isPublished}
               speechSection={draft.tier === "3d" ? <SpeechRecorder draft={draft} setDraft={setDraft} editToken={editToken} notify={notify} /> : null}
             />
           )}
@@ -214,6 +248,7 @@ export default function StudioEditor({
           {step === 4 && (
             <ReviewStep
               checklist={checklist}
+              untouched={[...(sampleNames ? ["нэр"] : []), ...untouchedParts(draft, { start: sampleStart, letter: DEFAULT_LETTER })]}
               photoCount={draft.frames.filter((f) => Boolean(f.mediaUrl)).length}
               isUploadingAny={uploading}
               readyToPublish={readyToPublish}
@@ -256,7 +291,7 @@ export default function StudioEditor({
         />
       </main>
 
-      <MobileBottomBar steps={steps} step={step} setStep={setStep} go={go} />
+      <MobileBottomBar step={step} go={go} isPublished={isPublished} onPublishChanges={publishChanges} publishDisabled={saving || uploading} saving={saving} />
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { bodyErrorResponse, readJson } from "@/lib/http";
+import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { recordVisit } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +14,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, ignored: "bot" });
     }
 
-    const body = (await req.json().catch(() => null)) as {
+    // generous, because many phones can share one address; it only stops a script from filling the log
+    if (await isRateLimited(req, "visit", 300, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+
+    const body = (await readJson(req, 2 * 1024)) as {
       path?: unknown;
       visitorId?: unknown;
       source?: unknown;
@@ -38,7 +43,7 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 500 });
+  } catch (err) {
+    return bodyErrorResponse(err) ?? NextResponse.json({ ok: false }, { status: 500 });
   }
 }

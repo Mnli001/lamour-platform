@@ -26,6 +26,11 @@ report what is missing (`src/lib/config-check.ts`).
 | `WIRE_TIMEOUT_MS` | optional | Wire call time limit |
 | `ADMIN_KEY` | recommended, 24+ chars | `/admin`; under 12 chars the page stays locked |
 | `NEXT_PUBLIC_APP_URL` | recommended | canonical origin for links, robots, sitemap; falls back to `https://lamour.mn` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional | sales messages and bot commands |
+| `TELEGRAM_WEBHOOK_SECRET` | **required with the bot** | random text that proves a command came from Telegram. After setting it, press "Бот Webhook холбох" on `/admin` again; until then commands answer 403 |
+| `GMAIL_USER` + `GMAIL_APP_PASSWORD`, or `GMAIL_SCRIPT_URL` + `GMAIL_SCRIPT_SECRET` | optional | receipts and messages by e-mail; `EMAIL_FROM_NAME` sets the sender's name |
+| `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_META_PIXEL_ID` | optional | Google Analytics, Meta Pixel; off when empty |
+| `PAYMENT_TEST_PRICE_MNT` | **never** | staging only: every payment charges this amount |
 | `TRUSTED_IP_HEADER` | optional | client IP header set by the edge (default `x-real-ip`; Cloudflare: `cf-connecting-ip`) |
 
 `NEXT_PUBLIC_*` values are baked in at build time: set them before `npm run build`.
@@ -41,10 +46,20 @@ Run in this order, each once, by a person in the Supabase SQL editor (production
 4. `005_media.sql`
 5. `006_security.sql`
 6. `007_atomic_save.sql`
-7. `008_character_avatar.sql`: ships with the character creator; apply only together with that code.
+7. `008_character_avatar.sql`
+8. `009_coupons.sql`
+9. `010_payment_hardening.sql`
+10. `011_media_audio_names.sql`
+11. `012_speech_audio.sql`
+12. `013_site_visits.sql`
+13. `014_yt_music.sql`
+14. `015_bg_music.sql`
 
-Each file is one transaction. None is idempotent (plain `create function` / `create table`): a second run
-fails with "already exists" and changes nothing. 008 needs 007 (it replaces `valid_museum_config`
+The current code is written for all of them. None is needed with `LAMOUR_STORAGE=json`.
+
+Each file is one transaction. **Never run one a second time.** 003, 005, 006, 007 and 008 then fail with "already
+exists" and change nothing, but 012 and 014 succeed and put back an older `valid_museum_config`: museums with
+background music can no longer be saved. If that happened, run `015_bg_music.sql` again. 008 needs 007 (it replaces `valid_museum_config`
 and adds a trigger on `published_museums`). After 008, changing a paid gift's appearance raises
 `appearance_locked`, including through `save_museum(..., live)`. The app must handle that error.
 `tests/deploy.test.mjs` applies 003 to 008 in order on embedded Postgres.
@@ -55,7 +70,7 @@ and adds a trigger on `published_museums`). After 008, changing a paid gift's ap
 - [ ] every required variable above is set; `/api/health` shows no critical problem after deploy
 - [ ] migrations applied up to the level the code expects (staging first, then production)
 - [ ] the Wire webhook URL `https://<domain>/api/webhooks/wire` is registered
-- [ ] the R2 bucket is private and its CORS allows GET from the site origin
+- [ ] the R2 bucket is private and its CORS allows GET, HEAD and PUT (header `content-type`) from the site origin
 - [ ] `/robots.txt` disallows `/s/`, `/renew/`, `/create`, `/api/`, `/admin`; `/sitemap.xml` lists only `/` and `/terms`
 - [ ] `/favicon.ico` answers 200
 - [ ] with the database down, `/s/<slug>` shows the Mongolian "service temporarily unavailable" page, with no error text

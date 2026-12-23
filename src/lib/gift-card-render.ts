@@ -322,22 +322,31 @@ function drawLamourCrest(ctx: CanvasRenderingContext2D, x: number, y: number, si
   ctx.restore();
 }
 
+/** Two names on one line while they are short; a longer pair stands on two, the "&" beginning the second. */
+function nameLines(him: string, her: string): string[] {
+  const names = [him.trim(), her.trim()].filter(Boolean);
+  if (names.length < 2) return names;
+  return names.join("").length <= 12 ? [names.join(" & ")] : [names[0], `& ${names[1]}`];
+}
+
 export interface RenderGiftCardParams {
   /** Destination encoded inside the QR code. */
   qrUrl: string;
-  /** Displayed clean URL string at bottom-left (defaults to qrUrl without protocol). */
+  /** The address printed small at the foot of the card (defaults to qrUrl without protocol). */
   displayUrl?: string;
-  /** Hero title (e.g. "Бат & Сараа" or "Та хоёрын нэр"). */
-  title: string;
+  him: string;
+  her: string;
   start?: string;
-  tier?: string;
   themeId: CardThemeId;
   canvas?: HTMLCanvasElement | null;
 }
 
-/** Renders the 1800x1200 HD couture stationery QR card and returns a PNG data URL. */
+/**
+ * Renders the 1800x1200 card and returns a PNG data URL. On the left the two names and the day it began, with free
+ * paper under them for a line written by hand; on the right the arch with the code that opens the gift.
+ */
 export async function renderGiftCardDataUrl(params: RenderGiftCardParams): Promise<string> {
-  const { qrUrl, displayUrl, title, start, tier, themeId } = params;
+  const { qrUrl, displayUrl, him, her, start, themeId } = params;
   const canvas = params.canvas || document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
@@ -348,20 +357,22 @@ export async function renderGiftCardDataUrl(params: RenderGiftCardParams): Promi
   const css = getComputedStyle(document.documentElement);
   const display = `${css.getPropertyValue("--font-display").trim() || "Georgia"}, Georgia, serif`;
   const sans = `${css.getPropertyValue("--font-sans").trim() || "sans-serif"}, sans-serif`;
+  const lines = nameLines(him, her);
+  // a face nothing on the page has used yet would silently become Georgia here
   try {
-    await document.fonts.ready;
+    await Promise.all([document.fonts.load(`italic 600 100px ${display}`, `${lines.join("")}&`), document.fonts.load(`500 30px ${sans}`, "0123 өдрөөс"), document.fonts.ready]);
   } catch {}
 
-  // 1. Presentation backdrop
+  // 1. The table it lies on
   ctx.fillStyle = theme.bgOuter;
   ctx.fillRect(0, 0, W, H);
   const bgGlow = ctx.createRadialGradient(W * 0.5, H * 0.45, 120, W * 0.5, H * 0.5, W * 0.65);
   bgGlow.addColorStop(0, theme.dark ? "rgba(180,115,50,0.14)" : "rgba(255,255,255,0.45)");
-  bgGlow.addColorStop(1, "rgba(0,0,0,0)");
+  bgGlow.addColorStop(1, theme.dark ? "rgba(180,115,50,0)" : "rgba(255,255,255,0)");
   ctx.fillStyle = bgGlow;
   ctx.fillRect(0, 0, W, H);
 
-  // 2. Shaped die-cut card with realistic shadow
+  // 2. The paper, with its cut corners and gold rules
   const padX = 56;
   const padY = 48;
   const cardW = W - padX * 2;
@@ -385,7 +396,8 @@ export async function renderGiftCardDataUrl(params: RenderGiftCardParams): Promi
 
   const sheen = ctx.createRadialGradient(padX + cardW * 0.25, padY + cardH * 0.2, 40, padX + cardW * 0.35, padY + cardH * 0.4, cardW * 0.75);
   sheen.addColorStop(0, theme.dark ? "rgba(255,220,160,0.09)" : "rgba(255,255,255,0.65)");
-  sheen.addColorStop(1, "rgba(0,0,0,0)");
+  // fades out in its own colour: towards transparent black the paper would turn grey
+  sheen.addColorStop(1, theme.dark ? "rgba(255,220,160,0)" : "rgba(255,255,255,0)");
   ctx.fillStyle = sheen;
   ctx.fillRect(padX, padY, cardW, cardH);
 
@@ -417,86 +429,44 @@ export async function renderGiftCardDataUrl(params: RenderGiftCardParams): Promi
   drawCornerFlourish(ctx, padX + 62, padY + cardH - 62, 1, -1, foil);
   drawCornerFlourish(ctx, padX + cardW - 62, padY + cardH - 62, -1, -1, foil);
 
-  const splitX = 1095;
-  ctx.strokeStyle = theme.floralA;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(splitX, padY + 150);
-  ctx.lineTo(splitX, padY + cardH - 150);
-  ctx.stroke();
-  drawSparkle(ctx, splitX, padY + 135, 10, foil);
-  drawSparkle(ctx, splitX, H * 0.5, 12, foil);
-  drawSparkle(ctx, splitX, padY + cardH - 135, 10, foil);
+  const splitX = 1112;
 
-  drawBotanicalSprig(ctx, padX + 95, padY + cardH - 95, -0.05, 1.35, theme.floralA, theme.floralB, 1);
-  drawBotanicalSprig(ctx, splitX + 42, padY + 215, 0.42, 1.1, theme.floralA, theme.floralB, 1);
-  drawBotanicalSprig(ctx, padX + cardW - 95, padY + 215, -0.42, 1.1, theme.floralA, theme.floralB, -1);
-  drawBotanicalSprig(ctx, padX + cardW - 115, padY + cardH - 135, 0.22, 1.05, theme.floralA, theme.floralB, -1);
+  // 3. Left: the crest, the two names, the day it began. Everything stands on one axis.
+  const leftCX = (padX + 40 + splitX) / 2;
+  const leftMaxW = splitX - padX - 40 - 150;
+  const crest = 74;
+  drawLamourCrest(ctx, leftCX - crest / 2, padY + 86, crest, theme);
 
-  drawSparkle(ctx, splitX + 96, padY + 145, 9, foil);
-  drawSparkle(ctx, padX + cardW - 148, padY + 165, 7, foil);
-  drawSparkle(ctx, padX + 160, padY + 175, 8, foil);
-  drawSparkle(ctx, splitX - 88, padY + 260, 7, foil);
-  drawSparkle(ctx, splitX - 110, padY + cardH - 180, 9, foil);
-
-  // 3. LEFT SIDE: Official top-left L'AMOUR logo lockup + editorial invitation typography
-  const leftX = padX + 120;
-  const leftMaxW = splitX - leftX - 68;
-
-  // Official L'AMOUR arched crest + wordmark in the top-left corner
-  drawLamourCrest(ctx, leftX - 6, padY + 114, 84, theme);
-  ctx.textAlign = "left";
-  ctx.fillStyle = theme.accent;
-  ctx.font = `600 36px ${display}`;
-  ctx.fillText("L'AMOUR", leftX + 94, padY + 154);
-  ctx.fillStyle = theme.muted;
-  ctx.font = `600 17px ${sans}`;
-  ctx.fillText("ХАЙРЫН ДУРСАМЖИЙН МУЗЕЙ", leftX + 96, padY + 184);
-
-  const nameSize = fitText(ctx, title, display, 142, leftMaxW, "italic 600");
-  ctx.fillStyle = theme.ink;
+  ctx.textAlign = "center";
+  const nameSize = Math.min(...lines.map((line) => fitText(ctx, line, display, lines.length > 1 ? 178 : 196, leftMaxW, "italic 600")), 196);
+  const lineH = nameSize * 0.94;
   ctx.font = `italic 600 ${nameSize}px ${display}`;
-  const nameY = padY + 260 + nameSize * 0.92;
-  ctx.fillText(title, leftX - 4, nameY);
+  ctx.fillStyle = theme.ink;
+  // the block is centred on 42% of the height; small letters sit about a third of the size above their baseline
+  const firstY = H * 0.42 - ((lines.length - 1) * lineH) / 2 + nameSize * 0.3;
+  lines.forEach((line, i) => ctx.fillText(line, leftCX, firstY + i * lineH));
 
-  const divY = nameY + 46;
-  ctx.strokeStyle = foil;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(leftX, divY);
-  ctx.lineTo(leftX + 170, divY);
-  ctx.moveTo(leftX + 230, divY);
-  ctx.lineTo(leftX + 410, divY);
-  ctx.stroke();
-  drawHeart(ctx, leftX + 200, divY - 12, 14, foil);
+  const sprigY = firstY + (lines.length - 1) * lineH + Math.max(84, nameSize * 0.5);
+  drawHeart(ctx, leftCX, sprigY - 13, 15, foil);
+  drawBotanicalSprig(ctx, leftCX + 36, sprigY + 6, 0.2, 0.86, theme.floralA, theme.floralB, 1);
+  drawBotanicalSprig(ctx, leftCX - 36, sprigY + 6, -0.2, 0.86, theme.floralA, theme.floralB, -1);
 
-  let cursorY = divY + 62;
   if (start) {
-    const tierLabel = tier === "3d" ? "3D Ордон" : tier === "2d" ? "2D Музей" : "1D Цомог";
-    const dateText = `${start.replaceAll("-", ".")} өдрөөс хамтдаа  •  ${tierLabel}`;
     ctx.fillStyle = theme.accent;
-    ctx.font = `500 32px ${display}`;
-    ctx.fillText(dateText, leftX, cursorY);
-    cursorY += 76;
-  } else {
-    cursorY += 28;
+    ctx.font = `500 30px ${sans}`;
+    ctx.fillText(`${start.replaceAll("-", ".")} өдрөөс хамтдаа`, leftCX, sprigY + 84);
   }
 
-  ctx.fillStyle = theme.ink;
-  ctx.font = `italic 42px ${display}`;
-  ctx.fillText("Камераараа уншуулаад", leftX, Math.max(cursorY + 38, H - 355));
-  ctx.fillText("бидний нандин ордонд зочлоорой.", leftX, Math.max(cursorY + 94, H - 298));
-
   ctx.fillStyle = theme.muted;
-  ctx.font = `500 25px ${sans}`;
-  ctx.fillText((displayUrl || qrUrl).replace(/^https?:\/\//, ""), leftX, H - padY - 115);
+  ctx.font = `400 22px ${sans}`;
+  ctx.fillText((displayUrl || qrUrl).replace(/^https?:\/\//, ""), leftCX, H - padY - 98);
 
-  // 4. RIGHT SIDE: Cathedral-arched gold-foil QR medallion + wax seal
-  const archCX = splitX + (padX + cardW - splitX) / 2 - 10;
+  // 4. Right: the arch with the code, and the seal on its foot
+  const archCX = splitX + (padX + cardW - 40 - splitX) / 2 - 14;
   const archW = 470;
   const archX = archCX - archW / 2;
-  const archTopY = padY + 150;
-  const archBotY = H - padY - 150;
+  const archTopY = padY + 138;
+  const archBotY = H - padY - 138;
 
   const traceArch = (inset: number) => {
     const x = archX + inset;
@@ -526,31 +496,23 @@ export async function renderGiftCardDataUrl(params: RenderGiftCardParams): Promi
   ctx.lineWidth = 3.5;
   ctx.stroke();
 
-  traceArch(14);
+  traceArch(12);
   ctx.strokeStyle = foil;
   ctx.lineWidth = 1.3;
   ctx.stroke();
 
-  drawSparkle(ctx, archCX, archTopY + 56, 15, foil);
-  ctx.textAlign = "center";
-  ctx.fillStyle = theme.accent;
-  ctx.font = `600 20px ${sans}`;
-  ctx.fillText("ХУВИЙН УРИЛГА", archCX, archTopY + 108);
+  drawSparkle(ctx, archCX, archTopY + 92, 18, foil);
 
-  const qrSize = 336;
-  const qrPad = 18;
+  // dark on light on every paper, with a clear rim: phones need both to find the code
+  const qrSize = 392;
+  const qrPad = 11;
   const qrX = archCX - qrSize / 2;
-  const qrY = archTopY + 148;
+  const qrY = archTopY + 178;
 
-  ctx.save();
   ctx.fillStyle = theme.qrBg;
   ctx.beginPath();
-  ctx.roundRect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, 22);
+  ctx.roundRect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, 18);
   ctx.fill();
-  ctx.strokeStyle = foil;
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-  ctx.restore();
 
   const QRCode = (await import("qrcode")).default;
   const qr = await QRCode.toDataURL(qrUrl, {
@@ -570,24 +532,17 @@ export async function renderGiftCardDataUrl(params: RenderGiftCardParams): Promi
   ctx.save();
   ctx.fillStyle = theme.qrBg;
   ctx.beginPath();
-  ctx.arc(archCX, qrY + qrSize / 2, 26, 0, Math.PI * 2);
+  ctx.arc(archCX, qrY + qrSize / 2, 27, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = foil;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  drawHeart(ctx, archCX, qrY + qrSize / 2 - 12, 16, theme.sealA);
+  drawHeart(ctx, archCX, qrY + qrSize / 2 - 13, 17, theme.qrInk === "#3a121c" ? theme.sealA : "#a3223a");
   ctx.restore();
 
-  ctx.textAlign = "center";
   ctx.fillStyle = theme.ink;
-  ctx.font = `italic 600 30px ${display}`;
-  ctx.fillText("Камераараа уншуулна уу", archCX, qrY + qrSize + 64);
+  ctx.font = `italic 600 36px ${display}`;
+  ctx.fillText("Утасныхаа камераар", archCX, qrY + qrSize + 86);
+  ctx.fillText("уншуулаарай", archCX, qrY + qrSize + 128);
 
-  ctx.fillStyle = theme.muted;
-  ctx.font = `600 18px ${sans}`;
-  ctx.fillText("✦  SCAN TO ENTER  ✦", archCX, qrY + qrSize + 100);
-
-  drawWaxSeal(ctx, archX + 18, archBotY - 22, 60, theme);
+  drawWaxSeal(ctx, archX + 18, archBotY - 20, 60, theme);
 
   ctx.restore();
 

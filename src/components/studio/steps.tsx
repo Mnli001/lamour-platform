@@ -1,76 +1,62 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { PRICES_MNT, type MuseumData, type Role } from "@/lib/schema";
-import { LETTER_PRESETS, TIER_CARDS } from "./constants";
-import { renameCouple, type CheckItem } from "./logic";
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import type { MuseumData } from "@/lib/schema";
+import ClosedRow from "../ClosedRow";
+import GiverQuestion from "../GiverQuestion";
+import { Price, usePromo } from "../Promo";
+import { DEFAULT_LETTER, TIER_CARDS, input } from "./constants";
+import { isSampleLetter, renameCouple, type CheckItem } from "./logic";
+import LetterField from "./LetterField";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
 
-const input = "w-full bg-black/50 border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none";
-const fieldLabel = "block text-xs font-semibold text-[#f4ede1] mb-1.5";
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+const fieldLabel = "block text-[0.9375rem] text-ivory mb-1.5";
 
 /** "n / max" once a field nears its server limit; silent before that. */
 export function LimitCount({ value, max }: { value: string; max: number }) {
   if (value.length < max * 0.8) return null;
-  return <span aria-live="polite" className={`block text-right text-[10px] mt-0.5 ${value.length >= max ? "text-rose-200" : "text-mute"}`}>{value.length} / {max}</span>;
+  return <span aria-live="polite" className={`mt-1 block text-right text-[0.8125rem] tabular-nums ${value.length >= max ? "text-gilt-hi" : "text-mute"}`}>{value.length} / {max}</span>;
 }
 
 export function StepTitle({ title, sub }: { title: string; sub?: string }) {
   return (
     <div>
-      <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#f4ede1] mt-1">{title}</h2>
-      {sub && <p className="text-sm text-[#e3c2ba] mt-1">{sub}</p>}
+      <h2 className="font-display text-[2.125rem] font-medium leading-[1.05] text-balance text-ivory lg:text-[2.625rem]">{title}</h2>
+      {sub && <p className="mt-2 text-[1.0625rem] leading-relaxed text-balance text-blush">{sub}</p>}
     </div>
   );
 }
 
-export function StepButtons({ back, next }: { back?: { label: string; onClick: () => void }; next: { label: string; onClick: () => void } }) {
+/** The way on, always in sight at the foot of the form on wide screens; phones have the bar at the bottom of the screen. */
+export function StepButtons({ back, next, quiet = false }: { back?: () => void; next: () => void; /** another button on the screen is the main one */ quiet?: boolean }) {
   return (
-    <div className={`pt-4 hidden lg:flex ${back ? "justify-between" : "justify-end"}`}>
-      {back && (
-        <button onClick={back.onClick} className="btn-couture-glass px-5 py-3 text-sm font-medium text-[#ebd0c8] hover:text-white">
-          {back.label}
-        </button>
-      )}
-      <button onClick={next.onClick} className="btn-couture-gold px-7 py-3.5 text-sm font-semibold tracking-wide shadow-lg">
-        {next.label}
-      </button>
+    <div className="step-buttons hidden items-center justify-between gap-6 lg:flex">
+      {back ? (
+        <button type="button" onClick={back} className="min-h-11 cursor-pointer text-[0.9375rem] text-blush link-quiet hover:text-gilt-hi">Буцах</button>
+      ) : <span />}
+      <button type="button" onClick={next} className={`btn ${quiet ? "btn-line" : "btn-gilt min-h-14"} px-10 text-base`}>Үргэлжлүүлэх</button>
     </div>
   );
 }
 
-const PROMO_DISCOUNT_PCT = 20;
-const PROMO_CODE = "WELCOME20";
-
-/** Step 1: museum configuration (the tier). A published museum's tier is locked. */
-export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void }) {
+/** Step 1: where the two of them will meet, chosen by looking. A published museum keeps its version. */
+export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void; onStartOver: () => void }) {
   const activeTier = TIER_CARDS.find((t) => t.id === draft.tier) ?? TIER_CARDS[1];
+  const promo = usePromo();
 
   return (
-    <div className="space-y-5">
-      <StepTitle title="Музейн загвараа сонгоорой" sub="Оруулсан мэдээлэл чинь устахгүй тул аль ч загварыг сольж үзэж болно." />
-
-      {!isPublished && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gilt/35 bg-gradient-to-r from-[#3a0c1d]/80 via-[#2b0915]/90 to-[#3a0c1d]/80 px-4 py-2.5 text-xs sm:text-sm text-ivory">
-          <span>
-            <span className="text-gilt-hi mr-1.5" aria-hidden="true">✦</span>
-            12-р сарыг дуустал <strong className="text-gilt-hi font-semibold">{PROMO_DISCOUNT_PCT}% хямдралтай</strong> — төлбөр дээр{" "}
-            <code className="font-mono text-gilt-hi bg-black/40 px-1.5 py-0.5 rounded">{PROMO_CODE}</code> кодоо ашиглаарай.
-          </span>
-        </div>
-      )}
+    <div className="space-y-6">
+      <StepTitle title="Хаана уулзах вэ?" sub={isPublished ? undefined : "Аль алиныг нь сольж үзээрэй. Оруулсан зүйл чинь устахгүй."} />
 
       {isPublished && (
-        <p className="text-sm text-blush border-l border-gilt/50 pl-4">
-          Музей нийтлэгдсэн тул загвар, дүр хоёр түгжигдсэн. Зураг, бичлэг, захидлаа бол хэдийд ч засаж болно.
-        </p>
+        <p className="text-[0.9375rem] leading-relaxed text-blush">Нээгдсэн бэлгийн загвар, дүр хоёр хэвээрээ үлдэнэ. Зураг, бичлэг, захидлаа хэдийд ч засаж болно.</p>
       )}
 
-      <div role="radiogroup" aria-label="Музейн загвар" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div role="radiogroup" aria-label="Музейн загвар" className="space-y-3.5">
         {TIER_CARDS.map((tc) => {
           const selected = draft.tier === tc.id;
-          const origPrice = PRICES_MNT[tc.id];
-          const promoPrice = Math.round((origPrice * (100 - PROMO_DISCOUNT_PCT)) / 100);
           return (
             <button
               key={tc.id}
@@ -79,31 +65,15 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
               aria-checked={selected}
               disabled={isPublished && !selected}
               onClick={() => setDraft((p) => ({ ...p, tier: tc.id }))}
-              className={`p-4 rounded-xl text-left cursor-pointer transition-colors border flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
-                selected
-                  ? "bg-gilt/12 border-gilt shadow-[0_0_0_1px_rgba(217,184,114,0.22)]"
-                  : "bg-black/25 border-white/12 hover:border-gilt/50"
-              }`}
+              className="world-choice"
             >
-              <span className="block space-y-1.5">
-                <span className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-semibold tracking-wider ${selected ? "text-gilt-hi" : "text-blush"}`}>{tc.kind}</span>
-                  <span className="text-[11px] text-mute">{tc.features.length} боломж</span>
-                </span>
-                <span className="block font-serif text-xl text-ivory">{tc.name}</span>
-                <span className="block text-xs text-mute leading-relaxed">{tc.blurb}</span>
-              </span>
-              <span className="mt-4 pt-3 border-t border-white/10 flex items-baseline justify-between gap-2 w-full">
-                <span className="flex items-baseline gap-2">
-                  <span className={`font-serif text-lg tabular-nums ${selected ? "text-gilt-hi" : "text-ivory"}`}>
-                    {promoPrice.toLocaleString("en-US")}₮
-                  </span>
-                  <span className="text-xs text-mute line-through tabular-nums">
-                    {origPrice.toLocaleString("en-US")}₮
-                  </span>
-                </span>
-                <span className={`text-xs ${selected ? "text-gilt-hi font-medium" : "text-mute"}`}>
-                  {selected ? "✓ Сонгосон" : "Сонгох"}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/hero/world-${tc.id}-card.webp?v=3`} alt="" className={`absolute inset-0 h-full w-full object-cover ${tc.id === "2d" ? "object-[50%_30%]" : "object-[50%_70%]"}`} />
+              <span className="world-dark" />
+              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-gradient-to-t from-[rgba(10,3,6,0.92)] via-[rgba(10,3,6,0.6)] to-transparent px-5 pb-4 pt-16 text-left">
+                <span className="font-display text-[1.75rem] leading-none text-ivory">{tc.kind} {tc.name}</span>
+                <span className="flex items-baseline gap-2.5 text-lg tabular-nums text-gilt-hi">
+                  <Price tier={tc.id} className="block text-right" oldClassName="text-right text-[0.8125rem] leading-tight text-blush" />
                 </span>
               </span>
             </button>
@@ -111,35 +81,22 @@ export function TierStep({ draft, setDraft, isPublished, onNext }: { draft: Muse
         })}
       </div>
 
-      <div className="rounded-xl border border-gilt/25 bg-black/30 p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-white/10">
-          <div className="flex items-baseline gap-2.5">
-            <span className="text-xs font-semibold tracking-wider uppercase text-gilt-hi">
-              {activeTier.kind} {activeTier.name}
-            </span>
-            <span className="text-xs text-mute">— юу хийж болох вэ?</span>
-          </div>
-          <span className="text-xs text-blush">{activeTier.features.length} боломж</span>
-        </div>
+      {!isPublished && promo && (
+        <p className="text-[0.9375rem] text-gilt-hi">{promo.label} {promo.percent}% хямдралтай. Төлөхөд өөрөө хасагдана.</p>
+      )}
 
-        <ul className="mt-3.5 space-y-2.5">
-          {activeTier.features.map((feat, idx) => (
-            <li key={idx} className="flex items-start gap-2.5 text-sm text-[#efe4dc] leading-relaxed">
-              <svg
-                aria-hidden="true"
-                className="w-4 h-4 text-gilt-hi shrink-0 mt-0.5"
-                viewBox="0 0 16 16"
-                fill="none"
-              >
-                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span>{feat}</span>
-            </li>
-          ))}
-        </ul>
+      <div>
+        <ClosedRow label="Дотор нь юу байдаг вэ?">
+          <p className="font-display text-[1.375rem] leading-tight text-gilt-hi">{activeTier.kind} {activeTier.name}</p>
+          <ul className="mt-3 space-y-2 text-[0.9375rem] leading-relaxed text-blush">
+            {activeTier.features.map((feat) => <li key={feat}>{feat}.</li>)}
+          </ul>
+        </ClosedRow>
       </div>
 
-      <StepButtons next={{ label: "Дараах: Мэдээлэл оруулах", onClick: onNext }} />
+      <button type="button" onClick={onStartOver} className="min-h-11 cursor-pointer text-sm text-mute link-quiet hover:text-ivory lg:hidden">Шинээр эхлэх</button>
+
+      <StepButtons quiet={isPublished} next={onNext} />
     </div>
   );
 }
@@ -152,8 +109,8 @@ function fmtAudioDuration(sec: number | null): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** Names (the gift link follows them), the start date and who gives the gift. */
-export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { draft: MuseumData; setDraft: SetDraft; uploadSong: (file: File) => void; songProgress: number | null }) {
+/** The couple's own song: a file that plays from the door (3D), and a YouTube link. A closed row until somebody wants it. */
+export function SongFields({ draft, setDraft, uploadSong, songProgress }: { draft: MuseumData; setDraft: SetDraft; uploadSong: (file: File) => void; songProgress: number | null }) {
   const [songDuration, setSongDuration] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -176,48 +133,21 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
     });
   }
 
+  // the 1D album has no player for a song
+  if (draft.tier === "1d") return null;
+  const song = songProgress !== null ? `${songProgress}%` : activeBgAudio ? activeBgName : youtubeLink ? "YouTube" : "";
+
   return (
-    <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className={fieldLabel}>Залуугийн нэр</label>
-          <input type="text" value={draft.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} maxLength={TEXT_LIMITS.him} className={input} placeholder="Бат" />
-          <LimitCount value={draft.him} max={TEXT_LIMITS.him} />
-        </div>
-        <div>
-          <label className={fieldLabel}>Бүсгүйн нэр</label>
-          <input type="text" value={draft.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} maxLength={TEXT_LIMITS.her} className={input} placeholder="Сараа" />
-          <LimitCount value={draft.her} max={TEXT_LIMITS.her} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label className={fieldLabel}>Танилцсан өдөр *</label>
-          <input type="date" value={draft.start} onChange={(e) => setDraft((p) => ({ ...p, start: e.target.value }))} className={input} />
-        </div>
-        <div>
-          <label className={fieldLabel}>Хэн нь бэлэглэж байгаа вэ?</label>
-          <select value={draft.creatorRole} onChange={(e) => setDraft((p) => ({ ...p, creatorRole: e.target.value as Role }))} className={input}>
-            <option value="him">Залуу нь өгч байна</option>
-            <option value="her">Бүсгүй нь өгч байна</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="space-y-4">
+    <ClosedRow label="Та хоёрын дуу" value={song}>
+      <div className="space-y-5">
         {draft.tier === "3d" && (
-          <div className="rounded-xl border border-gilt/25 bg-black/30 p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-[#f4ede1]" htmlFor="entrance-song">
-                🎵 Арын ая · MP3 (Үндсэн сонголт)
-              </label>
-              <span className="text-[11px] text-gilt-hi">10 МБ хүртэл · Popup гарахгүй</span>
-            </div>
-
+          <div className="space-y-3">
+            {!activeBgAudio && songProgress === null && (
+              <label htmlFor="entrance-song" className="btn btn-line min-h-12 cursor-pointer px-6 text-[0.9375rem]">Дуугаа оруулах</label>
+            )}
             <input
               ref={fileInputRef}
-              className={activeBgAudio ? "sr-only" : input}
+              className="sr-only"
               id="entrance-song"
               type="file"
               accept=".mp3,.m4a,.ogg,.wav,audio/mpeg,audio/mp4,audio/ogg,audio/wav"
@@ -234,13 +164,13 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
 
             {songProgress !== null && (
               <div className="space-y-1.5" aria-live="polite">
-                <div className="flex items-center justify-between text-xs text-gilt-hi">
-                  <span>Арын ая хуулж байна...</span>
+                <div className="flex items-center justify-between text-[0.8125rem] text-gilt-hi">
+                  <span>Арын ая орж байна…</span>
                   <span className="tabular-nums font-medium">{songProgress}%</span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div className="h-0.5 w-full overflow-hidden bg-gilt/20">
                   <div
-                    className="h-full bg-gilt transition-all duration-150"
+                    className="h-full bg-gilt-hi transition-all duration-150"
                     style={{ width: `${Math.max(4, Math.min(100, songProgress))}%` }}
                   />
                 </div>
@@ -248,14 +178,14 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
             )}
 
             {activeBgAudio ? (
-              <div className="space-y-2.5 rounded-lg border border-white/10 bg-black/40 p-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#f4ede1] truncate" title={activeBgName}>
+                    <div className="text-base text-ivory truncate" title={activeBgName}>
                       {activeBgName}
                     </div>
-                    <div className="text-[11px] text-mute">
-                      {songDuration ? `Үргэлжлэх хугацаа: ${fmtAudioDuration(songDuration)}` : "Тоглоомд ороход автоматаар давтагдан эгшиглэнэ"}
+                    <div className="text-[0.8125rem] text-mute">
+                      {songDuration ? `${fmtAudioDuration(songDuration)} минут` : "Музейд ороход эгшиглэнэ"}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -263,7 +193,7 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
                       type="button"
                       disabled={songProgress !== null}
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-gilt/40 text-gilt-hi hover:bg-gilt/15 disabled:opacity-50 cursor-pointer"
+                      className="min-h-11 cursor-pointer px-2 text-sm text-gilt-hi link-quiet disabled:opacity-50"
                     >
                       Солих
                     </button>
@@ -271,9 +201,9 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
                       type="button"
                       disabled={songProgress !== null}
                       onClick={removeBgAudio}
-                      className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-rose-300/35 text-rose-200 hover:bg-rose-400/15 disabled:opacity-50 cursor-pointer"
+                      className="min-h-11 cursor-pointer px-2 text-sm text-blush link-quiet disabled:opacity-50"
                     >
-                      Устгах
+                      Хасах
                     </button>
                   </div>
                 </div>
@@ -290,136 +220,145 @@ export function CoupleFields({ draft, setDraft, uploadSong, songProgress }: { dr
                 />
               </div>
             ) : (
-              <p className="text-[11px] text-mute leading-snug">
-                MP3 оруулбал музейд орох товч дарахад шууд арын хөгжим болж эгшиглэнэ (видео цонх гарахгүй). Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ.
+              <p className="text-[0.8125rem] text-mute leading-relaxed">
+                Музейд ороход энэ дуу эгшиглэнэ. Хоосон орхивол төгөлдөр хуурын ая тоглоно. MP3, 10 МБ хүртэл.
               </p>
             )}
           </div>
         )}
 
         <div>
-          <label className={fieldLabel}>
-            YouTube линк {draft.tier === "3d" ? "(сонголттой — пянз тоглуулагчаас дарж үзнэ)" : "(тоглуулагчтай)"}
-          </label>
-          <input
-            type="text"
-            disabled={songProgress !== null}
-            value={youtubeLink}
-            onChange={(e) => setDraft((p) => ({ ...p, ytMusic: e.target.value.trim() }))}
-            maxLength={256}
-            className={input}
-            placeholder="https://youtu.be/... эсвэл YouTube линк хуулна уу"
-            autoComplete="off"
-          />
-          <p className="text-[11px] text-mute mt-1 leading-snug">
-            {draft.tier === "3d"
-              ? "Арын MP3 аянаас тусдаа хадгалагдана. Пянз тоглуулагч дээр очоод өөрөө дарсан үед л YouTube видео нээгдэнэ."
-              : "YouTube сонговол видео дэлгэц дээр харагдана. Хоосон орхивол музейн төгөлдөр хуур эгшиглэнэ."}
-          </p>
+            <label className={fieldLabel} htmlFor="studio-youtube">{draft.tier === "3d" ? "Эсвэл YouTube холбоос" : "YouTube холбоос"}</label>
+            <input
+              id="studio-youtube"
+              type="text"
+              inputMode="url"
+              disabled={songProgress !== null}
+              value={youtubeLink}
+              onChange={(e) => setDraft((p) => ({ ...p, ytMusic: e.target.value.trim() }))}
+              maxLength={256}
+              className={input}
+              placeholder="https://youtu.be/…"
+              autoComplete="off"
+              aria-describedby="studio-youtube-help"
+            />
+            <p id="studio-youtube-help" className="text-[0.8125rem] text-mute mt-1.5 leading-relaxed">
+              {draft.tier === "3d"
+                ? "Жижиг цонхонд тоглоно. Дуугаа файлаар оруулсан бол түүнийг нь тоглуулна."
+                : "Музейн пянз тоглуулагч дээр хүлээж байгаад, дарахад тоглоно."}
+            </p>
         </div>
+      </div>
+    </ClosedRow>
+  );
+}
+
+/** Names (the gift link follows them), who gives the gift, and the day it all began. */
+export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft: SetDraft }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className={fieldLabel} htmlFor="studio-him">Залуугийн нэр</label>
+          <input id="studio-him" type="text" autoComplete="off" value={draft.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} maxLength={TEXT_LIMITS.him} className={input} placeholder="Бат" />
+          <LimitCount value={draft.him} max={TEXT_LIMITS.him} />
+        </div>
+        <div>
+          <label className={fieldLabel} htmlFor="studio-her">Бүсгүйн нэр</label>
+          <input id="studio-her" type="text" autoComplete="off" value={draft.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} maxLength={TEXT_LIMITS.her} className={input} placeholder="Сараа" />
+          <LimitCount value={draft.her} max={TEXT_LIMITS.her} />
+        </div>
+      </div>
+
+      <GiverQuestion him={draft.him} her={draft.her} value={draft.creatorRole} onChange={(role) => setDraft((p) => ({ ...p, creatorRole: role }))} />
+
+      <div>
+        <label className={fieldLabel} htmlFor="studio-start">Танилцсан өдөр</label>
+        <input id="studio-start" type="date" max="2100-12-31" value={draft.start} onChange={(e) => setDraft((p) => ({ ...p, start: e.target.value }))} className={input} />
       </div>
     </>
   );
 }
 
+/** A museum that began as a free demo still holds our sample letter; the field is empty then, so nobody mistakes it for their own. */
 export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: SetDraft }) {
+  const sample = isSampleLetter(letter, DEFAULT_LETTER);
   return (
     <div>
-      <label className={fieldLabel}>Захидал (Музейн голд нээгдэнэ) *</label>
-      <textarea
-        rows={5}
-        value={letter}
-        maxLength={TEXT_LIMITS.letter}
-        onChange={(e) => setDraft((p) => ({ ...p, letter: e.target.value }))}
-        className="w-full bg-black/50 border border-white/15 rounded-lg p-3.5 text-sm text-[#f4ede1] focus:border-[#d9b872] outline-none leading-relaxed"
-        placeholder="Хэлмээр байгаа үгээ чөлөөтэй бичээрэй..."
+      <LetterField
+        id="studio-letter"
+        value={sample ? "" : letter}
+        onChange={(text) => setDraft((p) => ({ ...p, letter: text }))}
+        className={input}
+        labelClassName={fieldLabel}
       />
-      <LimitCount value={letter} max={TEXT_LIMITS.letter} />
-      <div className="mt-3">
-        <div className="text-[11px] font-semibold text-[#d9b872] mb-1.5 flex items-center gap-1.5">
-          <span>Бэлэн санаанууд (дарвал шууд орно):</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {LETTER_PRESETS.map((lp, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setDraft((p) => ({ ...p, letter: lp.text }))}
-              className="px-2.5 py-1.5 text-[11px] font-medium bg-white/5 border border-white/10 hover:border-[#d9b872]/60 hover:bg-[#d9b872]/12 text-[#e3c2ba] hover:text-[#f4ede1] transition text-left"
-            >
-              {lp.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {sample && <p className="mt-2 text-sm text-gilt-hi">Одоохондоо бидний жишээ захидал байгаа. Бичиж эхлэхэд чинь солигдоно.</p>}
+    </div>
+  );
+}
+
+/** A friendly nudge that never blocks publishing. */
+function Hint({ children, action, onClick }: { children: ReactNode; action: string; onClick: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-0.5 text-[0.9375rem] text-blush">
+      <p className="grow basis-64 leading-relaxed">{children}</p>
+      <button type="button" onClick={onClick} className="min-h-11 shrink-0 cursor-pointer text-gilt-hi link-quiet">
+        {action}
+      </button>
     </div>
   );
 }
 
 /** Step 4: the publish checklist; each missing item links to the step that fixes it. */
 export function ReviewStep({
-  checklist, photoCount, isUploadingAny, readyToPublish, isPublished, setStep, onPublish,
+  checklist, untouched, photoCount, isUploadingAny, readyToPublish, isPublished, setStep, onPublish,
 }: {
-  checklist: CheckItem[]; photoCount: number; isUploadingAny: boolean; readyToPublish: boolean; isPublished: boolean; setStep: (n: number) => void; onPublish: () => void;
+  checklist: CheckItem[]; untouched: string[]; photoCount: number; isUploadingAny: boolean; readyToPublish: boolean; isPublished: boolean; setStep: (n: number) => void; onPublish: () => void;
 }) {
   return (
     <div className="space-y-6">
-      <StepTitle title="Нийтлэхээс өмнө шалгая" sub="Яг л хайртын чинь нүдээр яаж харагдахыг орж шалгаад үзээрэй." />
+      <StepTitle title="Хайртынхаа нүдээр хараарай" sub="Өгөхөөсөө өмнө дотор нь нэг ороод үзээрэй." />
 
-      <ul className="border-t border-white/12">
+      <ul className="[&>li:first-child]:border-t-0">
         {checklist.map((item) => (
-          <li key={item.label} className="flex items-center justify-between gap-4 py-3 border-b border-white/12 text-sm">
-            <span className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className={`w-5 h-5 flex items-center justify-center text-xs ${item.ok ? "bg-gilt text-ink" : "border border-rose-300/70 text-rose-200"}`}
-              >
-                {item.ok ? (
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L5 9.5L10 3" stroke="currentColor" strokeWidth="1.8" /></svg>
-                ) : (
-                  "!"
-                )}
-              </span>
-              <span className={item.ok ? "text-ivory" : "text-rose-100"}>
+          <li key={item.label} className="row !min-h-14">
+            <span className="flex items-center gap-3.5">
+              <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.ok ? "bg-gilt-hi shadow-[0_0_14px_3px_rgba(255,201,120,0.45)]" : "border border-gilt/60"}`} />
+              <span className={item.ok ? "text-ivory" : "text-gilt-hi"}>
                 {item.label}
                 <span className="sr-only">{item.ok ? " бэлэн" : " дутуу"}</span>
               </span>
             </span>
-            <button type="button" onClick={() => setStep(item.fixStep)} className="relative text-xs text-gilt-hi link-quiet cursor-pointer before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']">
+            <button type="button" onClick={() => setStep(item.fixStep)} className="min-h-11 shrink-0 cursor-pointer pl-3 text-sm text-gilt-hi link-quiet">
               {item.ok ? "Засах" : "Нөхөх"}
             </button>
           </li>
         ))}
       </ul>
 
+      {!isPublished && untouched.length > 0 && (
+        <Hint action="Өөрийнхөөрөө бичих" onClick={() => setStep(2)}>
+          {capital(untouched.join(", "))} чинь одоогоор бидний бичсэн жишээ хэвээрээ байна. Хайртдаа өгөхөөсөө өмнө өөрийнхөөрөө солиорой.
+        </Hint>
+      )}
       {photoCount < 3 && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-gilt/35 bg-gilt/10 px-4 py-3 text-xs sm:text-sm text-ivory">
-          <p className="leading-relaxed">
-            <span className="text-gilt-hi mr-1.5" aria-hidden="true">✦</span>
-            Хамгийн багадаа 3 бодит зураг оруулбал музей илүү гоё харагдана.
-          </p>
-          <button type="button" onClick={() => setStep(3)} className="shrink-0 text-xs font-medium text-gilt-hi link-quiet cursor-pointer">
-            Зураг нэмэх
-          </button>
-        </div>
+        <Hint action="Зураг нэмэх" onClick={() => setStep(3)}>3-аас дээш зураг оруулбал музей илүү гоё харагдана.</Hint>
       )}
 
-      <p className="text-sm text-blush leading-relaxed">
+      <p className="text-[0.9375rem] leading-relaxed text-blush">
         {isUploadingAny
-          ? "Файл хуулж дуусахыг хүлээнэ үү."
+          ? "Файл орж дуусахыг хүлээгээрэй."
           : readyToPublish
             ? isPublished
-              ? "Бүгд бэлэн. Дээрх «Өөрчлөлтөө нийтлэх» товчоор музейгээ шинэчилнэ."
-              : "Бүгд бэлэн. Музейд орж үзээд, сэтгэлд хүрвэл нийтлээрэй."
-            : "Дутуу зүйлээ нөхсөний дараа нийтлэх боломжтой болно."}
+              ? "Бүгд бэлэн. «Өөрчлөлтөө нийтлэх» товчоор музейгээ шинэчилнэ."
+              : "Бүгд бэлэн. Сэтгэлд хүрвэл хаягаа сонгоод нээгээрэй."
+            : "Дутуугаа нөхсөний дараа үргэлжлүүлж болно."}
       </p>
 
-      <div className="pt-2 flex flex-wrap justify-between gap-3">
-        <button onClick={() => setStep(3)} className="btn btn-line px-5 py-3 text-sm">
-          Дурсамж руу буцах
-        </button>
-        <button disabled={!readyToPublish} onClick={onPublish} className="btn btn-gilt px-6 py-3 text-sm">
-          {isPublished ? "Бэлгийн картаа харах" : "Холбоос сонгож нийтлэх"}
+      <div className="step-buttons hidden items-center justify-between gap-6 lg:flex">
+        <button type="button" onClick={() => setStep(3)} className="min-h-11 cursor-pointer text-[0.9375rem] text-blush link-quiet hover:text-gilt-hi">Буцах</button>
+        <button type="button" disabled={!readyToPublish} onClick={onPublish} className={`btn ${isPublished ? "btn-line" : "btn-gilt min-h-14"} px-8 text-base`}>
+          {isPublished ? "Бэлгийн картаа харах" : "Үргэлжлүүлэх"}
         </button>
       </div>
     </div>

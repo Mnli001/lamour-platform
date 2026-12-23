@@ -7,8 +7,10 @@ const html = fs.readFileSync("public/templates/3d.html", "utf8");
 test("3d.html: the new engine is opt-in only; published gifts keep the classic world", () => {
   assert.match(html, /const ENGINE_MODE = new URLSearchParams\(location\.search\)\.get\('engine'\) === '1';/);
   assert.match(html, /if \(ENGINE_MODE\) return startEngineMode\(\);/);
-  // the classic boot path is still there, unchanged after the flag check
-  assert.match(html, /if \(ENGINE_MODE\) return startEngineMode\(\);\r?\n    try \{ await Promise\.race\(\[Promise\.all\(\[document\.fonts\.load/);
+  // the flag is checked right after the gift data is known; everything after it is the classic boot path
+  assert.match(html, /await loadData\(\);\s+refreshNames\(\);\s+if \(ENGINE_MODE\) return startEngineMode\(\);/);
+  const boot = html.slice(html.indexOf("if (ENGINE_MODE) return startEngineMode();"));
+  assert.ok(boot.indexOf("document.fonts.load") > 0 && boot.indexOf("document.fonts.load") < boot.indexOf("initRenderer();"));
   // the engine gets the gift's own data object; nothing is written back to it
   assert.match(html, /startPalace\(\{ world: q\.get\('world'\) \|\| undefined, gift: data, media: i => urls\[i\] \|\| null/);
 });

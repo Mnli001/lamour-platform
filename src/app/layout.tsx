@@ -40,13 +40,18 @@ export const metadata: Metadata = {
 
 import Analytics from "@/components/Analytics";
 import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
+import { PromoProvider } from "@/components/Promo";
+import { promoActive } from "@/lib/promo";
+
+// The static pages are made again every hour, so the sale also leaves their HTML soon after it ends.
+export const revalidate = 3600;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="mn" data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable}`}>
       <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/35 selection:text-ivory">
         <InAppBrowserBanner />
-        {children}
+        <PromoProvider initial={promoActive()}>{children}</PromoProvider>
         <Analytics />
       </body>
     </html>

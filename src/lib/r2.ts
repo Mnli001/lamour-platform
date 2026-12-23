@@ -137,6 +137,13 @@ export async function headObject(name: string): Promise<{ bytes: number; sha256:
   return { bytes: Number(res.headers.get("content-length")), sha256: res.headers.get("x-amz-meta-sha256") };
 }
 
+/** The first `bytes` bytes of an R2 object, enough to check what kind of file it really is. */
+export async function readObjectStart(name: string, bytes: number): Promise<Buffer> {
+  const res = await fetch(presignedGetUrl(name, 60), { headers: { range: `bytes=0-${bytes - 1}` }, signal: AbortSignal.timeout(30_000) });
+  if (!res.ok) throw new Error(`R2 read failed (${res.status})`);
+  return Buffer.from(await res.arrayBuffer()).subarray(0, bytes);
+}
+
 /** A pre-signed read URL for a private object, valid `seconds`. */
 export function presignedGetUrl(name: string, seconds: number): string {
   return presignV4({ url: objectUrl(name), ...auth, expiresSeconds: seconds });

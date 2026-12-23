@@ -59,7 +59,7 @@ export function getSupabase(): SupabaseClient | null {
  * LAMOUR_READ_ONLY=1 during a storage cutover: new drafts, uploads and invoices wait, while payments
  * already started can still be confirmed, so the final copy of the data misses nothing.
  */
-export const READ_ONLY = { error: "Сайтад засвар хийгдэж байна. Хэдэн минутын дараа дахин оролдоно уу." };
+export const READ_ONLY = { error: "Сайтад засвар хийгдэж байна. Хэдэн минутын дараа дахин оролдоорой." };
 export function isReadOnly(): boolean {
   return process.env.LAMOUR_READ_ONLY === "1";
 }
@@ -71,7 +71,7 @@ export function hashToken(token: string): string {
 /** Thrown when a gift link is already taken; routes answer 409. */
 export class SlugTakenError extends Error {
   constructor() {
-    super("Энэ холбоос өмнө нь ашиглагдсан байна. Өөр нэр сонгоно уу.");
+    super("Энэ холбоос өмнө нь ашиглагдсан байна. Өөр нэр сонгоорой.");
   }
 }
 
@@ -95,4 +95,27 @@ export function contractOnly(d: MuseumData): MuseumData {
 export function dbError(error: { message: string; code?: string } | null): never {
   if (error?.code === "23505" && /museums_slug_key|published_museums_pkey/.test(error.message)) throw new SlugTakenError();
   throw new Error(error?.message || "Өгөгдлийн сангийн алдаа.");
+}
+
+const PAGE_ROWS = 500;
+/**
+ * Every row of a table, read page by page in the order of its unique text column `key`. The database
+ * cuts one long answer short without saying so (1,000 rows by default on Supabase), so reading goes on
+ * until a page comes back empty, and fewer rows than the table held at the start is an error.
+ * (More rows are fine: they were added meanwhile.)
+ */
+export async function allRows<T>(sb: SupabaseClient, table: string, key: keyof T & string, columns: string): Promise<T[]> {
+  const { count, error } = await sb.from(table).select(key, { count: "exact", head: true });
+  if (error) dbError(error);
+  const rows: T[] = [];
+  for (;;) {
+    let page = sb.from(table).select(columns).order(key).limit(PAGE_ROWS);
+    if (rows.length) page = page.gt(key, rows[rows.length - 1][key]);
+    const { data, error: pageError } = await page;
+    if (pageError) dbError(pageError);
+    if (!data?.length) break;
+    rows.push(...(data as T[]));
+  }
+  if (count === null || rows.length < count) throw new Error(`${table}: read ${rows.length} of ${count ?? "unknown"} rows`);
+  return rows;
 }

@@ -328,15 +328,15 @@ export async function notifyCustomerEmail(p: {
   const editUrl = token
     ? `${baseUrl}/create?m=${encodeURIComponent(p.museumId)}#t=${encodeURIComponent(token)}`
     : null;
-  const pair = [contact.him, contact.her].filter(Boolean).join(" & ") || "Таны дурсамжийн музей";
+  const pair = [contact.him, contact.her].filter(Boolean).join(" & ") || "Дурсамжийн музей";
   const amountText = p.amountMnt === 0 ? "Үнэгүй (100% хөнгөлөлт)" : `${p.amountMnt.toLocaleString("en-US")}₮`;
 
   const isRenew = p.kind === "renew";
   const subject = isRenew
     ? `L'AMOUR — «${pair}» музейн сунгалт баталгаажлаа`
-    : `L'AMOUR — «${pair}» музей бэлэн боллоо!`;
+    : `L'AMOUR — Захиалга чинь бэлэн боллоо`;
 
-  const title = isRenew ? "Музейн хугацаа амжилттай сунгагдлаа" : "Таны дурсамжийн музей нээгдлээ ✨";
+  const title = isRenew ? "Музейн хугацаа амжилттай сунгагдлаа" : "Дурсамжийн музей чинь нээгдлээ ✨";
 
   const editBlockHtml = editUrl
     ? `

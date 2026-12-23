@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const museumId = req.headers.get("x-museum-id") || "";
     const editToken = req.headers.get("x-edit-token") || "";
     if (!/^[\w-]{6,64}$/.test(museumId) || editToken.trim().length < 6) {
-      return fail("Музейн мэдээлэл дутуу байна. Хуудсаа шинэчлээд дахин оролдоно уу.", 400);
+      return fail("Музейн мэдээлэл дутуу байна. Хуудсаа шинэчлээд дахин оролдоорой.", 400);
     }
     // The type comes from the browser; a missing one is taken from the file name's ending. Either way the
     // bytes are checked against it below, and the stored name's ending comes from the type, never the name.
@@ -48,10 +48,10 @@ export async function POST(req: Request) {
     try { decodedFileName = decodeURIComponent(rawFileName); } catch {}
     const ext = (decodedFileName.toLowerCase().match(/\.[a-z0-9]+$/)?.[0]) || "";
     if (ext === ".heic" || ext === ".heif" || declaredType === "image/heic" || declaredType === "image/heif") {
-      return fail("iPhone-ийн HEIC форматтай зураг дэмжигдэхгүй байна. Зургаа JPG/PNG болгох эсвэл скриншот авч оруулна уу.", 400);
+      return fail("iPhone-ийн HEIC форматтай зураг дэмжигдэхгүй байна. Зургаа JPG/PNG болгох эсвэл скриншот авч оруулаарай.", 400);
     }
     const mime = isAllowedMediaMime(declaredType) ? declaredType : (MIME_BY_EXT[ext] || "");
-    if (!mime) return fail("Зөвхөн зураг, видео эсвэл дуу хоолойн файл оруулна уу.", 400);
+    if (!mime) return fail("Зөвхөн зураг, видео эсвэл дуу хоолойн файл оруулаарай.", 400);
     const isVideo = mime.startsWith("video/");
     const isAudio = mime.startsWith("audio/");
     const limit = isVideo ? MAX_VIDEO : isAudio ? MAX_AUDIO : MAX_IMAGE;
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       const free = await freeDiskBytes();
       if (free !== null && free < MIN_FREE_BYTES) {
         await logError("Upload refused:", "less than 50MB free on the data disk");
-        return fail("Файл түр хүлээн авах боломжгүй байна. Дараа дахин оролдоно уу.", 503);
+        return fail("Файл түр хүлээн авах боломжгүй байна. Дараа дахин оролдоорой.", 503);
       }
     }
     if (!req.body) return fail("Файл сонгогдоогүй байна.", 400);
@@ -98,10 +98,10 @@ export async function POST(req: Request) {
     if (bytes === 0) return fail("Файл хоосон байна.", 400);
 
     const first = Buffer.concat(head);
-    if (!sniffMatches(first, mime)) return fail("Файлын агуулга зөвшөөрөгдсөн медиа биш байна.", 400);
+    if (!sniffMatches(first, mime)) return fail("Энэ файлыг таньж чадсангүй. Өөр файл сонгоорой.", 400);
     if (!isVideo && !isAudio) {
       const size = imageSize(first, mime);
-      if (mime !== "image/avif" && !size) return fail("Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.", 400);
+      if (mime !== "image/avif" && !size) return fail("Зургийг уншиж чадсангүй. Өөр зураг сонгоорой.", 400);
       if (size && (!size.width || !size.height || size.width > MAX_IMAGE_SIDE || size.height > MAX_IMAGE_SIDE || size.width * size.height > MAX_IMAGE_PIXELS)) {
         return fail("Зургийн хэмжээс хэт том байна.", 400);
       }
@@ -124,7 +124,7 @@ export async function POST(req: Request) {
     return res;
   } catch (err: unknown) {
     await logError("Upload route error:", err);
-    return fail("Файл хуулахад алдаа гарлаа. Дахин оролдоно уу.", 500);
+    return fail("Файл хуулахад алдаа гарлаа. Дахин оролдоорой.", 500);
   } finally {
     if (tmp) await fs.rm(tmp, { force: true }).catch(() => {});
   }

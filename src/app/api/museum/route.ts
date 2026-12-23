@@ -19,6 +19,7 @@ import {
   hashToken,
 } from "@/lib/supabase";
 import { mediaNamesIn, ownerCookieHeader, signMediaUrl } from "@/lib/media-guard";
+import { demoViewKey } from "@/lib/demo-link";
 // Files uploaded before Phase 3 are given their owners once, by scripts/backfill-media-owners.mjs, from
 // the data as it was before any new save; a request can never claim an unrecorded file.
 const NO_ADOPTION = async () => null;
@@ -84,7 +85,7 @@ export async function GET(req: Request) {
       if (!draft) return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
       // files the cleanup set aside come back into use when their museum is opened again
       await claimMedia(id, record.tokenHash, mediaNamesIn(draft), NO_ADOPTION);
-      const res = NextResponse.json({ draft, published }, { headers: { "Cache-Control": "private, no-store" } });
+      const res = NextResponse.json({ draft, published, viewKey: demoViewKey(id, record.tokenHash) }, { headers: { "Cache-Control": "private, no-store" } });
       await setOwnerCookie(res, id);
       return res;
     }
@@ -129,7 +130,7 @@ export async function POST(req: Request) {
 
     // every file the draft shows must be this museum's own upload
     if ((await claimMedia(draft.id, hashToken(editToken), mediaNamesIn(draft), NO_ADOPTION)).length) {
-      return NextResponse.json({ error: "Зарим зураг энэ музейд хамаарахгүй байна. Тухайн зургийг дахин оруулна уу." }, { status: 403 });
+      return NextResponse.json({ error: "Зарим зураг энэ музейд хамаарахгүй байна. Тухайн зургийг дахин оруулаарай." }, { status: 403 });
     }
 
     // Edits to an already-paid museum go live in the same step, as long as the paid tier is unchanged.
@@ -141,10 +142,12 @@ export async function POST(req: Request) {
       live: Boolean(published),
     });
 
+    // viewKey: the owner shares the demo with it, never with the edit token
+    const viewKey = demoViewKey(saved.id, hashToken(editToken));
     // the draft is saved either way; a link held by another museum answers 409 with a free one to offer
     const res = saved.slugTaken
-      ? NextResponse.json({ ok: true, saved: true, id: saved.id, slug: saved.slug, published, live: saved.live, error: new SlugTakenError().message, suggestion: saved.slugTaken.suggestion }, { status: 409 })
-      : NextResponse.json({ ok: true, id: saved.id, slug: saved.slug, published, live: saved.live });
+      ? NextResponse.json({ ok: true, saved: true, viewKey, id: saved.id, slug: saved.slug, published, live: saved.live, error: new SlugTakenError().message, suggestion: saved.slugTaken.suggestion }, { status: 409 })
+      : NextResponse.json({ ok: true, viewKey, id: saved.id, slug: saved.slug, published, live: saved.live });
     await setOwnerCookie(res, saved.id);
     return res;
   } catch (err: unknown) {
