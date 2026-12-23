@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { AVATAR_MORPHS, avatarWithLook } from "@/lib/schema";
+import ClosedRow from "./ClosedRow";
+import { Segmented } from "./studio/Pickers";
 import type { Avatar, Character, Look, MuseumData, Morph } from "@/lib/schema";
 
 type Role = "him" | "her";
@@ -96,11 +98,7 @@ export default function CharacterCreator({ role, draft, setDraft, locked, onFocu
   const c = ((draft.avatar ?? avatarWithLook(draft.look)) as Avatar)[role];
 
   if (locked) {
-    return (
-      <p className="text-[11px] text-[#e3c2ba] border border-white/10 bg-black/40 p-3">
-        Бэлэг нийтлэгдсэн тул дүрийн гадаад төрх түгжигдсэн. Худалдан авахаас өмнө сонгосон дүр хэвээр үлдэнэ.
-      </p>
-    );
+    return null; // the heading above already says that the figures stay as they are
   }
 
   const remember = () => { setPast((h) => [...h.slice(-49), draft]); setFuture([]); };
@@ -133,51 +131,47 @@ export default function CharacterCreator({ role, draft, setDraft, locked, onFocu
   };
   const reset = () => apply({ morph: neutral(), lid: 1, beard: 0, blush: 0, preset: 0 }, "body");
 
-  const btn = "px-2.5 py-1 text-[11px] font-semibold border border-white/15 text-[#f4ede1] hover:bg-white/10 disabled:opacity-40";
-  const choice = (label: string, items: string[], value: number, on: (i: number) => void) => (
+  const btn = "min-h-11 cursor-pointer rounded-[0.875rem] border px-3.5 text-[0.8125rem] transition-colors";
+  const on = "border-gilt-hi bg-[rgba(82,50,22,0.55)] text-ivory", off = "border-gilt/20 text-blush hover:border-gilt/50 hover:text-ivory";
+  const link = "min-h-11 cursor-pointer text-sm text-blush link-quiet hover:text-gilt-hi disabled:cursor-default disabled:opacity-40";
+  const choice = (label: string, items: string[], value: number, set: (i: number) => void) => (
     <div>
-      <div className="text-[11px] font-medium text-[#e3c2ba] mb-1.5">{label}</div>
+      <div className="mb-2 text-[0.9375rem] text-ivory">{label}</div>
       <div className="flex flex-wrap gap-1.5">
         {items.map((t, i) => (
-          <button key={t} type="button" aria-pressed={value === i} onClick={() => on(i)}
-            className={`${btn} ${value === i ? "bg-[#d9b872]/25 border-[#d9b872]/60" : ""}`}>{t}</button>
+          <button key={t} type="button" aria-pressed={value === i} onClick={() => set(i)}
+            className={`${btn} ${value === i ? on : off}`}>{t}</button>
         ))}
       </div>
     </div>
   );
 
   return (
-    <div className="space-y-3 border-t border-white/10 pt-3" data-testid={`creator-${role}`}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-semibold text-[#d9b872] mr-auto">Дүр бүтээгч</span>
-        {(["quick", "advanced"] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
-            className={`${btn} ${mode === m ? "bg-[#d9b872]/25 border-[#d9b872]/60" : ""}`}>{m === "quick" ? "Хурдан" : "Нарийвчилсан"}</button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" className={btn} onClick={undo} disabled={!past.length}>↶ Буцаах</button>
-        <button type="button" className={btn} onClick={redo} disabled={!future.length}>↷ Дахих</button>
-        <button type="button" className={btn} onClick={randomize}>🎲 Санамсаргүй</button>
-        <button type="button" className={btn} onClick={reset}>Анхны байдал</button>
+    <ClosedRow label="Нүүр царайг төстэй болгох" className="border-b border-gilt/14">
+      <div className="space-y-4" data-testid={`creator-${role}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6">
+        <Segmented value={mode} onChange={setMode} options={[{ id: "quick", label: "Бэлэн төрх" }, { id: "advanced", label: "Нарийвчлах" }]} />
+        <div className="flex flex-wrap items-center gap-x-5">
+          <button type="button" className={link} onClick={undo} disabled={!past.length}>Буцаах</button>
+          <button type="button" className={link} onClick={redo} disabled={!future.length}>Дахих</button>
+          <button type="button" className={link} onClick={randomize}>Санамсаргүй</button>
+          <button type="button" className={link} onClick={reset}>Анхных нь</button>
+        </div>
       </div>
 
       {mode === "quick" ? (
-        <div>
-          <div className="text-[11px] font-medium text-[#e3c2ba] mb-1.5">Нүүрний загварууд</div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {PRESETS[role].map((p, i) => (
-              <button key={p.name} type="button" aria-pressed={c.preset === i} onClick={() => preset(i)}
-                className={`${btn} py-2 ${c.preset === i ? "bg-[#d9b872]/25 border-[#d9b872]/60" : ""}`}>{p.name}</button>
-            ))}
-          </div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {PRESETS[role].map((p, i) => (
+            <button key={p.name} type="button" aria-pressed={c.preset === i} onClick={() => preset(i)}
+              className={`${btn} !px-1 ${c.preset === i ? on : off}`}>{p.name}</button>
+          ))}
         </div>
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5">
             {CATEGORIES.map((k) => (
               <button key={k.id} type="button" aria-pressed={cat === k.id} onClick={() => { setCat(k.id); onFocus(k.id === "body" ? "body" : "face"); }}
-                className={`${btn} ${cat === k.id ? "bg-[#d9b872]/25 border-[#d9b872]/60" : ""}`}>{k.label}</button>
+                className={`${btn} ${cat === k.id ? on : off}`}>{k.label}</button>
             ))}
           </div>
           {cat === "eyes" && choice("Зовхи", LIDS, c.lid, (i) => apply({ lid: i }))}
@@ -185,15 +179,16 @@ export default function CharacterCreator({ role, draft, setDraft, locked, onFocu
           {cat === "facial" && choice("Хацрын ягаан", BLUSH, c.blush, (i) => apply({ blush: i }))}
           {CATEGORIES.find((k) => k.id === cat)!.morphs.map((k) => (
             <label key={k} className="block">
-              <span className="flex justify-between text-[11px] text-[#e3c2ba]"><span>{MORPH_LABEL[k]}</span><span>{Math.round(c.morph[k] * 100)}</span></span>
+              <span className="flex justify-between text-sm text-blush"><span>{MORPH_LABEL[k]}</span><span>{Math.round(c.morph[k] * 100)}</span></span>
               {/* one undo step per drag or key press, not per tick */}
-              <input type="range" min={-1} max={1} step={0.05} value={c.morph[k]} className="w-full accent-[#d9b872]"
+              <input type="range" min={-1} max={1} step={0.05} value={c.morph[k]} className="h-10 w-full accent-gilt"
                 onPointerDown={() => { gesture.current = draft; }} onKeyDown={() => { gesture.current = draft; }}
                 onChange={(e) => apply({ morph: { [k]: r2(+e.target.value) } }, k === "height" || k === "build" ? "body" : "face", false)} />
             </label>
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </ClosedRow>
   );
 }

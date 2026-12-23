@@ -4,7 +4,7 @@ import {
   BROW_OPTIONS, DRESS_SWATCHES, EYE_SWATCHES, HAIR_STYLE_HER, HAIR_STYLE_HIM, HAIR_SWATCHES, LIP_SWATCHES, SKIN_SWATCHES, SUIT_SWATCHES,
   type PreviewZoom,
 } from "./constants";
-import { ColorSwatchPicker, Segmented, StyleOptionPicker } from "./Pickers";
+import { ColorSwatchPicker, StyleOptionPicker } from "./Pickers";
 import CharacterCreator, { withLook } from "../CharacterCreator";
 
 /** Skin, hair, eyes, brows, lips and outfit of the couple; each choice turns the preview to where it shows. */
@@ -37,65 +37,53 @@ export default function CharacterCustomizer({
   };
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-black/40 border border-gilt/20 space-y-5 shadow-[0_16px_40px_-24px_rgba(0,0,0,0.85)]">
+    <div className="space-y-5 border-t border-gilt/14 pt-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-gilt-hi">
-            Хосын дүр төрх &amp; гоёл
-          </div>
-          <p className="text-xs text-[#cbb5ae] mt-1">
+          <h3 className="font-display text-[1.75rem] leading-tight text-ivory">Дүр төрх</h3>
+          <p className="mt-1 text-[0.9375rem] leading-relaxed text-blush">
             {locked ? (
-              "Нийтлэгдсэн музейн дүр төрх түгжигдсэн тул өөрчлөх боломжгүй."
+              "Нээгдсэн бэлгийн дүр төрх хэвээрээ үлдэнэ."
             ) : (
               <>
-                <span className="lg:hidden">Дээрх цонхонд та хоёрын дүр шууд дагаж шинэчлэгдэнэ</span>
-                <span className="hidden lg:inline">Баруун талд хоёр дүр гар хөтлөлцөн шууд шинэчлэгдэж харагдана</span>
+                <span className="lg:hidden">Дээрх цонхонд шууд харагдана.</span>
+                <span className="hidden lg:inline">Баруун талд шууд харагдана.</span>
               </>
             )}
           </p>
         </div>
-        {draft.tier !== "1d" && (
-          <Segmented<PreviewZoom>
-            size="form"
-            value={previewZoom}
-            onChange={setPreviewZoom}
-            options={[{ id: "body", label: "Бүтэн бие" }, { id: "face", label: "Царай ойроос" }]}
-          />
-        )}
       </div>
 
       {draft.tier === "1d" && !locked && (
-        <div className="p-3.5 rounded-xl bg-[#d9b872]/10 border border-[#d9b872]/25 flex flex-wrap items-center justify-between gap-2 text-xs text-[#ead49b]">
-          <span>1D Цомог нь сүүдрийн дүрстэй тул нүүр, үс, хувцсыг бодитоор харах бол 2D эсвэл 3D рүү шилжээрэй.</span>
-          <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[0.9375rem] leading-relaxed text-blush">
+          <span className="grow basis-64">1D Цомог нь сүүдрийн дүрстэй тул нүүр, үс, хувцас нь 2D, 3D дээр л харагдана.</span>
+          <div className="flex gap-6">
             <button
               type="button"
               onClick={() => setDraft((p) => ({ ...p, tier: "2d" }))}
-              className="rounded-full px-3 py-1 bg-[#d9b872] text-[#1d090d] font-semibold text-[11px] cursor-pointer"
+              className="min-h-11 cursor-pointer text-gilt-hi link-quiet"
             >
-              2D харах
+              2D дээр харах
             </button>
             <button
               type="button"
               onClick={() => setDraft((p) => ({ ...p, tier: "3d" }))}
-              className="rounded-full px-3 py-1 bg-white/15 text-[#f4ede1] font-semibold text-[11px] hover:bg-white/25 cursor-pointer"
+              className="min-h-11 cursor-pointer text-gilt-hi link-quiet"
             >
-              3D харах
+              3D дээр харах
             </button>
           </div>
         </div>
       )}
 
       {/* Him / Her Switcher */}
-      <div className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-black/55 border border-white/10">
+      <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Хэний дүр">
         <button
           type="button"
+          role="radio"
+          aria-checked={avatarTab === "him"}
           onClick={() => setAvatarTab("him")}
-          className={`py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-            avatarTab === "him"
-              ? "bg-gradient-to-r from-[#d9b872]/28 to-[#d9b872]/12 text-[#f4ede1] border border-[#d9b872]/55 shadow-sm"
-              : "text-[#b39a93] hover:text-white border border-transparent"
-          }`}
+          className="choice min-h-12 gap-2.5 px-3 font-display text-xl leading-tight"
         >
           <span
             className="w-3 h-3 rounded-full border border-white/40 shrink-0"
@@ -105,12 +93,10 @@ export default function CharacterCustomizer({
         </button>
         <button
           type="button"
+          role="radio"
+          aria-checked={avatarTab === "her"}
           onClick={() => setAvatarTab("her")}
-          className={`py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-            avatarTab === "her"
-              ? "bg-gradient-to-r from-[#e8a3b4]/28 to-[#d9b872]/12 text-[#f4ede1] border border-[#d9b872]/55 shadow-sm"
-              : "text-[#b39a93] hover:text-white border border-transparent"
-          }`}
+          className="choice min-h-12 gap-2.5 px-3 font-display text-xl leading-tight"
         >
           <span
             className="w-3 h-3 rounded-full border border-white/40 shrink-0"

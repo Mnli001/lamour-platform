@@ -1,6 +1,9 @@
 /* First-party lightweight pageview & unique visitor tracking for /admin. */
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { DATA_DIR } from "../ops";
 import { getSupabase } from "./core";
-import { getLocalStore, mutateStore, saveLocalStore } from "./json-store";
+import { getLocalStore } from "./json-store";
 import { ubDateKey } from "./admin";
 
 export interface SiteVisitRow {
@@ -35,6 +38,42 @@ export interface VisitStats {
 }
 
 const MAX_LOCAL_VISITS = 10_000;
+/*
+ * JSON mode: one line per visit in a file of its own. Visits used to be part of db.json, so every page
+ * view rewrote the file that holds the customers' gifts. Rows already there stay and are still counted.
+ */
+const VISITS_FILE = path.join(DATA_DIR, "visits.jsonl");
+const TRIM_BYTES = 4 * 1024 * 1024;
+let visitQueue: Promise<void> = Promise.resolve();
+
+function appendLocalVisit(row: SiteVisitRow): Promise<void> {
+  const run = visitQueue.then(async () => {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.appendFile(VISITS_FILE, JSON.stringify(row) + "\n");
+    if ((await fs.stat(VISITS_FILE)).size > TRIM_BYTES) {
+      // the newest half by size, not by rows: rows made long on purpose would keep it over the limit, rewritten at every visit
+      const tail = (await fs.readFile(VISITS_FILE)).subarray(-TRIM_BYTES / 2);
+      await fs.writeFile(VISITS_FILE, tail.subarray(tail.indexOf("\n") + 1));
+    }
+  });
+  visitQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function localVisits(): Promise<SiteVisitRow[]> {
+  const text = await fs.readFile(VISITS_FILE, "utf8").catch((err: NodeJS.ErrnoException) => {
+    if (err.code === "ENOENT") return "";
+    throw err;
+  });
+  const rows = text.split("\n").flatMap((line) => {
+    try {
+      return line ? [JSON.parse(line) as SiteVisitRow] : [];
+    } catch {
+      return []; // a line cut short by a crash
+    }
+  });
+  return [...((await getLocalStore()).visits ?? []), ...rows].slice(-MAX_LOCAL_VISITS);
+}
 
 function isMissingTableError(err: { code?: string; message?: string } | null | undefined): boolean {
   if (!err) return false;
@@ -87,14 +126,7 @@ export async function recordVisit(input: {
     return;
   }
 
-  await mutateStore(async (store) => {
-    const list = (store.visits ||= []);
-    list.push(row);
-    if (list.length > MAX_LOCAL_VISITS) {
-      store.visits = list.slice(list.length - MAX_LOCAL_VISITS);
-    }
-    await saveLocalStore(store);
-  });
+  await appendLocalVisit(row);
 }
 
 function summarizeVisits(rows: SiteVisitRow[]): VisitStats {
@@ -233,6 +265,5 @@ export async function getVisitStats(): Promise<VisitStats> {
     return summarizeVisits((data ?? []) as SiteVisitRow[]);
   }
 
-  const store = await getLocalStore();
-  return summarizeVisits(store.visits ?? []);
+  return summarizeVisits(await localVisits());
 }

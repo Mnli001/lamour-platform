@@ -27,7 +27,7 @@ const appUrl = (req: Request) => (process.env.NEXT_PUBLIC_APP_URL || new URL(req
 /** Mongolian message for a provider failure; the details go to the error log, not to the browser. */
 function providerFailure(err: WireError) {
   if (err.code === "not_configured") return NextResponse.json({ error: "Төлбөрийн систем тохируулагдаагүй байна." }, { status: 503 });
-  return NextResponse.json({ error: "Төлбөрийн систем түр ажиллахгүй байна. Хэдэн минутын дараа дахин оролдоно уу." }, { status: 502 });
+  return NextResponse.json({ error: "Төлбөрийн систем түр ажиллахгүй байна. Хэдэн минутын дараа дахин оролдоорой." }, { status: 502 });
 }
 
 export async function POST(req: Request) {
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
       }
       const draft = record.draft;
       if (!draft || !draft.slug) {
-        return NextResponse.json({ error: "Музейг эхлээд хадгалж, холбоосоо сонгоно уу." }, { status: 400 });
+        return NextResponse.json({ error: "Музейг эхлээд хадгалж, холбоосоо сонгоорой." }, { status: 400 });
       }
       const { tier, slug } = draft;
       // Already paid for this tier: a second payment would charge the customer twice and restart the
@@ -180,6 +180,6 @@ export async function POST(req: Request) {
     const bad = bodyErrorResponse(err);
     if (bad) return bad;
     // details stay in the log; customers get a fixed message
-    return NextResponse.json({ error: "Төлбөрийн алдаа гарлаа. Дахин оролдоно уу." }, { status: 500 });
+    return NextResponse.json({ error: "Төлбөрийн алдаа гарлаа. Дахин оролдоорой." }, { status: 500 });
   }
 }

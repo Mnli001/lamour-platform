@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
 import { MAX_AUDIO } from "@/lib/upload-limits";
+import ClosedRow from "../ClosedRow";
+import { ourWords } from "./logic";
 import type { Notify } from "./useNotice";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
@@ -25,7 +27,7 @@ function pickRecorderMime(): { mime: string; ext: string } {
 function formatClock(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export async function uploadAudioToServer(
@@ -55,8 +57,8 @@ export async function uploadAudioToServer(
         reject(new Error("Серверийн хариу буруу байна."));
       }
     };
-    xhr.onerror = () => reject(new Error("Сүлжээний алдаа гарлаа. Дахин оролдоно уу."));
-    xhr.ontimeout = () => reject(new Error("Хуулах хугацаа хэтэрлээ. Дахин оролдоно уу."));
+    xhr.onerror = () => reject(new Error("Сүлжээний алдаа гарлаа. Дахин оролдоорой."));
+    xhr.ontimeout = () => reject(new Error("Хуулах хугацаа хэтэрлээ. Дахин оролдоорой."));
     xhr.send(file);
   });
 }
@@ -116,7 +118,7 @@ export default function SpeechRecorder({
     }
     if (file.size > MAX_AUDIO) {
       const mb = Math.ceil(file.size / 1048576);
-      notify("error", `Дуу хоолойн файл хэт том байна (${mb} МБ). 10 МБ-аас бага файл сонгоно уу.`);
+      notify("error", `Дуу хоолойн файл хэт том байна (${mb} МБ). 10 МБ-аас бага файл сонгоорой.`);
       return;
     }
     const blobUrl = URL.createObjectURL(file);
@@ -125,10 +127,10 @@ export default function SpeechRecorder({
     try {
       const url = await uploadAudioToServer(file, draft.id, editToken, setUploadingPct);
       setDraft((p) => ({ ...p, speechAudio: url }));
-      notify("ok", "Сэтгэлийн дуу хоолой амжилттай хадгалагдлаа.");
+      notify("ok", "Хоолойг чинь хадгаллаа.");
     } catch (err) {
       setPreview(null);
-      notify("error", (err instanceof Error && err.message) || "Дуу хоолой хуулахад алдаа гарлаа.");
+      notify("error", ourWords(err, "Дуу хоолой хуулахад алдаа гарлаа."));
     } finally {
       setUploadingPct(null);
     }
@@ -137,7 +139,7 @@ export default function SpeechRecorder({
   const startRecording = async () => {
     if (recording || uploadingPct !== null) return;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      notify("error", "Энэ хөтөч шууд дуу бичихийг дэмжихгүй байна. Утсаараа бичээд файл хэлбэрээр оруулна уу.");
+      notify("error", "Энэ хөтөч шууд дуу бичихийг дэмжихгүй байна. Утсаараа бичээд файл хэлбэрээр оруулаарай.");
       return;
     }
     try {
@@ -160,7 +162,7 @@ export default function SpeechRecorder({
         stopStream();
         setRecording(false);
         if (blob.size < 256) {
-          notify("error", "Бичлэг хэт богино байна. Дахин оролдоно уу.");
+          notify("error", "Бичлэг хэт богино байна. Дахин оролдоорой.");
           return;
         }
         const file = new File([blob], `speech-${Date.now()}${ext}`, { type: rawType });
@@ -181,7 +183,7 @@ export default function SpeechRecorder({
       }, 1000);
     } catch {
       stopStream();
-      notify("error", "Микрофон зөвшөөрөл өгөгдсөнгүй. Хөтөчийн тохиргооноос зөвшөөрөх эсвэл бэлэн аудио файл оруулна уу.");
+      notify("error", "Микрофоны зөвшөөрөл өгөгдсөнгүй. Хөтөчийн тохиргооноос зөвшөөрөх эсвэл бэлэн дууны файл оруулаарай.");
     }
   };
 
@@ -203,70 +205,32 @@ export default function SpeechRecorder({
   const busy = uploadingPct !== null;
 
   return (
-    <div className="rounded-xl border border-[#d9b872]/30 bg-black/35 p-4 sm:p-5 space-y-3.5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d9b872" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="9" y="2" width="6" height="12" rx="3" />
-              <path d="M5 10a7 7 0 0 0 14 0" />
-              <line x1="12" y1="17" x2="12" y2="22" />
-              <line x1="8" y1="22" x2="16" y2="22" />
-            </svg>
-            <h3 className="text-sm font-semibold text-[#f4ede1]">Сэтгэлийн үг — Дуу хоолой (Сонголтоор)</h3>
-          </div>
-          <p className="text-xs text-[#e3c2ba]/85 mt-1 leading-relaxed">
-            3D Сэтгэлийн Сүүдрэвчид хайрт чинь буйдан дээр суухад чиний энэ дуу хоолой эгшиглэж, төгсгөлд нь цэцгийн баглаа бэлэглэнэ. (Оруулахгүй бол дээрх захидлыг үзүүлнэ.)
-          </p>
-        </div>
-        {draft.speechAudio && !busy && (
-          <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-400/30">
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L5 9.5L10 3" stroke="currentColor" strokeWidth="1.8" /></svg>
-            Бэлэн
-          </span>
-        )}
-      </div>
+    <ClosedRow label={draft.speechAudio && !busy ? "Өөрийн хоолойгоор хэлэх үг. Орсон" : "Өөрийн хоолойгоор хэлэх үг"}>
+      <p className="text-[0.9375rem] leading-relaxed text-blush">
+        Хайрт чинь сүүдрэвчинд сууж байгаад хоолойг чинь сонсоно. Төгсгөлд нь цэцгийн баглаа авна. Оруулахгүй бол захидал чинь уншигдана.
+      </p>
 
       {audioSrc && (
-        <div className="rounded-lg bg-black/45 border border-white/10 p-3 space-y-2">
-          <audio controls preload="metadata" src={audioSrc} className="w-full h-10" />
-          <div className="flex items-center justify-between text-[11px] text-[#e3c2ba]/80">
-            <span>{busy ? `Хадгалж байна… ${uploadingPct}%` : "Сонсож шалгаад сэтгэлд хүрвэл шууд үлдээгээрэй."}</span>
+        <div className="mt-4">
+          <audio controls preload="metadata" src={audioSrc} className="h-11 w-full [color-scheme:dark]" />
+          <div className="flex min-h-11 items-center justify-between gap-4 text-sm text-mute">
+            <span>{busy ? `Хадгалж байна… ${uploadingPct}%` : "Сонсоод үзээрэй. Сэтгэлд хүрвэл ингээд л болно."}</span>
             {!busy && (
-              <button type="button" onClick={removeAudio} className="text-rose-200 hover:text-rose-100 underline underline-offset-2 cursor-pointer">
-                Устгах
+              <button type="button" onClick={removeAudio} className="min-h-11 shrink-0 cursor-pointer px-1 text-blush link-quiet hover:text-gilt-hi">
+                Хасах
               </button>
             )}
           </div>
         </div>
       )}
 
-      {busy && !audioSrc && (
-        <div className="text-xs text-[#d9b872]">Дуу хоолой хадгалж байна… {uploadingPct}%</div>
-      )}
+      {busy && !audioSrc && <p role="status" className="mt-3 text-sm text-gilt-hi">Хадгалж байна… {uploadingPct}%</p>}
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        {!recording ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={startRecording}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#d9b872]/18 hover:bg-[#d9b872]/28 text-[#f4ede1] border border-[#d9b872]/50 transition cursor-pointer disabled:opacity-50"
-          >
-            <span className="w-2 h-2 rounded-full bg-rose-400" />
-            {audioSrc ? "Дахин бичих" : "Шууд дуу бичих"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={stopRecording}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600/80 hover:bg-rose-600 text-white border border-rose-300/40 transition cursor-pointer"
-          >
-            <span className="w-2.5 h-2.5 rounded-sm bg-white animate-pulse" />
-            Зогсоох ({formatClock(elapsed)} / 03:00)
-          </button>
-        )}
-
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <button type="button" disabled={busy} onClick={recording ? stopRecording : startRecording} className="btn btn-line min-h-12 gap-3 px-6 text-[0.9375rem] tabular-nums disabled:opacity-50">
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full bg-gilt-hi ${recording ? "night-breath" : ""}`} />
+          {recording ? `Зогсоох ${formatClock(elapsed)} / 3:00` : audioSrc ? "Дахин бичих" : "Одоо ярьж бичих"}
+        </button>
         <input
           ref={fileInputRef}
           type="file"
@@ -278,20 +242,11 @@ export default function SpeechRecorder({
             if (f) void handleUploadFile(f);
           }}
         />
-        <button
-          type="button"
-          disabled={recording || busy}
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-[#e3c2ba] hover:text-[#f4ede1] border border-white/15 transition cursor-pointer disabled:opacity-50"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          Аудио файл оруулах (MP3/M4A · 10MB)
+        <button type="button" disabled={recording || busy} onClick={() => fileInputRef.current?.click()} className="min-h-11 cursor-pointer text-[0.9375rem] text-blush link-quiet hover:text-gilt-hi disabled:opacity-50">
+          Бэлэн бичлэг оруулах
         </button>
       </div>
-    </div>
+      <p className="mt-2 text-[0.8125rem] text-mute">3 минут, 10 МБ хүртэл.</p>
+    </ClosedRow>
   );
 }

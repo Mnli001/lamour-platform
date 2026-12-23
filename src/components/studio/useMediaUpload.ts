@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
-import { batchTargets, patchFrame } from "./logic";
+import { batchTargets, ourWords, patchFrame } from "./logic";
 import type { Notify } from "./useNotice";
 import { MAX_IMAGE, MAX_VIDEO } from "@/lib/upload-limits";
 
@@ -68,6 +68,9 @@ function compressImageToWebP(file: File, maxDim: number): Promise<File> {
   }));
 }
 
+/** The line or the server failed on the way: the file itself is fine, so it is kept for another try. */
+class LineDropped extends Error {}
+
 // If direct R2 PUT fails with a network/CORS error once (e.g. R2 CORS not yet configured), skip retrying it for the rest of this session.
 let directR2Blocked = false;
 
@@ -89,9 +92,9 @@ async function sendFileViaServer(file: File, museumId: string, editToken: string
         try {
           const parsed = JSON.parse(xhr.responseText || "{}");
           if (xhr.status >= 200 && xhr.status < 300 && parsed.url) resolve(parsed);
-          else reject(new Error(parsed.error || "Хуулахад алдаа гарлаа."));
+          else reject(new (xhr.status >= 500 ? LineDropped : Error)(parsed.error || "Хуулахад алдаа гарлаа."));
         } catch {
-          reject(new Error("Серверийн хариу буруу байна."));
+          reject(new LineDropped("Серверийн хариу буруу байна."));
         }
       };
       xhr.onerror = () => reject(new Error("NET_ERR"));
@@ -106,7 +109,7 @@ async function sendFileViaServer(file: File, museumId: string, editToken: string
       try {
         return await attempt();
       } catch {
-        throw new Error("Сүлжээний алдаа гарлаа. Дахин оролдоно уу.");
+        throw new LineDropped("Сүлжээний алдаа гарлаа. Дахин оролдоорой.");
       }
     }
     throw err;
@@ -214,9 +217,9 @@ export function sizeError(bytes: number, isVideo: boolean): string | null {
   const mb = Math.ceil(bytes / 1048576);
   const maxMb = max / 1048576;
   if (isVideo) {
-    return `Бичлэг хэт том байна (${mb} МБ). ${maxMb} МБ-аас бага (10–15 сек HD) эсвэл Messenger/WhatsApp-аар хэмжээг нь багасгаад оруулна уу.`;
+    return `Бичлэг хэт том байна (${mb} МБ). 20 секунд, ${maxMb} МБ хүртэлх бичлэг орно. Богиносгох, эсвэл Messenger-ээр өөртөө илгээж хэмжээг нь багасгаад дахин оруулаарай.`;
   }
-  return `Зураг хэт том байна (${mb} МБ). ${maxMb} МБ-аас ихгүй файл сонгоно уу.`;
+  return `Зураг хэт том байна (${mb} МБ). ${maxMb} МБ-аас ихгүй файл сонгоорой.`;
 }
 
 function without<T>(map: Record<number, T>, index: number): Record<number, T> {
@@ -253,11 +256,17 @@ function readVideoDuration(file: File): Promise<number | null> {
 
 const MAX_VIDEO_SECONDS = 20;
 
-/** Upload state per frame (progress, local preview while it uploads) and the actions on it. */
+/**
+ * Upload state per frame (progress, local preview while it uploads) and the actions on it.
+ */
 export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetStateAction<MuseumData>>; editToken: string; notify: Notify }) {
   const [uploadingFrames, setUploadingFrames] = useState<Record<number, number>>({});
   const [localPreviews, setLocalPreviews] = useState<Record<number, LocalPreview>>({});
+  /** Files the line dropped; their picture stays in place, dark, until they are sent again or taken away. */
+  const [failedFrames, setFailedFrames] = useState<Record<number, File>>({});
   const uploadingRef = useRef(new Set<number>());
+  const failedRef = useRef(failedFrames);
+  failedRef.current = failedFrames;
   const latest = useRef(p);
   latest.current = p;
 
@@ -272,23 +281,24 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     if (uploadingRef.current.has(index)) return;
     const { draft, setDraft, editToken, notify } = latest.current;
     if (!file.size) {
-      return notify("error", `${index + 1}-р жааз: Файл хоосон байна (iCloud дээр байгаа бол эхлээд Photos дотроо нээж утсан дээрээ татаад дахин оролдоно уу).`);
+      return notify("error", `Файл хоосон байна (iCloud дээр байгаа бол эхлээд Photos дотроо нээж утсан дээрээ татаад дахин оролдоорой).`);
     }
     const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
     const isHeic = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
     // photos are shrunk before upload, so only a video can be judged by its original size here
     const early = isVideo ? sizeError(file.size, true) : null;
-    if (early) return notify("error", `${index + 1}-р жааз: ${early}`);
+    if (early) return notify("error", early);
     if (isVideo) {
       const dur = await readVideoDuration(file);
       if (dur !== null && dur > MAX_VIDEO_SECONDS + 0.5) {
         return notify(
           "error",
-          `${index + 1}-р жааз: Бичлэг ${Math.round(dur)} секунд байна. ${MAX_VIDEO_SECONDS} секундээс богино болгож тайраад дахин оруулна уу.`
+          `Бичлэг ${Math.round(dur)} секунд байна. ${MAX_VIDEO_SECONDS} секундээс богино болгож тайраад дахин оруулаарай.`
         );
       }
     }
     uploadingRef.current.add(index);
+    setFailedFrames((prev) => without(prev, index));
     const localUrl = URL.createObjectURL(file);
     setLocalPreviews((prev) => {
       if (prev[index]?.url) URL.revokeObjectURL(prev[index].url);
@@ -300,19 +310,23 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
       const isMov = file.type === "video/quicktime" || /\.mov$/i.test(file.name);
       const uploadFile = !isVideo && !(isGif && file.size <= MAX_IMAGE) && (file.type.startsWith("image/") || isHeic) ? await compressImageToWebP(file, 1280) : file;
       if (isHeic && (/image\/hei[cf]/i.test(uploadFile.type) || /\.hei[cf]$/i.test(uploadFile.name))) {
-        throw new Error("iPhone-ийн HEIC зураг энэ хөтөч дээр хөрвүүлэгдсэнгүй. Зургаа JPG болгох эсвэл скриншот авч оруулна уу.");
+        throw new Error("iPhone-ийн HEIC зураг энэ хөтөч дээр хөрвүүлэгдсэнгүй. Зургаа JPG болгох эсвэл скриншот авч оруулаарай.");
       }
       const tooBig = sizeError(uploadFile.size, isVideo);
       if (tooBig) throw new Error(tooBig);
       const data = await sendFile(uploadFile, draft.id, editToken, (pct) => setUploadingFrames((prev) => ({ ...prev, [index]: pct })));
       setDraft((prev) => patchFrame(prev, index, { mediaUrl: data.url, mediaType: data.mediaType }));
       if (isMov) {
-        notify("ok", `${index + 1}-р жааз: .mov бичлэг орлоо — зарим Android/Windows дээр тоглогдохгүй байж магадгүй тул болж өгвөл MP4 оруулбал найдвартай.`);
+        notify("ok", `Бичлэг орлоо. Зарим утсан дээр .mov тоглохгүй байж магадгүй тул боломжтой бол MP4 оруулаарай.`);
       }
     } catch (err) {
-      dropPreview(index);
       console.error("Upload error for frame " + index, err);
-      notify("error", `${index + 1}-р жааз: ${(err instanceof Error && err.message) || "файл хуулахад алдаа гарлаа."}`);
+      if (err instanceof LineDropped) {
+        setFailedFrames((prev) => ({ ...prev, [index]: file }));
+      } else {
+        dropPreview(index);
+        notify("error", ourWords(err, "Зураг орсонгүй. Дахин оролдоорой."));
+      }
     } finally {
       uploadingRef.current.delete(index);
       setUploadingFrames((prev) => without(prev, index));
@@ -322,13 +336,13 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   const uploadBatch = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const list = Array.from(files);
-    const targets = batchTargets(latest.current.draft.frames, list.length, uploadingRef.current);
+    const targets = batchTargets(latest.current.draft.frames, list.length, new Set([...uploadingRef.current, ...Object.keys(failedRef.current).map(Number)]));
     if (targets.length === 0) {
-      latest.current.notify("error", "Бүх 12 жааз дүүрсэн байна. Шинэ файл оруулах бол аль нэг жаазны «Файл солих» эсвэл «Устгах» товчийг ашиглана уу.");
+      latest.current.notify("error", "12 зураг бүгд дүүрсэн байна. Нэгийг нь дараад «Солих» эсвэл «Хасах»-ыг сонгоорой.");
       return;
     }
     if (targets.length < list.length) {
-      latest.current.notify("ok", `${targets.length} хоосон жааз үлдсэн тул эхний ${targets.length} файлыг оруулж байна.`);
+      latest.current.notify("ok", `${targets.length} л зай үлдсэн байсан тул эхний ${targets.length} зургийг авлаа.`);
     }
     // Upload up to 3 files concurrently instead of 1-by-1 so multi-photo batches finish ~3x faster.
     const CONCURRENCY = 3;
@@ -342,8 +356,14 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, targets.length) }, worker));
   }, [uploadSingleFile]);
 
+  const retryUpload = useCallback((index: number) => {
+    const file = failedRef.current[index];
+    if (file) void uploadSingleFile(index, file);
+  }, [uploadSingleFile]);
+
   const removeMedia = useCallback((index: number) => {
     dropPreview(index);
+    setFailedFrames((prev) => without(prev, index));
     latest.current.setDraft((d) => patchFrame(d, index, { mediaUrl: "", mediaType: null }));
   }, [dropPreview]);
 
@@ -352,5 +372,5 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   previewsRef.current = localPreviews;
   useEffect(() => () => Object.values(previewsRef.current).forEach((v) => URL.revokeObjectURL(v.url)), []);
 
-  return { uploadingFrames, localPreviews, uploadSingleFile, uploadBatch, removeMedia, isUploadingAny: Object.keys(uploadingFrames).length > 0 };
+  return { uploadingFrames, localPreviews, failedFrames, uploadSingleFile, uploadBatch, retryUpload, removeMedia, isUploadingAny: Object.keys(uploadingFrames).length > 0 };
 }

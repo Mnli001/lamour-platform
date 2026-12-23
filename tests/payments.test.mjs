@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import net from "node:net";
 import path from "node:path";
 import { startMockWire } from "./helpers/mock-wire.mjs";
+import { STORAGE_DAYS } from "../src/lib/site.ts";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
 const built = existsSync(path.join(ROOT, ".next", "BUILD_ID"));
@@ -176,7 +177,8 @@ for (const { make } of stores) {
       const pi = (await c.create(m)).body.providerInvoiceId;
       wire.pay(pi, patch);
       const r = await c.check(pi);
-      assert.equal(r.status, 500, JSON.stringify(patch));
+      assert.equal(r.status, 400, JSON.stringify(patch)); // a refusal the customer can read, not a crash
+      assert.match(r.body.error, /дүн багцын үнэтэй таарахгүй|дүн буруу|валют буруу/, JSON.stringify(patch));
       assert.equal(await store.published(m.id), null, JSON.stringify(patch));
       assert.deepEqual((await store.invoices(m.id)).map(i => i.state), ["pending"]);
     }
@@ -252,7 +254,7 @@ for (const { make } of stores) {
     await Promise.all(Array.from({ length: 8 }, () => c.check(rpi)));
     await c.webhook({ ...succeededEvent(rpi), data: { id: rpi } });
     const after = await store.published(m.id);
-    assert.equal(Date.parse(after.paid_until) - Date.parse(before.published_at), 60 * DAY);
+    assert.equal(Date.parse(after.paid_until) - Date.parse(before.published_at), 2 * STORAGE_DAYS * DAY);
   });
 
   test(`[${name}] production refuses the payment simulator`, { skip }, async () => {

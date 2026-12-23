@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { redirect } from "next/navigation";
 import { getMuseumRecord, getPublishedInfo, tokenMatches } from "@/lib/supabase";
+import { demoViewKey, demoViewKeyValid } from "@/lib/demo-link";
 import { signMediaUrl } from "@/lib/media-guard";
 import type { MuseumData } from "@/lib/schema";
+import DemoPublished from "@/components/DemoPublished";
 import DemoViewer from "@/components/DemoViewer";
+import Link from "next/link";
+import { NightMessage } from "@/components/NightPalace";
 
 interface Props {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ v?: string | string[]; t?: string | string[] }>;
 }
 
 export const metadata: Metadata = {
-  title: "Үнэгүй Demo — L'AMOUR",
-  description: "Та хоёрын дурсамжийн музейн үнэгүй Demo хувилбар.",
+  title: "Үнэгүй туршилт — L'AMOUR",
+  description: "Та хоёрын дурсамжийн музей. Үнэгүй туршилт.",
   robots: { index: false, follow: false },
 };
 
@@ -29,50 +31,28 @@ function withSignedMedia(m: MuseumData): MuseumData {
 
 export default async function DemoPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { t } = await searchParams;
-  const token = typeof t === "string" ? t.trim() : "";
+  const { v, t } = await searchParams;
+  // ?v= opens the demo to look at. ?t= is the edit token older demo links carried; the browser moves it out of the address.
+  const oldToken = typeof t === "string" ? t.trim() : "";
 
-  if (!id || !token) {
+  const record = id && (v || oldToken) ? await getMuseumRecord(id) : null;
+  const owner = Boolean(record && oldToken && tokenMatches(record.tokenHash, oldToken));
+  if (!record?.draft || !(owner || demoViewKeyValid(id, record.tokenHash, v))) {
     return (
-      <main className="min-h-screen bg-[#14060a] text-ivory flex items-center justify-center p-6">
-        <div className="max-w-md text-center space-y-4">
-          <h1 className="font-serif text-3xl text-gilt-hi">Demo холбоос буруу байна</h1>
-          <p className="text-sm text-blush/80">
-            Та өөрсдийн зураг, бичлэгээ оруулаад 15 секундэд шинэ үнэгүй Demo үүсгэж болно.
-          </p>
-          <Link href="/try" className="btn btn-gilt inline-block px-6 py-3 text-sm">
-            Үнэгүй Demo үүсгэх
-          </Link>
-        </div>
-      </main>
+      <NightMessage
+        title="Энэ туршилт олдсонгүй"
+        text="Холбоос нь дутуу эсвэл хуучирсан байна. Зургаа оруулаад шинээр хийж үзээрэй."
+      >
+        <Link href="/try" className="btn btn-gilt px-8 py-4 text-base">Үнэгүй турших</Link>
+      </NightMessage>
     );
   }
 
-  const [record, published] = await Promise.all([getMuseumRecord(id), getPublishedInfo(id)]);
-
-  // If already paid & published, send directly to the live permanent gift.
+  const shared = { viewKey: demoViewKey(id, record.tokenHash), oldToken: owner ? oldToken : "" };
+  const published = await getPublishedInfo(id);
   if (published?.slug) {
-    redirect(`/s/${encodeURIComponent(published.slug)}`);
+    const { him, her, start } = record.draft;
+    return <DemoPublished id={id} slug={published.slug} tier={published.tier} him={him} her={her} start={start} {...shared} />;
   }
-
-  if (!record || !record.draft || !tokenMatches(record.tokenHash, token)) {
-    return (
-      <main className="min-h-screen bg-[#14060a] text-ivory flex items-center justify-center p-6">
-        <div className="max-w-md text-center space-y-4">
-          <h1 className="font-serif text-3xl text-gilt-hi">Энэ Demo олдсонгүй</h1>
-          <p className="text-sm text-blush/80">
-            Холбоос буруу эсвэл хугацаа нь дууссан байна. Доорх товчоор шинэ үнэгүй Demo үүсгээрэй.
-          </p>
-          <Link href="/try" className="btn btn-gilt inline-block px-6 py-3 text-sm">
-            Шинэ Demo үүсгэх
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
-  const rawDraft = record.draft;
-  const signedDraft = withSignedMedia(rawDraft);
-
-  return <DemoViewer signedDraft={signedDraft} rawDraft={rawDraft} editToken={token} />;
+  return <DemoViewer signedDraft={withSignedMedia(record.draft)} {...shared} />;
 }

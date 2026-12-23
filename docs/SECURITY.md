@@ -4,7 +4,7 @@
 
 | Layer | Protection |
 |---|---|
-| Every request (`src/proxy.ts`) | Cross-site POST/PUT/PATCH/DELETE refused (CSRF), using `Sec-Fetch-Site`/`Origin`. The Wire webhook is exempt: it is checked by its signature. CSP per page type, HSTS (production), `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'`, `Permissions-Policy` (camera/microphone/fullscreen for this site only), `nosniff`, `Referrer-Policy`, COOP. No `X-Powered-By`. |
+| Every request (`src/proxy.ts`; CSRF: `src/lib/csrf.ts`, called at the top of each POST route) | Cross-site POST refused (CSRF), using `Sec-Fetch-Site`/`Origin`. Exempt: the Wire and Telegram webhooks, checked by signature and secret, and the visit counter, which uses no cookie. CSP per page type, HSTS (production), `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'`, `Permissions-Policy` (camera/microphone/fullscreen for this site only), `nosniff`, `Referrer-Policy`, COOP. No `X-Powered-By`. |
 | Admin (`src/lib/admin.ts`) | `ADMIN_KEY` is checked once (constant time). The browser then gets a random 256-bit session token (HttpOnly, Secure, SameSite=Strict, 12 h). Only its SHA-256 is stored (`admin_sessions`). Each sign-in issues a new token, logout revokes it on the server, and "sign out everywhere" revokes all. Sign-in is throttled per address (8 per 15 min) and globally (60 per hour). |
 | Customers (edit token) | No accounts. The token stays in the link fragment (`#`), never in a query string, server log or Referer. It is sent in a header, stored as a SHA-256, and compared in constant time. New tokens are 130 bits; older 50-bit tokens still work. |
 | Request bodies (`src/lib/http.ts`) | Size is capped before parsing: museum 256 KB, payment 16 KB, webhook 64 KB, admin 1–4 KB, uploads 15/35 MB, streamed. Text fields have length limits; ids and links are format-checked. |
@@ -13,7 +13,7 @@
 | Database | RLS on every table. anon/authenticated have no table rights and execute no function. No `SECURITY DEFINER`; `search_path=''` everywhere. No dynamic SQL. |
 | Media | Private R2 bucket with signed links and owner cookies (see [MEDIA.md](MEDIA.md)). Pre-Phase 3 files get owners once, from stored data (`scripts/backfill-media-owners.mjs`), never from a request. |
 | Templates | Customer text always goes through `escapeHTML` or `textContent`. Media URLs allow only same-site paths or https, with no quotes or parentheses. postMessage checks both origin and source. |
-| Multiplayer | Room id = gift link + an 8-digit code from `crypto.getRandomValues`. The host keeps the first partner and refuses others. Partner messages are checked for type, size (20 KB, voice 1.5 MB, song parts 16 KB), finite numbers and shallow nesting. Voice clips must be `data:audio`, so no URLs are fetched for a partner. |
+| Multiplayer | Goes through this site's own relay (`/api/mp`), kept in memory. Room id = gift link + a 4-character code (32 letters and digits) from `crypto.getRandomValues`. A room keeps its host and its first guest: others are refused, and the same two get back in after a network drop. One address can open 40 rooms and try 40 codes in 10 minutes. A page that stops reading is dropped once 20 MB wait for it (64 KB each once all pages together have 64 MB waiting). Partner messages are checked for type, size (20 KB, voice 1.5 MB, song parts 16 KB), finite numbers and shallow nesting. Voice clips must be `data:audio`, so no URLs are fetched for a partner. |
 
 ### Rate limiting: options considered
 
@@ -32,7 +32,7 @@
 3. **R2 production bucket**:
    - Private, with no public access and no r2.dev URL.
    - API token limited to that bucket (Object Read & Write).
-   - CORS: `GET` and `HEAD` from the exact site origins, for example `https://lamour-platform-production.up.railway.app` and `https://lamour.mn`. Without it, 2D and 3D show no photos.
+   - CORS: `GET`, `HEAD` and `PUT` (header `content-type`, for uploads) from the exact site origins, for example `https://lamour-platform-production.up.railway.app` and `https://lamour.mn`. Without it, 2D and 3D show no photos.
 4. **Variables on Railway** (names only; values come from a password manager):
 
 | Variable | Requirement |
@@ -59,7 +59,7 @@
 | Secret | How | Effect |
 |---|---|---|
 | `ADMIN_KEY` | Set a new value and redeploy. Then use "Бүх төхөөрөмжөөс гарах" (sign out everywhere), or `update admin_sessions set revoked_at = now() where revoked_at is null;` | Old sessions end at once (revoke); the old key stops working on redeploy. |
-| `MEDIA_SIGNING_SECRET` | Set a new value and redeploy. | Signed media links (up to 7 h) and owner cookies stop working. Recipients reload and get new links; owners reopen the studio. No data changes. |
+| `MEDIA_SIGNING_SECRET` | Set a new value and redeploy. | Signed media links (up to 7 h) and owner cookies stop working. Recipients reload and get new links; owners reopen the studio. Demo links an owner has shared (`/demo/<id>?v=`) stop for good: the studio gives a new one. No data changes. |
 | `WIRE_WEBHOOK_SECRET` | Roll it in the Wire dashboard, set it on Railway, redeploy. | Webhooks in between fail. Return-page checks and `scripts/reconcile-pending.mjs` confirm any payment made meanwhile. |
 | `WIRE_API_KEY` | Create a new key at Wire, set it, redeploy, then revoke the old one. | — |
 | `R2_*` | Create a new bucket token, set it, redeploy, then delete the old token in Cloudflare. | — |
@@ -85,7 +85,7 @@
 ## Known limits (accepted for now)
 
 - Script CSP uses `'unsafe-inline'`: every template is one inline script, and Next.js injects inline bootstrap. Every customer-text sink is escaped, and CSP still restricts all other sources. Moving to hashes or nonces is a follow-up.
-- Multiplayer uses the public PeerJS broker (0.peerjs.com) and the public openrelay TURN. Connection metadata passes through third parties; there is no customer text beyond chat. A self-hosted PeerServer or TURN (about $5/month) is a later option.
+- Multiplayer rooms live in one server process: a deploy or restart ends running sessions, and more than one instance would need a shared relay.
 - Edit tokens are stored as unsalted SHA-256. New tokens have 130 bits, so a database leak cannot be brute-forced. The older 50-bit tokens could be, offline. Peppered hashing would mean rehashing tokens on next use, and media ownership records use the same hash.
 - The global admin sign-in limit (60 per hour) lets someone flooding sign-in attempts keep the admin locked out for that hour. Normal operation is unaffected.
 - Exported HTML files (download feature) run without the site's headers.

@@ -1,7 +1,8 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
 import { loadStoredStudio, saveStoredStudio } from "@/lib/studio-storage";
-import { newEditToken, renameCouple } from "./logic";
+import { loadAside, setAsideFor, swapAside } from "./asideDraft";
+import { newEditToken, ourWords, renameCouple } from "./logic";
 import type { Notify } from "./useNotice";
 
 export interface StudioSession {
@@ -24,9 +25,12 @@ export interface StudioSession {
 /**
  * Restores work: from a private edit link (any device), else from this browser, else starts fresh.
  * Then keeps a copy in this browser so a refresh or closed tab never loses the museum.
+ * An edit link never throws away what was being made here before: that is kept aside and offered back (`aside`).
  */
 export function useDraftPersistence(s: StudioSession, notify: Notify) {
   const [hydrated, setHydrated] = useState(false);
+  const [aside, setAside] = useState("");
+  const leaving = useRef(false);
   const { draft, editToken, phone, email, step, isPublished, publishedSlug } = s;
 
   useEffect(() => {
@@ -36,14 +40,18 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
       const linkId = params.get("m");
       const linkToken = new URLSearchParams(window.location.hash.slice(1)).get("t");
       // Drop one-shot parameters and the edit token from the address bar; a refresh resumes from this browser's copy.
-      window.history.replaceState(null, "", "/create");
+      const cleanAddress = () => window.history.replaceState(null, "", "/create");
 
-      if (linkId && linkToken) {
+      if (!linkId || !linkToken) cleanAddress();
+      else {
         try {
           const res = await fetch(`/api/museum?id=${encodeURIComponent(linkId)}`, { headers: { "x-edit-token": linkToken } });
           const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Музейг нээж чадсангүй.");
           if (cancelled) return;
+          // only once there is an answer: on a slow line a reload still has the link
+          cleanAddress();
+          if (!res.ok) throw new Error(data.error || "Музейг нээж чадсангүй.");
+          setAsideFor(data.draft.id);
           s.setDraft(data.draft);
           s.setEditToken(linkToken);
           if (data.published) {
@@ -55,7 +63,7 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
           return;
         } catch (err) {
           if (cancelled) return;
-          notify("error", err instanceof Error ? err.message : "Музейг нээж чадсангүй.");
+          notify("error", ourWords(err, "Музейг чинь нээж чадсангүй. Интернэтээ шалгаад хуудсаа дахин ачаалаарай."));
         }
       }
 
@@ -93,12 +101,31 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
   }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
+    const kept = loadAside();
+    setAside(kept && kept.draft.id !== draft.id ? `${kept.draft.him} & ${kept.draft.her}` : "");
+  }, [hydrated, draft.id]);
+
+  const current = { draft, editToken, phone, email, step, publishedSlug: isPublished ? publishedSlug || draft.slug : null };
+  const latest = useRef(current);
+  latest.current = current;
+
+  useEffect(() => {
     if (!hydrated || !editToken) return;
     const t = setTimeout(() => {
-      saveStoredStudio({ draft, editToken, phone, email, step, publishedSlug: isPublished ? publishedSlug || draft.slug : null, savedAt: Date.now() });
+      if (!leaving.current) saveStoredStudio({ ...latest.current, savedAt: Date.now() });
     }, 400);
     return () => clearTimeout(t);
   }, [hydrated, draft, editToken, phone, email, step, isPublished, publishedSlug]);
+
+  const backToAside = useCallback(() => {
+    if (!swapAside({ ...latest.current, savedAt: Date.now() })) return;
+    leaving.current = true;
+    window.location.assign("/create");
+  }, []);
+
+  /** Names of the museum that was being made here before this one, and the way back to it. */
+  return { aside, backToAside };
 }
 
 /** Saves the draft to the server. For a paid museum whose tier is unchanged, this also updates the live gift. */
@@ -113,6 +140,6 @@ export async function saveDraftToServer(p: { draft: MuseumData; editToken: strin
     if (res.ok) return { error: null, live: Boolean(data.live) };
     return { error: data.error || "Хадгалахад алдаа гарлаа.", live: false };
   } catch {
-    return { error: "Сүлжээний алдаа. Интернэт холболтоо шалгана уу.", live: false };
+    return { error: "Сүлжээний алдаа. Интернэт холболтоо шалгаарай.", live: false };
   }
 }

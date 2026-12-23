@@ -19,15 +19,20 @@ Every read goes through `/api/media/<name>`:
 - **Recipients**: `/api/museum?slug=` returns the published gift with each file link signed (`?e=&s=`, HMAC-SHA256 with `MEDIA_SIGNING_SECRET`). A link works for 6 to 7 hours and only for that one file.
 - **The owner, in the studio**: an `HttpOnly`, `SameSite=Lax` cookie per museum (`lmo_<hash>`, path `/api/media`). It is set only after the edit token was checked: on upload, on save, and on opening the "edit later" link.
 - **Anyone else**: 404. Knowing a file name is no longer enough.
-- **A museum whose storage period ended**: 404 for everyone, the owner included. Nothing is deleted: a renewal makes the same links work again.
+- **A museum whose storage period ended**: 404 for everyone, the owner included. A renewal within 7 days makes the same links work again; after that the files are deleted (see Retention).
 
-From the bucket, the app answers with a 302 to a pre-signed URL that works for 10 minutes. The bucket's CORS policy must allow `GET` and `HEAD` from the site's origin, because the templates load media with `crossOrigin="anonymous"`.
+From the bucket, the app answers with a 302 to a pre-signed URL that works for 10 minutes. The bucket's CORS policy must allow `GET` and `HEAD` from the site's origin, because the templates load media with `crossOrigin="anonymous"`, and `PUT` with the header `content-type`, because the studio uploads straight to the bucket.
 
 ## Uploads
 
+With R2 the browser sends the file straight to the bucket: `/api/upload/presign` records it and returns a
+link for one file, and `/api/upload/confirm` then checks the stored size, type and first bytes. Only the museum's
+own edit token can confirm or cancel, and a file that a draft or a gift shows cannot be cancelled (409).
+If the direct way fails (a CORS rule without `PUT`, for example), or without R2, the file goes through the app as below.
+
 The studio sends the file itself as the request body, with the `x-museum-id` and `x-edit-token` headers. The server:
 
-1. Refuses a declared size over the limit (15 MB for images, 35 MB for video) before reading anything. A request without a length gets 411.
+1. Refuses a declared size over the limit (15 MB for images, 35 MB for video, 10 MB for audio) before reading anything. A request without a length gets 411.
 2. Streams the body to a temp file while counting and hashing it, and stops at the limit, whatever the declared size.
 3. Checks the first bytes against the type (PNG, JPEG, GIF, WebP, AVIF, MP4, MOV, WebM). Images must have readable dimensions within 12,000 px a side and 50 megapixels.
 4. Names the file `<time>-<16 random hex>.<ext from the type>`. The user's file name is never used, so there is no path traversal and nothing is overwritten.
@@ -36,17 +41,19 @@ The studio sends the file itself as the request body, with the `x-museum-id` and
 
 A saved museum takes files only from its own edit token. A save is refused when any frame points at a file recorded for another museum or token.
 
-Files uploaded before this change have no record. The first save, or the first "edit later" open, of the museum that shows them records them for that museum. Until then they open only through a gift's signed link.
+Files uploaded before this change have no record until `node scripts/backfill-media-owners.mjs` (dry run, then `--apply`) records them for the museum that showed them first. A request never does. Until then they open only through a gift's signed link, and cleanup, which goes by records, does not touch them.
 
 ## Retention and cleanup (`/api/admin/media-cleanup`, admin only)
 
 - `GET` and `POST {}` are a dry run. They show what would happen and change nothing.
+- Every row is read, page by page in a fixed order. If the database returns fewer rows than it counts, cleanup stops and changes nothing.
 - `POST {"apply": true}`:
   - Sets aside files that no museum (draft or published, open or closed) names and that are older than **7 days**. This covers drafts still being edited.
-  - Removes files that have been set aside for a further **30 days**. Before removing, it checks again that no museum names them.
+  - Removes files that have been set aside for a further **30 days**. Before removing, it checks again that no museum names them, and before each file that nobody took it back into use.
+  - A file counts as named however its address is written in the museum: plain, signed (`?e=&s=`) or with the site's address in front.
   - If a draft names a set-aside file again, the file is taken back into use on its next save.
-- A closed museum can be renewed for **7 days** (`DELETE_AFTER_CLOSED_DAYS`). After that (plus 2 hours for a renewal payment already in progress) cleanup removes its files at once, renewal is refused (410) and the gift page says the photos were deleted. The museum's record and letter stay in the database.
-- Cleanup runs by itself on the production server one hour after start and then every 24 hours (`src/lib/daily-cleanup.ts`). The admin endpoint still works for a manual run.
+- A closed museum can be renewed for **7 days** (`DELETE_AFTER_CLOSED_DAYS`). After that (plus 2 hours for a renewal payment already in progress) cleanup removes its files at once, renewal is refused (410) and the gift page says the photos were deleted. The museum's record and letter stay in the database. Two exceptions: while a renewal is opened but not confirmed the files wait up to 7 days for it, and files uploaded after the deadline (the owner is making the gift anew) follow the 7 + 30 days above.
+- Cleanup runs by itself on the production server 3 minutes after start and then every 24 hours (`src/lib/daily-cleanup.ts`). The admin endpoint still works for a manual run.
 - Logs record counts and errors only, never names, tokens or file contents.
 
 ## Moving the volume's files into R2
@@ -69,7 +76,7 @@ Order of steps: configure R2 → deploy → `--apply` → `--verify` → `MEDIA_
 
 | What | Copy | Recovery |
 |---|---|---|
-| Media records (`media` table) | Supabase daily backups (and PITR on paid plans); JSON store: `db.json` plus daily copies in `.lamour-data/backups` | restore the database; missing records are rebuilt from the volume on the next open |
+| Media records (`media` table) | Supabase daily backups (and PITR on paid plans); JSON store: `db.json` plus daily copies in `.lamour-data/backups` | restore the database; missing records: `scripts/backfill-media-owners.mjs` |
 | Files in R2 | the volume originals stay until a verified migration and an approved removal; after that, a second copy needs a scheduled `rclone sync` to another bucket (R2 has no object versioning) | copy back from that bucket with `rclone`, then `--verify` |
 | Files on the volume | Railway volume backups (Pro plan); the R2 copy after migration | `--apply` in reverse is not needed: the app serves whichever copy exists |
 | Checksums | every record and every R2 object carries the SHA-256 (`x-amz-meta-sha256`) | `--verify` finds damaged or missing objects |
@@ -99,7 +106,7 @@ Assumptions per customer:
 - About 15 uploads, re-uploads included.
 - About 20 gift views a month, each loading all media once: about 1 GB a month and about 800 reads.
 
-Files of expired museums are kept, so storage grows with the total number of customers.
+Files are deleted 7 days after a museum closes, so storage follows the number of open museums.
 
 | Customers stored (and active per month) | R2 storage | R2 requests | R2 total / month | Media from the Railway volume instead |
 |---|---|---|---|---|

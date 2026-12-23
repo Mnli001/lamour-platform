@@ -105,3 +105,19 @@ test("3D entrance song accepts uploaded MP3 and signed playback URLs but not arb
   for (const url of ["https://example.org/song.mp3", "/api/media/../song.mp3", "/api/media/test.jpg"])
     assert.equal(valid(url), false);
 });
+
+// the owner opened /templates/3d.html by hand and met empty frames
+test("a bare template address on the site opens the example, and nothing else is turned into it", async () => {
+  const open = (over, embedded = null, framed = false) => {
+    const location = { protocol: "https:", pathname: "/templates/3d.html", search: "", hash: "", origin: "https://x.mn", ...over }, el = () => ({ style: {} });
+    const window = { addEventListener() {} }, history = { replaceState(_, __, url) { const u = new URL(url, "https://x.mn"); location.search = u.search; } };
+    const box = { location, history, window, parent: framed ? { postMessage() {} } : window, URLSearchParams, matchesMuseumContract: () => true, embedded,
+      document: { createElement: el, body: { append() {} }, documentElement: { toggleAttribute() {}, hasAttribute: () => false } } };
+    return vm.runInNewContext(bridge + '\ncreateMuseumHost("3d", embedded).sample()', box);
+  };
+  assert.equal(open({}), true); assert.equal(open({ search: "?season=off" }), true);
+  for (const search of ["?slug=a", "?preview=1", "?engine=1", "?own=1", "?audit=1"]) assert.equal(open({ search }), false, search);
+  assert.equal(open({ protocol: "file:" }), false, "a downloaded gift");
+  assert.equal(open({}, { giftMode: true }), false, "a gift with its data inside");
+  assert.equal(open({}, null, true), false, "inside the studio window");
+});

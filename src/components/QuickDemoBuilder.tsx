@@ -1,30 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
-import { PRICES_MNT, type MuseumData, type Tier } from "@/lib/schema";
+import { takeHeroChoice } from "@/lib/couple-names";
+import { loadTry, rememberDemoToken, saveTry } from "@/lib/demo-storage";
+import { ownFrame } from "@/lib/feel.mjs";
+import type { MuseumData, Role, Tier } from "@/lib/schema";
+import { starLabel } from "@/lib/star-names.mjs";
+import GiverQuestion from "./GiverQuestion";
+import { NightPalace, SkyNames } from "./NightPalace";
+import { Price } from "./Promo";
 import {
-  DEFAULT_FRAME_DESC,
   DEFAULT_LETTER,
   DEFAULT_LOOK,
   DEFAULT_SCULPT,
-  FINE_ART_PRESETS,
+  DEMO_DEFAULTS,
   MEDIA_ACCEPT,
   createDefaultFrames,
 } from "./studio/constants";
-import { autoSlug, fillFineArt, newEditToken, newMuseumId } from "./studio/logic";
+import { autoSlug, newEditToken, newMuseumId, ourWords, patchFrame } from "./studio/logic";
 import { useMediaUpload } from "./studio/useMediaUpload";
 import { useNotice } from "./studio/useNotice";
+import TryPhotos from "./TryPhotos";
 
-const TIERS: { id: Tier; name: string; orig: number; disc: number; badge?: string }[] = [
-  { id: "3d", name: "3D Ордон", orig: PRICES_MNT["3d"], disc: Math.round(PRICES_MNT["3d"] * 0.8), badge: "Хамгийн гоё" },
-  { id: "2d", name: "2D Музей", orig: PRICES_MNT["2d"], disc: Math.round(PRICES_MNT["2d"] * 0.8) },
-  { id: "1d", name: "1D Цомог", orig: PRICES_MNT["1d"], disc: Math.round(PRICES_MNT["1d"] * 0.8) },
+const TIERS: { id: Tier; name: string; line: string }[] = [
+  { id: "3d", name: "3D Ордон", line: "Хамт алхаж, вальс эргэнэ" },
+  { id: "2d", name: "2D Музей", line: "Зургуудынхаа дундуур хөтлөлцөнө" },
+  { id: "1d", name: "1D Цомог", line: "Гүйлгэхэд нэг нэгээрээ гэрэлтэнэ" },
 ];
 
-const fmtMnt = (n: number) => `${n.toLocaleString("en-US")}₮`;
+/** How far the palace is lit: each answer turns on more of it. */
+const glowFor = (named: boolean, photos: number) => (photos >= 3 ? 0.8 : photos === 2 ? 0.7 : photos === 1 ? 0.6 : named ? 0.35 : 0.18);
 
 function createInitialDraft(): MuseumData {
   return {
@@ -34,37 +42,70 @@ function createInitialDraft(): MuseumData {
     slug: "",
     him: "",
     her: "",
-    start: "2024-02-14",
+    start: "",
     letter: DEFAULT_LETTER,
     creatorRole: "him",
     giftMode: false,
     look: { ...DEFAULT_LOOK },
-    frames: fillFineArt(createDefaultFrames(), FINE_ART_PRESETS, DEFAULT_FRAME_DESC),
+    frames: createDefaultFrames(),
     sculpt: DEFAULT_SCULPT.map((s) => ({ ...s })),
   };
 }
 
+/** The free demo: their palace above, a few questions below. */
 export default function QuickDemoBuilder() {
   const router = useRouter();
   const [draft, setDraft] = useState<MuseumData>(() => createInitialDraft());
+  /** null until the visitor says who gives; the draft itself would otherwise quietly claim that he does */
+  const [giver, setGiver] = useState<Role | null>(null);
+  const [missed, setMissed] = useState(false);
+  const [oneName, setOneName] = useState(false);
   const [editToken, setEditToken] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [tiersOpen, setTiersOpen] = useState(false);
+  const [dateFocus, setDateFocus] = useState(false);
+  const [today, setToday] = useState("");
+  const [skySize, setSkySize] = useState<number>();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const himInput = useRef<HTMLInputElement>(null);
+  const herInput = useRef<HTMLInputElement>(null);
+  const question = useRef<HTMLDivElement>(null);
   const { notice, notify } = useNotice();
 
   useEffect(() => {
-    setEditToken(newEditToken());
+    setToday(new Date().toLocaleDateString("en-CA"));
+    // on a phone the names stay between the page's name and the palace flags, on a desktop inside the lit part of the sky
+    setSkySize(window.innerWidth < 1024 ? Math.min(64, window.innerWidth * 0.155, window.innerHeight * 0.075) : Math.min(100, window.innerWidth * 0.062));
+    const kept = loadTry();
+    const chosen = takeHeroChoice();
+    const asked = new URLSearchParams(window.location.search).get("tier");
+    const tier = chosen?.tier ?? TIERS.find((t) => t.id === asked)?.id;
+    setDraft((d) => {
+      // a draft kept from before may still carry our own sentences under their photos
+      const base = kept ? { ...kept.draft, frames: kept.draft.frames.map((f) => ({ ...f, ...ownFrame(f) })) } : d;
+      return { ...base, him: chosen?.him || base.him, her: chosen?.her || base.her, tier: tier ?? base.tier };
+    });
+    if (kept?.giver === "him" || kept?.giver === "her") setGiver(kept.giver);
+    setEditToken((cur) => kept?.editToken || cur || newEditToken());
   }, []);
 
-  const { uploadingFrames, localPreviews, uploadBatch, removeMedia, isUploadingAny } = useMediaUpload({
+  // A closed tab, or coming back from the demo, never loses the names, the answer and the photos.
+  useEffect(() => {
+    if (!editToken || !(draft.him || draft.her || draft.start || draft.frames.some((f) => f.mediaUrl))) return;
+    const id = setTimeout(() => saveTry({ draft, editToken, savedAt: Date.now(), ...(giver && { giver }) }), 300);
+    return () => clearTimeout(id);
+  }, [draft, editToken, giver]);
+
+  const { uploadingFrames, localPreviews, failedFrames, uploadBatch, retryUpload, removeMedia, isUploadingAny } = useMediaUpload({
     draft,
     setDraft,
     editToken,
     notify,
   });
 
-  const uploadedFrames = useMemo(
+  const photos = useMemo(
     () =>
       draft.frames
         .map((frame, index) => ({
@@ -72,33 +113,60 @@ export default function QuickDemoBuilder() {
           frame,
           preview: localPreviews[index],
           progress: uploadingFrames[index],
+          failed: Boolean(failedFrames[index]),
         }))
         .filter((item) => Boolean(item.frame.mediaUrl || item.preview || item.progress !== undefined)),
-    [draft.frames, localPreviews, uploadingFrames]
+    [draft.frames, localPreviews, uploadingFrames, failedFrames]
   );
-
   const readyCount = useMemo(() => draft.frames.filter((f) => Boolean(f.mediaUrl)).length, [draft.frames]);
+  const setWords = useCallback((index: number, desc: string) => setDraft((d) => patchFrame(d, index, { desc })), []);
+  const pick = useCallback(() => fileInputRef.current?.click(), []);
+  const removePhoto = useCallback((index: number) => {
+    removeMedia(index);
+    setWords(index, "");
+  }, [removeMedia, setWords]);
+
+  function chooseGiver(role: Role) {
+    setGiver(role);
+    setMissed(false);
+    setDraft((d) => ({ ...d, creatorRole: role }));
+  }
 
   async function createDemo() {
     if (saving || isUploadingAny) return;
+    // both may stay empty for a first look, but one real name never stands next to a stranger's
+    const empty = !draft.him.trim() ? himInput.current : !draft.her.trim() ? herInput.current : null;
+    if (empty && (draft.him.trim() || draft.her.trim())) {
+      setOneName(true);
+      empty.focus();
+      return;
+    }
+    if (!giver) {
+      setMissed(true);
+      requestAnimationFrame(() => {
+        question.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        question.current?.querySelector<HTMLElement>("[role=radio]")?.focus({ preventScroll: true });
+      });
+      return;
+    }
     if (!editToken) {
-      notify("error", "Түр хүлээгээд дахин оролдоно уу.");
+      notify("error", "Түр хүлээгээд дахин оролдоорой.");
       return;
     }
-    const him = draft.him.trim() || "Анар";
-    const her = draft.her.trim() || "Хүслэн";
-    if (readyCount === 0) {
-      notify("error", "Эхлээд дор хаяж 1 зураг эсвэл бичлэгээ оруулна уу.");
-      return;
-    }
+    // what is left empty is filled in for the demo and checked with the buyer before payment (DemoViewer)
+    const him = draft.him.trim() || DEMO_DEFAULTS.him;
+    const her = draft.her.trim() || DEMO_DEFAULTS.her;
 
     setSaving(true);
+    window.scrollTo({ top: 0, behavior: "auto" });
     try {
       const baseSlug = autoSlug(him, her) || `demo-${draft.id.slice(-5)}`;
       const payloadDraft: MuseumData = {
         ...draft,
         him,
         her,
+        creatorRole: giver,
+        start: draft.start || DEMO_DEFAULTS.start,
         slug: baseSlug,
       };
 
@@ -117,140 +185,125 @@ export default function QuickDemoBuilder() {
         ({ res, data } = await attemptSave({ ...payloadDraft, slug: data.suggestion }));
       }
       if (!res.ok) {
-        throw new Error(data.error || "Demo үүсгэхэд алдаа гарлаа.");
+        throw new Error(data.error || "Нээж чадсангүй. Дахиад нэг оролдоод үзээрэй.");
       }
 
       trackEvent("try_demo", { tier: payloadDraft.tier, mediaCount: readyCount });
-      router.push(`/demo/${encodeURIComponent(payloadDraft.id)}?t=${encodeURIComponent(editToken)}`);
+      // the address can be copied and sent, so it only shows the demo; the edit token stays in this browser
+      const kept = rememberDemoToken(payloadDraft.id, editToken);
+      router.push(`/demo/${encodeURIComponent(payloadDraft.id)}?v=${encodeURIComponent(data.viewKey)}${kept ? "" : `#t=${encodeURIComponent(editToken)}`}`);
     } catch (err) {
-      notify("error", err instanceof Error ? err.message : "Сүлжээний алдаа гарлаа.");
+      notify("error", ourWords(err, "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоорой."));
       setSaving(false);
     }
   }
 
+  const onNameKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (e.currentTarget !== herInput.current && !draft.her.trim()) herInput.current?.focus();
+    else e.currentTarget.blur();
+  };
+
+  // photos can be dropped anywhere on the page
+  const holdsFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+  const drop = {
+    onDragOver: (e: DragEvent) => {
+      if (saving || !holdsFiles(e)) return;
+      e.preventDefault();
+      setDragActive(true);
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragActive(false);
+    },
+    onDrop: (e: DragEvent) => {
+      if (saving || !holdsFiles(e)) return;
+      e.preventDefault();
+      setDragActive(false);
+      void uploadBatch(e.dataTransfer.files);
+    },
+  };
+
+  const both = Boolean(draft.him.trim() && draft.her.trim());
+  const named = starLabel(draft.him, draft.her);
+  const asks = both || missed || photos.length > 0;
+  const glow = saving ? 1 : glowFor(both, readyCount);
+  const tier = TIERS.find((t) => t.id === draft.tier)!;
+  const name = "field field-night h-13 !rounded-2xl !py-0";
+
   return (
-    <main className="min-h-[100dvh] wall text-ivory selection:bg-gilt/30">
-      <div className="mx-auto max-w-2xl px-4 py-8 sm:py-14">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 mb-9">
-          <Link href="/" className="font-display text-2xl tracking-[0.28em] text-gilt-grad">
-            L&apos;AMOUR
-          </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-gilt/35 bg-gilt/10 px-3.5 py-1 text-[11px] font-medium tracking-[0.14em] uppercase text-gilt-hi">
-            ✦ 15 сек үнэгүй Demo
-          </span>
+    <main
+      {...drop}
+      data-sky={saving ? "open" : typing ? "typing" : photos.length ? "photos" : asks ? "asked" : "empty"}
+      className="night relative isolate min-h-[100dvh] text-ivory overflow-x-clip"
+    >
+      <div className="try-sky -z-10">
+        <div className="try-plate">
+          <NightPalace glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
         </div>
-
-        {/* Hero Title */}
-        <div className="space-y-3 mb-9">
-          <h1 className="font-display font-medium text-4xl sm:text-5xl leading-[1.06] text-ivory">
-            Зургаа оруулаад өөрсдийн <span className="italic font-normal text-gilt-grad">3D Ордноо</span> шууд үзээрэй
-          </h1>
-          <p className="text-sm sm:text-base text-blush/85 leading-relaxed">
-            Захиа, дүр тохируулах шаардлагагүй — зөвхөн нэр ба 1–12 зураг/бичлэгээ сонгоод амьд Demo линкээ 15 секундэд авна.
+        <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} className="try-names" />
+        {dragActive && (
+          <p className="absolute inset-x-0 bottom-[12%] hidden text-center font-display text-3xl text-ivory lg:block [text-shadow:0_2px_24px_rgba(10,3,6,0.9)]">
+            Энд тавиарай
           </p>
-        </div>
+        )}
+      </div>
 
-        {/* Form Card */}
-        <div className="lux-card relative overflow-hidden rounded-2xl p-5 sm:p-8 space-y-7">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gilt-hi/65 to-transparent" aria-hidden="true" />
-          {/* Step 1: Names */}
-          <div>
-            <div className="flex items-center gap-2.5 mb-3">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-gilt/50 bg-wall-deep font-display text-xs text-gilt-hi">
-                01
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gilt-hi">
-                Та хоёрын нэр
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="block text-xs text-mute mb-1.5">Залуугийн нэр</span>
-                <input
-                  type="text"
-                  maxLength={24}
-                  value={draft.him}
-                  onChange={(e) => setDraft((d) => ({ ...d, him: e.target.value }))}
-                  placeholder="Анар"
-                  className="field"
-                />
-              </label>
-              <label className="block">
-                <span className="block text-xs text-mute mb-1.5">Бүсгүйн нэр</span>
-                <input
-                  type="text"
-                  maxLength={24}
-                  value={draft.her}
-                  onChange={(e) => setDraft((d) => ({ ...d, her: e.target.value }))}
-                  placeholder="Хүслэн"
-                  className="field"
-                />
-              </label>
-            </div>
-          </div>
+      <Link href="/" className="absolute left-5 top-1 z-10 inline-flex min-h-11 items-center font-display text-lg tracking-[0.24em] text-gilt-hi/85 lg:left-8 lg:top-4 lg:text-2xl">
+        L&apos;AMOUR
+      </Link>
 
-          {/* Step 2: Tier */}
-          <div>
-            <div className="flex items-center gap-2.5 mb-3">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-gilt/50 bg-wall-deep font-display text-xs text-gilt-hi">
-                02
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gilt-hi">
-                Хэлбэр сонгох
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {TIERS.map((t) => {
-                const active = draft.tier === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setDraft((d) => ({ ...d, tier: t.id }))}
-                    className={`relative rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
-                      active
-                        ? "border-gilt-hi/70 bg-gilt/14 shadow-[0_0_26px_rgba(216,181,108,0.18)]"
-                        : "border-gilt/15 bg-wall-deep/55 hover:border-gilt/40"
-                    }`}
-                  >
-                    {t.badge && (
-                      <span className="inline-block mb-1.5 rounded-full bg-gradient-to-b from-[#f4e2b4] to-[#cfa758] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#19080c]">
-                        {t.badge}
-                      </span>
-                    )}
-                    <div className="text-sm font-semibold text-ivory">{t.name}</div>
-                    <div className="mt-1 flex items-baseline gap-1.5">
-                      <span className="text-xs font-bold text-gilt-hi tabular-nums">{fmtMnt(t.disc)}</span>
-                      <span className="text-[10.5px] text-mute line-through tabular-nums">{fmtMnt(t.orig)}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+      {saving ? (
+        <p role="status" className="absolute inset-x-0 top-[84svh] px-6 text-center font-display text-2xl text-ivory [text-shadow:0_1px_12px_rgba(10,3,6,0.9)]">
+          Та хоёрын шөнө гэрэлтэж байна…
+        </p>
+      ) : (
+        <div className="try-form lg:flex lg:min-h-[100dvh] lg:w-[42%] lg:ml-auto lg:items-center lg:justify-center">
+          <div className="mx-auto w-full max-w-md px-5 pb-6 lg:mx-0 lg:max-w-none lg:w-[400px] lg:px-0 lg:py-16">
+            <h1 className={`font-display text-2xl leading-tight text-balance text-ivory lg:text-[2.1rem] ${photos.length ? "max-lg:sr-only" : ""}`}>
+              Та хоёрын шөнө эндээс эхэлнэ.
+            </h1>
 
-          {/* Step 3: Batch Media Upload */}
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-gilt/50 bg-wall-deep font-display text-xs text-gilt-hi">
-                  03
-                </span>
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gilt-hi">
-                  Зураг, бичлэгээ сонгох ({readyCount} / 12)
-                </span>
+            <div className="mt-3 grid grid-cols-2 gap-2.5 lg:mt-7">
+              <input
+                ref={himInput}
+                value={draft.him}
+                onChange={(e) => setDraft((d) => ({ ...d, him: e.target.value }))}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                onKeyDown={onNameKey}
+                maxLength={24}
+                autoComplete="off"
+                enterKeyHint="next"
+                aria-label="Залуугийн нэр"
+                placeholder="Залуугийн нэр"
+                className={name}
+              />
+              <input
+                ref={herInput}
+                value={draft.her}
+                onChange={(e) => setDraft((d) => ({ ...d, her: e.target.value }))}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                onKeyDown={onNameKey}
+                maxLength={24}
+                autoComplete="off"
+                enterKeyHint="done"
+                aria-label="Бүсгүйн нэр"
+                placeholder="Бүсгүйн нэр"
+                className={name}
+              />
+            </div>
+
+            {oneName && !both && (draft.him.trim() || draft.her.trim()) && (
+              <p role="alert" className="mt-2.5 text-sm leading-snug text-gilt-hi">Нөгөө хүнийхээ нэрийг бас бичээрэй.</p>
+            )}
+
+            {asks && (
+              <div ref={question} className="rise-in mt-3.5 scroll-mt-6 lg:mt-6">
+                <GiverQuestion him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
               </div>
-              {readyCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="text-xs text-gilt-hi underline underline-offset-4 hover:text-ivory cursor-pointer"
-                >
-                  + Нэмж оруулах
-                </button>
-              )}
-            </div>
+            )}
 
             <input
               ref={fileInputRef}
@@ -264,131 +317,96 @@ export default function QuickDemoBuilder() {
               }}
             />
 
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragActive(true);
-              }}
-              onDragLeave={() => setDragActive(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragActive(false);
-                void uploadBatch(e.dataTransfer.files);
-              }}
-              className={`rounded-2xl border border-dashed p-6 sm:p-8 text-center transition-all cursor-pointer ${
-                dragActive
-                  ? "border-gilt-hi bg-gilt/15"
-                  : "border-gilt/35 bg-wall-deep/45 hover:border-gilt/70 hover:bg-wall-deep/65"
-              }`}
-            >
-              <div className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-full bg-gilt/15 text-2xl text-gilt-hi">
-                +
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-ivory">
-                Утаснаасаа 1–12 зураг, бичлэгээ зэрэг сонгох
+            {photos.length > 0 && (
+              <TryPhotos items={photos} ready={readyCount} onWords={setWords} onRemove={removePhoto} onRetry={retryUpload} onAdd={pick} />
+            )}
+
+            {notice && (
+              <p
+                role={notice.kind === "error" ? "alert" : "status"}
+                className="mt-3.5 border-l-2 border-gilt-hi pl-3 text-[0.9375rem] leading-snug text-ivory [overflow-wrap:anywhere]"
+              >
+                {notice.text}
               </p>
-              <p className="mt-1 text-xs text-mute">
-                Зураг (JPG/PNG/WebP) болон 20 секунд хүртэлх богино бичлэг (MP4) · Автоматаар жаазанд өлгөнө
-              </p>
+            )}
+
+            {/* stays at the lower edge of a phone, so the way on is never out of sight */}
+            <div className="sticky bottom-0 z-10 -mx-5 mt-2 bg-gradient-to-t from-wall from-80% to-transparent px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:static lg:mx-0 lg:mt-6 lg:bg-none lg:p-0">
+              <button
+                type="button"
+                onClick={() => (readyCount ? void createDemo() : pick())}
+                disabled={isUploadingAny}
+                className={`btn btn-gilt h-14 w-full px-6 text-lg ${readyCount && !isUploadingAny ? "hero-cta" : ""}`}
+              >
+                {isUploadingAny ? "Гэрэл асааж байна…" : readyCount ? "Орж үзье" : "Зургаа сонгох"}
+              </button>
             </div>
 
-            {uploadedFrames.length > 0 && (
-              <div className="mt-4 grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-                {uploadedFrames.map(({ index, frame, preview, progress }) => {
-                  const src = preview?.url || frame.mediaUrl || "";
-                  const isVideo = (preview?.type || frame.mediaType) === "video";
-                  const busy = progress !== undefined;
-                  return (
-                    <div
-                      key={index}
-                      className="relative aspect-square rounded-xl overflow-hidden border border-white/15 bg-black/60"
-                    >
-                      {src &&
-                        (isVideo ? (
-                          <video src={src} muted playsInline className="h-full w-full object-cover" />
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={src} alt={`Дурсамж ${index + 1}`} className="h-full w-full object-cover" />
-                        ))}
-
-                      {busy ? (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/65 px-2 text-center">
-                          <span className="text-xs font-bold text-gilt-hi tabular-nums">{progress}%</span>
-                          <div className="mt-1.5 h-1 w-full rounded-full bg-white/15 overflow-hidden">
-                            <div className="h-full bg-gilt transition-all" style={{ width: `${progress}%` }} />
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeMedia(index);
-                          }}
-                          aria-label="Устгах"
-                          className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-xs text-ivory hover:bg-rose-600 transition-colors cursor-pointer"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {notice && (
-            <p
-              role="status"
-              className={`rounded-xl px-3.5 py-2.5 text-sm ${
-                notice.kind === "error"
-                  ? "bg-rose-500/15 border border-rose-400/35 text-rose-100"
-                  : "bg-emerald-500/15 border border-emerald-400/35 text-emerald-100"
-              }`}
-            >
-              {notice.text}
-            </p>
-          )}
-
-          {/* Primary CTA */}
-          <button
-            type="button"
-            onClick={createDemo}
-            disabled={saving || isUploadingAny || readyCount === 0}
-            className="btn btn-gilt w-full rounded-full px-6 py-4 text-base font-semibold disabled:opacity-50"
-          >
-            {isUploadingAny
-              ? "Зураг, бичлэг хуулж байна…"
-              : saving
-                ? "Та хоёрын Demo ордонг бэлдэж байна…"
-                : "Үнэгүй Demo харах →"}
-          </button>
-
-          <div className="rounded-xl border border-gilt/20 bg-wall-deep/50 px-4 py-3 text-xs text-blush/85 space-y-1">
-            <p className="font-semibold text-gilt-hi">Дараа нь хэрхэн худалдаж авах вэ?</p>
-            <p>1. Эхлээд үнэгүй Demo ордныхоо дотор орж үзнэ (төлбөр төлөхгүй).</p>
-            <p>2. Таалагдвал доод талын <strong className="text-ivory">«Худалдаж авах»</strong> товч дээр дараад QPay-ээр төлнө.</p>
-            <p>3. Төлбөр ормогц хайртдаа илгээх бэлгийн линк, QR карт болон хамт орох горим шууд нээгдэнэ.</p>
+            <div className="lg:mt-5">
+              <button type="button" aria-expanded={tiersOpen} onClick={() => setTiersOpen((o) => !o)} className="row cursor-pointer !border-t-0">
+                <span>
+                  {tier.name} <span className="text-mute" aria-hidden="true">·</span>{" "}
+                  <Price tier={tier.id} className="tabular-nums text-blush" oldClassName="sr-only" />
+                </span>
+                <span className="text-gilt-hi">{tiersOpen ? "Хаах" : "Солих"}</span>
+              </button>
+              {tiersOpen && (
+                <div role="radiogroup" aria-label="Музейн загвар сонгох" className="rise-in pb-2">
+                  {TIERS.map((t) => {
+                    const active = draft.tier === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => {
+                          setDraft((d) => ({ ...d, tier: t.id }));
+                          setTiersOpen(false);
+                        }}
+                        className="choice mt-2 w-full !justify-between gap-4 px-4 py-2 !text-left"
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-display text-xl leading-tight">{t.name}</span>
+                          <span className="block text-sm leading-snug text-blush">{t.line}</span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <Price tier={t.id} className="tabular-nums text-gilt-hi" oldClassName="text-[13px] leading-tight text-mute tabular-nums" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <label className="row relative cursor-pointer focus-within:text-gilt-hi">
+                <span>Хэзээнээс хамт вэ?</span>
+                <span className="relative flex h-11 w-40 items-center justify-end">
+                  <input
+                    type="date"
+                    value={draft.start}
+                    max={today || undefined}
+                    onFocus={() => setDateFocus(true)}
+                    onBlur={() => setDateFocus(false)}
+                    onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
+                    className={`date-quiet h-full w-full bg-transparent text-right text-base outline-none [color-scheme:dark] ${dateFocus ? "text-ivory" : "text-transparent"}`}
+                  />
+                  {!dateFocus && (
+                    <span className={`pointer-events-none absolute inset-y-0 right-0 flex items-center ${draft.start ? "text-ivory tabular-nums" : "text-gilt-hi"}`} aria-hidden="true">
+                      {draft.start ? draft.start.replaceAll("-", ".") : "Сонгох"}
+                    </span>
+                  )}
+                </span>
+              </label>
+              <p className="row !min-h-11 flex-wrap !gap-x-4 !gap-y-0 text-sm !text-mute">
+                <span className="text-sm">Үнэгүй, бүртгэлгүй.</span>
+                <Link href={`/create?tier=${draft.tier}`} className="inline-flex min-h-11 items-center text-sm link-quiet hover:text-gilt-hi">
+                  Бүгдийг нь өөрөө тааруулах
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
-
-        {/* Secondary link to full studio */}
-        <div className="mt-6 text-center">
-          <Link href="/create" className="text-xs text-mute hover:text-gilt-hi underline underline-offset-4 transition-colors">
-            Захиа, 3D дүр, дуу хоолойгоо бүгдийг нь гараар тохируулах → Бүрэн Студи
-          </Link>
-        </div>
-      </div>
+      )}
     </main>
   );
 }

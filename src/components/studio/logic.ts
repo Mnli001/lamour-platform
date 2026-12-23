@@ -1,7 +1,7 @@
 import type { Frame, MuseumData } from "@/lib/schema";
 
 /*
- * The studio's rules, free of React and the browser: names to links, validation, preset fill.
+ * The studio's rules, free of React and the browser: names to links, validation, who goes where.
  * Type-only imports keep this file loadable by `node --test` directly.
  */
 
@@ -48,16 +48,18 @@ export function newMuseumId(): string {
   return `mus_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-/** Fills only untouched titles and descriptions with the gallery presets, in order. */
-export function fillFineArt(frames: Frame[], presets: { title: string; desc: string }[], defaultDesc: string): Frame[] {
-  return frames.map((f, i) => {
-    const preset = presets[i % presets.length];
-    return {
-      ...f,
-      title: f.title && !f.title.startsWith("Дурсамж #") ? f.title : preset.title,
-      desc: f.desc && f.desc !== defaultDesc ? f.desc : preset.desc,
-    };
-  });
+/**
+ * What the visitor is told: a sentence of ours, or `lost` for anything the browser says by itself. Each browser has its own
+ * English words for a broken line ("Failed to fetch", "Load failed"), and an answer that is no JSON has some too.
+ */
+export function ourWords(err: unknown, lost: string): string {
+  return err instanceof Error && err.name === "Error" && err.message ? err.message : lost;
+}
+
+/** The letter with a piece added at its end, on a line of its own; null when it would no longer fit. */
+export function addToLetter(letter: string, piece: string, max: number): string | null {
+  const before = letter.trim() ? `${letter.replace(/\s+$/, "")}\n` : "";
+  return before.length + piece.length > max ? null : before + piece;
 }
 
 export function patchFrame(d: MuseumData, index: number, patch: Partial<Frame>): MuseumData {
@@ -78,9 +80,35 @@ export function publishChecklist(d: MuseumData): CheckItem[] {
   return [
     { ok: Boolean(d.him.trim() && d.her.trim()), label: "Та хоёрын нэр", fixStep: 2 },
     { ok: Boolean(d.start), label: "Танилцсан өдөр", fixStep: 2 },
-    { ok: d.letter.trim().length >= 20, label: "Захидал", fixStep: 2 },
+    // two words of their own are a letter too
+    { ok: Boolean(d.letter.trim()), label: "Захидал", fixStep: 2 },
     { ok: photoCount > 0, label: `Зураг, бичлэг (${photoCount} / 12)`, fixStep: 3 },
   ];
+}
+
+/** The sample letter as it read before 2026-12-23. Drafts saved on phones still hold it, and it must not pass for someone's own words. */
+export const OLD_SAMPLE_LETTER =
+  "Хайрт минь, чамтай учирснаас хойш миний өдөр бүр өөр өнгөтэй, илүү гоё болсон. Энэ жижигхэн музейд хоёулангийнх нь хамгийн гоё дурсамжуудыг цуглууллаа. Үргэлж дэргэд минь байгаарай. Хайртай шүү.";
+
+/** True for our own sample letter, as it reads now or as it read in earlier drafts. */
+export function isSampleLetter(letter: string, sample: string): boolean {
+  return [sample, OLD_SAMPLE_LETTER].some((own) => letter.trim() === own.trim());
+}
+
+/** Things a studio draft still says in our words rather than the couple's; publishing is allowed, but the buyer should know. */
+export function untouchedParts(d: Pick<MuseumData, "start" | "letter">, defaults: { start: string; letter: string }): string[] {
+  return [
+    ...(d.start === defaults.start ? ["танилцсан өдөр"] : []),
+    ...(isSampleLetter(d.letter, defaults.letter) ? ["захидал"] : []),
+  ];
+}
+
+/** True while a quick demo still says something the couple did not write: their names, the date or the letter. */
+export function needsFinalCheck(d: Pick<MuseumData, "him" | "her" | "start" | "letter">, defaults: { him: string; her: string; start: string; letter: string }): boolean {
+  return !d.him.trim() || !d.her.trim() || !d.start || !d.letter.trim()
+    || (d.him === defaults.him && d.her === defaults.her)
+    || d.start === defaults.start
+    || isSampleLetter(d.letter, defaults.letter);
 }
 
 /** The frames a batch of files goes into: the empty, non-uploading ones, in order, at most 12. */

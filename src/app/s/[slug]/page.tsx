@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getPublishedMuseumBySlug, getPublishedStatus } from "@/lib/supabase";
-import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
+import { dayInWords, giftPreview } from "@/lib/couple-names";
+import { DELETE_AFTER_CLOSED_DAYS, deletesAt } from "@/lib/site";
 import { logError } from "@/lib/ops";
 import { verifyWirePaymentAndPublish } from "@/lib/wire";
 import { headers } from "next/headers";
 import { isRateLimited } from "@/lib/rate-limit";
-import GiftCornerBadge from "@/components/GiftCornerBadge";
 import GiftMuseumFrame from "@/components/GiftMuseumFrame";
+import { NightMessage } from "@/components/NightPalace";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -25,13 +26,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // the page itself reports a database failure (error.tsx); the head falls back to the generic title
   const museum = await loadPublishedMuseum(slug).catch(() => null);
 
-  const title = museum
-    ? `${museum.him} & ${museum.her} — Хайрын Дурсамжийн Музей`
-    : "L'AMOUR — Хайрын Дурсамжийн Музей";
-  const description = museum
-    ? `${museum.him} & ${museum.her} хоёрын нандин дурсамжуудаар бүтээсэн хувийн музейд зочлоорой.`
-    : "Монголын анхны интерактив дижитал бэлгийн платформ";
-  const previewImage = museum ? `${APP_URL}/videos/poster-${museum.tier}.jpg` : `${APP_URL}/opengraph-image.png`;
+  const { title, description } = museum
+    ? giftPreview(museum)
+    : { title: "L'AMOUR — Хайрын Дурсамжийн Музей", description: "Хайртай хүндээ зориулсан дурсамжийн музей." };
+  // one picture for every gift: a dark palace with a single door lit
+  const previewImage = museum
+    ? { url: `${APP_URL}/hero/gift-night.jpg`, width: 1200, height: 630, alt: "Цастай шөнө, гэрэлтсэн нэг хаалга" }
+    : { url: `${APP_URL}/opengraph-image.png`, alt: title };
 
   return {
     title,
@@ -44,13 +45,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "L'AMOUR",
       locale: "mn_MN",
       type: "website",
-      images: [{ url: previewImage, width: 1280, height: 800, alt: title }],
+      images: [previewImage],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [previewImage],
+      images: [previewImage.url],
     },
   };
 }
@@ -58,44 +59,35 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function PendingPayment({ slug, pi }: { slug: string; pi: string }) {
   const retryHref = `/s/${slug}?pi=${encodeURIComponent(pi)}`;
   return (
-    <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
-      <div className="max-w-md text-center space-y-4">
-        <h1 className="font-serif text-3xl">Төлбөрийг баталгаажуулж байна</h1>
-        <p className="text-sm text-[#e3c2ba]">
-          Банкнаас баталгаажуулалт ирэхэд хэдэн секунд шаардагдаж магадгүй. Хуудас автоматаар шинэчлэгдэнэ.
-        </p>
-        <meta httpEquiv="refresh" content={`4;url=${retryHref}`} />
-        <a href={retryHref} className="inline-block text-xs text-[#d9b872] underline">Одоо шинэчлэх</a>
-      </div>
-    </main>
+    <NightMessage
+      glow={0.35}
+      title="Банкны хариуг хүлээж байна."
+      text="Хуудас өөрөө шинэчлэгдэнэ."
+    >
+      <meta httpEquiv="refresh" content={`4;url=${retryHref}`} />
+      <a href={retryHref} className="btn btn-line px-7 text-base">Одоо шинэчлэх</a>
+    </NightMessage>
   );
 }
 
-function Closed({ slug, deleted }: { slug: string; deleted: boolean }) {
+function Closed({ slug, deleted, until }: { slug: string; deleted: boolean; /** the last day it can still be renewed, in words */ until: string }) {
   return (
-    <main className="min-h-screen bg-[#1d090d] text-[#f4ede1] flex items-center justify-center p-6">
-      <div className="max-w-md text-center space-y-4">
-        <h1 className="font-serif text-3xl">Энэ музейн хугацаа дууссан</h1>
-        {deleted ? (
-          <p className="text-sm text-[#e3c2ba]">
-            Музей хаагдсанаас хойш {DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгагдаагүй тул зураг, бичлэг нь устсан байна. Шинэ музей
-            бүтээж болно.
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-[#e3c2ba]">
-              Музей {STORAGE_DAYS} хоног нээлттэй байдаг. Хугацаа нь дуусаж, түр хаагдсан байна. Хаагдсанаас хойш{" "}
-              {DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгавал бүх дурсамж, захидал тань хэвээрээ буцаж нээгдэнэ. Сунгахгүй бол зураг,
-              бичлэг нь бүрмөсөн устна.
-            </p>
-            <a href={`/renew/${slug}`} className="btn btn-gilt px-5 py-3 text-sm">
-              Музейг сунгах
-            </a>
-          </>
-        )}
-        <a href="/terms#storage" className="block text-xs text-[#d9b872] underline">Хадгалах хугацааны тухай</a>
-      </div>
-    </main>
+    <NightMessage
+      glow={0.12}
+      title="Энэ музейн гэрэл унтарсан байна."
+      text={
+        deleted
+          ? `Хаагдсанаас хойш ${DELETE_AFTER_CLOSED_DAYS} хоногийн дотор сунгаагүй тул зураг, бичлэг нь устсан. Харамсалтай нь буцааж нээх боломжгүй.`
+          : `Зураг, захидал нь байрандаа байгаа. Хаагдсанаас хойш ${DELETE_AFTER_CLOSED_DAYS} хоногийн дотор${until ? `, ${until} хүртэл` : ""} сунгавал бүгд хэвээрээ нээгдэнэ. Дараа нь бүрмөсөн устна.`
+      }
+    >
+      {!deleted && (
+        <a href={`/renew/${slug}`} className="btn btn-gilt px-8 text-base">
+          Дахин асаах
+        </a>
+      )}
+      <a href="/terms#storage" className="inline-flex min-h-11 items-center text-sm text-blush link-quiet">Хадгалах хугацааны тухай</a>
+    </NightMessage>
   );
 }
 
@@ -121,20 +113,22 @@ export default async function RecipientGiftPage({ params, searchParams }: Props)
   ]);
   if (!museum && pi && !paidJustNow) return <PendingPayment slug={slug} pi={pi} />;
   // Published once and now past its storage period: say so, rather than "not found".
-  if (!museum && status) return <Closed slug={slug} deleted={status.deleted} />;
+  if (!museum && status) return <Closed slug={slug} deleted={status.deleted} until={dayInWords(deletesAt({ published_at: status.closesAt, paid_until: status.closesAt }).toISOString()).replace(/-нд$/, "")} />;
   if (!museum || !status) notFound();
 
   const templateVer = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.RAILWAY_GIT_COMMIT_SHA || "20261220c").slice(0, 8);
   const templateSrc = `/templates/${museum.tier}.html?slug=${encodeURIComponent(slug)}&v=${encodeURIComponent(templateVer)}`;
 
+  const closesOn = dayInWords(status.closesAt);
+
   return (
-    <div className="min-h-[100dvh] w-full bg-[#1d090d] select-none">
+    <div className="min-h-[100dvh] w-full bg-wall-deep select-none">
       <GiftMuseumFrame
         src={templateSrc}
-        title={`${museum.him} & ${museum.her} Музей`}
+        title={`${museum.him} & ${museum.her}`}
+        slug={slug}
+        renew={status.daysLeft <= 5 && closesOn ? { href: `/renew/${slug}`, closesOn } : undefined}
       />
-
-      <GiftCornerBadge slug={slug} daysLeft={status.daysLeft} />
     </div>
   );
 }

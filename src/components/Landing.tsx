@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Tier } from "@/lib/schema";
 import { trackEvent } from "@/lib/analytics";
+import { saveHeroChoice } from "@/lib/couple-names";
 import { loadStoredStudio } from "@/lib/studio-storage";
 import DemoModal from "./DemoModal";
-import { createHref } from "./landing/content";
+import { usePromo } from "./Promo";
+import { HeroSection } from "./landing/Hero";
+import ReceivingSection from "./landing/ReceivingSection";
+import UnfadingFlowerSection from "./landing/UnfadingFlowerSection";
 import {
   ClosingSection,
   ExhibitsSection,
   FaqSection,
   GiftSection,
-  HeroSection,
-  HighlightsStrip,
-  HowSection,
-  SiteFooter,
+  SaleLine,
   SiteHeader,
   type Resume,
 } from "./landing/sections";
@@ -27,10 +28,15 @@ export default function Landing() {
   const [demoTier, setDemoTier] = useState<Tier | null>(null);
   const [resume, setResume] = useState<Resume>(null);
 
+  const onSale = usePromo() !== null;
+
   const openDemo = (t: Tier) => {
     trackEvent("demo_open", { tier: t });
     setDemoTier(t);
   };
+
+  // Every link to /try takes the names and the version along, like the hero's own button.
+  const carry = useCallback((t?: Tier) => saveHeroChoice({ him: him.trim(), her: her.trim(), tier: t ?? heroTier }), [him, her, heroTier]);
 
   useEffect(() => {
     const stored = loadStoredStudio();
@@ -42,35 +48,38 @@ export default function Landing() {
     }
   }, []);
 
-  const coupleLabel = him.trim() || her.trim() ? `${him.trim() || "…"} & ${her.trim() || "…"}` : "Та хоёрын нэр";
-
   return (
-    <div className="min-h-screen bg-wall text-ivory overflow-x-hidden">
+    <div className="night min-h-screen text-ivory">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-2 focus:left-2 focus:bg-paper focus:text-ink focus:px-3 focus:py-2">
         Гол агуулга руу очих
       </a>
 
-      <SiteHeader resume={resume} />
+      {/* the sale line and the bar lie over the sky of the first scene */}
+      <SaleLine />
+      <SiteHeader resume={resume} onTry={carry} />
 
-      <main id="main">
+      <main id="main" className={`overflow-x-hidden ${onSale ? "-mt-[5.75rem] lg:-mt-[6.5rem]" : "-mt-14 lg:-mt-[4.25rem]"}`}>
         <HeroSection
+          him={him}
+          setHim={setHim}
+          her={her}
+          setHer={setHer}
           heroTier={heroTier}
           setHeroTier={setHeroTier}
           demoOpen={demoTier !== null}
           openDemo={openDemo}
           resume={resume}
         />
-        <HighlightsStrip />
-        <ExhibitsSection him={him} her={her} demoOpen={demoTier !== null} openDemo={openDemo} />
-        <HowSection />
-        <GiftSection him={him} setHim={setHim} her={her} setHer={setHer} heroTier={heroTier} coupleLabel={coupleLabel} />
+        <ReceivingSection from={him} demoOpen={demoTier !== null} />
+        <ExhibitsSection onTry={carry} demoOpen={demoTier !== null} openDemo={openDemo} />
+        <UnfadingFlowerSection demoOpen={demoTier !== null} openDemo={openDemo} />
+        <GiftSection him={him} her={her} onTry={carry} />
         <FaqSection />
-        <ClosingSection ctaHref={resume ? "/create" : createHref(heroTier, him, her)} resume={resume} openDemo={openDemo} />
       </main>
 
-      <SiteFooter />
+      <ClosingSection him={him} her={her} demoOpen={demoTier !== null} resume={resume} onTry={carry} />
 
-      {demoTier && <DemoModal tier={demoTier} onClose={() => setDemoTier(null)} />}
+      {demoTier && <DemoModal tier={demoTier} onTry={carry} onClose={() => setDemoTier(null)} />}
     </div>
   );
 }

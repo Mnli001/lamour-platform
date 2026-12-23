@@ -18,15 +18,21 @@ export function newMediaName(ext: string): string {
   return `${Date.now()}-${randomBytes(8).toString("hex")}${ext}`;
 }
 
+/**
+ * This site's own media link, with or without the signature it was once given. mediaNamesIn (who owns the file) and
+ * signMediaUrl (who may open it) must read links the same way, or a draft could get a link to a file that was never checked.
+ */
+const OWN_MEDIA = /^\/api\/media\/([^/?#]+)(?:\?[^#]*)?$/;
+
 /** The stored names a museum's frames and speech audio point at (only this site's own media). */
 export function mediaNamesIn(draft: { frames?: { mediaUrl?: string | null }[]; speechAudio?: string | null; ytMusic?: string | null; bgMusic?: string | null }): string[] {
   const names = new Set<string>();
   for (const f of draft.frames || []) {
-    const m = /^\/api\/media\/([^/?#]+)$/.exec(f?.mediaUrl || "");
+    const m = OWN_MEDIA.exec(f?.mediaUrl || "");
     if (m && isMediaName(m[1])) names.add(m[1]);
   }
   for (const audio of [draft.speechAudio, draft.ytMusic, draft.bgMusic]) {
-    const match = /^\/api\/media\/([^/?#]+)$/.exec(audio || "");
+    const match = OWN_MEDIA.exec(audio || "");
     if (match && isMediaName(match[1])) names.add(match[1]);
   }
   return [...names];
@@ -116,10 +122,10 @@ function same(a: string, b: string): boolean {
 /** Recipient links last a few hours, rounded to the hour so a browser can cache them meanwhile. */
 export const SIGNED_HOURS = 6;
 export function signMediaUrl(url: string, now = Date.now()): string {
-  const m = /^\/api\/media\/([^/?#]+)$/.exec(url);
+  const m = OWN_MEDIA.exec(url);
   if (!m) return url;
   const e = Math.ceil((now + SIGNED_HOURS * 3_600_000) / 3_600_000) * 3600;
-  return `${url}?e=${e}&s=${mac(`media:${m[1]}:${e}`)}`;
+  return `/api/media/${m[1]}?e=${e}&s=${mac(`media:${m[1]}:${e}`)}`;
 }
 export function signatureValid(name: string, e: string | null, s: string | null, now = Date.now()): boolean {
   if (!e || !s || !/^\d{9,11}$/.test(e) || Number(e) * 1000 < now) return false;

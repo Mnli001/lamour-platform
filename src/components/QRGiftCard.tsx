@@ -2,22 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import { CARD_THEMES, renderGiftCardDataUrl, type CardTheme, type CardThemeId } from "@/lib/gift-card-render";
 
-interface QRGiftCardProps {
+/** The card to put into a hand, lying alone in the light: three papers to choose from, one button to keep it, one link to print it. */
+export default function QRGiftCard({ slug, him, her, start }: {
   slug: string;
   him: string;
   her: string;
   start?: string;
-  tier?: string;
-  email?: string;
-  /** Private link that reopens this museum in the studio. */
-  editUrl?: string;
-}
-
-export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl }: QRGiftCardProps) {
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [themeId, setThemeId] = useState<CardThemeId>("ivory");
   const [dataUrl, setDataUrl] = useState("");
-  const [copied, setCopied] = useState<"gift" | "edit" | null>(null);
   const [origin, setOrigin] = useState("");
 
   useEffect(() => setOrigin(window.location.origin), []);
@@ -28,9 +22,9 @@ export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl
     let cancelled = false;
     renderGiftCardDataUrl({
       qrUrl: giftUrl,
-      title: `${him || "Бат"} & ${her || "Сараа"}`,
+      him,
+      her,
       start,
-      tier,
       themeId,
       canvas: canvasRef.current,
     })
@@ -41,7 +35,7 @@ export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl
     return () => {
       cancelled = true;
     };
-  }, [giftUrl, him, her, start, tier, themeId]);
+  }, [giftUrl, him, her, start, themeId]);
 
   async function downloadPNG() {
     if (!dataUrl) return;
@@ -77,54 +71,25 @@ export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl
     win.document.close();
   }
 
-  async function copy(which: "gift" | "edit", text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(which);
-      setTimeout(() => setCopied(null), 2500);
-    } catch {
-      window.prompt("Холбоосыг хуулж авна уу:", text);
-    }
-  }
-
-  async function share() {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${him} & ${her}`, text: "Бидний дурсамжийн музей", url: giftUrl });
-        return;
-      } catch {
-        // cancelled by the user: fall through to copy
-      }
-    }
-    copy("gift", giftUrl);
-  }
-
-  const cleanEmail = email?.trim() || "";
-
   return (
-    <div className="space-y-7 max-w-2xl">
-      <div role="status" className="border border-emerald-400/40 bg-emerald-500/12 px-4 py-3.5 text-sm text-emerald-100 space-y-1">
-        <div className="font-medium text-emerald-200">
-          {cleanEmail
-            ? `✓ Төлбөр баталгаажлаа — ${cleanEmail} хаяг руу шууд илгээлээ!`
-            : "✓ Төлбөр амжилттай баталгаажлаа!"}
-        </div>
-        <p className="text-xs text-emerald-200/80">
-          {cleanEmail
-            ? "Бэлгийн холбоос болон засах линк и-мэйл рүү очсон (Spam хавтсаа давхар шалгаарай). Найдвартай байхын тулд доорх хоёр холбоосыг одоо шууд хуулж эсвэл скриншот авч хадгалаарай."
-            : "Найдвартай байхын тулд доорх бэлгийн холбоос болон засах линкийг одоо шууд хуулж эсвэл скриншот авч хадгалаарай."}
-        </p>
+    <div className="relative isolate pt-3 text-center">
+      <div aria-hidden="true" className="warm-pool left-1/2 top-[38%] -z-10 -translate-x-1/2 -translate-y-1/2" />
+      <canvas ref={canvasRef} className="hidden" />
+
+      <div className="relative left-1/2 aspect-[3/2] w-[calc(100%+24px)] max-w-[640px] -translate-x-1/2">
+        {dataUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={dataUrl}
+            alt={`${him} & ${her}: QR-тай бэлгийн карт`}
+            className="rise-in h-full w-full rotate-[-1.5deg] rounded-lg shadow-[0_30px_60px_-24px_rgba(0,0,0,0.85)]"
+          />
+        ) : (
+          <p role="status" className="flex h-full items-center justify-center text-[0.9375rem] text-blush">Картыг чинь зурж байна…</p>
+        )}
       </div>
 
-      <div>
-        <h3 className="font-serif text-3xl text-ivory">Музей бэлэн боллоо!</h3>
-        <p className="mt-2 text-base text-blush leading-relaxed">
-          Дуртай загвараа сонгоод картаа хэвлэж бэлэгтэйгээ өгөөрэй, эсвэл шууд холбоосоор нь явуулж болно.
-        </p>
-      </div>
-
-      {/* 3 Luxury Stationery Themes */}
-      <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Картны загвар сонгох">
+      <div className="mt-6 flex justify-center gap-1" role="radiogroup" aria-label="Картны цаас">
         {(Object.values(CARD_THEMES) as CardTheme[]).map((t) => {
           const active = t.id === themeId;
           return (
@@ -133,73 +98,29 @@ export default function QRGiftCard({ slug, him, her, start, tier, email, editUrl
               type="button"
               role="radio"
               aria-checked={active}
+              aria-label={t.label}
+              title={t.label}
               onClick={() => setThemeId(t.id)}
-              className={`flex items-center gap-2.5 px-4 py-2.5 text-sm border transition-all cursor-pointer ${
-                active
-                  ? "border-gilt-hi bg-gilt/15 text-ivory shadow-[0_0_20px_rgba(217,184,114,0.18)]"
-                  : "border-white/15 bg-white/5 text-blush hover:border-gilt/50 hover:text-ivory"
-              }`}
+              className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full"
             >
               <span
-                className="w-4 h-4 rounded-full border border-white/30 shrink-0"
-                style={{ background: t.swatch }}
                 aria-hidden="true"
+                className={`h-7 w-7 rounded-full transition-shadow duration-300 ${active ? "shadow-[0_0_0_3px_#120509,0_0_0_5px_#f2dca6]" : "shadow-[0_0_0_1px_rgba(242,220,166,0.4)]"}`}
+                style={{ background: t.swatch }}
               />
-              <span>{t.label}</span>
             </button>
           );
         })}
       </div>
 
-      <canvas ref={canvasRef} className="hidden" />
-
-      {dataUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={dataUrl}
-          alt={`${him} & ${her} музейн QR бэлгийн карт`}
-          className="w-full max-w-2xl rounded-lg shadow-[0_28px_60px_-18px_rgba(0,0,0,0.92)]"
-        />
-      ) : (
-        <div className="w-full max-w-2xl aspect-[3/2] bg-paper/10 flex items-center justify-center text-sm text-blush">
-          Урилгын карт урлаж байна…
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={downloadPNG} disabled={!dataUrl} className="btn btn-gilt px-5 py-3 text-sm">
-          Картыг татах (HD PNG)
-        </button>
-        <button type="button" onClick={printCard} disabled={!dataUrl} className="btn btn-line px-5 py-3 text-sm">
+      <button type="button" onClick={downloadPNG} disabled={!dataUrl} className="btn btn-gilt mt-4 min-h-14 w-full max-w-sm px-6 text-base">
+        Картаа хадгалах
+      </button>
+      <div className="mt-1.5">
+        <button type="button" onClick={printCard} disabled={!dataUrl} className="min-h-11 cursor-pointer px-4 text-[0.9375rem] text-blush link-quiet hover:text-gilt-hi disabled:opacity-50">
           Хэвлэх
         </button>
-        <button type="button" onClick={share} className="btn btn-line px-5 py-3 text-sm">
-          {copied === "gift" ? "Холбоос хуулагдлаа" : "Холбоосыг илгээх"}
-        </button>
-        <a href={giftUrl || "#"} target="_blank" rel="noopener noreferrer" className="btn btn-line px-5 py-3 text-sm">
-          Музейг нээх
-        </a>
       </div>
-
-      <dl className="border-t border-white/12 text-sm">
-        <div className="py-4 border-b border-white/12">
-          <dt className="text-mute">Бэлгийн холбоос</dt>
-          <dd className="mt-1 text-ivory break-all">{giftUrl}</dd>
-        </div>
-        {editUrl && (
-          <div className="py-4 border-b border-white/12">
-            <dt className="text-mute">Засах хувийн холбоос • Дараа нь ч зураг нэмж болно</dt>
-            <dd className="mt-1 text-blush leading-relaxed">
-              Шинэ зураг, дурсамж нэмэх бол аль ч утас, компьютерээс энэ холбоосоор ороод засаж болно. Холбоостой хүн бүр өөрчилж чадах тул зөвхөн өөртөө хадгалаарай.
-            </dd>
-            <dd className="mt-3">
-              <button type="button" onClick={() => copy("edit", editUrl)} className="btn btn-line px-4 py-2.5 text-sm">
-                {copied === "edit" ? "Хуулагдлаа" : "Засварлах холбоосыг хуулах"}
-              </button>
-            </dd>
-          </div>
-        )}
-      </dl>
     </div>
   );
 }

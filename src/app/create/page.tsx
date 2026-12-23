@@ -1,10 +1,11 @@
 import { Suspense } from "react";
+import { NightCurtain } from "@/components/NightPalace";
 import StudioEditor from "@/components/StudioEditor";
 import type { Tier } from "@/lib/schema";
 
 export const metadata = {
   title: "L'AMOUR Студи — Өөрийн музейг бүтээх",
-  description: "Хосуудад зориулсан 1D, 2D, 3D виртуал интерактив дурсамжийн музейг хялбархан бүтээгээрэй.",
+  description: "Зураг, захидлаа оруулаад хайртдаа зориулсан дурсамжийн музейгээ бүтээгээрэй.",
   robots: { index: false, follow: false },
 };
 
@@ -14,7 +15,7 @@ interface PageProps {
 
 function StudioContent({ searchParams }: PageProps) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#1d090d] text-[#d9b872] flex items-center justify-center font-display italic text-lg">L&apos;AMOUR Студи ачааллаж байна...</div>}>
+    <Suspense fallback={<div className="relative min-h-[100dvh]"><NightCurtain lifted={false} /></div>}>
       <StudioLoader searchParams={searchParams} />
     </Suspense>
   );

@@ -53,7 +53,7 @@ export interface LocalStore {
   adminSessions?: Record<string, { created_at: string; expires_at: string; revoked_at?: string | null }>;
   /** Promo / discount coupon codes keyed by uppercase code. */
   coupons?: Record<string, CouponRow>;
-  /** Lightweight first-party pageview log for /admin. */
+  /** Page views logged before they moved to visits.jsonl (see visits.ts); read, never added to. */
   visits?: SiteVisitRow[];
 }
 

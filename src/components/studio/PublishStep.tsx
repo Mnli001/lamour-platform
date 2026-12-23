@@ -2,13 +2,18 @@ import dynamic from "next/dynamic";
 import type { Dispatch, SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
 import { editLink } from "@/lib/studio-storage";
-import { StepTitle } from "./steps";
 
-// Only step 5 needs checkout and the gift card (with the QR library): loaded when it opens.
-const QPayCheckout = dynamic(() => import("../QPayCheckout"));
-const QRGiftCard = dynamic(() => import("../QRGiftCard"));
+// Only step 5 needs the checkout and the finished gift: loaded when it opens.
+// Each waits in its own place: otherwise the whole studio would hide behind the opening curtain meanwhile.
+const waiting = () => (
+  <div role="status" aria-label="Ачаалж байна" className="flex h-[60svh] items-center justify-center">
+    <span aria-hidden="true" className="night-breath h-1.5 w-1.5 rounded-full bg-gilt-hi" />
+  </div>
+);
+const QPayCheckout = dynamic(() => import("../QPayCheckout"), { loading: waiting });
+const PaidGift = dynamic(() => import("./PaidGift"), { loading: waiting });
 
-/** Step 5: choose the link and pay, or, once published, the printable QR gift card. */
+/** Step 5: choose the link and pay, or, once published, the finished gift and the ways to give it. */
 export default function PublishStep({
   draft, setDraft, editToken, phone, email, setPhone, setEmail, isPublished, publishedSlug, onSaveDraft, onPublished, setStep,
 }: {
@@ -27,10 +32,9 @@ export default function PublishStep({
 }) {
   return (
     <div className="space-y-6">
-      {!isPublished && <StepTitle title="Хаягаа сонгоод нийтэлнэ" />}
-
       {!isPublished ? (
         <QPayCheckout
+          names={`${draft.him} & ${draft.her}`}
           tier={draft.tier}
           slug={draft.slug}
           museumId={draft.id}
@@ -44,22 +48,20 @@ export default function PublishStep({
           onSuccess={(data) => onPublished(data.slug)}
         />
       ) : (
-        /* Success Screen with Printable QR Card */
-        <QRGiftCard
+        <PaidGift
           slug={publishedSlug || draft.slug}
           him={draft.him}
           her={draft.her}
           start={draft.start}
-          tier={draft.tier}
           email={email}
           editUrl={typeof window !== "undefined" ? editLink(window.location.origin, draft.id, editToken) : ""}
         />
       )}
 
       {!isPublished && (
-        <div className="pt-4">
-          <button onClick={() => setStep(4)} className="text-xs text-[#b39a93] hover:underline">
-            Урьдчилан үзэх рүү буцах
+        <div className="mx-auto hidden max-w-[420px] lg:block">
+          <button onClick={() => setStep(4)} type="button" className="min-h-11 text-[0.9375rem] text-blush hover:text-gilt-hi link-quiet cursor-pointer">
+            Буцах
           </button>
         </div>
       )}
