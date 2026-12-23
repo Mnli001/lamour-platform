@@ -788,3 +788,76 @@ export function createFeel(adapter = {}) {
 
   return { film, beat, note, paper, hold, opening, letter, tell, ending, reply, destroy() { [...alive].forEach(stop => stop()); alive.clear(); gone.abort(); gone = new AbortController(); } };
 }
+
+/**
+ * The sound of the clips: one level for all of them, kept on this device. A clip starts well below full, and a slider makes it louder or softer.
+ * iPhone and iPad ignore video.volume, so there a clip goes through a gain of its own audio context, but only once it is known to be readable
+ * (a clip from another address without CORS would fall silent). `muted` stays the on/off switch everywhere.
+ */
+export function createFilmSound({ start = 0.6, key = "lamour-film-volume" } = {}) {
+  let level = start, ctx = null;
+  try { const kept = parseFloat(localStorage.getItem(key)); if (kept > 0 && kept <= 1) level = kept; } catch { /* private window */ }
+  const probe = document.createElement("video"); probe.volume = 0.5;
+  const fixed = probe.volume !== 0.5, clips = new WeakMap(), sliders = [];
+  const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); };
+  if (fixed) {
+    for (const name of ["touchend", "pointerup", "click"]) addEventListener(name, wake, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  }
+  if (!document.getElementById("film-vol-css")) {
+    const css = document.createElement("style"), dot = "box-sizing:border-box;width:18px;height:18px;border:0;border-radius:50%;background:#f7e6b8;box-shadow:0 1px 6px rgba(8,3,10,.7)"; css.id = "film-vol-css";
+    const line = "height:4px;border-radius:2px;background:linear-gradient(90deg,#f2dca6 calc(9px + (100% - 18px)*var(--v,.6)),rgba(248,236,220,.34) 0);box-shadow:0 0 5px rgba(8,3,10,.55)";
+    css.textContent = `.film-vol{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:0 1 124px;width:124px;min-width:60px;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none;pointer-events:auto}
+.film-vol::-webkit-slider-runnable-track{${line}}.film-vol::-moz-range-track{${line}}
+.film-vol::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-7px;${dot}}.film-vol::-moz-range-thumb{${dot}}
+.film-vol:focus{outline:none}.film-vol:focus-visible{outline:2px solid #f2dca6;outline-offset:-6px;border-radius:12px}
+.film-vol:disabled{opacity:.4}:is(.hidden,[hidden])+.film-vol{display:none}`;
+    document.head.append(css);
+  }
+  const readable = el => el.readyState > 0 && (el.crossOrigin === "anonymous" || /^(blob|data):/.test(el.currentSrc || el.src));
+  /** The loudness of one clip, 0 to 1. */
+  function put(el, loud) {
+    if (!fixed) { if (el.volume !== loud) el.volume = loud; return; }
+    let clip = clips.get(el);
+    if (!clip) {
+      clips.set(el, clip = { loud, gain: null, set() { if (this.gain) this.gain.gain.value = el.muted ? 0 : this.loud; else this.wire(); }, wire() {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx ??= new AC();
+        if (ctx.state !== "running") { ctx.resume().then(() => { if (!this.gain && ctx.state === "running") this.wire(); }, () => {}); return; }
+        if (!readable(el)) return;
+        try { const from = ctx.createMediaElementSource(el), gain = ctx.createGain(); from.connect(gain).connect(ctx.destination); this.gain = gain; this.set(); } catch { this.wire = () => {}; }
+      } });
+      for (const name of ["volumechange", "loadedmetadata", "playing"]) el.addEventListener(name, () => clip.set());
+    }
+    clip.loud = loud; clip.set();
+  }
+  const own = el => put(el, level * level); // the ear hears the square of the slider as an even step
+  function sync() {
+    for (const { range, clip } of sliders) {
+      const el = clip(), v = el && !el.muted ? level : 0;
+      range.value = String(Math.round(v * 100)); range.style.setProperty("--v", String(v)); range.setAttribute("aria-valuetext", Math.round(v * 100) + "%");
+    }
+  }
+  return {
+    fixed, put, sync,
+    /** A clip begins: heard at the kept level, unless silence is wanted. */
+    begin(el, heard = true) { el.muted = !heard || !level; own(el); sync(); },
+    /** The speaker button. Returns whether the clip is heard now. */
+    toggle(el) { const heard = el.muted || !level; if (heard && !level) level = start; el.muted = !heard; own(el); sync(); return heard; },
+    /** An <input type="range" min="0" max="100"> for the clip that clip() names. */
+    slider(range, clip, moved) {
+      let ran = false;
+      sliders.push({ range, clip });
+      range.addEventListener("input", () => {
+        const el = clip(); level = range.value / 100;
+        if (level) try { localStorage.setItem(key, String(level)); } catch { /* private window */ }
+        if (el) { ran ||= !el.paused; el.muted = !level; own(el); }
+        sync(); moved?.(el);
+      });
+      range.addEventListener("change", () => { const el = clip(); if (ran && el?.paused) el.play().catch(() => {}); ran = false; }); // a phone may stop a clip that gets its sound back under a moving finger
+      for (const name of ["pointerdown", "touchstart", "touchmove"]) range.addEventListener(name, e => e.stopPropagation(), { passive: true }); // the finger moves the slider, not the photo
+      range.addEventListener("keydown", e => { if (e.key !== "Escape" && e.key !== "Tab") e.stopPropagation(); });
+      sync();
+    }
+  };
+}

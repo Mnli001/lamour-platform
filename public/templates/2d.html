@@ -184,6 +184,7 @@ body:not(.touch) #cafe-bar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 7
 #w-title{font-family:var(--serif);font-size:clamp(27px,7vw,36px);font-weight:600;line-height:1.16}
 #w-desc{margin-top:8px;font-family:var(--serif);font-style:italic;font-weight:500;font-size:clamp(21px,5.4vw,24px);line-height:1.42;color:#f8ecdc;white-space:pre-wrap}
 #w-date{margin-bottom:6px;font-size:14px;line-height:1.4;color:#d8b56c}
+.w-film{flex:none;display:flex;align-items:center;gap:10px;margin-top:8px;color:#f2dca6;pointer-events:auto}.w-film .li{flex:none;filter:drop-shadow(0 1px 5px rgba(10,3,6,.85))}
 .w-song{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;margin:12px 0 0;font-size:15px;line-height:1.4;color:rgba(248,236,220,.78);pointer-events:auto}
 #w-song-go{min-height:44px;padding:0 12px;font-size:15px;color:#f2dca6;text-decoration:underline;text-decoration-color:rgba(242,220,166,.4);text-underline-offset:5px}
 #w-next{flex:none;min-height:52px;min-width:148px;margin-top:20px;padding:0 34px;border-radius:26px;font-size:16px;font-weight:600;color:#1a060b;background:linear-gradient(#efdcab,#d3ae63);pointer-events:auto}
@@ -437,6 +438,7 @@ body.pb-open :is(#hud,#joy,.lamour-demo-link,.lamour-demo-back){opacity:0!import
     <div class="i-nav">
       <button type="button" class="ib" id="i-prev" aria-label="Өмнөх"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button type="button" class="ib hidden" id="i-sound"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="slash" d="M4 4l16 16"/></svg></button>
+      <input type="range" class="film-vol" id="i-vol" min="0" max="100" step="1" value="60" aria-label="Бичлэгийн дууны чанга, сул">
       <button type="button" class="ib" id="i-next" aria-label="Дараах"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
   </div>
@@ -462,6 +464,7 @@ body.pb-open :is(#hud,#joy,.lamour-demo-link,.lamour-demo-back){opacity:0!import
   <i class="w-shade"></i>
   <div class="w-in">
     <div class="w-words" id="w-words" aria-live="polite"><p id="w-date"></p><h2 id="w-title"></h2><p id="w-desc"></p></div>
+    <div class="w-film" id="w-film"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg><input type="range" class="film-vol" id="w-vol" min="0" max="100" step="1" value="60" aria-label="Бичлэгийн дууны чанга, сул"></div>
     <p class="w-song" id="w-song"><span id="w-song-t"></span><button type="button" id="w-song-go">Сонсох</button></p>
     <button type="button" id="w-next">Цааш</button>
   </div>
@@ -1747,6 +1750,79 @@ function createFeel(adapter = {}) {
 
   return { film, beat, note, paper, hold, opening, letter, tell, ending, reply, destroy() { [...alive].forEach(stop => stop()); alive.clear(); gone.abort(); gone = new AbortController(); } };
 }
+
+/**
+ * The sound of the clips: one level for all of them, kept on this device. A clip starts well below full, and a slider makes it louder or softer.
+ * iPhone and iPad ignore video.volume, so there a clip goes through a gain of its own audio context, but only once it is known to be readable
+ * (a clip from another address without CORS would fall silent). `muted` stays the on/off switch everywhere.
+ */
+function createFilmSound({ start = 0.6, key = "lamour-film-volume" } = {}) {
+  let level = start, ctx = null;
+  try { const kept = parseFloat(localStorage.getItem(key)); if (kept > 0 && kept <= 1) level = kept; } catch { /* private window */ }
+  const probe = document.createElement("video"); probe.volume = 0.5;
+  const fixed = probe.volume !== 0.5, clips = new WeakMap(), sliders = [];
+  const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); };
+  if (fixed) {
+    for (const name of ["touchend", "pointerup", "click"]) addEventListener(name, wake, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  }
+  if (!document.getElementById("film-vol-css")) {
+    const css = document.createElement("style"), dot = "box-sizing:border-box;width:18px;height:18px;border:0;border-radius:50%;background:#f7e6b8;box-shadow:0 1px 6px rgba(8,3,10,.7)"; css.id = "film-vol-css";
+    const line = "height:4px;border-radius:2px;background:linear-gradient(90deg,#f2dca6 calc(9px + (100% - 18px)*var(--v,.6)),rgba(248,236,220,.34) 0);box-shadow:0 0 5px rgba(8,3,10,.55)";
+    css.textContent = `.film-vol{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:0 1 124px;width:124px;min-width:60px;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none;pointer-events:auto}
+.film-vol::-webkit-slider-runnable-track{${line}}.film-vol::-moz-range-track{${line}}
+.film-vol::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-7px;${dot}}.film-vol::-moz-range-thumb{${dot}}
+.film-vol:focus{outline:none}.film-vol:focus-visible{outline:2px solid #f2dca6;outline-offset:-6px;border-radius:12px}
+.film-vol:disabled{opacity:.4}:is(.hidden,[hidden])+.film-vol{display:none}`;
+    document.head.append(css);
+  }
+  const readable = el => el.readyState > 0 && (el.crossOrigin === "anonymous" || /^(blob|data):/.test(el.currentSrc || el.src));
+  /** The loudness of one clip, 0 to 1. */
+  function put(el, loud) {
+    if (!fixed) { if (el.volume !== loud) el.volume = loud; return; }
+    let clip = clips.get(el);
+    if (!clip) {
+      clips.set(el, clip = { loud, gain: null, set() { if (this.gain) this.gain.gain.value = el.muted ? 0 : this.loud; else this.wire(); }, wire() {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx ??= new AC();
+        if (ctx.state !== "running") { ctx.resume().then(() => { if (!this.gain && ctx.state === "running") this.wire(); }, () => {}); return; }
+        if (!readable(el)) return;
+        try { const from = ctx.createMediaElementSource(el), gain = ctx.createGain(); from.connect(gain).connect(ctx.destination); this.gain = gain; this.set(); } catch { this.wire = () => {}; }
+      } });
+      for (const name of ["volumechange", "loadedmetadata", "playing"]) el.addEventListener(name, () => clip.set());
+    }
+    clip.loud = loud; clip.set();
+  }
+  const own = el => put(el, level * level); // the ear hears the square of the slider as an even step
+  function sync() {
+    for (const { range, clip } of sliders) {
+      const el = clip(), v = el && !el.muted ? level : 0;
+      range.value = String(Math.round(v * 100)); range.style.setProperty("--v", String(v)); range.setAttribute("aria-valuetext", Math.round(v * 100) + "%");
+    }
+  }
+  return {
+    fixed, put, sync,
+    /** A clip begins: heard at the kept level, unless silence is wanted. */
+    begin(el, heard = true) { el.muted = !heard || !level; own(el); sync(); },
+    /** The speaker button. Returns whether the clip is heard now. */
+    toggle(el) { const heard = el.muted || !level; if (heard && !level) level = start; el.muted = !heard; own(el); sync(); return heard; },
+    /** An <input type="range" min="0" max="100"> for the clip that clip() names. */
+    slider(range, clip, moved) {
+      let ran = false;
+      sliders.push({ range, clip });
+      range.addEventListener("input", () => {
+        const el = clip(); level = range.value / 100;
+        if (level) try { localStorage.setItem(key, String(level)); } catch { /* private window */ }
+        if (el) { ran ||= !el.paused; el.muted = !level; own(el); }
+        sync(); moved?.(el);
+      });
+      range.addEventListener("change", () => { const el = clip(); if (ran && el?.paused) el.play().catch(() => {}); ran = false; }); // a phone may stop a clip that gets its sound back under a moving finger
+      for (const name of ["pointerdown", "touchstart", "touchmove"]) range.addEventListener(name, e => e.stopPropagation(), { passive: true }); // the finger moves the slider, not the photo
+      range.addEventListener("keydown", e => { if (e.key !== "Escape" && e.key !== "Tab") e.stopPropagation(); });
+      sync();
+    }
+  };
+}
 // This bridge is inlined into each template so exported HTML still works on its own.
 function createMuseumHost(tier, embedded) {
   // On the site a bare /templates/3d.html is the example too: without this it opened a museum with empty frames.
@@ -2617,6 +2693,7 @@ const Music = {
 
 /* The gift asks for quiet: a letter turns the music down, the last light turns it off. After that it stays silent
    until the visitor does something that plays it (the note button, the piano, a waltz, the gramophone). */
+const filmSound = createFilmSound();
 const Hush = {
     level: 1,
     set(level, ms = 600) {
@@ -5647,8 +5724,9 @@ function seeMemory(m) {
     feel.note(Tour.idx, Tour.list.length);
     const v = media[m.i];
     if (m.kind === 'frame' && v?.type === 'video') { // a clip is heard as well, unless the visitor wants silence
-        try { v.el.currentTime = 0; v.el.muted = !(Audio.enabled && soundWanted); if (!v.el.muted) { v.el.volume = 1; Hush.set(0.18, 700); Tour.voice = v.el; } v.el.play().catch(() => { v.el.muted = true; v.el.play().catch(() => { }); }); } catch (e) { }
+        try { v.el.currentTime = 0; filmSound.begin(v.el, Audio.enabled && soundWanted); if (!v.el.muted) { Hush.set(0.18, 700); Tour.voice = v.el; } v.el.play().catch(() => { v.el.muted = true; filmSound.sync(); v.el.play().catch(() => { }); }); } catch (e) { }
     }
+    $('w-film').style.display = m.kind === 'frame' && v?.type === 'video' ? '' : 'none'; wShow('w-film', true); // too loud is put right at once, before the words
     const painted = m.kind === 'frame' && !data.frames[m.i].mediaType; // these words already hang on the wall in gold
     $('w-title').textContent = painted ? '' : w.title || ''; $('w-desc').textContent = painted && !w.title ? '' : w.desc || ''; $('w-date').textContent = w.date || w.sub || '';
     $('w-words').scrollTop = 0;
@@ -5663,7 +5741,7 @@ function seeMemory(m) {
     });
 }
 function leaveMemory() {
-    ['w-words', 'w-song', 'w-next'].forEach(id => wShow(id, false)); document.querySelector('.w-shade').classList.add('w-off');
+    ['w-words', 'w-film', 'w-song', 'w-next'].forEach(id => wShow(id, false)); document.querySelector('.w-shade').classList.add('w-off');
     if (Tour.voice) { Tour.voice.muted = true; Tour.voice = null; Hush.set(1, 1200); }
     Tour.focus = null;
 }
@@ -5679,7 +5757,7 @@ function walkSound() {
     $('btn-sound').click();
     const on = Jukebox2D.playing ? !Jukebox2D.muted : Audio.enabled, v = Tour.focus && Tour.focus.kind === 'frame' && media[Tour.focus.i];
     $('w-sound').classList.toggle('on', on);
-    if (v && v.type === 'video') { v.el.muted = !on; Tour.voice = on ? v.el : null; if (on) { v.el.volume = 1; Hush.set(0.18, 300); } }
+    if (v && v.type === 'video') { filmSound.begin(v.el, on); Tour.voice = on ? v.el : null; if (on) Hush.set(0.18, 300); }
 }
 /** «Өөрөө алхъя»: the walk is left, the museum is theirs. */
 function walkAlone() {
@@ -5914,7 +5992,7 @@ function openInspect(li) {
     $('i-sound').classList.toggle('hidden', !film);
     ['i-prev', 'i-next'].forEach(id => $(id).classList.toggle('hidden', !Insp.list.some((e, j) => j !== li && leafed(e))));
     if (film) {
-        try { m.el.currentTime = 0; m.el.muted = false; m.el.volume = 1; m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); updateSoundBtn(); }); } catch (e) { }
+        try { m.el.currentTime = 0; filmSound.begin(m.el); m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); updateSoundBtn(); }); } catch (e) { }
         updateSoundBtn();
     }
     const box = $('inspect'); box.classList.add('hush'); box.classList.remove('off'); document.body.classList.add('insp');
@@ -5946,7 +6024,7 @@ function updateInspect(dt) {
 function muteFrameVideo(i) { const m = media[i]; if (m && m.type === 'video') m.el.muted = true; }
 function updateSoundBtn() {
     const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (!m || m.type !== 'video') return;
-    $('i-sound').classList.toggle('on', !m.el.muted); $('i-sound').setAttribute('aria-label', m.el.muted ? 'Дууг нээх' : 'Дууг хаах');
+    $('i-sound').classList.toggle('on', !m.el.muted); $('i-sound').setAttribute('aria-label', m.el.muted ? 'Дууг нээх' : 'Дууг хаах'); filmSound.sync();
 }
 function closeInspect() {
     if (!Insp.on) return;
@@ -6793,11 +6871,14 @@ function setupUI() {
     $('ed-gift').onclick = exportGift;
     $('i-close').onclick = closeInspect;
     $('i-prev').onclick = () => inspectStep(-1); $('i-next').onclick = () => inspectStep(1);
-    $('i-sound').onclick = () => { const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { m.el.muted = !m.el.muted; if (!m.el.muted) m.el.play().catch(() => { }); updateSoundBtn(); } };
+    $('i-sound').onclick = () => { const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { if (filmSound.toggle(m.el)) m.el.play().catch(() => { }); updateSoundBtn(); } };
+    const clipAt = i => { const m = i >= 0 ? media[i] : null; return m && m.type === 'video' ? m.el : null; };
+    filmSound.slider($('i-vol'), () => clipAt(Insp.frame), updateSoundBtn);
+    filmSound.slider($('w-vol'), () => clipAt(Tour.focus && Tour.focus.kind === 'frame' ? Tour.focus.i : -1), el => { if (el && !el.muted && Tour.voice !== el) { Tour.voice = el; Hush.set(0.18, 300); } });
     $('letter').addEventListener('click', e => { if (e.target.id === 'letter') leaveLetter(); });
     $('w-next').onclick = () => { if (Tour.phase === 'see') tourStep(); };
     $('w-free').onclick = walkAlone; $('w-sound').onclick = walkSound;
-    ['w-words', 'w-song', 'w-next'].forEach(id => $(id).classList.add('w-fade', 'w-off')); document.querySelector('.w-shade').classList.add('w-fade', 'w-off');
+    ['w-words', 'w-film', 'w-song', 'w-next'].forEach(id => $(id).classList.add('w-fade', 'w-off')); document.querySelector('.w-shade').classList.add('w-fade', 'w-off');
     // the demo opens by itself and has no touch to wake the sound with: the first one does it
     addEventListener('pointerup', () => { if (Audio.ready && Audio.ctx.state === 'suspended') feel.unlock(); });
     $('prompt-btn').onclick = () => doInteract(curInter);

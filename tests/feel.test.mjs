@@ -97,7 +97,7 @@ test("what a phone remembers of a gift, and nothing when it may not", () => {
 
 test("the exports are the only names at the top of the file, and it never leaves the phone", () => {
   const names = [...source.matchAll(/^(export )?(?:async )?(?:function\*?|const|let|var|class) ([\w$]+)/gm)];
-  assert.deepEqual(names.map(m => [m[1], m[2]]), ["giftPeople", "dayCount", "dayWords", "ownFrame", "letterParts", "giftMarks", "createFeel"].map(n => ["export ", n]));
+  assert.deepEqual(names.map(m => [m[1], m[2]]), ["giftPeople", "dayCount", "dayWords", "ownFrame", "letterParts", "giftMarks", "createFeel", "createFilmSound"].map(n => ["export ", n]));
   assert.deepEqual(source.match(/^import .*$/gm), ['import { createStarNames, starLabel } from "./star-names.mjs";']);
   assert.doesNotMatch(source, /fetch\(|XMLHttp|sendBeacon|WebSocket|https?:|<\/?script|<\/?style/);
   assert.doesNotMatch(source, /илгээгдлээ/i);
