@@ -7,6 +7,7 @@ import { fmtMnt, shownPrice } from "@/lib/promo";
 import { createStarNames, starLabel } from "@/lib/star-names.mjs";
 import { TALL } from "../NightPalace";
 import { usePromo } from "../Promo";
+import { Air, AIR } from "./Air";
 import { EXHIBITS, TIERS } from "./content";
 import { useOnScreen } from "./Trailers";
 import { LiveWorld, warmWorlds } from "./Worlds";
@@ -49,6 +50,7 @@ export function HeroSection({
   const herInput = useRef<HTMLInputElement>(null);
   const sky = useRef<Sky | null>(null);
   const written = useRef("");
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const label = starLabel(him, her) || SAMPLE;
   const latest = useRef(label);
   const [typing, setTyping] = useState(false);
@@ -160,7 +162,10 @@ export function HeroSection({
   return (
     <section ref={section} id="top" className="relative isolate min-h-[100svh] flex flex-col bg-wall overflow-hidden">
       <div className={`hero-plate hero-air hero-air-${heroTier} absolute inset-x-0 top-0 overflow-hidden`}>
-        <LiveWorld tier={heroTier} running={running} />
+        <LiveWorld tier={heroTier} running={running} position="hero-place" />
+        <div className="lg:hidden">
+          <Air key={heroTier} kind={AIR[heroTier]} count={12} />
+        </div>
         <div className="hero-dusk absolute inset-0 pointer-events-none" />
       </div>
       <canvas
@@ -168,19 +173,34 @@ export function HeroSection({
         aria-hidden="true"
         onPointerDown={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
+          swipe.current = { x: e.clientX, y: e.clientY };
           sky.current?.burst((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.width < 640 ? 0.6 : 1);
         }}
+        onPointerUp={(e) => {
+          const from = swipe.current;
+          swipe.current = null;
+          if (!from || e.pointerType === "mouse") return;
+          const dx = e.clientX - from.x;
+          if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(e.clientY - from.y) * 1.4) return;
+          setHeroTier(TIERS[(TIERS.indexOf(heroTier) + (dx < 0 ? 1 : TIERS.length - 1)) % TIERS.length]);
+        }}
+        onPointerCancel={() => (swipe.current = null)}
         className="hero-plate absolute inset-x-0 top-0 w-full z-10 touch-pan-y"
       />
+      {/* on a phone the worlds also change under the finger */}
+      <div className="hero-swipe lg:hidden" aria-hidden="true">
+        <svg width="12" height="22" viewBox="0 0 12 22" fill="none"><path d="M10 2L2 11L10 20" stroke="currentColor" strokeWidth="1.5" /></svg>
+        <svg width="12" height="22" viewBox="0 0 12 22" fill="none"><path d="M2 2L10 11L2 20" stroke="currentColor" strokeWidth="1.5" /></svg>
+      </div>
 
       {/* Sky and palace stay clear of text */}
-      <div className="flex-1 min-h-[min(24.5rem,55svh)] lg:min-h-[min(34rem,57svh)] pointer-events-none" aria-hidden="true" />
+      <div className="flex-1 min-h-[min(27rem,54svh)] lg:min-h-[min(34rem,57svh)] pointer-events-none" aria-hidden="true" />
 
-      <div className="relative z-20 w-full max-w-7xl mx-auto px-5 sm:px-8 pb-7 sm:pb-10 grid lg:grid-cols-12 gap-6 lg:gap-12 lg:items-end pointer-events-none">
+      <div className="hero-words relative z-20 w-full max-w-7xl mx-auto px-5 sm:px-8 pb-5 sm:pb-10 grid lg:grid-cols-12 gap-3.5 sm:gap-6 lg:gap-12 lg:items-end pointer-events-none">
         <div className="lg:col-span-6 text-center lg:text-left">
           <h1
             ref={title}
-            className="rise-in font-display font-medium text-[2.5rem] leading-[1] sm:text-6xl lg:text-[4.6rem] lg:leading-[0.96] text-ivory tracking-tight [text-shadow:0_2px_30px_rgba(10,3,6,0.9)]"
+            className="rise-in font-display font-medium text-[clamp(1.95rem,8.8vw,2.4rem)] leading-[1.02] sm:text-6xl lg:text-[4.6rem] lg:leading-[0.96] text-ivory tracking-tight [text-shadow:0_2px_30px_rgba(10,3,6,0.9)]"
           >
             Та хоёрын дурсамж
             <span key={heroTier} className="hero-becomes block pb-1 italic font-normal text-gilt-grad [text-shadow:none]">{BECOMES[heroTier]}</span>
@@ -249,14 +269,14 @@ export function HeroSection({
             })}
           </div>
 
-          <div className="mt-2.5 grid sm:grid-cols-[1.25fr_1fr] gap-2.5">
+          <div className="mt-2.5 grid grid-cols-[1.45fr_1fr] sm:grid-cols-[1.25fr_1fr] gap-2">
             <Link
               href={resume ? "/create" : "/try"}
               onClick={() => {
                 saveHeroChoice({ him: him.trim(), her: her.trim(), tier: heroTier });
                 trackEvent("studio_start", { tier: heroTier, hasNames: Boolean(him.trim() || her.trim()), from: "hero_cta" });
               }}
-              className="btn btn-gilt hero-cta !rounded-full px-6 py-3.5 text-base"
+              className="btn btn-gilt hero-cta !rounded-full px-3 sm:px-6 py-3.5 text-base whitespace-nowrap"
             >
               <span>{resume ? "Музейгээ үргэлжлүүлэх" : "Үнэгүй турших"}</span>
               <span aria-hidden="true">→</span>
@@ -264,12 +284,12 @@ export function HeroSection({
             <button
               type="button"
               onClick={() => openDemo(heroTier)}
-              className="min-h-11 inline-flex items-center justify-center gap-2 rounded-full border border-gilt/40 bg-wall-deep/60 text-ivory px-5 py-2.5 text-sm hover:border-gilt-hi hover:bg-wall-deep/85 transition-colors cursor-pointer"
+              className="min-h-11 inline-flex items-center justify-center gap-2 rounded-full border border-gilt/40 bg-wall-deep/60 text-ivory px-3 sm:px-5 py-2.5 text-sm whitespace-nowrap hover:border-gilt-hi hover:bg-wall-deep/85 transition-colors cursor-pointer"
             >
               <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor" className="text-gilt-hi" aria-hidden="true">
                 <path d="M3.5 2.2L11.5 7L3.5 11.8V2.2Z" />
               </svg>
-              <span>Жишээ үзэх · {EXHIBITS[heroTier].name}</span>
+              <span>Жишээ үзэх<span className="hidden sm:inline"> · {EXHIBITS[heroTier].name}</span></span>
             </button>
           </div>
 
