@@ -77,7 +77,7 @@ export default function Landing() {
         <FaqSection />
       </main>
 
-      <ClosingSection him={him} her={her} demoOpen={demoTier !== null} resume={resume} onTry={carry} />
+      <ClosingSection tier={heroTier} him={him} her={her} demoOpen={demoTier !== null} resume={resume} onTry={carry} />
 
       {demoTier && <DemoModal tier={demoTier} onTry={carry} onClose={() => setDemoTier(null)} />}
     </div>

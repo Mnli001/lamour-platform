@@ -1,14 +1,15 @@
-import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import type { Tier } from "@/lib/schema";
 import { trackEvent } from "@/lib/analytics";
 import { saveHeroChoice } from "@/lib/couple-names";
 import { fmtMnt, shownPrice } from "@/lib/promo";
 import { createStarNames, starLabel } from "@/lib/star-names.mjs";
-import { Plate, PLATE, PLATE_V, TALL } from "../NightPalace";
+import { TALL } from "../NightPalace";
 import { usePromo } from "../Promo";
 import { EXHIBITS, TIERS } from "./content";
-import { attachAndPlay, useOnScreen } from "./Trailers";
+import { useOnScreen } from "./Trailers";
+import { LiveWorld, warmWorlds } from "./Worlds";
 import type { Resume } from "./sections";
 
 type Sky = ReturnType<typeof createStarNames>;
@@ -17,61 +18,10 @@ const SAMPLE = "Бат & Сараа";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Dark palace, then the lights spread out from the door. The film only fades in once it is really playing. */
-const PalaceNight = memo(function PalaceNight({ running }: { running: boolean }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [src, setSrc] = useState("");
-  const [playing, setPlaying] = useState(false);
+/** What their memories become, in the words of each version. */
+const BECOMES: Record<Tier, string> = { "1d": "амьд цомог болно", "2d": "амьд музей болно", "3d": "амьд ордон болно" };
 
-  useEffect(() => {
-    const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (calm() || saver) return;
-    const mq = window.matchMedia(TALL);
-    const pick = () => {
-      setPlaying(false);
-      setSrc(`${PLATE}-${mq.matches ? "tall" : "wide"}.mp4?v=${PLATE_V}`);
-    };
-    pick();
-    mq.addEventListener("change", pick);
-    return () => mq.removeEventListener("change", pick);
-  }, []);
-
-  useEffect(() => {
-    if (!src) return;
-    const play = () => attachAndPlay(video.current, src, 1, running && !document.hidden);
-    play();
-    document.addEventListener("visibilitychange", play);
-    window.addEventListener("pointerdown", play, { passive: true, once: true });
-    return () => {
-      document.removeEventListener("visibilitychange", play);
-      window.removeEventListener("pointerdown", play);
-    };
-  }, [src, running]);
-
-  const cover = "absolute inset-0 w-full h-full object-cover object-[50%_30%]";
-  return (
-    <div className="hero-plate absolute inset-x-0 top-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-      <Plate kind="dark" className={cover} />
-      <div className="hero-lit absolute inset-0">
-        <Plate kind="lit" className={cover} />
-        {src && (
-          <video
-            ref={video}
-            loop
-            muted
-            playsInline
-            disablePictureInPicture
-            onPlaying={() => setPlaying(true)}
-            className={`${cover} transition-opacity duration-1000 ${playing ? "opacity-100" : "opacity-0"}`}
-          />
-        )}
-      </div>
-      <div className="hero-dusk absolute inset-0" />
-    </div>
-  );
-});
-
-/** The first screen: a night palace lights up and the stars write the visitor's own names above it. */
+/** The first screen: the world of the chosen version lights up and the stars write the visitor's own names above it. */
 export function HeroSection({
   him,
   setHim,
@@ -175,6 +125,25 @@ export function HeroSection({
     return () => clearInterval(id);
   }, [running]);
 
+  // Another version: the stars let go of the names, its lights come on, and the names are written again over the new world.
+  const world = useRef(heroTier);
+  useEffect(() => {
+    if (world.current === heroTier) return;
+    world.current = heroTier;
+    if (calm()) return;
+    sky.current?.write("");
+    const id = setTimeout(() => {
+      written.current = latest.current;
+      sky.current?.write(latest.current);
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [heroTier]);
+
+  useEffect(() => {
+    const id = setTimeout(() => warmWorlds(TIERS), 4000);
+    return () => clearTimeout(id);
+  }, []);
+
   const doneTyping = () => {
     setTyping(false);
     if (window.matchMedia("(pointer: coarse)").matches && written.current !== latest.current) {
@@ -190,7 +159,10 @@ export function HeroSection({
 
   return (
     <section ref={section} id="top" className="relative isolate min-h-[100svh] flex flex-col bg-wall overflow-hidden">
-      <PalaceNight running={running} />
+      <div className={`hero-plate hero-air hero-air-${heroTier} absolute inset-x-0 top-0 overflow-hidden`}>
+        <LiveWorld tier={heroTier} running={running} />
+        <div className="hero-dusk absolute inset-0 pointer-events-none" />
+      </div>
       <canvas
         ref={canvas}
         aria-hidden="true"
@@ -211,7 +183,7 @@ export function HeroSection({
             className="rise-in font-display font-medium text-[2.5rem] leading-[1] sm:text-6xl lg:text-[4.6rem] lg:leading-[0.96] text-ivory tracking-tight [text-shadow:0_2px_30px_rgba(10,3,6,0.9)]"
           >
             Та хоёрын дурсамж
-            <span className="block pb-1 italic font-normal text-gilt-grad [text-shadow:none]">амьд музей болно</span>
+            <span key={heroTier} className="hero-becomes block pb-1 italic font-normal text-gilt-grad [text-shadow:none]">{BECOMES[heroTier]}</span>
           </h1>
           <p
             style={{ "--d": "0.12s" } as React.CSSProperties}
@@ -266,10 +238,10 @@ export function HeroSection({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setHeroTier(t)}
-                  className={`min-h-11 rounded-xl border px-2 py-1.5 text-center transition-colors cursor-pointer ${
-                    active ? "border-gilt-hi bg-gilt/20 text-ivory" : "border-gilt/20 bg-wall-deep/60 text-blush/80 hover:border-gilt/50 hover:text-ivory"
-                  }`}
+                  className={`world-pick relative isolate overflow-hidden rounded-xl border px-1.5 pb-1.5 pt-9 text-center cursor-pointer sm:pt-12 ${active ? "is-on border-gilt-hi text-ivory" : "border-gilt/25 text-ivory/85 hover:border-gilt/60 hover:text-ivory"}`}
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/hero/live-${t}-card.webp?v=2`} alt="" width={330} height={220} className="absolute inset-0 -z-10 h-full w-full object-cover" />
                   <span className="block text-[13px] sm:text-sm font-medium leading-tight">{EXHIBITS[t].name}</span>
                   <span className="block text-[13px] leading-tight tabular-nums text-gilt-hi">{fmtMnt(shownPrice(t, onSale))}</span>
                 </button>

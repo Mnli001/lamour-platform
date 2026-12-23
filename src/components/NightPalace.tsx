@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createStarNames } from "@/lib/star-names.mjs";
 
-/* The palace is the real 3D scene, rendered to a still and a short loop: wide for desktop, tall for phones. */
-export const PLATE = "/hero/palace";
+/* The palace is the real 3D scene, rendered asleep and with its lights on: wide for desktop, tall for phones. */
+export const PLATE = "/hero/live-3d";
 export const PLATE_V = 1;
 export const TALL = "(max-aspect-ratio: 4/5)";
 
