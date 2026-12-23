@@ -5,10 +5,11 @@ import { renderGiftCardDataUrl } from "@/lib/gift-card-render";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import { starLabel } from "@/lib/star-names.mjs";
 import LamourLogo from "../LamourLogo";
-import { NightPalace, SkyNames } from "../NightPalace";
+import { SkyNames } from "../NightPalace";
 import { Price, usePromo } from "../Promo";
 import { EXHIBITS, FAQS, FAQS_IN_VIEW, NAV, STEPS } from "./content";
 import { useOnScreen, WorldWindow } from "./Trailers";
+import { LiveWorld } from "./Worlds";
 
 export type Resume = { names: string; published: boolean } | null;
 
@@ -127,6 +128,34 @@ export function SiteHeader({ resume, onTry }: { resume: Resume; onTry: () => voi
   );
 }
 
+/** What drifts in the air of each world: sparks of the candles, petals of the tree, snow over the palace. Placed by number, so the server and the browser agree. */
+const Air = memo(function Air({ kind, count = 14 }: { kind: "spark" | "petal" | "snow"; count?: number }) {
+  const [box, near] = useOnScreen<HTMLDivElement>(0);
+  return (
+    <div ref={box} data-running={near} className={`air air-${kind}`} aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <i key={i} style={{ left: `${(i * 61.8 + 7) % 100}%`, top: `${(i * 38.2 + 5) % 92}%`, animationDelay: `${-((i * 2.7) % 13)}s`, animationDuration: `${10 + ((i * 3.1) % 7)}s`, scale: `${0.6 + ((i * 0.37) % 0.8)}` }} />
+      ))}
+    </div>
+  );
+});
+
+const AIR = { "1d": "spark", "2d": "petal", "3d": "snow" } as const;
+
+/** One version, standing in the light of its own world: the picture behind it reaches both edges of the screen and melts into the night above and below. */
+function Chapter({ tier, className = "", children }: { tier: Tier; className?: string; children: ReactNode }) {
+  return (
+    <div className={`chapter chapter-${tier}`}>
+      <div className="chapter-world" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/hero/live-${tier}-air.webp?v=2`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      </div>
+      <Air kind={AIR[tier]} />
+      <div className={`relative mx-auto max-w-7xl px-5 sm:px-8 ${className}`}>{children}</div>
+    </div>
+  );
+}
+
 /** One of the three versions: a window, its name, one line, its price and the way to try it. Nothing else is asked for here. */
 function World({ tier, gold = false, shape, words, demoOpen, onTry, openDemo }: {
   tier: Tier;
@@ -144,11 +173,11 @@ function World({ tier, gold = false, shape, words, demoOpen, onTry, openDemo }: 
     <article className="contents">
       {/* on a phone the picture reaches both edges of the screen */}
       <div className={`relative -mx-5 sm:mx-0 ${shape}`}>
-        <WorldWindow tier={tier} alwaysTall={tier === "1d"} hold={demoOpen} onOpen={openDemo} className={`aspect-[4/5] sm:rounded-3xl ${tier === "3d" ? "sm:aspect-video" : tier === "2d" ? "sm:aspect-[16/10]" : ""}`} />
+        <WorldWindow tier={tier} alwaysTall={tier === "1d"} hold={demoOpen} onOpen={openDemo} className={`chapter-window aspect-[4/5] sm:rounded-3xl ${tier === "3d" ? "sm:aspect-video" : tier === "2d" ? "sm:aspect-[16/10]" : ""}`} />
       </div>
       <Reveal className={`mt-6 ${words}`}>
         <div>
-          <h3 className="font-display text-[2.125rem] leading-none text-ivory lg:text-[2.75rem]">{ex.name}</h3>
+          <h3 className="chapter-name font-display text-[2.75rem] leading-none lg:text-[4rem]">{ex.name}</h3>
           <p className="mt-2.5 max-w-md text-[1.0625rem] leading-relaxed text-blush lg:mt-4 lg:text-lg">{ex.line}</p>
         </div>
         <div>
@@ -176,28 +205,25 @@ function World({ tier, gold = false, shape, words, demoOpen, onTry, openDemo }: 
 export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boolean; onTry: (t: Tier) => void; openDemo: (t: Tier) => void }) {
   const ways = { demoOpen, onTry, openDemo };
   return (
-    <section id="exhibits" className="scene">
-      <div className="mx-auto max-w-7xl">
-        <Reveal className="text-center">
-          <h2 className="scene-title">
-            Гурван ертөнц, <span className="block sm:inline italic text-gilt-grad pr-1">нэг түүх</span>
-          </h2>
-          <p className="scene-text mt-4">Зургаа нэг удаа оруулаад гурвууланг нь сольж үзээрэй.</p>
-        </Reveal>
+    <section id="exhibits" className="relative pt-14 lg:pt-[5.5rem]">
+      <Reveal className="px-5 text-center">
+        <h2 className="scene-title">
+          Гурван ертөнц, <span className="block sm:inline italic text-gilt-grad pr-1">нэг түүх</span>
+        </h2>
+        <p className="scene-text mt-4">Зургаа нэг удаа оруулаад гурвууланг нь сольж үзээрэй.</p>
+      </Reveal>
 
-        <div className="relative mt-9 sm:mt-14">
-          <div className="warm-pool left-1/2 top-0 -translate-x-1/2 -translate-y-1/4 lg:scale-x-[1.8]" aria-hidden="true" />
-          <World tier="3d" gold shape="" words="lg:mt-8 lg:grid lg:grid-cols-[1fr_auto] lg:items-start lg:gap-16" {...ways} />
-        </div>
-        <div className="mt-[5.5rem] grid items-center lg:mt-[8.75rem] lg:grid-cols-12 lg:gap-x-14">
-          <World tier="2d" shape="lg:col-span-7" words="lg:col-span-5 lg:mt-0" {...ways} />
-        </div>
-        <div className="mt-[5.5rem] grid items-center lg:mt-[8.75rem] lg:grid-cols-12 lg:gap-x-14">
-          <World tier="1d" shape="lg:col-span-5 lg:col-start-8 lg:row-start-1" words="lg:col-span-5 lg:col-start-2 lg:row-start-1 lg:mt-0" {...ways} />
-        </div>
+      <Chapter tier="3d">
+        <World tier="3d" gold shape="" words="lg:mt-8 lg:grid lg:grid-cols-[1fr_auto] lg:items-start lg:gap-16" {...ways} />
+      </Chapter>
+      <Chapter tier="2d" className="grid items-center lg:grid-cols-12 lg:gap-x-14">
+        <World tier="2d" shape="lg:col-span-7" words="lg:col-span-5 lg:mt-0" {...ways} />
+      </Chapter>
+      <Chapter tier="1d" className="grid items-center lg:grid-cols-12 lg:gap-x-14">
+        <World tier="1d" shape="lg:col-span-5 lg:col-start-8 lg:row-start-1" words="lg:col-span-5 lg:col-start-2 lg:row-start-1 lg:mt-0" {...ways} />
+      </Chapter>
 
-        <p className="mt-16 text-center text-sm text-mute lg:mt-24">Илүү том 3D-PLUS ордон тун удахгүй.</p>
-      </div>
+      <p className="px-5 pb-10 text-center text-sm text-mute">Илүү том 3D-PLUS ордон тун удахгүй.</p>
     </section>
   );
 }
@@ -229,7 +255,11 @@ export function GiftSection({ him, her, onTry }: { him: string; her: string; onT
   }, [near, left, right]);
 
   return (
-    <section ref={section} id="gift" className="scene">
+    <section ref={section} id="gift" className="scene chapter-1d isolate">
+      <div className="chapter-world chapter-table" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/hero/live-1d-air.webp?v=2" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      </div>
       <Reveal className="text-center">
         <h2 className="scene-title">
           Хайртдаа ингэж <span className="italic text-gilt-grad pr-1">бэлэглэнэ</span>
@@ -238,7 +268,8 @@ export function GiftSection({ him, her, onTry }: { him: string; her: string; onT
 
       <Reveal className="relative mx-auto mt-10 max-w-[760px] lg:mt-14">
         <div className="warm-pool left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:scale-x-150" aria-hidden="true" />
-        <div className="relative -mx-2 aspect-[3/2] rotate-[-3deg] sm:mx-0">
+        <Air kind="spark" count={18} />
+        <div className="gift-card relative -mx-2 aspect-[3/2] sm:mx-0">
           {cardUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={cardUrl} alt="QR-тай бэлгийн карт. Дээрх QR нь жишээ музейг нээнэ." width={1800} height={1200} className="rise-in block h-full w-full rounded-xl shadow-[0_40px_80px_-28px_rgba(0,0,0,0.9)] lg:rounded-2xl" />
@@ -320,10 +351,12 @@ export const FaqSection = memo(function FaqSection() {
 });
 
 /**
- * The evening ends where it began. First only the night and the dark palace; its lights come on, the names are written,
+ * The evening ends where it began. First only the night and the world of the chosen version, still dark; its lights come on, the names are written,
  * and when they are, one sentence and the way in appear on the snow under the steps. The page ends in the same picture.
  */
-export function ClosingSection({ him, her, demoOpen, resume, onTry }: {
+export function ClosingSection({ tier, him, her, demoOpen, resume, onTry }: {
+  /** the version chosen on the first screen */
+  tier: Tier;
   him: string;
   her: string;
   demoOpen: boolean;
@@ -331,6 +364,7 @@ export function ClosingSection({ him, her, demoOpen, resume, onTry }: {
   onTry: () => void;
 }) {
   const [section, visible] = useOnScreen<HTMLElement>(0.45);
+  const [scene, near] = useOnScreen<HTMLDivElement>(0.05);
   const [lit, setLit] = useState(false);
   const [spoken, setSpoken] = useState(false);
   useEffect(() => {
@@ -344,9 +378,12 @@ export function ClosingSection({ him, her, demoOpen, resume, onTry }: {
   }, [lit]);
 
   return (
-    <div data-last-scene className="relative isolate flex min-h-[120svh] flex-col overflow-hidden text-center lg:min-h-[130svh]">
+    <div ref={scene} data-last-scene className="relative isolate flex min-h-[120svh] flex-col overflow-hidden text-center lg:min-h-[130svh]">
       <div className="absolute inset-0 -z-10">
-        <NightPalace glow={lit ? 1 : 0.1} lazy />
+        {/* the tree and the album stand lower than the palace, so the names keep a dark sky of their own, and the two under the tree stand above the words */}
+        <div className={`absolute inset-x-0 bottom-0 ${tier === "3d" ? "top-0" : "closing-low top-[15%]"} ${tier === "2d" ? "lg:bottom-[15%]" : ""}`}>
+          <LiveWorld tier={tier} lit={lit} running={near && !demoOpen} lazy />
+        </div>
         <div className="closing-dusk absolute inset-0" />
       </div>
       <SkyNames label={starLabel(him, her) || "Та хоёр"} active={lit && !demoOpen} centerY={0.52} className="absolute inset-x-0 top-[14svh] h-[34svh] w-full lg:top-[17svh]" />

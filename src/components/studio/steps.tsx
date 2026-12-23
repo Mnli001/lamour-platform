@@ -68,7 +68,7 @@ export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: 
               className="world-choice"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/hero/world-${tc.id}-card.webp?v=3`} alt="" className={`absolute inset-0 h-full w-full object-cover ${tc.id === "2d" ? "object-[50%_30%]" : "object-[50%_70%]"}`} />
+              <img src={`/hero/world-${tc.id}-card.webp?v=4`} alt="" className={`absolute inset-0 h-full w-full object-cover ${tc.id === "2d" ? "object-[50%_30%]" : "object-[50%_70%]"}`} />
               <span className="world-dark" />
               <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-gradient-to-t from-[rgba(10,3,6,0.92)] via-[rgba(10,3,6,0.6)] to-transparent px-5 pb-4 pt-16 text-left">
                 <span className="font-display text-[1.75rem] leading-none text-ivory">{tc.kind} {tc.name}</span>

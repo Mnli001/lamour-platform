@@ -24,8 +24,8 @@ export function useOnScreen<T extends Element>(threshold = 0.05, initial = false
  * recorded from the version itself. The still is the first picture of its film, so nothing jumps when it starts: a new film
  * needs a new still from the same recording, and a higher number for both. A tier without a number here keeps its still.
  */
-const FILM_VERSION: Partial<Record<Tier, number>> = { "1d": 1, "2d": 2, "3d": 1 };
-const STILL_VERSION = 3;
+const FILM_VERSION: Partial<Record<Tier, number>> = { "1d": 2, "2d": 4, "3d": 2 };
+const STILL_VERSION = 5;
 const WIDE = "(min-width: 640px)";
 
 const stillSrc = (t: Tier, shape: "tall" | "wide") => `/hero/world-${t}-${shape}.webp?v=${STILL_VERSION}`;

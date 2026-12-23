@@ -8,14 +8,14 @@ import { attachAndPlay, stillsOnly, useOnScreen } from "./Trailers";
    The star writing, the hearts and the letter belong to the real gift and are not shown here. */
 
 /**
- * The film plays once: from the lit palace through its doors to a real photo, and rests there. Its first picture is the
- * palace of this phone, seen by the same camera (the tall plate or the wide one), so nobody sees it begin.
+ * The film plays once: from the lit palace, up the carpet and through its doors to a real photo, and rests there. Its first picture is the
+ * lit plate itself as this phone crops it (the tall one or the wide one), so nobody sees it begin.
  * Where it may not or cannot play, the photo itself comes up instead.
  */
-const FILM_V = 1;
+const FILM_V = 2;
 const filmSrc = () => `/videos/receiving-${window.matchMedia(TALL).matches ? "tall" : "wide"}.mp4?v=${FILM_V}`;
 /** how much sooner than the photo the film sets out, and the second in which its photo is fully lit */
-const FILM_AHEAD_MS = 1400, FILM_PHOTO_S = 6.7;
+const FILM_AHEAD_MS = 1400, FILM_PHOTO_S = 7;
 const PHOTO = { src: "/demo-media/frame-08.jpg", width: 1280, height: 1009, words: "Хөдөөний дулаахан өдөр" };
 
 /** What has happened so far; every step keeps what came before it. */

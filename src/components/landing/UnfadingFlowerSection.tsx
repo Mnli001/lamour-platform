@@ -120,7 +120,7 @@ export default function UnfadingFlowerSection({ openDemo, demoOpen = false }: { 
     setLit(false);
   };
 
-  /** Petals fly up as gold sparks and the palace lights come on, then the bouquet grows again. */
+  /** Petals fly up as gold sparks and the tree behind it blossoms, then the bouquet grows again. */
   const release = useCallback(() => {
     if (!flower.current || !opened.current || lit) return;
     played.current = true;
@@ -157,7 +157,7 @@ export default function UnfadingFlowerSection({ openDemo, demoOpen = false }: { 
         className="cursor-pointer absolute right-0 top-0 h-[31rem] w-full sm:h-[38rem] lg:h-full lg:w-3/5 lg:[mask-image:linear-gradient(to_right,transparent,#000_36%)]"
       >
         <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,#000_20%,#000_70%,transparent)]">
-          <NightPalace glow={lit ? 1 : 0} lazy position="object-[50%_62%]" />
+          <NightPalace glow={lit ? 1 : 0} lazy plate="/hero/live-2d" position="object-[50%_62%]" />
           <div className={`absolute inset-0 bg-wall-deep/45 transition-opacity duration-1000 ${lit ? "opacity-0" : ""}`} />
         </div>
       </div>

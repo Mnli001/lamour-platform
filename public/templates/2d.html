@@ -4922,8 +4922,8 @@ function updateMedia(dt, t) {
    6. PEOPLE — 2D storybook puppets (skeleton + IK + soft shapes)
    ===================================================================== */
 const DIMS = {
-    m: { th: 40, sh: 38, ank: 6, tor: 56, neck: 5, head: 31, ua: 25, fa: 23 },
-    f: { th: 34, sh: 33, ank: 6, tor: 48, neck: 5, head: 30, ua: 22, fa: 21 }
+    m: { th: 31, sh: 29, ank: 6, tor: 48, neck: 5, head: 35.5, ua: 24, fa: 22 },
+    f: { th: 27, sh: 26, ank: 6, tor: 42, neck: 5, head: 34.5, ua: 21, fa: 20 }
 };
 const sgn = (v) => v < 0 ? -1 : 1;
 const P2 = (x, y) => ({ x, y });
@@ -5090,7 +5090,7 @@ function drawLeg(P, near, C) {
 function bodyTransform(P, x, y, ang) { ctx.translate(x, y); ctx.scale(P.sxe * P.k, P.k); ctx.rotate(ang); }
 function drawTorsoM(P, C) {
     const cl = C.cloth, light = cl === '#efe8dc', rim = rimOf(P);
-    ctx.save(); bodyTransform(P, P.hip.x, P.hip.y, P.torsoA); ctx.scale(0.8, 0.7); // the same suit, cut for somebody small
+    ctx.save(); bodyTransform(P, P.hip.x, P.hip.y, P.torsoA); ctx.scale(0.8, 0.0125 * P.D.tor); // the same suit, cut for somebody small
     ctx.fillStyle = lgr(-18, 0, 19, 0, [[0, shade(cl, -0.3)], [0.4, shade(cl, light ? -0.08 : 0.02)], [0.78, shade(cl, light ? 0 : 0.13)], [1, shade(cl, light ? -0.12 : 0.03)]]);
     ctx.beginPath(); ctx.moveTo(-5, -87); ctx.bezierCurveTo(-8, -82.6, -14.4, -80.6, -15.4, -71); ctx.bezierCurveTo(-17, -57, -14, -42, -10.8, -29); ctx.bezierCurveTo(-11.4, -16, -14.6, -2, -15.2, 11); ctx.quadraticCurveTo(-6, 14.4, 2.6, 12.6); ctx.quadraticCurveTo(10.6, 11.6, 12, 3); ctx.bezierCurveTo(12.4, -8, 11.2, -19, 11.8, -29); ctx.bezierCurveTo(16, -43, 17.6, -57, 15.8, -69); ctx.bezierCurveTo(14.6, -78, 10, -81, 6.6, -86); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#fdfaf4'; ctx.beginPath(); ctx.moveTo(1.6, -85.5); ctx.lineTo(9.4, -83.5); ctx.quadraticCurveTo(15.4, -64, 14.4, -46); ctx.lineTo(12, -41); ctx.quadraticCurveTo(5, -62, 1.6, -85.5); ctx.fill();
@@ -5129,7 +5129,7 @@ function drawTorsoF(P, C) {
     ctx.globalAlpha = ga; for (let i = 0; i < 22; i++) { const [x, y] = at(hash(i * 3.3), 0.5 + hash(i * 1.7) * 0.5), a = Math.max(0, Math.sin(T_NOW * (1.2 + hash(i) * 1.6) + i * 2.4)); ctx.fillStyle = `rgba(255,246,226,${0.25 + 0.7 * a})`; ctx.beginPath(); ctx.arc(x, y, (0.55 + 0.6 * a) * k, 0, TAU); ctx.fill(); } // tiny stones sewn into the hem
     ctx.restore();
     ctx.lineCap = 'round'; ctx.lineWidth = 1.5 * k; ctx.strokeStyle = `rgba(${rim},0.6)`; ctx.beginPath(); ctx.moveTo(w0.x, w0.y); ctx.bezierCurveTo(A0.x, A0.y, B0.x, B0.y, H0.x, H0.y); ctx.stroke(); ctx.strokeStyle = `rgba(${rim},0.4)`; ctx.beginPath(); ctx.moveTo(w1.x, w1.y); ctx.bezierCurveTo(A1.x, A1.y, B1.x, B1.y, H1.x, H1.y); ctx.stroke();
-    ctx.save(); bodyTransform(P, h.x, h.y, P.torsoA); ctx.scale(0.86, 0.66); const vv = clamp(P._v || 0, -160, 160) * sgn(P.sxe) * 0.12 + Math.sin(T_NOW * 1.3) * 1.5; // the ends of the ribbon
+    ctx.save(); bodyTransform(P, h.x, h.y, P.torsoA); ctx.scale(0.86, 0.01375 * P.D.tor); const vv = clamp(P._v || 0, -160, 160) * sgn(P.sxe) * 0.12 + Math.sin(T_NOW * 1.3) * 1.5; // the ends of the ribbon
     ctx.fillStyle = shade(cl, pale ? -0.12 : 0.3); for (const [x, l, w] of [[-13, 50, 5.4], [-9, 62, 4.6]]) { ctx.beginPath(); ctx.moveTo(-6, -20); ctx.bezierCurveTo(x - 2 - vv * 0.3, -6, x + 3 - vv * 0.7, l * 0.4, x - 4 - vv, l - 20); ctx.lineTo(x + w - 4 - vv, l - 22); ctx.bezierCurveTo(x + w + 2 - vv * 0.7, l * 0.4, x + w - vv * 0.3, -6, -4, -19); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = lgr(-11, 0, 13, 0, [[0, shade(C.skin, -0.12)], [0.6, shade(C.skin, 0.05)], [1, shade(C.skin, 0.12)]]); ctx.beginPath(); ctx.moveTo(-3.6, -80); ctx.bezierCurveTo(-4, -76, -9.4, -75, -10, -68); ctx.lineTo(-10, -52); ctx.lineTo(12.4, -52); ctx.bezierCurveTo(13, -62, 10.6, -72, 4.2, -75.5); ctx.lineTo(3.6, -80); ctx.closePath(); ctx.fill();
     ctx.fillStyle = lgr(-11, 0, 14, 0, [[0, shade(cl, -0.3)], [0.5, shade(cl, 0.04)], [0.85, shade(cl, 0.2)], [1, shade(cl, 0.02)]]); ctx.beginPath(); ctx.moveTo(-10.4, -59); ctx.quadraticCurveTo(-1, -55.4, 5, -59.4); ctx.quadraticCurveTo(10.6, -62.6, 13, -57); ctx.bezierCurveTo(15.2, -49, 9.4, -38, 7.4, -22); ctx.lineTo(7.6, -18); ctx.lineTo(-7.4, -18); ctx.bezierCurveTo(-6.8, -32, -9.8, -44, -10.4, -59); ctx.closePath(); ctx.fill();
@@ -5325,8 +5325,8 @@ function updateCompanion(dt) {
     const P = partner, L = me;
     if (P.mode !== 'loco' || MP.open) return;
     const moving = Math.abs(L.vx) > 20;
-    let tx = L.x - L.face * 80;
-    if (!moving && Math.abs(P.x - L.x) < 124 && Math.abs(P.x - L.x) > 50) tx = Bond.on > 0.1 ? L.x + sgn(P.x - L.x) * 72 : P.x;
+    let tx = L.x - L.face * 88;
+    if (!moving && Math.abs(P.x - L.x) < 124 && Math.abs(P.x - L.x) > 50) tx = Bond.on > 0.1 ? L.x + sgn(P.x - L.x) * 84 : P.x;
     const gap = !moving && duetGap(); if (gap) tx = L.x + (sgn(P.x - L.x) || -1) * gap;
     const dx = tx - P.x, want = Math.abs(dx) < (gap ? 1 : 6) ? 0 : clamp(L.vx * 0.85 + dx * 4, -470, 470);
     P.vx = damp(P.vx, want, 7, dt); P.x += P.vx * dt;
@@ -5334,7 +5334,7 @@ function updateCompanion(dt) {
 }
 /* At every photo of the walk something small happens between the two of them. First they look up at it together; then this. */
 const DUET = ['flower', 'cheek', 'backhug', 'twirl', 'star', 'brow', 'hug', 'sway', 'backhug', 'flower', 'brow', 'hug'];
-const NEAR = { flower: 72, cheek: 64, backhug: 56, twirl: 72, star: 68, brow: 64, hug: 57, sway: 68 };
+const NEAR = { flower: 80, cheek: 72, backhug: 62, twirl: 80, star: 78, brow: 73, hug: 64, sway: 76 };
 const Duet = { kind: '', w: 0, t: 0, i: -1 };
 function updateDuet(dt) {
     const f = Tour.focus, i = f && f.kind === 'frame' ? f.i : -1, ok = i >= 0 && playing() && !MP.open && me.mode === 'loco' && partner.mode === 'loco' && Math.abs(me.vx) < 15;
@@ -5400,7 +5400,7 @@ function sitDown(b, fromRemote) {
     if (Skill.on) stopSkill();
     if (Dance.on) stopDance(true);
     Sit.on = true; Sit.b = b; Sit.phase = 'walk'; Sit.t = 0;
-    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = b.x + (P === HIM ? -43 : 43); P.gy = WALK_Y; });
+    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = b.x + (P === HIM ? -47 : 47); P.gy = WALK_Y; });
     if (!fromRemote) MP.send({ t: 'sit', b: b.id });
 }
 function standUp(fromRemote) {
@@ -5430,7 +5430,7 @@ function poseSit(P, dt) {
     poseLoco(P, dt, false);
     P.sitAmt = sa;
     const her = P.sex === 'f';
-    const hipS = P2(P.x + f * 2 * k, SEAT_Y - 7), fN = P2(P.x + f * 35 * k, P.y - (her ? 0 : 13)), fF = P2(P.x + f * 24 * k, P.y - (her ? 3 : 17));
+    const hipS = P2(P.x + f * 2 * k, SEAT_Y - 7), fN = P2(P.x + f * 34 * k, P.y - (her ? 0 : 27)), fF = P2(P.x + f * 25 * k, P.y - (her ? 3 : 31)); // his feet do not quite reach the floor
     P.hip.x = lerp(P.hip.x, hipS.x, a); P.hip.y = lerp(P.hip.y, hipS.y, a);
     P.fN.x = lerp(P.fN.x, fN.x, a); P.fN.y = lerp(P.fN.y, fN.y, a); P.fF.x = lerp(P.fF.x, fF.x, a); P.fF.y = lerp(P.fF.y, fF.y, a);
     const br = Math.sin(T_NOW * 1.4 + (her ? 1 : 0)) * 0.012;
@@ -5458,7 +5458,7 @@ function startPhoto() {
     if (Skill.on) stopSkill();
     if (Dance.on) stopDance(); if (Sit.on) return;
     Photo.on = true; Photo.phase = 'walk'; Photo.t = 0; Photo.shot = false;
-    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = ROSE_ARCH_X + (P === HIM ? -37 : 37); P.gy = WALK_Y; });
+    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = ROSE_ARCH_X + (P === HIM ? -43 : 43); P.gy = WALK_Y; });
     document.body.classList.add('cine');
 }
 function updatePhoto(dt) {
@@ -5505,8 +5505,8 @@ function startSkill(fromRemote, remoteKind) {
     const kind = (fromRemote && remoteKind) ? remoteKind : (me === HIM ? 'kneel' : 'kiss');
     Skill.on = true; Skill.kind = kind; Skill.phase = 'walk'; Skill.t = 0; Skill.burst = false;
     const cx = clamp((HIM.x + HER.x) / 2, WORLD_L + 80, WORLD_R - 80);
-    if (kind === 'kneel') { HIM.gx = cx - 58; HER.gx = cx + 44; }
-    else { HIM.gx = cx - 38 * BIG; HER.gx = cx + 38 * BIG; }
+    if (kind === 'kneel') { HIM.gx = cx - 64; HER.gx = cx + 52; }
+    else { HIM.gx = cx - 42 * BIG; HER.gx = cx + 42 * BIG; }
     [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gy = WALK_Y; });
     if (!fromRemote) MP.send({ t: 'skill', kind });
 }
@@ -5695,7 +5695,7 @@ function walkHint() { if (Hint.known) return; Hint.on = true; Hint.walked = 0; d
    ===================================================================== */
 const W_TYPE = ['sway', 'sway', 'turn', 'turn', 'turn', 'turn', 'prom', 'prom', 'twirl', 'twirl', 'turn', 'turn', 'sway', 'turn', 'twirl', 'dip'];
 const WALTZ_HW = 110; // they turn under their names and never leave the light
-const WB = 0.64, MEAS = WB * 3, PRE_BEATS = 3, DR = 34;
+const WB = 0.64, MEAS = WB * 3, PRE_BEATS = 3, DR = 37;
 const Dance = { on: false, t0: 0, keys: [], tau: 0, remote: false, burst: -1, feet: null };
 function buildKeys(C0) {
     const keys = []; let C = C0, th = 0, dir = 1;
@@ -7664,8 +7664,8 @@ const PhotoBooth2D = {
         this.snaps = []; this.snapThumbs = []; this.wantSnap = false; this.autoMode = false;
         document.body.classList.add('pb-open');
         [HIM, HER].forEach(P => { setMode(P, 'booth'); P.sitAmt = 1; P.vx = 0; });
-        HIM.x = BOOTH_X - 36; HIM.y = WALK_Y; HIM.face = 1; HIM.sx = 1;
-        HER.x = BOOTH_X + 36; HER.y = WALK_Y; HER.face = -1; HER.sx = -1;
+        HIM.x = BOOTH_X - 41; HIM.y = WALK_Y; HIM.face = 1; HIM.sx = 1;
+        HER.x = BOOTH_X + 41; HER.y = WALK_Y; HER.face = -1; HER.sx = -1;
         Cam.snap = true;
         Audio.chime();
         if ($('pb-dock')) $('pb-dock').classList.remove('hidden');
