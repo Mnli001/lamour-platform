@@ -634,9 +634,10 @@ body:is(.reading, .ending) #ambient-canvas { opacity: 0; }
 #i-close, #snap-close { position: absolute; z-index: 3; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)); }
 .i-foot { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); right: max(26px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); height: 48px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .i-foot button { pointer-events: auto; }
-#i-sound { min-height: 48px; padding: 0 8px; font-size: 14px; color: rgba(248, 236, 220, 0.6); }
-#i-sound i { margin: 0 7px; font-style: normal; }
-#i-sound[aria-pressed="true"] span:first-child, #i-sound[aria-pressed="false"] span:last-child { color: var(--gold2); }
+#i-sound { margin-right: -8px; }
+#i-sound svg { width: 25px; height: 25px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#i-sound[aria-pressed="true"] .slash, #i-sound[aria-pressed="false"] .wave { display: none; }
+#i-sound:not([hidden]) ~ #i-pos { gap: 4px; }
 /* where this photo hangs among the others: one small lamp for each, no counting */
 #i-pos { margin-left: auto; display: flex; justify-content: flex-end; gap: 7px; }
 #i-pos i { width: 5px; height: 5px; border-radius: 50%; background: rgba(242, 220, 166, 0.28); transition: background 0.3s ease, box-shadow 0.3s ease; }
@@ -906,7 +907,8 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
   <button type="button" class="i-btn" id="i-close" aria-label="Хаах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500l13 13m0-13l-13 13"/></svg></button>
   <div class="i-foot">
     <button type="button" class="i-btn" id="i-heart" aria-label="Зүрх дарах"></button>
-    <button type="button" id="i-sound" aria-label="Бичлэгийн дуу" hidden><span>Дуутай</span><i>·</i><span>Дуугүй</span></button>
+    <button type="button" class="i-btn" id="i-sound" aria-label="Бичлэгийн дуу" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="slash" d="M15.8 9.6l4.8 4.8M20.600 9.6l-4.8 4.8"/></svg></button>
+    <input type="range" class="film-vol" id="i-vol" min="0" max="100" step="1" value="60" aria-label="Бичлэгийн дууны чанга, сул">
     <div id="i-pos" role="img"></div>
   </div>
 </div>
@@ -2097,6 +2099,79 @@ function createFeel(adapter = {}) {
 
   return { film, beat, note, paper, hold, opening, letter, tell, ending, reply, destroy() { [...alive].forEach(stop => stop()); alive.clear(); gone.abort(); gone = new AbortController(); } };
 }
+
+/**
+ * The sound of the clips: one level for all of them, kept on this device. A clip starts well below full, and a slider makes it louder or softer.
+ * iPhone and iPad ignore video.volume, so there a clip goes through a gain of its own audio context, but only once it is known to be readable
+ * (a clip from another address without CORS would fall silent). `muted` stays the on/off switch everywhere.
+ */
+function createFilmSound({ start = 0.6, key = "lamour-film-volume" } = {}) {
+  let level = start, ctx = null;
+  try { const kept = parseFloat(localStorage.getItem(key)); if (kept > 0 && kept <= 1) level = kept; } catch { /* private window */ }
+  const probe = document.createElement("video"); probe.volume = 0.5;
+  const fixed = probe.volume !== 0.5, clips = new WeakMap(), sliders = [];
+  const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); };
+  if (fixed) {
+    for (const name of ["touchend", "pointerup", "click"]) addEventListener(name, wake, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  }
+  if (!document.getElementById("film-vol-css")) {
+    const css = document.createElement("style"), dot = "box-sizing:border-box;width:18px;height:18px;border:0;border-radius:50%;background:#f7e6b8;box-shadow:0 1px 6px rgba(8,3,10,.7)"; css.id = "film-vol-css";
+    const line = "height:4px;border-radius:2px;background:linear-gradient(90deg,#f2dca6 calc(9px + (100% - 18px)*var(--v,.6)),rgba(248,236,220,.34) 0);box-shadow:0 0 5px rgba(8,3,10,.55)";
+    css.textContent = `.film-vol{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:0 1 124px;width:124px;min-width:60px;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none;pointer-events:auto}
+.film-vol::-webkit-slider-runnable-track{${line}}.film-vol::-moz-range-track{${line}}
+.film-vol::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-7px;${dot}}.film-vol::-moz-range-thumb{${dot}}
+.film-vol:focus{outline:none}.film-vol:focus-visible{outline:2px solid #f2dca6;outline-offset:-6px;border-radius:12px}
+.film-vol:disabled{opacity:.4}:is(.hidden,[hidden])+.film-vol{display:none}`;
+    document.head.append(css);
+  }
+  const readable = el => el.readyState > 0 && (el.crossOrigin === "anonymous" || /^(blob|data):/.test(el.currentSrc || el.src));
+  /** The loudness of one clip, 0 to 1. */
+  function put(el, loud) {
+    if (!fixed) { if (el.volume !== loud) el.volume = loud; return; }
+    let clip = clips.get(el);
+    if (!clip) {
+      clips.set(el, clip = { loud, gain: null, set() { if (this.gain) this.gain.gain.value = el.muted ? 0 : this.loud; else this.wire(); }, wire() {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx ??= new AC();
+        if (ctx.state !== "running") { ctx.resume().then(() => { if (!this.gain && ctx.state === "running") this.wire(); }, () => {}); return; }
+        if (!readable(el)) return;
+        try { const from = ctx.createMediaElementSource(el), gain = ctx.createGain(); from.connect(gain).connect(ctx.destination); this.gain = gain; this.set(); } catch { this.wire = () => {}; }
+      } });
+      for (const name of ["volumechange", "loadedmetadata", "playing"]) el.addEventListener(name, () => clip.set());
+    }
+    clip.loud = loud; clip.set();
+  }
+  const own = el => put(el, level * level); // the ear hears the square of the slider as an even step
+  function sync() {
+    for (const { range, clip } of sliders) {
+      const el = clip(), v = el && !el.muted ? level : 0;
+      range.value = String(Math.round(v * 100)); range.style.setProperty("--v", String(v)); range.setAttribute("aria-valuetext", Math.round(v * 100) + "%");
+    }
+  }
+  return {
+    fixed, put, sync,
+    /** A clip begins: heard at the kept level, unless silence is wanted. */
+    begin(el, heard = true) { el.muted = !heard || !level; own(el); sync(); },
+    /** The speaker button. Returns whether the clip is heard now. */
+    toggle(el) { const heard = el.muted || !level; if (heard && !level) level = start; el.muted = !heard; own(el); sync(); return heard; },
+    /** An <input type="range" min="0" max="100"> for the clip that clip() names. */
+    slider(range, clip, moved) {
+      let ran = false;
+      sliders.push({ range, clip });
+      range.addEventListener("input", () => {
+        const el = clip(); level = range.value / 100;
+        if (level) try { localStorage.setItem(key, String(level)); } catch { /* private window */ }
+        if (el) { ran ||= !el.paused; el.muted = !level; own(el); }
+        sync(); moved?.(el);
+      });
+      range.addEventListener("change", () => { const el = clip(); if (ran && el?.paused) el.play().catch(() => {}); ran = false; }); // a phone may stop a clip that gets its sound back under a moving finger
+      for (const name of ["pointerdown", "touchstart", "touchmove"]) range.addEventListener(name, e => e.stopPropagation(), { passive: true }); // the finger moves the slider, not the photo
+      range.addEventListener("keydown", e => { if (e.key !== "Escape" && e.key !== "Tab") e.stopPropagation(); });
+      sync();
+    }
+  };
+}
 // This bridge is inlined into each template so exported HTML still works on its own.
 function createMuseumHost(tier, embedded) {
   // On the site a bare /templates/3d.html is the example too: without this it opened a museum with empty frames.
@@ -3204,6 +3279,8 @@ const feel = createFeel({
   busy: () => Boolean(activeInspectVideo && !activeInspectVideo.muted && !activeInspectVideo.paused)
 });
 
+const filmSound = createFilmSound();
+
 const Mood = {
   cur: 'piano',
   node: null,
@@ -3759,13 +3836,13 @@ function makeSlide(pos) {
   if (film) {
     const v = document.createElement('video'), first = document.createElement('canvas');
     if (near && near.videoWidth) { first.width = near.videoWidth; first.height = near.videoHeight; try { first.getContext('2d').drawImage(near, 0, 0); box.prepend(first); } catch (e) {} } // the picture from the wall until the film moves
-    v.loop = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = false; v.src = m.url;
+    v.loop = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = false; if (filmSound.fixed) v.crossOrigin = 'anonymous'; v.src = m.url;
     v.addEventListener('loadedmetadata', () => shape(v.videoWidth, v.videoHeight));
     v.addEventListener('playing', () => box.classList.add('live'));
     v.addEventListener('loadeddata', () => { if (v.paused) box.classList.add('live'); });
     v.addEventListener('timeupdate', () => { if (v.currentTime > 20) v.currentTime = 0; s.querySelector('.i-line').style.transform = `scaleX(${v.currentTime / Math.min(20, v.duration || 20)})`; });
-    for (const ev of ['play', 'pause', 'volumechange']) v.addEventListener(ev, () => { if (v === activeInspectVideo) { box.classList.toggle('held', v.paused); Piano.setDuck(!v.muted && !v.paused); $('i-sound').setAttribute('aria-pressed', String(!v.muted)); } });
-    v.addEventListener('error', () => { if (v !== activeInspectVideo || first.isConnected) return; const c = document.createElement('canvas'); c.width = 640; c.height = 480; paintEmptyFrame(c.getContext('2d'), 640, 480); v.replaceWith(c); });
+    for (const ev of ['play', 'pause', 'volumechange']) v.addEventListener(ev, () => { if (v === activeInspectVideo) { box.classList.toggle('held', v.paused); Piano.setDuck(!v.muted && !v.paused); $('i-sound').setAttribute('aria-pressed', String(!v.muted)); filmSound.sync(); } });
+    v.addEventListener('error', () => { if (v.crossOrigin) { v.removeAttribute('crossorigin'); v.src = m.url; if (v === activeInspectVideo) v.play().catch(() => {}); return; } if (v !== activeInspectVideo || first.isConnected) return; const c = document.createElement('canvas'); c.width = 640; c.height = 480; paintEmptyFrame(c.getContext('2d'), 640, 480); v.replaceWith(c); });
     box.insertBefore(v, box.querySelector('.i-line')); s.film = v;
   } else if (m) {
     const img = document.createElement('img'); img.alt = wordsOf(idx).title || 'Зураг'; img.draggable = false;
@@ -3802,7 +3879,7 @@ function settle(s) {
   Piano.setDuck(false);
   $('i-sound').hidden = !s.film;
   if (s.film) {
-    const v = s.film; v.muted = quietFilms; $('i-sound').setAttribute('aria-pressed', String(!v.muted));
+    const v = s.film; filmSound.begin(v, !quietFilms); $('i-sound').setAttribute('aria-pressed', String(!v.muted));
     v.play().catch(() => { if (v !== activeInspectVideo) return; v.muted = true; v.play().catch(() => s.querySelector('.i-media').classList.add('held')); }); // a phone may allow it only without sound
   }
   clearTimeout(wordsT);
@@ -4681,7 +4758,8 @@ function bindEvents() {
   $('i-close').addEventListener('click', closeInspect);
   $('i-prev').addEventListener('click', () => glideTo(-1));
   $('i-next').addEventListener('click', () => glideTo(1));
-  $('i-sound').addEventListener('click', () => { if (activeInspectVideo) quietFilms = activeInspectVideo.muted = !activeInspectVideo.muted; });
+  $('i-sound').addEventListener('click', () => { if (activeInspectVideo) quietFilms = !filmSound.toggle(activeInspectVideo); });
+  filmSound.slider($('i-vol'), () => activeInspectVideo, v => { if (v) quietFilms = v.muted; });
   // a hand on the dark: on a big screen it closes, on a phone it brings the words
   $('i-stage').addEventListener('click', e => { if (e.target.closest('.i-media, .i-words')) return; if (window.innerWidth >= 900) closeInspect(); else showWords(); });
   // the picture follows the finger

@@ -1538,7 +1538,7 @@ body.rom-active:not(.rom-cine) #rom-bar-t{display:none}
 #inspect.hush #i-words{opacity:0;pointer-events:none}
 #inspect.hush #i-back{opacity:0;pointer-events:none}
 #i-back{transition:opacity .6s var(--q-up)}
-.i-tools{display:flex}
+.i-tools{display:flex}.i-tools:has(#i-sound:not(.hidden)){grid-column:1/-1;margin-left:-11px}
 #inspect button{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--q-gold);display:inline-flex;align-items:center;justify-content:center;transition:transform .26s var(--q-up)}
 #inspect button:active{transform:scale(.97);transition-duration:.09s}
 #inspect button.hidden,#inspect button[hidden]{display:none!important}
@@ -1759,6 +1759,7 @@ body:has(:is(#set-modal,#guide-modal,#photo-modal,#mp-modal,#voice-modal):not(.h
     <div class="i-head"><h2 id="i-title" class="serif"></h2><div id="i-date"></div></div>
     <div class="i-tools">
       <button type="button" id="i-sound" class="hidden" aria-label="Дууг нээх"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.400L12 18.400V5.600L7.400 9.500z"/><path class="s-on" d="M15.400 9.200a4 4 0 0 1 0 5.600M18 6.600a7.700 7.700 0 0 1 0 10.800"/><path class="s-off" d="M15.800 9.600l4.800 4.800M20.600 9.600l-4.800 4.800"/></svg></button>
+      <input type="range" class="film-vol" id="i-vol" min="0" max="100" step="1" value="60" aria-label="Бичлэгийн дууны чанга, сул">
       <button type="button" id="i-zoom" aria-label="Томруулах"><svg viewBox="0 0 24 24"><path d="M14.500 4.500h5v5M9.500 19.500h-5v-5M19.500 4.500l-6 6M4.500 19.500l6-6"/></svg></button>
     </div>
     <p id="i-desc"></p>
@@ -1771,7 +1772,7 @@ body:has(:is(#set-modal,#guide-modal,#photo-modal,#mp-modal,#voice-modal):not(.h
 </div>
 <div id="img-zoom-ov" class="hidden" role="dialog" aria-modal="true" aria-label="Томруулсан зураг">
   <img id="img-zoom-el" alt="" hidden>
-  <video id="img-zoom-vid" controls playsinline hidden></video>
+  <video id="img-zoom-vid" controls playsinline crossorigin="anonymous" hidden></video>
   <button type="button" id="img-zoom-close" aria-label="Хаах">×</button>
 </div>
 
@@ -1915,7 +1916,7 @@ body:has(:is(#set-modal,#guide-modal,#photo-modal,#mp-modal,#voice-modal):not(.h
         </select>
         <div class="cn-vol-wrap">
           <button type="button" class="cn-btn" id="cn-mute" title="Дуу хаах / нээх"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
-          <input type="range" class="cn-range cn-vol" id="cn-vol" min="0" max="1" step="0.02" value="0.85" aria-label="Дууны чанга сул">
+          <input type="range" class="cn-range cn-vol" id="cn-vol" min="0" max="1" step="0.02" value="0.5" aria-label="Дууны чанга сул">
         </div>
         <button type="button" class="cn-btn on" id="cn-loop" title="Давтаж тоглуулах"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
         <button type="button" class="cn-btn" id="cn-focus" title="Томоор төвлөрч үзэх">Томоор</button>
@@ -3290,6 +3291,79 @@ function createFeel(adapter = {}) {
   }
 
   return { film, beat, note, paper, hold, opening, letter, tell, ending, reply, destroy() { [...alive].forEach(stop => stop()); alive.clear(); gone.abort(); gone = new AbortController(); } };
+}
+
+/**
+ * The sound of the clips: one level for all of them, kept on this device. A clip starts well below full, and a slider makes it louder or softer.
+ * iPhone and iPad ignore video.volume, so there a clip goes through a gain of its own audio context, but only once it is known to be readable
+ * (a clip from another address without CORS would fall silent). `muted` stays the on/off switch everywhere.
+ */
+function createFilmSound({ start = 0.6, key = "lamour-film-volume" } = {}) {
+  let level = start, ctx = null;
+  try { const kept = parseFloat(localStorage.getItem(key)); if (kept > 0 && kept <= 1) level = kept; } catch { /* private window */ }
+  const probe = document.createElement("video"); probe.volume = 0.5;
+  const fixed = probe.volume !== 0.5, clips = new WeakMap(), sliders = [];
+  const wake = () => { if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); };
+  if (fixed) {
+    for (const name of ["touchend", "pointerup", "click"]) addEventListener(name, wake, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+  }
+  if (!document.getElementById("film-vol-css")) {
+    const css = document.createElement("style"), dot = "box-sizing:border-box;width:18px;height:18px;border:0;border-radius:50%;background:#f7e6b8;box-shadow:0 1px 6px rgba(8,3,10,.7)"; css.id = "film-vol-css";
+    const line = "height:4px;border-radius:2px;background:linear-gradient(90deg,#f2dca6 calc(9px + (100% - 18px)*var(--v,.6)),rgba(248,236,220,.34) 0);box-shadow:0 0 5px rgba(8,3,10,.55)";
+    css.textContent = `.film-vol{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:0 1 124px;width:124px;min-width:60px;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none;pointer-events:auto}
+.film-vol::-webkit-slider-runnable-track{${line}}.film-vol::-moz-range-track{${line}}
+.film-vol::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-7px;${dot}}.film-vol::-moz-range-thumb{${dot}}
+.film-vol:focus{outline:none}.film-vol:focus-visible{outline:2px solid #f2dca6;outline-offset:-6px;border-radius:12px}
+.film-vol:disabled{opacity:.4}:is(.hidden,[hidden])+.film-vol{display:none}`;
+    document.head.append(css);
+  }
+  const readable = el => el.readyState > 0 && (el.crossOrigin === "anonymous" || /^(blob|data):/.test(el.currentSrc || el.src));
+  /** The loudness of one clip, 0 to 1. */
+  function put(el, loud) {
+    if (!fixed) { if (el.volume !== loud) el.volume = loud; return; }
+    let clip = clips.get(el);
+    if (!clip) {
+      clips.set(el, clip = { loud, gain: null, set() { if (this.gain) this.gain.gain.value = el.muted ? 0 : this.loud; else this.wire(); }, wire() {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx ??= new AC();
+        if (ctx.state !== "running") { ctx.resume().then(() => { if (!this.gain && ctx.state === "running") this.wire(); }, () => {}); return; }
+        if (!readable(el)) return;
+        try { const from = ctx.createMediaElementSource(el), gain = ctx.createGain(); from.connect(gain).connect(ctx.destination); this.gain = gain; this.set(); } catch { this.wire = () => {}; }
+      } });
+      for (const name of ["volumechange", "loadedmetadata", "playing"]) el.addEventListener(name, () => clip.set());
+    }
+    clip.loud = loud; clip.set();
+  }
+  const own = el => put(el, level * level); // the ear hears the square of the slider as an even step
+  function sync() {
+    for (const { range, clip } of sliders) {
+      const el = clip(), v = el && !el.muted ? level : 0;
+      range.value = String(Math.round(v * 100)); range.style.setProperty("--v", String(v)); range.setAttribute("aria-valuetext", Math.round(v * 100) + "%");
+    }
+  }
+  return {
+    fixed, put, sync,
+    /** A clip begins: heard at the kept level, unless silence is wanted. */
+    begin(el, heard = true) { el.muted = !heard || !level; own(el); sync(); },
+    /** The speaker button. Returns whether the clip is heard now. */
+    toggle(el) { const heard = el.muted || !level; if (heard && !level) level = start; el.muted = !heard; own(el); sync(); return heard; },
+    /** An <input type="range" min="0" max="100"> for the clip that clip() names. */
+    slider(range, clip, moved) {
+      let ran = false;
+      sliders.push({ range, clip });
+      range.addEventListener("input", () => {
+        const el = clip(); level = range.value / 100;
+        if (level) try { localStorage.setItem(key, String(level)); } catch { /* private window */ }
+        if (el) { ran ||= !el.paused; el.muted = !level; own(el); }
+        sync(); moved?.(el);
+      });
+      range.addEventListener("change", () => { const el = clip(); if (ran && el?.paused) el.play().catch(() => {}); ran = false; }); // a phone may stop a clip that gets its sound back under a moving finger
+      for (const name of ["pointerdown", "touchstart", "touchmove"]) range.addEventListener(name, e => e.stopPropagation(), { passive: true }); // the finger moves the slider, not the photo
+      range.addEventListener("keydown", e => { if (e.key !== "Escape" && e.key !== "Tab") e.stopPropagation(); });
+      sync();
+    }
+  };
 }
 // This bridge is inlined into each template so exported HTML still works on its own.
 function createMuseumHost(tier, embedded) {
@@ -7809,9 +7883,10 @@ async function handleUpload(i, file) {
 }
 /* ---------- terrace screen: the couple's own film on the Moon Terrace monument ---------- */
 const FILM_MAX_MB = 60;
+const filmSound = createFilmSound();
 const Film = {
     m: null, ver: 0, screen: null, _t: 0, _k: 1,
-    list: [], idx: -1, vol: 0.85, muted: false, rate: 1, loop: true,
+    list: [], idx: -1, vol: 0.5, muted: false, rate: 1, loop: true,
     userPaused: false, seeking: false, focus: false, uiOpen: false, mini: false, _bound: false,
     fmtTime(s) {
         if (!Number.isFinite(s) || s < 0) return '0:00';
@@ -7886,7 +7961,7 @@ const Film = {
         v.addEventListener('loadeddata', () => { syncFilmDims(); startFilm(); });
         this.userPaused = false;
         v.playbackRate = this.rate;
-        v.volume = this.muted ? 0 : this.vol;
+        filmSound.put(v, this.muted ? 0 : this.vol);
         this.show();
         startFilm();
         if (save) await this.savePlaylist();
@@ -7976,12 +8051,12 @@ const Film = {
     setVolume(v) {
         this.vol = clamp(Number(v), 0, 1);
         if (this.vol > 0 && this.muted) this.muted = false;
-        if (this.m) { this.m.el.muted = this.muted; this.m.el.volume = this.muted ? 0 : this.vol; }
+        if (this.m) { this.m.el.muted = this.muted; filmSound.put(this.m.el, this.muted ? 0 : this.vol); }
         this.syncUI();
     },
     toggleMute() {
         this.muted = !this.muted;
-        if (this.m) { this.m.el.muted = this.muted; this.m.el.volume = this.muted ? 0 : this.vol; }
+        if (this.m) { this.m.el.muted = this.muted; filmSound.put(this.m.el, this.muted ? 0 : this.vol); }
         this.syncUI();
     },
     toggleLoop() {
@@ -8110,7 +8185,7 @@ const Film = {
         const att = this.focus ? 1 : clamp(1 - (d - 6) / 11, 0, 1);
         const effVol = this.muted ? 0 : this.vol * att;
         if (effVol > 0 && m.el.muted && !this.muted && navigator.userActivation?.hasBeenActive !== false) m.el.muted = false;
-        m.el.volume = effVol;
+        filmSound.put(m.el, effVol);
         if (m.el.playbackRate !== this.rate) m.el.playbackRate = this.rate;
         const audible = !m.el.paused && !m.el.muted && effVol > 0.01 ? effVol : 0;
         const k = 1 - 0.85 * audible;
@@ -10225,7 +10300,7 @@ function openInspect(li) {
         Insp.frame = ex.idx;
         if (m && m.type === 'video') {
             snd.classList.remove('hidden');
-            try { m.el.currentTime = 0; m.el.muted = false; m.el.volume = 1; m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); updateSoundBtn(); }); } catch (e) { }
+            try { m.el.currentTime = 0; filmSound.begin(m.el); m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); updateSoundBtn(); }); } catch (e) { }
             updateSoundBtn();
         } else snd.classList.add('hidden');
     } else {
@@ -10263,6 +10338,7 @@ function updateSoundBtn() {
     const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (!m || m.type !== 'video') return;
     $('i-sound').classList.toggle('on', !m.el.muted);
     $('i-sound').setAttribute('aria-label', m.el.muted ? 'Дууг нээх' : 'Дууг хаах');
+    filmSound.sync();
 }
 function closeZoomOverlay() { const ov = $('img-zoom-ov'); if (ov) ov.classList.add('hidden'); const zv = $('img-zoom-vid'); if (zv) { try { zv.pause(); } catch {} zv.hidden = true; zv.removeAttribute('src'); } const zi = $('img-zoom-el'); if (zi) { zi.hidden = true; zi.removeAttribute('src'); } Insp.zoom = false; }
 function closeInspect() { closeZoomOverlay();
@@ -12125,7 +12201,7 @@ function syncTourPauseUI() {
     const paused = !!(Tour.on && Tour.paused);
     document.body.classList.toggle('tour-paused', paused);
     $('btn-tour-next').textContent = paused ? 'Үргэлжлүүлэх' : 'Цааш';
-    if ($('i-sound')) $('i-sound').disabled = paused;
+    ['i-sound', 'i-vol'].forEach(id => { if ($(id)) $(id).disabled = paused; });
 }
 function restoreTourAudio(resumePlayback) {
     const pausedSec = Tour._pausedMs ? Math.max(0, (performance.now() - Tour._pausedMs) / 1000) : 0;
@@ -18152,7 +18228,7 @@ function setupUI() {
         if (!f || !f.mediaUrl || !ov) return;
         const zi = $('img-zoom-el'), zv = $('img-zoom-vid');
         if (m && m.type === 'video') {
-            zi.hidden = true; zv.hidden = false; zv.src = f.mediaUrl;
+            zi.hidden = true; zv.hidden = false; zv.src = f.mediaUrl; filmSound.begin(zv, !m.el.muted);
             try { m.el.pause(); zv.play().catch(() => {}); } catch {}
         } else {
             zv.hidden = true; zi.hidden = false; zi.src = f.mediaUrl; zi.alt = f.title || '';
@@ -18164,7 +18240,8 @@ function setupUI() {
     if ($('img-zoom-ov')) $('img-zoom-ov').onclick = (e) => { if (e.target && e.target.id === 'img-zoom-ov') closeZoomOverlay(); };
     $('i-prev').onclick = () => inspectStep(-1);
     $('i-next').onclick = () => inspectStep(1);
-    $('i-sound').onclick = () => { if(isStoryPaused()) return; const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { m.el.muted = !m.el.muted; if (!m.el.muted) m.el.play().catch(() => { }); updateSoundBtn(); } };
+    $('i-sound').onclick = () => { if(isStoryPaused()) return; const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (m && m.type === 'video') { if (filmSound.toggle(m.el)) m.el.play().catch(() => { }); updateSoundBtn(); } };
+    filmSound.slider($('i-vol'), () => { const m = Insp.frame >= 0 ? media[Insp.frame] : null; return m && m.type === 'video' ? m.el : null; }, updateSoundBtn);
     $('letter').addEventListener('click', e => { if (e.target.id === 'letter' && !Tour.on) closeLetter(); });
     $('prompt-btn').onclick = () => doInteract(curInter);
     let _lastActT = 0;

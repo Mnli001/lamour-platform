@@ -140,7 +140,7 @@ function MemorySheet({ idx, frame, local, pct, onFile, onRemove, onChange, onClo
         {src && (
           <div className="relative">
             {isVideo ? (
-              <video key={src} src={`${src}#t=0.1`} controls playsInline preload="metadata" className={media} />
+              <video key={src} src={`${src}#t=0.1`} controls playsInline preload="metadata" className={media} onLoadedMetadata={(e) => { e.currentTarget.volume = 0.36; }} />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={src} alt={own.title || "Сонгосон зураг"} className={media} />
