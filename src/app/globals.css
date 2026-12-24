@@ -262,6 +262,42 @@ html {
   background: rgba(82, 50, 22, 0.55);
   box-shadow: 0 0 34px -10px rgba(255, 184, 92, 0.55);
 }
+/* Couple or friends: one light that slides under the chosen word */
+.bond {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(242, 220, 166, 0.32);
+  background: rgba(10, 3, 6, 0.6);
+}
+.bond::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px 50% 4px 4px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #efdcab 0%, #d3ae63 100%);
+  box-shadow: 0 0 26px -6px rgba(255, 196, 110, 0.75);
+  transition: transform 0.42s var(--ease-curtain);
+}
+.bond[data-bond="friends"]::before { transform: translateX(100%); }
+.bond button {
+  min-height: 2.75rem;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-ivory);
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+.bond button[aria-checked="true"] { color: var(--color-ink); }
+.bond button:disabled { opacity: 0.45; cursor: not-allowed; }
+.bond button:focus-visible { outline: 2px solid var(--color-gilt-hi); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .bond::before { transition: none; } }
+
 .choice-missed { border-color: rgba(242, 220, 166, 0.75); }
 
 /* A quiet closed row: what it is on the left, its value on the right */
@@ -697,6 +733,11 @@ html {
 /* ---------- Paying ---------- */
 .pay-foot { padding-top: 1.5rem; }
 @media (max-width: 1023px) { .pay-foot { position: sticky; bottom: 0; z-index: 5; padding-bottom: max(0.875rem, env(safe-area-inset-bottom)); background: linear-gradient(to top, #120509 82%, rgba(18, 5, 9, 0)); } }
+
+/* ---------- A word to us ---------- */
+.feedback-spot { right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); }
+/* a page whose lower edge is taken on phones: across from the logo, and it scrolls away with it */
+@media (max-width: 1023px) { .feedback-spot[data-up] { position: absolute; top: max(0.25rem, env(safe-area-inset-top)); bottom: auto; } }
 
 /* ---------- Studio notices ---------- */
 @keyframes toastIn {

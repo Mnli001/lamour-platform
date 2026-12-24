@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { clearTry, loadCheck, openPaymentKey, saveCheck } from "@/lib/demo-storage";
-import { giftMarks, giftPeople } from "@/lib/feel.mjs";
+import { nameLabels } from "@/lib/couple-names";
+import { arePals, giftMarks, giftPeople } from "@/lib/feel.mjs";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 import type { MuseumData, Role } from "@/lib/schema";
 import { editLink } from "@/lib/studio-storage";
@@ -215,7 +216,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
           allowFullScreen
         />
       </div>
-      <NightCurtain line={token ? `${to && !sample ? to : "Хайртай хүн чинь"} үүнийг ингэж харна.` : ""} lifted={ready} />
+      <NightCurtain line={token ? `${to && !sample ? to : arePals(shown) ? "Найз чинь" : "Хайртай хүн чинь"} үүнийг ингэж харна.` : ""} lifted={ready} />
 
       {/* Below the museum, never over it. Its place is kept from the start, so the museum does not jump when it slides in. */}
       <div className={`relative z-10 shrink-0 bg-wall ${bar ? "" : "overflow-hidden"}`}>
@@ -310,6 +311,8 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
 /** Before paying: the things the quick demo filled in by itself, which the recipient will read. */
 function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string; onDone: (d: MuseumData) => void }) {
   const [written] = useState(() => loadCheck(draft.id, draft.letter));
+  const pals = arePals(draft);
+  const label = nameLabels(draft.bond, draft.tier);
   const sample = draft.him === DEFAULTS.him && draft.her === DEFAULTS.her;
   const [him, setHim] = useState(written?.him ?? (sample ? "" : draft.him));
   const [her, setHer] = useState(written?.her ?? (sample ? "" : draft.her));
@@ -359,21 +362,22 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
     <form onSubmit={submit} className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm text-blush">
-          Залуугийн нэр
+          {label.him}
           <input value={him} onChange={(e) => setHim(e.target.value)} required maxLength={24} autoComplete="off" className="field mt-1.5" />
         </label>
         <label className="block text-sm text-blush">
-          Бүсгүйн нэр
+          {label.her}
           <input value={her} onChange={(e) => setHer(e.target.value)} required maxLength={24} autoComplete="off" className="field mt-1.5" />
         </label>
       </div>
-      <GiverQuestion him={him} her={her} value={giver} onChange={setGiver} />
+      <GiverQuestion anyone={pals && draft.tier === "1d"} him={him} her={her} value={giver} onChange={setGiver} />
       <label className="block text-sm text-blush">
-        Хэзээнээс хамт вэ?
+        {pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}
         <input type="date" value={start} max={today || undefined} onChange={(e) => setStart(e.target.value)} required className="field mt-1.5" />
         <span className="mt-1.5 block text-[13px] leading-snug text-mute">Музейд хамт байсан өдрийг чинь эндээс тоолно.</span>
       </label>
       <LetterField
+        pals={pals}
         value={letter}
         onChange={(text) => {
           setLetter(text);

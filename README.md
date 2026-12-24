@@ -37,7 +37,7 @@ Studio нь iframe-ийг `/templates/2d.html?preview=1` гэх мэт хаяг�
 
 ## Сан ба шалгалт
 
-Шинэ Supabase төслийн SQL Editor-т `supabase/schema.sql`, дараа нь `supabase/migrations/` доторх `003`-аас `015` хүртэлх файлыг дугаарын дарааллаар, тус бүрийг нэг удаа ажиллуулна. JSON сангаас шилжүүлэхдээ `node scripts/migrate-json-to-postgres.mjs <db.json>` (dry run), дараа нь `--out <хавтас>` нэмж `migrate.sql`, `rollback.sql` үүсгэнэ. Production нь Supabase-гүй бол `LAMOUR_STORAGE=json` тохируулаагүй тохиолдолд өгөгдөл үйлчлэхээс татгалзана. Төлбөр баталгаажуулалт ба сунгалт `confirm_payment()` функцээр нэг транзакцид явна. Ноорог, нэхэмжлэл, нийтэлсэн хувилбар тусдаа хадгалагдана. Төлбөр баталгаажсан ижил багцын нэхэмжлэлээр л бэлгийг нийтэлнэ.
+Шинэ Supabase төслийн SQL Editor-т `supabase/schema.sql`, дараа нь `supabase/migrations/` доторх `003`-аас `016` хүртэлх файлыг дугаарын дарааллаар, тус бүрийг нэг удаа ажиллуулна. JSON сангаас шилжүүлэхдээ `node scripts/migrate-json-to-postgres.mjs <db.json>` (dry run), дараа нь `--out <хавтас>` нэмж `migrate.sql`, `rollback.sql` үүсгэнэ. Production нь Supabase-гүй бол `LAMOUR_STORAGE=json` тохируулаагүй тохиолдолд өгөгдөл үйлчлэхээс татгалзана. Төлбөр баталгаажуулалт ба сунгалт `confirm_payment()` функцээр нэг транзакцид явна. Ноорог, нэхэмжлэл, нийтэлсэн хувилбар тусдаа хадгалагдана. Төлбөр баталгаажсан ижил багцын нэхэмжлэлээр л бэлгийг нийтэлнэ.
 
 ```sh
 npm test

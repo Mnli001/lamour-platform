@@ -753,6 +753,7 @@ function matchesMuseumContract(data) {
   if (!textFields(data, ["id", "slug", "him", "her", "start", "letter"])) return false;
   if (data.v !== 2 || !/^[\w-]{1,64}$/.test(data.id) || ["__proto__", "constructor", "prototype"].includes(data.id) || !TIERS.includes(data.tier)) return false;
   if (data.slug !== "" && !isGiftSlug(data.slug)) return false;
+  if (data.bond !== undefined && !["couple", "friends"].includes(data.bond)) return false; // no bond: a couple, as in every gift before friends
   if (!["him", "her"].includes(data.creatorRole) || typeof data.giftMode !== "boolean") return false;
   if (!record(data.look) || !Object.entries(LOOK_LIMITS).every(([key, limit]) =>
     Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit)) return false;
@@ -779,9 +780,17 @@ function matchesMuseumContract(data) {
    and the landing hero imports it, so the couple's names look the same everywhere they appear in the sky. */
 
 /**
- * @typedef {{ font?: string, maxStars?: number, reduced?: boolean, maxSize?: number, centerY?: number, padX?: number, onFormed?: () => void }} StarOptions
+ * @typedef {{ font?: string, maxStars?: number, reduced?: boolean, maxSize?: number, centerY?: number, padX?: number, star?: () => boolean, onFormed?: () => void }} StarOptions
  * font: CSS family for the lettering. centerY: 0..1 height of the names inside the canvas. maxSize: largest letter size in px.
  */
+
+/** One point on the line of a heart, or of a star for two friends. t goes once round (0..2π); the shape is about 32 wide, and up is minus.
+ * @param {number} t @param {boolean} [star] @returns {[number, number]} */
+function skyShape(t, star = false) {
+  if (!star) return [16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))];
+  const u = ((t / (Math.PI * 2)) % 1 + 1) % 1 * 10, i = Math.floor(u), f = u - i, tip = k => { const r = k % 2 ? 7.4 : 17, a = k * Math.PI / 5; return [Math.sin(a) * r, -Math.cos(a) * r]; }, a = tip(i), b = tip(i + 1);
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
 
 /** @param {HTMLCanvasElement} canvas @param {StarOptions} [options] */
 function createStarNames(canvas, options = {}) {
@@ -841,7 +850,7 @@ function createStarNames(canvas, options = {}) {
 
   /* A heart of stars: most of them on the line, evenly spaced, the rest thinning out towards the middle. */
   function heartPoints({ centerY = 0.42, size = Math.min(W * 0.52, H * 0.34) } = {}) {
-    const at = t => [16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) - 2.5];
+    const star = Boolean(options.star?.()), at = t => { const [x, y] = skyShape(t, star); return [x, star ? y : y - 2.5]; };
     const k = size / 32, line = [], long = [0];
     for (let i = 0; i <= 720; i++) { line.push(at(i / 720 * TAU)); if (i) long.push(long[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); }
     const n = Math.min(options.maxStars || (W < 640 ? 620 : 1300), Math.round(size * 2.3)), rim = Math.round(n * 0.7), pts = [];
@@ -879,7 +888,7 @@ function createStarNames(canvas, options = {}) {
     const n = Math.round((W < 640 ? 96 : 150) * Math.min(1.3, scale)), k = (Math.random() * FIRE.length) | 0, k2 = (k + 1) % FIRE.length;
     for (let i = 0; i < n; i++) {
       let vx, vy;
-      if (heart) { const t = i / n * TAU, f = rnd(0.94, 1.05); vx = Math.pow(Math.sin(t), 3) * 150 * scale * f; vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 * 150 * scale * f; }
+      if (heart) { const t = i / n * TAU, f = rnd(0.94, 1.05), p = skyShape(t, Boolean(options.star?.())); vx = p[0] / 16 * 150 * scale * f; vy = p[1] / 16 * 150 * scale * f; }
       else { const a = rnd(0, TAU), v = 160 * scale * Math.sqrt(Math.random()); vx = Math.cos(a) * v; vy = Math.sin(a) * v; }
       sparks.push({ x, y, vx, vy, t: 0, life: rnd(1.4, 2.4), r: rnd(1.5, 3.1) * (W < 640 ? 0.85 : 1.15), k: i % 4 ? k : k2 });
     }
@@ -978,6 +987,57 @@ function giftPeople(data, flipped = false) {
   return { to: name(toRole), from: name(toRole === "him" ? "her" : "him"), toRole };
 }
 
+/** Two friends, not a couple. A gift without a bond is a couple's: that is what every gift was before.
+ * @param {{ bond?: string } | null | undefined} data */
+function arePals(data) { return data?.bond === "friends"; }
+
+/** The first line of a letter that greets nobody by itself.
+ * @param {string} to @param {boolean} [pals] */
+function dearLine(to, pals = false) { return pals ? `Миний найз ${to},` : `Хайрт ${to} минь,`; }
+
+/** Our own words for a couple, said for two friends. Only for what we wrote: never for a letter, a title or a message of theirs.
+ * @param {string} text */
+function palWords(text) {
+  const like = (from, to) => from.length > 1 && from === from.toUpperCase() ? to.toUpperCase() : from[0] === from[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to, end = "(?![а-яёөү])";
+  const rules = [
+    [/хайрын баярын мэнд/gi, "баярын мэнд"], [/хайрын 3 эрх/gi, "найзын 3 эрх"], [/кино ба тэврэлт/gi, "кино ба попкорн"], [/нэг хөнжил дор чиний дуртай киног үзнэ/gi, "чиний дуртай киног хамт үзнэ"], [/хайрын аялгуу/gi, "дотно аялгуу"], [/хайрын музей/gi, "дурсамжийн музей"], [/хайрын үндсэн ордон/gi, "дурсамжийн ордон"],
+    [/хайрын (?=захид|дурсамж|ахиц)/gi, ""], [/хайрын ордон/gi, "дурсамжийн ордон"], [/хайрын/gi, "нөхөрлөлийн"], [/бидний хайр(?![а-яёөү])/gi, "бидний нөхөрлөл"],
+    [/чамдаа маш их хайртай шүү/gi, "чам шиг найзтай болохоор мундаг байна"], [/(би ч бас чамдаа|чамд дэндүү|би чамд) хайртай/gi, "чи миний хамгийн сайн найз"], [/хайртай шүү/gi, "мундаг найз шүү"],
+    [/хайрт(?!ай(?:[^а-яёөү]|$))/gi, "найз"], [new RegExp("хайраа" + end, "gi"), "найзаа"],
+    [/хосын төрх/gi, "хоёрын төрх"], [/хосын нэрээр/gi, "хоёрын нэрээр"], [/хосын/gi, "хамтын"], [/хос —/gi, "хоёр найз —"], [/хос (?=хөдөлгөөн)/gi, "хамтын "],
+    [/онцгой болзооны/gi, "онцгой уулзалтын"], [/болзооны/gi, "зугаалгын"], [/болзоогоо/gi, "зугаалгаа"], [/болзоо/gi, "зугаалга"], [/болзох/gi, "зугаалах"],
+    [/вальс бүжиглэ/gi, "бүжиглэ"], [/вальс эргэ/gi, "хамт бүжиглэ"], [/вальс/gi, "бүжиг"], [/романтик (?=цэцэрлэг)/gi, "гэрэлт "], [/романтик (?=оройн зоог|хөгжмийн)/gi, "хамтын "], [/романтик/gi, "хөгжилтэй"], [/улаан сарнай/gi, "шар сарнай"],
+    [new RegExp("(?:өвдөг сөхрөн гар|өлмий дээр|гарыг (?:нь|минь)|өндийж|гар) үнсэх" + end, "gi"), "алга цохих"], [/тэврэх, хөтлөх, үнсэх/gi, "алга цохих, мөрөөр нь тэврэх, хамт инээх"], [new RegExp("үнсэх" + end, "gi"), "алга цохих"], [/үнсэлт/gi, "алга цохилт"],
+    [/зүрх зур/gi, "од зур"], [/гэрлээр нэхсэн сарнайн баглаа/gi, "гэрлээр нэхсэн алтанзул цэцгийн баглаа"], [/гараас нь атгах/gi, "хамт алхах"], [/гар гараасаа хөтлөөд/gi, "зэрэгцээд"], [/гар хөтлөлцөн/gi, "гараа барилцан"], [/тэврэлтийн онцгой/gi, "хөгжилтэй онцгой"], [/тэврэлдэнэ/gi, "инээлдэнэ"],
+    [/хөтлөлцөөд|хөтлөлцөж/gi, "зэрэгцээд"], [/хөтлөлцөн[өэ]/gi, "зэрэгцэнэ"]
+  ];
+  let out = String(text ?? "");
+  for (const [find, say] of rules) out = out.replace(find, (hit, ...rest) => {
+    if (say) return like(hit, say);
+    const next = rest.at(-1)[rest.at(-2) + hit.length] || ""; // the word that is left takes the capital letter
+    return hit[0] === hit[0].toUpperCase() && next ? "\u0001" : "";
+  }).replace(/\u0001(.)/g, (_, c) => c.toUpperCase());
+  return out;
+}
+
+/** The words that stand in the page itself. Read once, before anything of the two people is written into it; then said either way.
+ * @param {ParentNode} root */
+function createPalPage(root) {
+  const found = [], look = (at, own, words) => { if (/[а-яёөү]/i.test(words)) { const said = palWords(words); if (said !== words) found.push({ at, own, words, said }); } };
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let el = walk.nextNode(); el; el = walk.nextNode()) {
+    if (el.nodeType === 3) { if (!/^(SCRIPT|STYLE|TEXTAREA)$/.test(el.parentElement?.tagName || "")) look(el, "", el.data); }
+    else for (const name of ["aria-label", "title", "placeholder"]) if (el.hasAttribute(name)) look(el, name, el.getAttribute(name));
+  }
+  return { /** @param {boolean} pals */ set(pals) {
+    for (const { at, own, words, said } of found) { // a line that says something else by now is left alone
+      const now = own ? at.getAttribute(own) : at.data, next = pals ? said : words;
+      if (now !== (pals ? words : said)) continue;
+      if (own) at.setAttribute(own, next); else at.data = next;
+    }
+  } };
+}
+
 /** Whole calendar days since the first day, counted by the phone's own midnight. null: no day, a wrong one, or one still ahead.
  * @param {string} start "2024-12-01" @returns {number | null} */
 function dayCount(start, now = new Date()) {
@@ -1053,7 +1113,7 @@ function letterParts(letter, to, from) {
     const end = "(?:г?[аэоө]{2}(?:с\\p{L}{0,3})?|г?ийн|ын|ны?|ний|[дт](?:[аэоө]{2})?|т[аэоө]й|х[аэоө]н)?";
     return new RegExp(`(?:^|[^\\p{L}])${who}${end}(?!\\p{L})`, "u").test(part.replace(/(^|[^\p{L}])одоо(?!\p{L})/gu, "$1 ")); // no look-behind: an iPhone before iOS 16.4 could not read the page at all
   };
-  const greeted = /^[^\p{L}]*(хайрт|миний|сайн уу|сайн байна уу|(hi|hello)(?!\p{L}))|^(?:.{0,30}?[^\p{L}])?минь\s*[,!.…:\n]/su.test(text);
+  const greeted = /^[^\p{L}]*(хайрт|найз|миний|сайн уу|сайн байна уу|(hi|hello)(?!\p{L}))|^(?:.{0,30}?[^\p{L}])?минь\s*[,!.…:\n]/su.test(text);
   return {
     greet: Boolean(text && to && !greeted && !has(text.slice(0, 30), to)),
     sign: Boolean(text && from && !has(text.slice(-40), from))
@@ -1079,7 +1139,7 @@ function giftMarks(id) {
 /**
  * @typedef {{ ctx: BaseAudioContext, out: AudioNode, shift?: number, gain?: number, note: (midi: number, when: number, dur: number, vel: number) => void }} FeelAudio
  * @typedef {{ calm?: boolean, audio?: () => FeelAudio | null, unlock?: () => void, hush?: (level: number, ms: number) => void,
- *   busy?: () => boolean, serif?: string, palace?: string, hint?: string, touch?: string }} FeelAdapter
+ *   busy?: () => boolean, pals?: () => boolean, serif?: string, palace?: string, hint?: string, touch?: string }} FeelAdapter
  * serif: the template's lettering family. palace: address of the tall picture of this gift's world, opened, for the reply.
  * hint, touch: what the hand is asked to do, written under the light and read aloud.
  * unlock() can be called twice for one touch and must keep a sound the visitor has switched off, off.
@@ -1088,7 +1148,7 @@ function giftMarks(id) {
 /** @param {FeelAdapter} [adapter] */
 function createFeel(adapter = {}) {
   const app = {
-    calm: false, audio: () => null, unlock() {}, hush() {}, busy: () => false,
+    calm: false, audio: () => null, unlock() {}, hush() {}, busy: () => false, pals: () => false,
     serif: 'Georgia, "Times New Roman", serif', palace: "/hero/palace-tall-lit.webp?v=1", hint: "Гэрлийг нь чи асаагаарай.", touch: "Гэрэл асаах", ...adapter
   };
   const calm = app.calm, alive = new Set(), fading = new WeakMap(), latest = {};
@@ -1482,7 +1542,7 @@ function createFeel(adapter = {}) {
   /* The seal, when the template gives an empty box for it. */
   function wax(box) {
     const edge = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2, r = 46 + 1.7 * Math.sin(3 * a + 1) + 1.3 * Math.sin(5 * a + 2.4) + 0.7 * Math.sin(9 * a); return `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`; }).join("L");
-    const heart = "M50 68C36 58 31 50 31 43.5C31 37 36 33 41 33C45 33 48.3 35.4 50 39C51.700 35.400 55 33 59 33C64 33 69 37 69 43.500C69 50 64 58 50 68Z";
+    const heart = app.pals() ? "M50 31L55.2 43.9L69 44.8L58.4 53.7L61.8 67.2L50 59.8L38.2 67.2L41.6 53.7L31 44.8L44.8 43.9Z" : "M50 68C36 58 31 50 31 43.5C31 37 36 33 41 33C45 33 48.3 35.4 50 39C51.700 35.400 55 33 59 33C64 33 69 37 69 43.500C69 50 64 58 50 68Z";
     const over = tag("p", "fl-over", "Чамд бичсэн захидал"), seal = tag("button", "fl-wax"), under = tag("p", "fl-under", "Лацан дээр хуруугаа тавиарай.");
     seal.setAttribute("aria-label", "Захидлыг нээх");
     seal.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="fl-wax" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#c2455c"/><stop offset=".42" stop-color="#8e1f34"/><stop offset="1" stop-color="#560d1d"/></radialGradient><radialGradient id="fl-dip" cx=".6" cy=".7" r=".8"><stop offset="0" stop-color="#9d2a40"/><stop offset="1" stop-color="#6d1426"/></radialGradient></defs><path d="M${edge}Z" fill="#1c0410" opacity=".45" transform="translate(0 4)"/><path d="M${edge}Z" fill="url(#fl-wax)"/><circle cx="50" cy="50" r="34.500" fill="url(#fl-dip)"/><circle cx="50" cy="50" r="34.500" fill="none" stroke="#4c0a18" stroke-opacity=".55" stroke-width="1.600"/><circle cx="50.400" cy="50.700" r="35.300" fill="none" stroke="#e88b9b" stroke-opacity=".35" stroke-width=".8"/><path d="${heart}" fill="#4c0a18" opacity=".6" transform="translate(-.7 -.9)"/><path d="${heart}" fill="#e88b9b" opacity=".5" transform="translate(.8 1)"/><path d="${heart}" fill="#93233a"/></svg>`;
@@ -1495,7 +1555,7 @@ function createFeel(adapter = {}) {
     const t = timeline(), off = new AbortController(), { to = "", from = "" } = people || {}, parts = letterParts(text, to, from);
     let press = null, voice = null, opened = false, closed = false;
     const put = (el, words, on) => { if (!el) return; el.textContent = words; el.classList.toggle("fl-off", !on); };
-    put(greet, `Хайрт ${to} минь,`, parts.greet); put(sign, from, parts.sign); put(close, text.trim() ? "Уншлаа" : "Сонслоо", true); put(reveal, "Бүгдийг харах", true); reveal?.classList.add("fl-reveal");
+    put(greet, dearLine(to, app.pals()), parts.greet); put(sign, from, parts.sign); put(close, text.trim() ? "Уншлаа" : "Сонслоо", true); put(reveal, "Бүгдийг харах", true); reveal?.classList.add("fl-reveal");
     body.replaceChildren(); body.classList.add("fl-letter"); if (reveal) fade(reveal, false);
     const stop = () => { if (!alive.delete(stop)) return; t.end(); off.abort(); press?.destroy(); voice?.stop(); if (opened && !closed) app.hush(1, 600); };
     begin("letter", stop);
@@ -1548,7 +1608,7 @@ function createFeel(adapter = {}) {
     let shown = false, early = true, resting = null, stars = null; const skies = new Set();
     days.setAttribute("role", "status"); acts.append(row); foot.append(shade, days, acts); el.append(veil, sky, foot);
     [days, shade, acts].forEach(x => fade(x, false)); fade(veil, false); fade(veil, true, 900);
-    const makeStars = (canvas, reduced) => { try { const made = createStarNames(canvas, { ...look, reduced }); skies.add(made); return made; } catch { return null; } };
+    const makeStars = (canvas, reduced) => { try { const made = createStarNames(canvas, { ...look, reduced, star: () => app.pals() }); skies.add(made); return made; } catch { return null; } };
     const stop = () => { if (!alive.delete(stop)) return; t.end(); off.abort(); skies.forEach(x => x.destroy()); el.remove(); };
     const leave = then => { fade(el, false, 500); t.after(500, stop); latest.ending = null; then?.(); };
     const button = (cls, text, fn) => { const b = tag("button", cls, text); b.addEventListener("click", single(fn), { signal: off.signal }); return b; };
@@ -2034,6 +2094,7 @@ function normalizeData(b) {
     if (b.giftMode) ['him', 'her', 'start'].forEach(k => { if (b[k] === '') d[k] = ''; }); // what the giver left empty is not filled in for them
     d.updatedAt = b.updatedAt || 0;
     d.giftMode = !!b.giftMode;
+    if (arePals(b)) d.bond = 'friends';
     if (b.theme === 'classic' || b.theme === 'newyear' || b.theme === 'valentine') d.theme = b.theme;
     if (isGiftSlug(b.slug)) d.slug = b.slug;
     if (Array.isArray(b.frames)) b.frames.slice(0, 12).forEach((frame, i) => {
@@ -2062,6 +2123,10 @@ const NY_YEAR = String(new Date().getFullYear() + (new Date().getMonth() >= 6 ? 
 const storedTheme = () => data.theme || 'newyear';
 const themeOf = () => { const t = storedTheme(); return t === 'newyear' && !NY_SEASON ? 'classic' : t; };
 const media = [];               // per frame: {type, blob, url, el, w, h, dur}
+/* Two friends or a couple: our own sentences go through tongue(); what the two of them wrote never does. */
+const pals = () => arePals(data);
+const tongue = words => pals() ? palWords(words) : words;
+const palPage = createPalPage(document.documentElement);
 const mediaLoadQueue = [];
 const coupleNames = () => data.giftMode ? [data.him, data.her].filter(Boolean).join(' & ') : `${data.him || '...'} & ${data.her || '...'}`;
 const daysTogether = () => dayCount(data.start); // null: no first day, a wrong one or one still ahead
@@ -2190,6 +2255,10 @@ function drawHeartPath(ctx, x, y, s) {
     ctx.beginPath(); ctx.moveTo(x, y + s * 0.9);
     ctx.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.9, y - s * 1.35, x, y - s * 0.55);
     ctx.bezierCurveTo(x + s * 0.9, y - s * 1.35, x + s * 1.6, y - s * 0.2, x, y + s * 0.9);
+}
+
+function drawStarPath(ctx, x, y, s, turn = 0) {
+    ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2 + Math.sin(turn) * 0.4, r = i % 2 ? s * 0.48 : s; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath();
 }
 
 /* ---- Paintings ---- */
@@ -2498,7 +2567,7 @@ const Audio = {
             for (let guard = 0; guard < 8; guard++) {
                 const tt = now + (this.waltzK * this.BEAT - tau);
                 if (tt > ahead) break;
-                if (tt > now - 0.05) this.waltzBeat(this.waltzK, Math.max(now, tt));
+                if (tt > now - 0.05 && !Jukebox2D.playing) this.waltzBeat(this.waltzK, Math.max(now, tt)); // a record they put on is what they dance to
                 this.waltzK++;
             }
             return;
@@ -2533,11 +2602,11 @@ const Audio = {
             if (loop % 2 === 1) this.piano(n[1] + 12, t + 0.02, n[2] * B, 0.18);
         });
     },
-    startWaltz(tauNow) { Hush.wake(); this.mode = 'waltz'; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true); },
+    startWaltz(tauNow) { Hush.wake(); this.mode = 'waltz'; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true, 'waltz'); },
     stopWaltz() {
         this.mode = 'ambient';
         if (this.ctx) { this.ambStep = Math.ceil(this.ambStep / 8) * 8; this.ambNext = this.ctx.currentTime + 0.5; }
-        Music.duck(false);
+        Music.duck(false, 'waltz');
     },
     step(heel, vol) {
         if (!this.enabled || !this.ctx || vol < 0.005) return;
@@ -2554,6 +2623,13 @@ const Audio = {
         if (!this.enabled || !this.ctx || early() || hushed()) return;
         const t = this.ctx.currentTime;
         [83, 88, 91].forEach((m, i) => this.piano(m, t + i * 0.08, 1.2, 0.28));
+    },
+    clap(loud = 1) { // two palms
+        if (!this.enabled || !this.ctx || hushed()) return;
+        const ctx = this.ctx, t = ctx.currentTime, len = Math.floor(ctx.sampleRate * 0.13), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < len; i++) { const at = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * (Math.exp(-at * 95) + (at > 0.011 ? 0.7 * Math.exp(-(at - 0.011) * 60) : 0)); }
+        const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = b; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.8; g.gain.value = 0.55 * loud;
+        n.connect(f); f.connect(g); g.connect(this.sfx); g.connect(this.verb); n.start(t);
     },
     smooch() {
         if (!this.enabled || !this.ctx) return;
@@ -2683,8 +2759,10 @@ const Music = {
             if (u >= 1) { clearInterval(this.fadeTm); if (done) done(); }
         }, 40);
     },
-    duck(d) {
+    duck(d, who) {
         if (!this.el) return;
+        (this._by || (this._by = new Set()))[d ? 'add' : 'delete'](who); // it comes back only when the last one lets go
+        if (!d && this._by.size) return;
         this.ducked = d;
         if (d) this.fade(0, 700, () => { if (this.ducked) this.el.pause(); });
         else if (this.on && Hush.level) { this.el.volume = 0; const p = this.el.play(); if (p && p.catch) p.catch(() => { }); this.fade(this.vol * Hush.level, 1500); }
@@ -3418,7 +3496,7 @@ function drawMedallion() {
     for (const f of [0.95, 0.8, 0.45]) { ctx.beginPath(); ctx.arc(0, 0, rx * f, 0, TAU); ctx.stroke(); }
     ctx.lineWidth = 1.6;
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * rx * 0.45, Math.sin(a) * rx * 0.45); ctx.lineTo(Math.cos(a) * rx * 0.8, Math.sin(a) * rx * 0.8); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(122,31,56,0.6)'; drawHeartPath(ctx, 0, 0, rx * 0.22); ctx.fill();
+    ctx.fillStyle = 'rgba(122,31,56,0.6)'; if (pals()) drawStarPath(ctx, 0, 0, rx * 0.26); else drawHeartPath(ctx, 0, 0, rx * 0.22); ctx.fill();
     ctx.restore();
 }
 
@@ -4111,7 +4189,7 @@ function nyBurst(sx, y) {
     const c1 = P[(Math.random() * P.length) | 0], c2 = P[(Math.random() * P.length) | 0], heart = themeOf() === 'valentine' ? true : Math.random() < 0.25;
     for (let i = 0; i < 70; i++) {
         let vx, vy; const a = i / 70 * TAU;
-        if (heart) { vx = 16 * Math.pow(Math.sin(a), 3) * 7.5; vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 7.5; }
+        if (heart) { [vx, vy] = skyShape(a, pals()).map(v => v * 7.5); }
         else { const sp = rand(60, 130); vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; }
         const c = i % 3 ? c1 : c2;
         NY.fw.push({ sx, y, vx, vy, life: rand(1.6, 2.4), max: 2.4, c: `${c[0]},${c[1]},${c[2]}` });
@@ -4222,8 +4300,7 @@ const Hanabi = (() => {
             const N = 84;
             for (let i = 0; i < N; i++) {
                 const a = (i / N) * TAU;
-                const hx = 16 * Math.pow(Math.sin(a), 3);
-                const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+                const [hx, hy] = skyShape(a, pals());
                 const s = (R / 17.5) * (0.94 + Math.random() * 0.12);
                 rays.push({
                     dx: hx * s, dy: hy * s, life: 2.9 + Math.random() * 0.7, ph: Math.random() * TAU,
@@ -4232,8 +4309,7 @@ const Hanabi = (() => {
             }
             for (let i = 0; i < 36; i++) {
                 const a = (i / 36) * TAU;
-                const hx = 16 * Math.pow(Math.sin(a), 3);
-                const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+                const [hx, hy] = skyShape(a, pals());
                 const s = (R / 30);
                 core.push({ dx: hx * s, dy: hy * s, life: 2.3, ph: Math.random() * TAU, c: [255, 245, 210] });
             }
@@ -4613,11 +4689,14 @@ function nyDrawSnowfall() {
     }
     ctx.globalAlpha = 1;
 }
+let _jingle = 0;
 function nyJingle() {
     if (!Audio.ctx || !Audio.enabled) return;
-    const B = 0.3, t0 = Audio.ctx.currentTime + 0.1;
+    if (_jingle || Dance.on || Jukebox2D.playing || (Music.mine && !Music.el.paused)) { Audio.chime(); return; } // one tune at a time
+    const B = 0.3, t0 = Audio.ctx.currentTime + 0.5;
     const mel = [[76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4], [77, 1], [77, 1], [77, 1.5], [77, 0.5], [77, 1], [76, 1], [76, 1], [76, 0.5], [76, 0.5], [76, 1], [74, 1], [74, 1], [76, 1], [74, 2], [79, 2]];
     const bass = [[48, 0], [48, 4], [48, 8], [48, 12], [53, 16], [48, 20], [55, 24], [55, 28]];
+    Music.duck(true, 'jingle'); _jingle = setTimeout(() => { _jingle = 0; Music.duck(false, 'jingle'); }, (mel.reduce((n, [, d]) => n + d, 0) * B + 1) * 1000);
     let t = 0; mel.forEach(([m, d]) => { Audio.piano(m, t0 + t * B, d * B * 0.9, 0.55); Audio.piano(m + 12, t0 + t * B + 0.01, d * B * 0.5, 0.12); t += d; });
     bass.forEach(([m, b]) => { Audio.piano(m, t0 + b * B, B * 3.5, 0.32); Audio.piano(m + 7, t0 + b * B + 2 * B, B * 1.5, 0.2); Audio.piano(m + 16, t0 + b * B + 2 * B, B * 1.5, 0.18); });
 }
@@ -4633,7 +4712,7 @@ function nyCelebrate() {
     nyConfetti();
     if (view.R > 8700) nyLaunch(7);
     for (let i = 0; i < 20; i++) spawnHeart(me.x + rand(-80, 80), me.y - 220 + rand(-40, 40), 1.1);
-    bubble(0, ny ? 'Шинэ оны мэнд хүргэе, хайраа!' : 'Чамтай хамт байгаа мөч бүр баяр.');
+    bubble(0, ny ? tongue('Шинэ оны мэнд хүргэе, хайраа!') : 'Чамтай хамт байгаа мөч бүр баяр.');
     setTimeout(() => bubble(1, ny ? `${NY_YEAR} он бидний хамгийн гоё жил болно.` : 'Чамтай хамт байхад сайхан.'), 1400);
 }
 
@@ -4671,7 +4750,7 @@ function valDrawCenterpiece() {
     }
     ctx.fillStyle = '#fff0f5'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = 'italic 700 28px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('Хайрын баярын мэнд', x, 134);
+    ctx.fillText(tongue('Хайрын баярын мэнд'), x, 134);
     ctx.font = '600 18px "Cormorant Garamond", Georgia, serif';
     ctx.fillStyle = '#f6dcae';
     ctx.fillText(coupleNames(), x, cy - 10, 170);
@@ -4715,7 +4794,7 @@ function valBanner() {
     ctx.beginPath(); ctx.moveTo(x - 155, y - 20); ctx.quadraticCurveTo(x, y - 8, x + 155, y - 20); ctx.lineTo(x + 172, y + 2); ctx.lineTo(x + 155, y + 24); ctx.quadraticCurveTo(x, y + 36, x - 155, y + 24); ctx.lineTo(x - 172, y + 2); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#ffd1dc'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#fff0f5'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = 'italic 700 24px "Cormorant Garamond", Georgia, serif'; ctx.fillText('Хайрын баярын мэнд', x, y + 6, 300);
+    ctx.font = 'italic 700 24px "Cormorant Garamond", Georgia, serif'; ctx.fillText(tongue('Хайрын баярын мэнд'), x, y + 6, 300);
     glow(x, y, 160, '255,130,175', 0.18);
 }
 function valCelebrate() {
@@ -4723,8 +4802,8 @@ function valCelebrate() {
     Audio.chime();
     for (let i = 0; i < 36; i++) spawnHeart(me.x + rand(-140, 140), me.y - 180 + rand(-80, 40), rand(0.9, 1.5));
     if (view.R > 8700) nyLaunch(6);
-    bubble(0, 'Чамдаа маш их хайртай шүү.');
-    setTimeout(() => bubble(1, 'Би ч бас чамдаа хайртай.'), 1400);
+    bubble(0, tongue('Чамдаа маш их хайртай шүү.'));
+    setTimeout(() => bubble(1, tongue('Би ч бас чамдаа хайртай.')), 1400);
 }
 function themeCelebrate() {
     if (themeOf() === 'valentine') valCelebrate();
@@ -5395,7 +5474,7 @@ function updateBond(dt) {
         const glance = near && (Math.abs(P.vx) < 40 || (!CALM && Math.sin(T_NOW * 0.9 + (P === HIM ? 0 : 2)) > 0.55)), u = Math.max(Bond.eyes, P.lookUp);
         P.gzx = damp(P.gzx, lerp(glance ? (ahead > 0 ? 1 : -1) : 0.35, 0.4, u), 9, dt);
         P.gzy = damp(P.gzy, lerp(glance ? clamp((O.headC.y - P.headC.y) / 22, -1, 1) : 0, -1, u), 9, dt);
-        P.bondA = (P === HIM ? 0.07 : -0.09) * Bond.on * (1 - Bond.look) - 0.2 * Bond.look;
+        P.bondA = (P === HIM ? 0.07 : -0.09) * Bond.on * (1 - Bond.look) * (pals() ? 0.2 : 1) - 0.2 * Bond.look;
     }
 }
 function updateCompanion(dt) {
@@ -5415,9 +5494,9 @@ const NEAR = { flower: 80, cheek: 72, backhug: 62, twirl: 80, star: 78, brow: 73
 const Duet = { kind: '', w: 0, t: 0, i: -1 };
 function updateDuet(dt) {
     const f = Tour.focus, i = f && f.kind === 'frame' ? f.i : -1, ok = i >= 0 && playing() && !MP.open && me.mode === 'loco' && partner.mode === 'loco' && Math.abs(me.vx) < 15;
-    if (!ok || i !== Duet.i) { Duet.w = damp(Duet.w, 0, 7, dt); if (Duet.w < 0.03) { Duet.w = 0; Duet.kind = ''; Duet.t = 0; Duet.i = ok ? i : -1; HIM.eyesClosed = HER.eyesClosed = 0; if (ok) Duet.kind = DUET[i % DUET.length]; } return; }
+    if (!ok || i !== Duet.i) { Duet.w = damp(Duet.w, 0, 7, dt); if (Duet.w < 0.03) { Duet.w = 0; Duet.kind = ''; Duet.t = 0; Duet.i = ok ? i : -1; HIM.eyesClosed = HER.eyesClosed = 0; if (ok) { const list = pals() ? PAL_DUET : DUET; Duet.kind = list[i % list.length]; } } return; }
     Duet.t += dt; Duet.w = damp(Duet.w, Duet.t > (CALM ? 0.2 : 2.2) ? 1 : 0, 2.6, dt);
-    if (Duet.t > 2 && (Duet.kind === 'backhug' || Duet.kind === 'star')) { const d = sgn(HIM.x - HER.x); HIM.face = HER.face = d; }
+    if (Duet.t > 2 && (Duet.kind === 'backhug' || Duet.kind === 'star' || Duet.kind === 'buddy')) { const d = sgn(HIM.x - HER.x); HIM.face = HER.face = d; }
 }
 const duetGap = () => Duet.kind && Duet.t > 1.4 ? NEAR[Duet.kind] * BIG : 0;
 function duetBody() {
@@ -5431,6 +5510,7 @@ function duetBody() {
     else if (k === 'star') { add(HIM, -0.03, -0.34); add(HER, -0.02, -0.36); for (const P of [HIM, HER]) { P.gzx = 0.8; P.gzy = -1; } }
     else if (k === 'sway') { const s = CALM ? 0 : Math.sin(T_NOW * 1.5); add(HIM, 0.03 + s * 0.035, 0.2); add(HER, 0.05 - s * 0.035, 0.04); for (const P of [HIM, HER]) P.hip.x += s * 5 * w; HER.flareT = 0.12; her = 1; }
     else if (k === 'twirl') { const u = CALM ? 1 : clamp((t - 0.2) / 3, 0, 1), a = u * u * (3 - 2 * u) * TAU * 2, c = Math.cos(a), base = HER.face; if (u > 0 && u < 1) { HER.sx = base * (Math.abs(c) < 0.12 ? 0.12 * (c < 0 ? -1 : 1) : c); HER.flareT = 0.75 * Math.sin(u * Math.PI); } add(HIM, 0.02, 0.02); add(HER, 0, u < 1 ? 0 : -0.02); }
+    else if (PalAct[k]) him = her = PalAct[k].body(t, w);
     HIM.eyesClosed = him && w > 0.5 ? 1 : 0; HER.eyesClosed = her && w > 0.5 ? 1 : 0;
 }
 function duetArms() {
@@ -5442,19 +5522,97 @@ function duetArms() {
     else if (k === 'star') { const q = smooth(0.1, 1, Duet.t - 2.2); to(HIM, 'hN', HIM.sh.x + s * 38 * K, HIM.sh.y - 26 * K, q); HIM.zArmN = top + 0.3; }
     else if (k === 'sway') { const x = lerp(HIM.sh.x, HER.sh.x, 0.5), y = HER.sh.y + 12 * K; to(HIM, 'hN', x, y); to(HER, 'hN', x - s * 2, y); to(HIM, 'hF', HER.hip.x - s * 7 * K, HER.hip.y - 15 * K); to(HER, 'hF', HIM.sh.x + s * 4, HIM.sh.y + 4); HIM.zArmN = top + 0.3; HER.zArmN = top + 0.32; HER.zArmF = top + 0.2; }
     else if (k === 'twirl') { const u = CALM ? 1 : clamp((Duet.t - 2.4) / 3, 0, 1), up = CALM ? 0 : smooth(0, 0.14, u) * (1 - smooth(0.86, 1, u)), x = lerp(HIM.sh.x, HER.sh.x, 0.52), y = HER.sh.y + 9 * K; to(HIM, 'hN', x, y, up); to(HER, 'hN', x, y + 3, up); HIM.zArmN = top + 0.3; }
+    else if (PalAct[k]) PalAct[k].arms(Duet.t - 2.2, w);
 }
 /** The flower that is given at the first photo. */
 function drawGift() {
+    if (Duet.kind === 'box') return drawBox();
     if (Duet.kind !== 'flower' || Duet.w < 0.03) return; const x = HIM.hN.x, y = HIM.hN.y, s = sgn(HIM.x - HER.x), C = LANDS[landAt(HIM.x)]; ctx.save(); ctx.globalAlpha *= clamp(Duet.w * 1.4, 0, 1); ctx.translate(x - s * 2, y); ctx.rotate(-s * 0.32);
     ctx.strokeStyle = '#3f7a4c'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(0, -14); ctx.stroke(); ctx.fillStyle = '#4f9159'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(d * 4, -4 + d * 2, 4.6, 1.9, d * -0.6, 0, TAU); ctx.fill(); }
     for (const [r, c] of [[8, '#8f1233'], [6.4, '#c61f47'], [4.6, '#e2476a'], [2.6, '#ff93a8']]) { ctx.fillStyle = c; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + r; ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 0.45, -20 + Math.sin(a) * r * 0.4, r * 0.62, r * 0.52, a, 0, TAU); ctx.fill(); } } ctx.restore();
     glow(x - s * 8, y - 20, 34, C.glow, 0.36 * Duet.w);
 }
+/* ---------- two friends: where a couple embraces, they clap hands, laugh, jump and tease ---------- */
+const PAL_DUET = ['box', 'five', 'laugh', 'star', 'buddy', 'cheer', 'five', 'laugh', 'buddy', 'cheer', 'box', 'five'];
+Object.assign(NEAR, { box: 82, five: 86, laugh: 82, buddy: 50, cheer: 88 });
+/** Hands go back, meet and part: 1 while they touch. */
+const clapAt = (t, at) => smooth(at - 0.2, at, t) * (1 - smooth(at + 0.12, at + 0.45, t));
+const hopAt = (t, at, high) => t > at && t < at + 0.46 && !CALM ? Math.sin((t - at) / 0.46 * Math.PI) * high : 0;
+const hopUp = (P, h) => { P.hip.y -= h; P.fN.y -= h * 0.9; P.fF.y -= h * 0.75; };
+const handTo = (P, h, x, y, w = 1) => { P[h].x = lerp(P[h].x, x, w); P[h].y = lerp(P[h].y, y, w); };
+const Clap = { t: 9, x: 0, y: 0 };
+/** The moment two hands meet: a short crack and a small star of light. */
+function clapNow(loud = 1) {
+    Clap.t = 0; Clap.x = (HIM.hN.x + HER.hN.x) / 2; Clap.y = (HIM.hN.y + HER.hN.y) / 2; Audio.clap(loud);
+    for (let i = 0; i < 5; i++) spawnHeart(Clap.x + rand(-26, 26), Clap.y + rand(-22, 6), 0.8);
+}
+function drawClap(dt) {
+    if (Clap.t > 0.5) return; Clap.t += dt; const q = clamp(Clap.t / 0.42, 0, 1), a = 1 - q; if (a <= 0) return;
+    glow(Clap.x, Clap.y, 60, '255,222,150', 0.7 * a);
+    ctx.save(); ctx.translate(Clap.x, Clap.y); ctx.globalAlpha *= a; ctx.strokeStyle = '#ffe9b4'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) { const r = i * TAU / 8 - 0.4, u = 13 + q * 15, v = u + 8 * a; ctx.beginPath(); ctx.moveTo(Math.cos(r) * u, Math.sin(r) * u); ctx.lineTo(Math.cos(r) * v, Math.sin(r) * v); ctx.stroke(); }
+    ctx.restore();
+}
+/** One high five and then one with a jump. from: seconds since they stood ready. */
+const Five = {
+    A: 0.95, B: 1.95, len: 3.3, heard: 0,
+    up: t => smooth(0.15, 0.6, t) * (1 - smooth(2.7, 3.2, t)),
+    body(t, w) {
+        const c = clapAt(t, Five.A), d = clapAt(t, Five.B), hop = hopAt(t, Five.B - 0.22, 17), up = Five.up(t);
+        for (const P of [HIM, HER]) { P.torsoA += (-0.07 * up + 0.13 * (c + d)) * w; P.headA += (-0.12 * up + 0.04 * (c + d)) * w; hopUp(P, hop * w); if (P === HER) P.flareT = Math.max(P.flareT || 0, hop / 40); }
+        return d > 0.5 || t > 2.35 && t < 3 ? 1 : 0;
+    },
+    arms(t, w, sound = true) {
+        const up = Five.up(t) * w, c = Math.max(clapAt(t, Five.A), clapAt(t, Five.B)), both = smooth(1.45, 1.75, t), K = HIM.k;
+        const mx = (HIM.sh.x + HER.sh.x) / 2, my = Math.min(HIM.sh.y, HER.sh.y) - 14 * K;
+        for (const P of [HIM, HER]) {
+            const f = sgn(P.sxe), o = P === HIM ? -2 : 2;
+            handTo(P, 'hN', lerp(P.sh.x + f * 37 * K, mx + o, c), lerp(P.sh.y - 20 * K, my, c), up);
+            handTo(P, 'hF', lerp(P.sh.x + f * 35 * K, mx + o, c), lerp(P.sh.y - 10 * K, my + 8, c), up * both);
+            P.zArmN = Math.max(HIM.z, HER.z) + (P === HIM ? 0.3 : 0.28);
+        }
+        const n = t > Five.B ? 2 : t > Five.A ? 1 : 0;
+        if (n > Five.heard && sound) clapNow(n === 2 ? 1 : 0.75);
+        Five.heard = n;
+    }
+};
+const laughing = P => CALM ? 0.4 : (0.55 + 0.45 * Math.sin(T_NOW * 1.3 + (P === HIM ? 0 : 0.8))) * (0.5 + 0.5 * Math.sin(T_NOW * 15 + (P === HIM ? 0 : 1)));
+const PalAct = {
+    five: { body: (t, w) => Five.body((t - 0.3) % 6.4, w), arms: (t, w) => Five.arms((t - 0.3) % 6.4, w) },
+    laugh: {
+        body(t, w) { for (const P of [HIM, HER]) { const l = laughing(P); P.torsoA += (P === HIM ? -0.09 : 0.14) * w + l * 0.045 * w; P.headA += (P === HIM ? -0.2 : 0.02) * w + l * 0.05 * w; P.hip.y += l * 1.6 * w; } return 1; },
+        arms(t, w) { for (const P of [HIM, HER]) { const f = sgn(P.sxe), K = P.k, l = laughing(P) * 2; handTo(P, 'hF', P.hip.x + f * 11 * K, P.hip.y - 17 * K + l, w); if (P === HIM) handTo(P, 'hN', P.hip.x + f * 12 * K, P.hip.y - 20 * K + l, w); else { handTo(P, 'hN', P.headC.x + f * 15 * K, P.headC.y + 27 * K + l, w); P.zArmN = P.z + 0.3; } } }
+    },
+    cheer: {
+        hop: P => CALM ? 0 : Math.max(0, Math.sin(T_NOW * 5.4 + (P === HIM ? 0 : 1.5))) * 15,
+        body(t, w) { for (const P of [HIM, HER]) { const h = this.hop(P); P.headA -= 0.13 * w; P.torsoA -= 0.03 * w; hopUp(P, h * w); if (P === HER) P.flareT = Math.max(P.flareT || 0, h / 34 * w); } return 1; },
+        arms(t, w) { for (const P of [HIM, HER]) { const f = sgn(P.sxe), K = P.k, s = CALM ? 0 : Math.sin(T_NOW * 10.8 + (P === HIM ? 0 : 1.5)) * 5; handTo(P, 'hN', P.sh.x + f * (41 + s * 0.6) * K, P.sh.y - (27 - s) * K, w); handTo(P, 'hF', P.sh.x - f * (41 - s * 0.6) * K, P.sh.y - (27 + s) * K, w); P.zArmN = P.zArmF = P.z - 0.12; } }
+    },
+    buddy: { // one arm over the other's shoulder, both looking the same way, rocking a little
+        body(t, w) { const s = CALM ? 0 : Math.sin(T_NOW * 1.9); for (const P of [HIM, HER]) { P.hip.x += s * 4 * w; P.torsoA += s * 0.05 * sgn(P.sxe) * w; P.headA += (-0.04 + s * 0.05 * sgn(P.sxe)) * w; } return 0; },
+        arms(t, w) {
+            const [A, B] = HIM.x * sgn(HIM.sxe) > HER.x * sgn(HER.sxe) ? [HIM, HER] : [HER, HIM], f = sgn(A.sxe), K = HIM.k, up = smooth(0.8, 1.5, t); // A stands ahead of B
+            handTo(B, 'hF', A.sh.x + f * 5 * K, A.sh.y + 3 * K, w); handTo(A, 'hF', B.sh.x - f * 2 * K, B.sh.y + 4 * K, w); A.zArmF = Math.min(HIM.z, HER.z) - 0.5; B.zArmF = Math.min(HIM.z, HER.z) - 0.4;
+            handTo(A, 'hN', A.sh.x + f * (40 + (CALM ? 0 : Math.sin(T_NOW * 8) * 4)) * K, A.sh.y - 24 * K, w * up); // waves at the photo
+        }
+    },
+    box: { // a small surprise is held out, taken, and jumped over
+        body(t, w) { const h = hopAt(t % 5, 1.7, 13) + hopAt(t % 5, 2.25, 9); HIM.torsoA += 0.05 * w; HIM.headA += 0.02 * w; HER.torsoA += 0.03 * w; HER.headA -= 0.03 * w; hopUp(HER, h * w); HER.flareT = Math.max(HER.flareT || 0, h / 34 * w); return t % 5 > 1.6 && t % 5 < 3 ? 1 : 0; },
+        arms(t, w) { const x = lerp(HIM.sh.x, HER.sh.x, 0.5), y = Math.max(HIM.sh.y, HER.sh.y) + 21 * HIM.k, s = sgn(HIM.x - HER.x), top = Math.max(HIM.z, HER.z); handTo(HIM, 'hN', x + s * 9, y + 6, w); handTo(HIM, 'hF', x + s * 7, y + 9, w); handTo(HER, 'hN', x - s * 9, y + 5, w * smooth(0.6, 1.2, t)); handTo(HER, 'hF', x - s * 7, y + 8, w * smooth(0.6, 1.2, t)); HIM.zArmN = top + 0.3; HER.zArmN = top + 0.28; }
+    }
+};
+function drawBox() {
+    if (Duet.w < 0.03) return; const x = lerp(HIM.hN.x, HER.hN.x, 0.5), y = (HIM.hN.y + HER.hN.y) / 2 - 11, C = LANDS[landAt(HIM.x)];
+    ctx.save(); ctx.globalAlpha *= clamp(Duet.w * 1.4, 0, 1); ctx.translate(x, y); ctx.rotate(CALM ? 0 : Math.sin(T_NOW * 2) * 0.05);
+    ctx.fillStyle = '#2f8f8a'; rr(ctx, -12, -8, 24, 19, 3); ctx.fill(); ctx.fillStyle = '#3aa9a2'; rr(ctx, -14, -13, 28, 8, 3); ctx.fill();
+    ctx.fillStyle = '#ffd98a'; ctx.fillRect(-2.6, -13, 5.2, 24); ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 2.8; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(d * 5.6, -17, 5, 3.2, d * 0.5, 0, TAU); ctx.stroke(); } ctx.restore();
+    glow(x, y - 6, 40, C.glow, 0.34 * Duet.w);
+}
 const Hold = { amt: 0, sparkT: 0 };
 function updateHold(dt) {
     const A = me, B = partner;
     const ok = A.mode === 'loco' && B.mode === 'loco' && Math.abs(A.x - B.x) < 125 && !Insp.on && !Letter.on && (A.face === B.face || Math.abs(A.vx) < 20);
-    Hold.amt = damp(Hold.amt, ok ? 1 : 0, 6, dt);
+    Hold.amt = damp(Hold.amt, ok && !pals() ? 1 : 0, 6, dt); // two friends walk side by side
     if (Hold.amt < 0.02) { Hold.sparkT = 0; return; }
     const jx = (A.hip.x + B.hip.x) / 2, jy = (A.sh.y + B.sh.y) / 2 + 33 * A.k, w = Hold.amt;
     const [a, b] = A.x * A.face > B.x * A.face ? [A, B] : [B, A];
@@ -5511,14 +5669,18 @@ function poseSit(P, dt) {
     P.hip.x = lerp(P.hip.x, hipS.x, a); P.hip.y = lerp(P.hip.y, hipS.y, a);
     P.fN.x = lerp(P.fN.x, fN.x, a); P.fN.y = lerp(P.fN.y, fN.y, a); P.fF.x = lerp(P.fF.x, fF.x, a); P.fF.y = lerp(P.fF.y, fF.y, a);
     const br = Math.sin(T_NOW * 1.4 + (her ? 1 : 0)) * 0.012;
-    P.torsoA = lerp(P.torsoA, (her ? 0.12 : -0.02) + br, a); P.headA = lerp(P.headA, her ? 0.16 : 0.06, a);
+    P.torsoA = lerp(P.torsoA, (her && !pals() ? 0.12 : -0.02) + br, a); P.headA = lerp(P.headA, pals() ? 0.02 + 0.05 * Math.sin(T_NOW * 1.7 + (her ? 2 : 0)) : her ? 0.16 : 0.06, a);
     P.thLen = lerp(1, her ? 0.58 : 0.92, a); P.sitAmt = clamp(P.sitAmt, 0, 1);
-    P.eyesClosed = her && Sit.phase === 'sit' && Sit.t > 1.6 ? 1 : 0;
+    P.eyesClosed = pals() ? (Math.sin(T_NOW * 0.8 + (her ? 1.4 : 0)) > 0.72 ? 1 : 0) : her && Sit.phase === 'sit' && Sit.t > 1.6 ? 1 : 0;
 }
 function armsSit() {
     const a = ease(clamp(HIM.sitAmt, 0, 1)); if (a <= 0) return;
     const fH = sgn(HIM.sxe), fW = sgn(HER.sxe);
     const L = (P, h, x, y) => { P[h].x = lerp(P[h].x, x, a); P[h].y = lerp(P[h].y, y, a); };
+    if (pals()) { // they talk with their hands
+        for (const P of [HIM, HER]) { const f = sgn(P.sxe), g = CALM ? 0.4 : Math.max(0, Math.sin(T_NOW * 1.1 + (P === HIM ? 0 : Math.PI))), w = CALM ? 0 : Math.sin(T_NOW * 6) * 3; L(P, 'hF', P.kN.x - f * 6, P.kN.y - 7); L(P, 'hN', lerp(P.kN.x - f * 2, P.sh.x + f * 27 * P.k, g), lerp(P.kN.y - 7, P.sh.y + (4 + w) * P.k, g)); }
+        HER.zArmN = HER.z + 0.14; return;
+    }
     L(HIM, 'hF', HER.shF.x + fH * 2, HER.shF.y + 6);
     L(HIM, 'hN', HIM.kN.x - fH * 2, HIM.kN.y - 7);
     L(HER, 'hN', HIM.sh.x + fH * 9, HIM.sh.y + 24);
@@ -5562,11 +5724,17 @@ function endPhoto() {
 function posePhoto(P, dt) {
     const her = P.sex === 'f'; P.face = her ? -1 : 1; P.vx = 0; P.y = WALK_Y; P.k = BIG;
     poseLoco(P, dt, false);
+    if (pals()) { P.torsoA = -0.03; P.headA = -0.05; P.eyesClosed = 0; return; }
     P.torsoA = her ? 0.1 : 0.05; P.headA = her ? 0.24 : 0.04;
     if (her) P.hip.x += P.face * 3; else P.hip.x += 2;
     P.eyesClosed = her && Photo.t > 0.6 ? 1 : 0;
 }
 function armsPhoto() {
+    if (pals()) { // one high five that waits for the camera, the other hand in the air
+        const x = (HIM.sh.x + HER.sh.x) / 2, y = Math.min(HIM.sh.y, HER.sh.y) - 14 * HIM.k;
+        for (const P of [HIM, HER]) { const f = sgn(P.sxe); P.hN.x = x - f * 2; P.hN.y = y; P.zArmN = HER.z + (P === HIM ? 0.3 : 0.28); P.hF.x = P.sh.x - f * 41 * P.k; P.hF.y = P.sh.y - 25 * P.k; P.zArmF = P.z - 0.12; }
+        return;
+    }
     const fW = sgn(HER.sxe);
     HIM.hN.x = HER.hip.x + fW * 4; HIM.hN.y = HER.hip.y - 34; HIM.zArmN = HER.z + 0.06;
     HIM.hF.x = HER.sh.x - fW * 4; HIM.hF.y = HER.sh.y + 26; HIM.zArmF = -0.3;
@@ -5576,13 +5744,14 @@ function armsPhoto() {
 
 /* ---------- special romantic action (G key: Hand kiss / Tiptoe kiss) ---------- */
 const Skill = { on: false, kind: '', phase: '', t: 0, dur: 4.8, burst: false };
-function refreshSkillBtn() { $('skill-t').textContent = me === HIM ? 'Гарыг нь үнсэх' : 'Өндийж үнсэх'; }
+function refreshSkillBtn() { $('skill-t').textContent = pals() ? 'Алга цохих' : me === HIM ? tongue('Гарыг нь үнсэх') : tongue('Өндийж үнсэх'); }
 function startSkill(fromRemote, remoteKind) {
     if (Skill.on || Dance.on || Photo.on || Sit.on || Insp.on || Letter.on || !playing()) return;
-    const kind = (fromRemote && remoteKind) ? remoteKind : (me === HIM ? 'kneel' : 'kiss');
-    Skill.on = true; Skill.kind = kind; Skill.phase = 'walk'; Skill.t = 0; Skill.burst = false;
+    const kind = pals() ? 'five' : fromRemote && ['kneel', 'kiss'].includes(remoteKind) ? remoteKind : (me === HIM ? 'kneel' : 'kiss');
+    Skill.dur = kind === 'five' ? Five.len : 4.8; Five.heard = 0; Skill.on = true; Skill.kind = kind; Skill.phase = 'walk'; Skill.t = 0; Skill.burst = false;
     const cx = clamp((HIM.x + HER.x) / 2, WORLD_L + 80, WORLD_R - 80);
     if (kind === 'kneel') { HIM.gx = cx - 64; HER.gx = cx + 52; }
+    else if (kind === 'five') { HIM.gx = cx - 43 * BIG; HER.gx = cx + 43 * BIG; }
     else { HIM.gx = cx - 42 * BIG; HER.gx = cx + 42 * BIG; }
     [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gy = WALK_Y; });
     if (!fromRemote) MP.send({ t: 'skill', kind });
@@ -5604,7 +5773,7 @@ function updateSkill(dt) {
             Audio.chime();
         }
     } else {
-        if (Skill.t > 1.35 && !Skill.burst) {
+        if (Skill.t > 1.35 && !Skill.burst && Skill.kind !== 'five') {
             Skill.burst = true;
             Audio.smooch();
             const hx = Skill.kind === 'kneel' ? HIM.headC.x + 18 : (HIM.headC.x + HER.headC.x) / 2;
@@ -5620,6 +5789,7 @@ function poseSkill(P, dt) {
     const kissB = smooth(0.85, 1.5, Skill.t) * (1 - smooth(Skill.dur - 1.15, Skill.dur - 0.5, Skill.t));
     P.face = her ? -1 : 1; P.vx = 0; P.y = WALK_Y; P.k = BIG;
     poseLoco(P, dt, false);
+    if (Skill.kind === 'five') { if (her) { const joy = Five.body(Skill.t, 1); HIM.eyesClosed = HER.eyesClosed = joy; } else P.torsoA = P.headA = 0; return; }
     if (Skill.kind === 'kneel') {
         if (!her) {
             P.hip.y = lerp(P.hip.y, P.y - 40 * P.k, b);
@@ -5644,6 +5814,7 @@ function poseSkill(P, dt) {
     }
 }
 function armsSkill() {
+    if (Skill.kind === 'five') return Five.arms(Skill.t, 1);
     const b = smooth(0, 0.9, Skill.t) * (1 - smooth(Skill.dur - 0.9, Skill.dur, Skill.t));
     const kissB = smooth(0.85, 1.5, Skill.t) * (1 - smooth(Skill.dur - 1.15, Skill.dur - 0.5, Skill.t));
     if (b <= 0.01) return;
@@ -5844,7 +6015,7 @@ function stopDance(fromRemote) {
     if (!Dance.on) return;
     Dance.on = false;
     Audio.stopWaltz();
-    [HIM, HER].forEach(P => { P.x = P.hip.x; P.vx = 0; P.flareT = 0; setMode(P, 'loco'); P.zArmF = P.zArmN = null; });
+    [HIM, HER].forEach(P => { P.x = P.hip.x; P.vx = 0; P.flareT = P.eyesClosed = 0; P.jive = null; setMode(P, 'loco'); P.zArmF = P.zArmN = null; });
     me.y = WALK_Y;
     document.body.classList.remove('dancing');
     if (!fromRemote) MP.send({ t: 'dance', on: 0 });
@@ -5856,13 +6027,46 @@ function updateDanceClock() {
     if (window.__DANCE_DT) tau = (Dance._simT = (Dance._simT || -PRE_BEATS * WB) + window.__DANCE_DT);
     Dance.tau = tau;
     const o = layoutAt(tau);
+    if (pals()) return;
     if (o.type === 'dip' && o.u > 0.3 && Dance.burst !== o.m) {
         Dance.burst = o.m;
         for (let i = 0; i < 8; i++) spawnHeart(o.C + rand(-120, 120), 380 + rand(-60, 40), 0.9);
         Audio.chime();
     }
 }
+/* Two friends dance on their own feet: swinging arms, claps, a spin each, and both hands in the air. */
+const Jive = {
+    now() { const b = Math.max(0, Dance.tau / WB), part = Math.floor(b / 8) % 4; return { b, part, in: b % 8, beat: b % 1, on: Dance.tau > 0 }; },
+    pose(P, dt) {
+        const J = this.now(), o = layoutAt(Dance.tau), side = P === HER ? 1 : -1, bounce = CALM ? 0.5 : Math.abs(Math.sin(Math.PI * J.b)), half = [47, 43, 56, 46][J.part] * BIG;
+        P.k = BIG; P.y = WALK_Y - 8 + side * -3; P.z = P === HER ? 0.5 : 0; P.vx = 0;
+        P.x = damp(P.x, o.C + side * half + (J.part === 3 && J.on ? Math.sin(Math.PI * J.b / 2) * 10 : 0), 7, dt);
+        P.face = J.part === 3 ? 1 : -side;
+        const mine = J.part === 2 && J.on && !CALM && (P === HIM) === (J.in < 4), turn = mine ? ease(clamp((J.in % 4) / 3, 0, 1)) * TAU * 2 : 0, c = Math.cos(turn);
+        P.sx = turn > 0 && turn < TAU * 2 ? P.face * (Math.abs(c) < 0.12 ? 0.12 * sgn(c) : c) : damp(P.sx, P.face, 12, dt);
+        const step = Math.floor(J.b) & 1, lift = J.on && !CALM ? Math.sin(Math.PI * J.beat) * 9 : 0, f = P.face, hop = J.part === 3 && J.on && !CALM ? Math.max(0, Math.sin(Math.PI * J.b)) * 7 : 0;
+        P.fN.x = P.x + f * 9; P.fF.x = P.x - f * 9; P.fN.y = P.y - (step ? 0 : lift) - hop; P.fF.y = P.y - (step ? lift : 0) - hop;
+        P.hip.x = P.x + (step ? 3 : -3) * f * (J.on ? 1 : 0); P.hip.y = P.y - hipHeight(P) + 2 + (1 - bounce) * 5 - hop;
+        P.torsoA = (step ? 0.05 : -0.05) * (J.on ? 1 : 0); P.headA = -0.05 + (step ? -0.06 : 0.05) * (J.on ? 1 : 0); P.thLen = 1; P.sitAmt = 0; P.lookUp = 0;
+        P.flareT = P === HER ? (mine ? 0.75 : 0.12 + 0.16 * bounce) : 0; P.eyesClosed = J.part === 3 || J.part === 1 && J.in > 6 ? 1 : 0;
+    },
+    arms(dt) {
+        const J = this.now(), k = damp(0, 1, 16, dt), mx = (HIM.sh.x + HER.sh.x) / 2, my = Math.min(HIM.sh.y, HER.sh.y) - 14 * BIG, clap = J.part === 1 && J.on ? Math.max(...[1, 3, 5, 6, 7].map(q => clapAt(J.in * WB, q * WB))) : 0;
+        for (const P of [HIM, HER]) {
+            const f = P.face, K = P.k, R = P.sh, up = 0.5 - 0.5 * Math.cos(Math.PI * J.b), other = (P === HIM) !== (J.in < 4); let n, r;
+            if (!J.on || J.part === 0) { n = [f * (26 + 13 * up), lerp(18, -22, up)]; r = [f * (26 + 13 * (1 - up)), lerp(-22, 18, up)]; }
+            else if (J.part === 1) { n = [lerp(f * 37, (mx - R.x) / K - f * 2, clap), lerp(-19, (my - R.y) / K, clap)]; r = [lerp(f * 34, (mx - R.x) / K - f * 2, clap), lerp(-10, (my - R.y) / K + 6, clap)]; }
+            else if (J.part === 2) { const q = Math.abs(Math.sin(Math.PI * J.b)) * 9; if (other) { n = [f * (24 - q * 0.2), 4 - q]; r = [f * (24 - q * 0.2), 9 + q]; } else { n = [34, -12]; r = [-34, -12]; } }
+            else { const s = Math.sin(Math.PI * J.b / 2) * 11; n = [41 + s * 0.4, -26 - s]; r = [-41 + s * 0.4, -26 + s]; }
+            const A = P.jive ||= { n: [...n], r: [...r] }; for (const i of [0, 1]) { A.n[i] = lerp(A.n[i], n[i], J.part === 1 ? 1 : k); A.r[i] = lerp(A.r[i], r[i], J.part === 1 ? 1 : k); }
+            P.hN.x = R.x + A.n[0] * K; P.hN.y = R.y + A.n[1] * K; P.hF.x = R.x + A.r[0] * K; P.hF.y = R.y + A.r[1] * K; if (J.part === 3 && J.on) P.zArmN = P.zArmF = P.z - 0.12; else P.zArmN = Math.max(HIM.z, HER.z) + (P === HIM ? 0.3 : 0.28);
+        }
+        const id = J.part === 1 && J.on ? Math.floor(J.b / 8) * 10 + [1, 3, 5, 6, 7].filter(q => J.in >= q).length : 0;
+        if (id !== Dance.burst) { if (id % 10) clapNow(0.6); Dance.burst = id; }
+    }
+};
 function poseDance(P, dt) {
+    if (pals()) return Jive.pose(P, dt);
     const tau = Dance.tau, pl = placeAt(tau, P), o = pl.o, her = P === HER;
     P.x = pl.x; P.y = pl.y; P.sx = pl.sx; P.z = pl.z + (her ? 0.001 : 0); P.face = sgn(pl.sx); P.k = BIG * (1 + 0.03 * pl.z);
     if (!Dance.feet) Dance.feet = new Map();
@@ -5894,7 +6098,8 @@ function poseDance(P, dt) {
     }
     P.eyesClosed = her && (o.da > 0.5 || o.m >= 0 && o.m % 4 === 3) ? 1 : 0; // every fourth turn she simply listens
 }
-function armsDance() {
+function armsDance(dt) {
+    if (pals()) return Jive.arms(dt);
     const o = layoutAt(Dance.tau), fH = sgn(HIM.sxe), fW = sgn(HER.sxe);
     const top = Math.max(HIM.z, HER.z);
     HIM.hF.x = HER.sh.x - fW * 9 * Math.abs(HER.sxe); HIM.hF.y = HER.sh.y + 26; HIM.zArmF = top + 0.08;
@@ -5949,7 +6154,7 @@ function interLabel(it) {
         case 'bench': return Sit.on ? ['up', 'Босох'] : ['sofa', 'Хамт суух'];
         case 'piano': return ['note', 'Өөр ая сонсох'];
         case 'gramo': return ['disc', 'Дуу сонсох'];
-        case 'dance': return ['heart', 'Вальс бүжиглэх'];
+        case 'dance': return ['heart', tongue('Вальс бүжиглэх')];
         case 'cafe': return Cafe2D.on ? ['up', 'Босох'] : ['cup', 'Кофе уух'];
         case 'booth': case 'photo': return ['camera', 'Зураг авахуулах'];
         case 'letter': return ['letter', GIFT ? 'Захидлаа унших' : 'Захидлыг унших'];
@@ -6131,7 +6336,7 @@ function leaveLast() {
 const HEARTS = [], NOTES = [], DUST = [], PETALS = [], FLIES = [];
 function spawnHeart(x, y, s = 1) {
     if (HEARTS.length > 120 || early() || hushed()) return;
-    HEARTS.push({ x, y, vx: rand(-25, 25), vy: rand(-70, -35) * s, life: rand(1.8, 3.2), t: 0, s: rand(5, 10) * s, ph: rand(0, TAU), c: ['#e0607a', '#f0a3a4', '#f6d3b0', '#c23f5a'][(Math.random() * 4) | 0] });
+    HEARTS.push({ x, y, vx: rand(-25, 25), vy: rand(-70, -35) * s, life: rand(1.8, 3.2), t: 0, s: rand(5, 10) * s, ph: rand(0, TAU), star: pals(), c: (pals() ? ['#ffd98a', '#fff0c4', '#8fd8cf', '#ffb27a'] : ['#e0607a', '#f0a3a4', '#f6d3b0', '#c23f5a'])[(Math.random() * 4) | 0] });
 }
 function spawnNote(x, y) { if (NOTES.length < 40) NOTES.push({ x, y, vy: rand(-40, -24), life: rand(2, 3.4), t: 0, ph: rand(0, TAU), ch: Math.random() < 0.5 ? '♪' : '♫' }); }
 function initParticles() {
@@ -6181,7 +6386,7 @@ function drawParticles() {
     for (const h of HEARTS) {
         if (kept(h.x, h.y)) continue;
         const a = Math.min(1, h.t * 3) * (1 - h.t / h.life);
-        ctx.globalAlpha = a; ctx.fillStyle = h.c; drawHeartPath(ctx, h.x, h.y, h.s); ctx.fill();
+        ctx.globalAlpha = a; ctx.fillStyle = h.c; if (h.star) drawStarPath(ctx, h.x, h.y, h.s * 1.25, h.ph + h.t); else drawHeartPath(ctx, h.x, h.y, h.s); ctx.fill();
     }
     ctx.globalAlpha = 1;
 }
@@ -6214,7 +6419,7 @@ function setSound(on) {
     soundWanted = on;
     Audio.setEnabled(on);
     Music.setOn(on);
-    if (on && Dance.on) Music.duck(true);
+    if (on && Dance.on) Music.duck(true, 'waltz');
     $('btn-sound').classList.toggle('on', on);
 }
 function abToB64(ab) {
@@ -6223,6 +6428,7 @@ function abToB64(ab) {
     return btoa(s);
 }
 function refreshNames() {
+    palPage.set(pals());
     const n = coupleNames();
     $('t-names').textContent = n;
     const whole = t => t.split(' ').flatMap((w, i) => { const s = document.createElement('span'); s.style.whiteSpace = 'nowrap'; s.textContent = w; return i ? [' ', s] : [s]; }); // a name is never cut at its hyphen
@@ -6231,7 +6437,7 @@ function refreshNames() {
     $('t-days').textContent = dayLine();
     const th = themeOf();
     const eb = $('t-eyebrow');
-    if (eb) eb.textContent = th === 'valentine' ? 'Хайрын баярын мэнд' : th === 'classic' ? 'Дурсамжийн музей' : `Шинэ ${NY_YEAR} оны мэнд`;
+    if (eb) eb.textContent = th === 'valentine' ? tongue('Хайрын баярын мэнд') : th === 'classic' ? 'Дурсамжийн музей' : `Шинэ ${NY_YEAR} оны мэнд`;
     $('pill-days').textContent = dayLine();
     document.title = n ? `L'AMOUR — ${n}` : "L'AMOUR";
     if (typeof buildNeonSprite === 'function' && ctx) buildNeonSprite();
@@ -6249,7 +6455,7 @@ function showTitle() {
     if (data.giftMode) {
         const g = $('t-gift'); g.classList.remove('hidden');
         const toN = recip === 'her' ? data.her : data.him, fromN = recip === 'her' ? data.him : data.her;
-        g.innerHTML = `<b>Хайрт ${escapeHTML(toN)} минь,</b> ${escapeHTML(fromN)} чамд зориулж бидний дурсамжийн музейг хийлээ. Хана бүрийн зургийг үзээд, Сарны Дэнж дээрх захидлыг заавал уншаарай.`;
+        g.innerHTML = `<b>${dearLine(escapeHTML(toN), pals())}</b> ${escapeHTML(fromN)} чамд зориулж бидний дурсамжийн музейг хийлээ. Хана бүрийн зургийг үзээд, Сарны Дэнж дээрх захидлыг заавал уншаарай.`;
         $('btn-edit').classList.add('hidden');
     }
     $('title').classList.remove('out');
@@ -6437,7 +6643,7 @@ const swatches = (cols, cur, key) => `<div class="sw">${cols.map((c, i) => `<but
 function buildEditor() {
     const L = data.look, b = $('ed-body'), th = storedTheme();
     let h = `
-    <div class="sec"><h3>Хос — Дурсгалын самбар</h3>
+    <div class="sec"><h3>${tongue('Хос — Дурсгалын самбар')}</h3>
       <div class="row"><div><label class="fld">Залуугийн нэр</label><input class="in" data-k="him" value="${escapeHTML(data.him)}"></div>
       <div><label class="fld">Бүсгүйн нэр</label><input class="in" data-k="her" value="${escapeHTML(data.her)}"></div></div>
       <label class="fld">Танилцсан / тэмдэглэлт огноо</label><input class="in" type="date" data-k="start" value="${escapeHTML(data.start)}">
@@ -6450,11 +6656,11 @@ function buildEditor() {
         <button class="pbtn soft ${th === 'valentine' ? 'gold' : ''}" data-theme="valentine" style="margin:0;padding:9px 4px">Валентин</button>
       </div>
     </div>
-    <div class="sec"><h3>Хайрын захидал (Сарны Дэнж дээр)</h3>
+    <div class="sec"><h3>${tongue('Хайрын захидал (Сарны Дэнж дээр)')}</h3>
       <textarea class="in" rows="7" data-k="letter">${escapeHTML(data.letter)}</textarea>
       <div class="small">Дурсгалын самбар дээр очоод [E] дарахад энэ захидал гарч ирнэ.</div>
     </div>
-    <div class="sec"><h3>Хосын төрх</h3>
+    <div class="sec"><h3>${tongue('Хосын төрх')}</h3>
       <label class="fld">Арьсны өнгө</label>${swatches(SKIN_TONES, L.skinHim, 'skinHim')}
       <label class="fld">Үсний өнгө</label>${swatches(HAIR_COLS, L.hairHim, 'hairHim')}
       <label class="fld">Хослол</label>${swatches(SUIT_COLS, L.suit, 'suit')}
@@ -6481,7 +6687,7 @@ function buildEditor() {
         h += `<div class="fcard"><input class="in" data-s="${i}" data-sk="title" value="${escapeHTML(s.title)}"><input class="in" data-s="${i}" data-sk="sub" value="${escapeHTML(s.sub)}" style="margin-top:6px"><textarea class="in" rows="2" data-s="${i}" data-sk="desc" style="margin-top:6px">${escapeHTML(s.desc)}</textarea></div>`;
     });
     h += `</div><div class="sec"><h3>Бэлэг болгон илгээх</h3>
-      <div class="small" style="margin:0">"Бэлэг болгон татах" товч бүх зураг, бичлэг, захидлыг багтаасан <b>нэг HTML файл</b> үүсгэнэ. Түүнийгээ Messenger, имэйл, флашаар хайртдаа илгээхэд нээгээд шууд таны бүтээсэн музейд орно.</div>
+      <div class="small" style="margin:0">"Бэлэг болгон татах" товч бүх зураг, бичлэг, захидлыг багтаасан <b>нэг HTML файл</b> ${tongue('үүсгэнэ. Түүнийгээ Messenger, имэйл, флашаар хайртдаа илгээхэд нээгээд шууд таны бүтээсэн музейд орно.')}</div>
       <div class="small" id="gift-size"></div>
       <button class="chip ghost" id="ed-reset" style="margin-top:10px">Бүгдийг анхны байдалд оруулах</button>
     </div>`;
@@ -6564,7 +6770,7 @@ async function exportGift() {
         const url = URL.createObjectURL(blob);
         downloadURL(url, `LAMOUR-${safe}-beleg.html`);
         setTimeout(() => URL.revokeObjectURL(url), 60000);
-        showToast(`Бэлэг файл бэлэн боллоо (${(blob.size / 1048576).toFixed(1)} MB). Хайртдаа илгээгээрэй!`, 5000);
+        showToast(`Бэлэг файл бэлэн боллоо (${(blob.size / 1048576).toFixed(1)} ${tongue('MB). Хайртдаа илгээгээрэй!')}`, 5000);
     } catch (e) {
         console.error(e); showToast('Бэлэг үүсгэхэд алдаа гарлаа:' + (e.message || e), 5000);
     } finally { btn.disabled = false; btn.textContent = old; }
@@ -6699,7 +6905,7 @@ function mpReset() {
         if (Dance.on && Dance.remote) stopDance(true);
         if (Sit.on) standUp(true);
         if (Cafe2D.on) Cafe2D.stand(true);
-        showToast('Хайрт чинь гарлаа.');
+        showToast(tongue('Хайрт чинь гарлаа.'));
     }
 }
 function setupMP() {
@@ -6761,7 +6967,7 @@ function setupMP() {
             if (conn.open) {
                 conn.open = false;
                 emit('close');
-                if (role === 'host') $('mp-wait').textContent = 'Хайртыг чинь хүлээж байна…';
+                if (role === 'host') $('mp-wait').textContent = tongue('Хайртыг чинь хүлээж байна…');
             }
         });
         es.addEventListener('err', (e) => {
@@ -6791,7 +6997,7 @@ function setupMP() {
         MP.peer = createRelay(
             mpRoom(code),
             'host',
-            () => { $('mp-wait').textContent = 'Хайртыг чинь хүлээж байна…'; },
+            () => { $('mp-wait').textContent = tongue('Хайртыг чинь хүлээж байна…'); },
             (conn) => { $('mp-wait').textContent = 'Холбогдлоо!'; mpAttach(conn); },
             (et) => { $('mp-wait').textContent = 'Холболтын алдаа (' + et + ')'; showToast('Холболтын алдаа (' + et + '). Дахин оролдоорой.'); }
         );
@@ -7131,6 +7337,11 @@ function updateCamera(dt) {
 const GRAMO_X = 2780, CAFE_X = 4860, BOOTH_X = 7460;
 
 /* --- 11.1 Hidden 7 Stars & Grand Wish Lantern Finale --- */
+const PAL_STARS = [
+    'Чамтай танилцсан өдрөөс хойш уйтгартай өдөр цөөрсөн.', 'Хамт алхахад хол зам хүртэл богинохон санагддаг.', 'Чиний инээдийг сонсоод би хамт инээхгүй байж чаддаггүй.',
+    'Халуун кофе, чиний яриа. Өдрийг сайхан болгоход ингээд л хангалттай.', 'Дурсамж бүр маань алтан жаазан дотор ч инээж байгаа юм шиг.',
+    'Шөнийн одод хэчнээн олон ч чам шиг найз ганцхан.', 'Хүсэл минь энгийн: ирэх жил ч гэсэн ингээд л хамт байя.'
+];
 const StarHunt = {
     stars: [
         { i: 0, x: 340,  y: 446, got: false, q: 'Анх харсан тэр мөчөөс миний ертөнц дулаан гэрлээр дүүрсэн.' },
@@ -7191,7 +7402,7 @@ const StarHunt = {
                     if (Audio.ready) [72, 76, 79, 84].forEach((m, k) => Audio.piano(m, k * 0.06, 0.9, 0.16));
                     for (let k = 0; k < 10; k++) spawnHeart(s.x + rand(-36, 36), s.y + rand(-24, 24), rand(0.65, 1.15));
                     if (got >= 7 && !this.finaleDone) { this.finaleDone = true; this.launchFinale(true); }
-                    else this.showQuote(`Нууц од ${got} / 7`, s.q);
+                    else this.showQuote(`Нууц од ${got} / 7`, pals() ? PAL_STARS[s.i] : s.q);
                 }
             }
         }
@@ -7426,7 +7637,7 @@ const Jukebox2D = {
         else { ifr.width = '1'; ifr.height = '1'; $('jb2-dock').appendChild(ifr); }
         this.playing = true; this.mode = 'yt'; this.ytId = clean; this.title = clean === this.offer ? 'Та хоёрын дуу' : 'YouTube дуу эгшиглэж байна';
         $('btn-sound').classList.add('on');
-        Music.duck(true);
+        Music.duck(true, 'jb');
         this.syncUI();
         if (remoteMobile) {
             let btn = $('jb2-sync-btn');
@@ -7435,7 +7646,7 @@ const Jukebox2D = {
                 btn.onclick = () => Jukebox2D.unmuteAndSyncYT();
                 document.body.appendChild(btn);
             }
-            btn.textContent = 'Хайртынхаа тавьсан дууг сонсох';
+            btn.textContent = tongue('Хайртынхаа тавьсан дууг сонсох');
             btn.classList.add('on');
         }
         if (!fromRemote) MP.send({ t: 'jb-yt', id: clean, startedAt: startTs });
@@ -7447,14 +7658,14 @@ const Jukebox2D = {
         a.play().catch(() => showToast('Энэ дууг тоглуулж чадсангүй. Өөр файл сонгоорой.'));
         this.audioEl = a; this.objUrl = url; this.playing = true; this.mode = 'file';
         this.title = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
-        Music.duck(true);
+        Music.duck(true, 'jb');
         this.syncUI();
         $('btn-sound').classList.add('on');
     },
     stop(fromRemote) {
         this.clearMedia();
         this.playing = false; this.mode = null; this.ytId = ''; this.title = '';
-        Music.duck(false);
+        Music.duck(false, 'jb');
         this.syncUI();
         if (!fromRemote) MP.send({ t: 'jb-stop' });
     },
@@ -7533,7 +7744,7 @@ const Cafe2D = {
         const lines = [
             ['Бидний төлөө!', 'Чамтай хамт байхад сайхан.'],
             ['Ямар дулаахан юм бэ.', 'Чамтай хамт бүр ч гоё.'],
-            ['Халуун кофе, хоёулхнаа.', 'Хайртай шүү!']
+            ['Халуун кофе, хоёулхнаа.', tongue('Хайртай шүү!')]
         ];
         const pair = lines[(this.clinks - 1) % lines.length];
         bubble(0, pair[0]); setTimeout(() => { if (this.on) bubble(1, pair[1]); }, 1500);
@@ -7639,18 +7850,29 @@ const Cafe2D = {
 };
 
 /* --- 11.5 REAL 6-Pose Live Photo Booth (Captures Actual Couple In-Booth) --- */
+const COUPLE_POSES = [
+    { label: 'Мишээл', spread: 40, hearts: false },
+    { label: 'Үнсэлт', spread: 38, hearts: true },
+    { label: 'Зүрх', spread: 44, hearts: true },
+    { label: 'Хоёр хуруу', spread: 40, hearts: false },
+    { label: 'Мөр түших', spread: 38, hearts: false },
+    { label: 'Инээд', spread: 42, hearts: true },
+    { label: 'Харц', spread: 38, hearts: false },
+    { label: 'Тэврэлт', spread: 34, hearts: true }
+];
+const PAL_POSES = [
+    { label: 'Мишээл', spread: 40, hearts: false },
+    { label: 'Алга цохих', spread: 47, hearts: true },
+    { label: 'Баяр', spread: 52, hearts: true },
+    { label: 'Хоёр хуруу', spread: 40, hearts: false },
+    { label: 'Мөрөөр тэврэх', spread: 41, hearts: false },
+    { label: 'Инээд', spread: 42, hearts: true },
+    { label: 'Туулайн чих', spread: 41, hearts: false },
+    { label: 'Даллах', spread: 46, hearts: false }
+];
 const PhotoBooth2D = {
     busy: false, poseIdx: 0, timer: 0, phase: '', snaps: [], snapThumbs: [], wantSnap: false, autoMode: false, dataUrl: '',
-    poses: [
-        { label: 'Мишээл', spread: 40, hearts: false },
-        { label: 'Үнсэлт', spread: 38, hearts: true },
-        { label: 'Зүрх', spread: 44, hearts: true },
-        { label: 'Хоёр хуруу', spread: 40, hearts: false },
-        { label: 'Мөр түших', spread: 38, hearts: false },
-        { label: 'Инээд', spread: 42, hearts: true },
-        { label: 'Харц', spread: 38, hearts: false },
-        { label: 'Тэврэлт', spread: 34, hearts: true }
-    ],
+    get poses() { return pals() ? PAL_POSES : COUPLE_POSES; },
     init() {
         $('pb-close').onclick = () => $('pb-modal').classList.add('hidden');
         $('pb-save').onclick = () => { if (this.dataUrl) downloadURL(this.dataUrl, `lamour-6photos-${Date.now()}.png`); };
@@ -7698,7 +7920,7 @@ const PhotoBooth2D = {
             }
         }
         const posesEl = $('pb-poses');
-        if (posesEl) Array.from(posesEl.children).forEach((b, i) => b.classList.toggle('on', i === this.poseIdx));
+        if (posesEl) Array.from(posesEl.children).forEach((b, i) => { b.textContent = this.poses[i].label; b.classList.toggle('on', i === this.poseIdx); });
         const locked = this.phase !== 'choose' || this.autoMode;
         if ($('pb-undo')) $('pb-undo').disabled = locked || n === 0;
         if ($('pb-snap')) {
@@ -7791,6 +8013,7 @@ const PhotoBooth2D = {
         } else { // Тэврэлт — cozy embrace with both faces clearly visible
             tA = her ? 0.08 : 0.06; hA = her ? 0.08 : 0.12; ec = 1;
         }
+        if (pals()) { tA = [0, 0.03, -0.03, -0.06, 0.03, -0.1, 0.02, -0.06][p] + (p === 5 ? Math.sin(T_NOW * 9) * 0.02 : sw); hA = [0.02, -0.04, -0.12, her ? 0.06 : -0.06, 0.03, -0.18, her ? -0.05 : 0.09, -0.06][p]; ec = p === 2 || p === 5 ? 1 : 0; }
         P.torsoA = damp(prevT, tA, 12, dt);
         P.headA = damp(prevH, hA, 12, dt);
         P.eyesClosed = ec;
@@ -7799,6 +8022,22 @@ const PhotoBooth2D = {
         const p = this.poseIdx;
         // Reset z-overrides every frame so stale arm layers never bleed across poses
         HIM.zArmN = null; HIM.zArmF = null; HER.zArmN = null; HER.zArmF = null;
+        if (pals()) {
+            for (const P of [HIM, HER]) {
+                const f = P === HIM ? 1 : -1, O = P === HIM ? HER : HIM; P.zArmN = HER.z + (P === HIM ? 0.12 : 0.14);
+                const lap = h => { P[h].x = P.hip.x + f * 13; P[h].y = P.hip.y - 12; }, at = (h, x, y) => { P[h].x = x; P[h].y = y; };
+                lap('hN'); lap('hF');
+                if (p === 1) at('hN', BOOTH_X - f * 2, P.shN.y - 15);
+                else if (p === 2) { at('hN', P.shN.x + f * 45, P.shN.y - 30); at('hF', P.shF.x - f * 45, P.shF.y - 28); P.zArmN = P.zArmF = HIM.z - 0.3; }
+                else if (p === 3) at('hN', P.shN.x - f * 40, P.shN.y - 15);
+                else if (p === 4) { at('hF', O.shF.x + f * 4, O.shF.y + 2); P.zArmF = HIM.z - (P === HIM ? 0.25 : 0.28); }
+                else if (p === 5) at('hN', P === HER ? P.headC.x + f * 14 : P.shN.x + f * 16, P === HER ? P.headC.y + 36 : P.shN.y + 34);
+                else if (p === 6 && P === HER) { at('hF', O.headC.x + 14, O.headC.y - 26); P.zArmF = HIM.z - 0.3; }
+                else if (p === 6) at('hN', P.shN.x - f * 40, P.shN.y - 15);
+                else if (p === 7) { at('hF', P.shF.x - f * (45 + Math.sin(T_NOW * 9) * 5), P.shF.y - 27); P.zArmF = HIM.z - 0.3; }
+            }
+            return;
+        }
         if (p === 0) { // Мишээл — holding hands in center, far hands neatly on lap
             HIM.hN.x = BOOTH_X - 3; HIM.hN.y = 550; HIM.zArmN = HER.z + 0.10;
             HER.hN.x = BOOTH_X + 3; HER.hN.y = 550; HER.zArmN = HER.z + 0.14;
@@ -7846,7 +8085,10 @@ const PhotoBooth2D = {
         const p = this.poseIdx;
         const pulse = 1 + Math.sin(T_NOW * 4.5) * 0.08;
         ctx.save();
-        if (p === 1) { // Tiny floating kiss heart between his lips & her cheek
+        if (pals() && (p === 1 || p === 2)) { // golden stars: round the two hands, or raining over both
+            ctx.fillStyle = '#ffe29c'; ctx.shadowColor = 'rgba(255,220,130,0.7)'; ctx.shadowBlur = 9; const y = p === 1 ? HIM.shN.y - 20 : 432;
+            for (let i = 0; i < 7; i++) { const a = -Math.PI * (0.08 + i * 0.14), r = (p === 1 ? 25 : 74) * pulse; drawStarPath(ctx, BOOTH_X + Math.cos(a) * r, y + Math.sin(a) * r * (p === 1 ? 1 : 0.3), i % 2 ? 3 : 4.6, T_NOW * 2 + i); ctx.fill(); }
+        } else if (p === 1) { // Tiny floating kiss heart between his lips & her cheek
             const kx = (HIM.headC.x + HER.headC.x) / 2 + 2, ky = Math.min(HIM.headC.y, HER.headC.y) - 40;
             ctx.translate(kx, ky + Math.sin(T_NOW * 3.5) * 2.5); ctx.scale(pulse, pulse);
             ctx.fillStyle = '#ff6b98'; ctx.shadowColor = 'rgba(255,107,152,0.6)'; ctx.shadowBlur = 10;
@@ -7868,6 +8110,9 @@ const PhotoBooth2D = {
             };
             if (HIM.wN) drawV(HIM.wN.x, HIM.wN.y, colorsOf(HIM).skin, -0.22);
             if (HER.wN) drawV(HER.wN.x, HER.wN.y, colorsOf(HER).skin, 0.22);
+        } else if (p === 6 && pals()) { // two ears behind his head
+            ctx.strokeStyle = colorsOf(HER).skin; ctx.lineCap = 'round'; ctx.lineWidth = 5; const x = HIM.headC.x - 4, y = HIM.headC.y - HIM.D.head * HIM.k * 0.98, w = Math.sin(T_NOW * 5) * 1.6;
+            ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x - 8 + w, y - 16); ctx.moveTo(x + 3, y); ctx.lineTo(x + 8 + w, y - 16); ctx.stroke();
         } else if (p === 5) { // Cheerful golden laugh sparkles near both heads
             const spark = (sx, sy, sc) => {
                 ctx.save(); ctx.translate(sx, sy); ctx.scale(sc, sc);
@@ -8048,7 +8293,7 @@ const PhotoBooth2D = {
         // Plush tufted booth bench seat behind the couple
         ctx.fillStyle = '#691b33'; rr(ctx, BOOTH_X - 135, SEAT_Y - 22, 270, 56, 12); ctx.fill();
         ctx.strokeStyle = 'rgba(232,195,142,0.45)'; ctx.lineWidth = 1.8; rr(ctx, BOOTH_X - 135, SEAT_Y - 22, 270, 56, 12); ctx.stroke();
-        drawPeople(people, false);
+        drawPeople(people, false); if (pals()) this.drawPoseProps();
         drawParticles();
         // 3. Screen-space heavy velvet curtains framing far left & right edges
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -8174,7 +8419,7 @@ function render() {
     flushGlows();
     if (Insp.hide < 1) { // in front of a wide opened photo nobody stands
         ctx.globalAlpha = 1 - Insp.hide; PetSys.draw(); ctx.globalAlpha = 1; if (!Insp.hide) drawCoupleLight(); // the little one walks behind the dress, never over it
-        ctx.globalAlpha = 1 - Insp.hide; drawPeople(people, false); drawGift(); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 1 - Insp.hide; drawPeople(people, false); drawGift(); ctx.globalAlpha = 1; drawClap(1 / 60);
     }
     if (Skill.on && Skill.phase === 'act' && Skill.kind === 'kneel') glow(HER.hN.x, HER.hN.y, 54, '255,206,140', 0.5 * smooth(0.85, 1.5, Skill.t) * (1 - smooth(Skill.dur - 1.15, Skill.dur - 0.5, Skill.t)));
     PhotoBooth2D.drawPoseProps();
@@ -8222,7 +8467,7 @@ function update(dt) {
     if (PhotoBooth2D.busy) PhotoBooth2D.armsBooth();
     if (Photo.on && Photo.phase === 'pose') armsPhoto();
     if (Skill.on && Skill.phase === 'act') armsSkill();
-    if (Dance.on) armsDance();
+    if (Dance.on) armsDance(dt);
     updateHold(dt); duetArms();
     for (const P of [HIM, HER]) { applyBlendArms(P, dt); solveLimbs(P); secondary(P, dt); }
     updateMedia(dt, T_NOW);
@@ -8300,7 +8545,7 @@ function refreshPreview(next) {
         const { to, from } = people(), parts = letterParts(data.letter, to, from), told = document.querySelector('.letter-card').classList.contains('fl-off');
         if (!hasLetter()) closeLetter();
         else if (told) { closeLetter(); openLetter(); }
-        else { letterNames({ to, from }); $('l-to').textContent = `Хайрт ${to} минь,`; $('l-to').classList.toggle('fl-off', !parts.greet); $('l-from').textContent = from; $('l-from').classList.toggle('fl-off', !parts.sign); if (data.letter !== previous.letter) $('l-body').textContent = data.letter.trim(); }
+        else { letterNames({ to, from }); $('l-to').textContent = dearLine(to, pals()); $('l-to').classList.toggle('fl-off', !parts.greet); $('l-from').textContent = from; $('l-from').classList.toggle('fl-off', !parts.sign); if (data.letter !== previous.letter) $('l-body').textContent = data.letter.trim(); }
     }
     if (data.him !== previous.him || data.her !== previous.her || data.creatorRole !== previous.creatorRole) Opening.rename();
 }
@@ -8822,7 +9067,7 @@ const Night = (() => {
         const at = SHOWN ? above() : room(), now = innerWidth + 'x' + innerHeight + ':' + Math.round(at.centerY * 40);
         if (sky && now !== size) { sky.destroy(); sky = null; }
         size = now;
-        sky ||= createStarNames(canvas, { font: FONT, ...at, onFormed: () => { if (formed) { salute(); formed(); formed = null; } } });
+        sky ||= createStarNames(canvas, { font: FONT, star: pals, ...at, onFormed: () => { if (formed) { salute(); formed(); formed = null; } } });
         sky.write(text);
         if (calm) { formed?.(); formed = null; }
     }
@@ -8871,7 +9116,7 @@ const Night = (() => {
 /* ---------- the shared moments, given this museum's piano and its music ---------- */
 const ownSong = () => Jukebox2D.playing || Boolean(Music.mine && Music.el && !Music.el.paused);
 const feel = createFeel({
-    calm: CALM, serif: '"Cormorant Garamond", Georgia, serif', busy: ownSong,
+    calm: CALM, serif: '"Cormorant Garamond", Georgia, serif', pals, busy: ownSong,
     palace: '/hero/tree-tall-lit.webp?v=1', hint: 'Модыг нь чи цэцэглүүлээрэй.', touch: 'Модыг цэцэглүүлэх',
     audio: () => Audio.ready && Audio.enabled ? { ctx: Audio.ctx, out: Audio.music, gain: 0.7, shift: Music.fallback || !Music.el || Music.el.paused ? -2 : [1, 0, 2][Music.i], note: (m, when, dur, vel) => Audio.piano(m, when, dur, vel, Audio.music) } : null,
     unlock() { // inside the lifting finger; a sound the visitor has switched off stays off
@@ -8901,7 +9146,7 @@ const Opening = (() => {
         clean();
         flower = createLightFlower(canvas, { frame: () => box, still: calm, onFail: () => { flower = null; clean(); wrap.classList.add('flat', 'grown'); } });
         wrap.classList.toggle('flat', !flower);
-        if (flower) flower.show('rose'); else { clean(); requestAnimationFrame(() => wrap.classList.add('grown')); }
+        if (flower) flower.show(pals() ? 'tulip' : 'rose'); else { clean(); requestAnimationFrame(() => wrap.classList.add('grown')); }
     }
     function open() {
         close(true);

@@ -341,11 +341,12 @@ export const FaqSection = memo(function FaqSection() {
  * The evening ends where it began. First only the night and the world of the chosen version, still dark; its lights come on, the names are written,
  * and when they are, one sentence and the way in appear on the snow under the steps. The page ends in the same picture.
  */
-export function ClosingSection({ tier, him, her, demoOpen, resume, onTry }: {
+export function ClosingSection({ tier, him, her, friends, demoOpen, resume, onTry }: {
   /** the version chosen on the first screen */
   tier: Tier;
   him: string;
   her: string;
+  friends: boolean;
   demoOpen: boolean;
   resume: Resume;
   onTry: () => void;
@@ -373,7 +374,7 @@ export function ClosingSection({ tier, him, her, demoOpen, resume, onTry }: {
         </div>
         <div className="closing-dusk absolute inset-0" />
       </div>
-      <SkyNames label={starLabel(him, her) || "Та хоёр"} active={lit && !demoOpen} centerY={0.52} className="absolute inset-x-0 top-[14svh] h-[34svh] w-full lg:top-[17svh]" />
+      <SkyNames label={starLabel(him, her) || "Та хоёр"} active={lit && !demoOpen} star={friends} centerY={0.52} className="absolute inset-x-0 top-[14svh] h-[34svh] w-full lg:top-[17svh]" />
       <section ref={section} aria-labelledby="closing-words" className="relative px-5 pt-[80svh] lg:pt-[82svh]">
         {/* in the page from the start: only its light waits, and a key press brings it at once */}
         <div className={`transition-opacity duration-[900ms] has-[:focus-visible]:opacity-100 ${spoken ? "" : "opacity-0"}`}>
@@ -393,8 +394,9 @@ export function ClosingSection({ tier, him, her, demoOpen, resume, onTry }: {
 const SiteFooter = memo(function SiteFooter() {
   const link = "inline-flex min-h-11 items-center transition-colors hover:text-ivory";
   return (
-    <footer className="mt-auto px-5 pt-10 pb-5 text-sm text-mute sm:px-8">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-x-8 lg:flex-row">
+    <footer className="mt-auto px-5 pt-10 pb-16 lg:pb-5 text-sm text-mute sm:px-8">
+      {/* the corner belongs to the button of Feedback */}
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-x-8 lg:flex-row lg:pr-36 min-[1600px]:pr-0">
         <LamourLogo size="sm" />
         <nav aria-label="Хөлийн цэс" className="flex flex-wrap justify-center gap-x-6">
           {NAV.map(([href, label]) => (

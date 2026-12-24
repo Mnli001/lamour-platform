@@ -8,7 +8,7 @@ import { giftPeople } from "@/lib/feel.mjs";
  * Who gives the gift: two buttons with the couple's own names. Everything the gift says is addressed by this answer,
  * so nothing is chosen in advance and the sentence below shows how the other one will be greeted.
  */
-export default function GiverQuestion({ him, her, value, onChange, missed = false, compact = false, className = "" }: {
+export default function GiverQuestion({ him, her, value, onChange, missed = false, compact = false, anyone = false, className = "" }: {
   him: string;
   her: string;
   value: Role | null;
@@ -17,14 +17,16 @@ export default function GiverQuestion({ him, her, value, onChange, missed = fals
   missed?: boolean;
   /** once answered, only the sentence stays, with a way to change it */
   compact?: boolean;
+  /** two friends in an album, who may both be women or both men */
+  anyone?: boolean;
   className?: string;
 }) {
   const id = useId();
   const [reopened, setReopened] = useState(false);
   const people = value ? giftPeople({ him, her, creatorRole: value }) : null;
   const options: { role: Role; label: string }[] = [
-    { role: "him", label: him.trim() || "Залуу нь" },
-    { role: "her", label: her.trim() || "Бүсгүй нь" },
+    { role: "him", label: him.trim() || (anyone ? "Нэг нь" : "Залуу нь") },
+    { role: "her", label: her.trim() || (anyone ? "Нөгөө нь" : "Бүсгүй нь") },
   ];
 
   if (compact && !reopened && people?.to && people.from) {

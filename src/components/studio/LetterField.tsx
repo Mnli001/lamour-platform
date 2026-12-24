@@ -2,20 +2,22 @@
 
 import { useId, useRef, useState } from "react";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
-import { LETTER_PRESETS, LETTER_STARTS } from "./constants";
+import { LETTER_PRESETS, LETTER_STARTS, PAL_LETTER_PRESETS, PAL_LETTER_STARTS } from "./constants";
 import { addToLetter } from "./logic";
 
 /**
  * The letter in the giver's own words. The help below only ever adds: a half sentence to go on from, or, one tap
  * further away, a whole letter to change. Nothing here can replace what somebody has already written.
  */
-export default function LetterField({ id, value, onChange, className, labelClassName, rows = 6 }: {
+export default function LetterField({ id, value, onChange, className, labelClassName, rows = 6, pals = false }: {
   id?: string;
   value: string;
   onChange: (text: string) => void;
   className: string;
   labelClassName: string;
   rows?: number;
+  /** two friends: other words to begin with */
+  pals?: boolean;
 }) {
   const own = useId();
   const fieldId = id ?? own;
@@ -63,7 +65,7 @@ export default function LetterField({ id, value, onChange, className, labelClass
 
       <p className="mt-3 text-sm text-blush">Юунаас эхлэхээ мэдэхгүй байвал</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        {LETTER_STARTS.map((piece) => (
+        {(pals ? PAL_LETTER_STARTS : LETTER_STARTS).map((piece) => (
           <button key={piece} type="button" onClick={() => add(piece)} className="choice min-h-11 px-4 py-2 !text-left font-display text-lg italic leading-tight">
             {piece.trim()}…
           </button>
@@ -75,7 +77,7 @@ export default function LetterField({ id, value, onChange, className, labelClass
       </button>
       {whole && (
         <ul className="rise-in space-y-2">
-          {LETTER_PRESETS.map((p) => (
+          {(pals ? PAL_LETTER_PRESETS : LETTER_PRESETS).map((p) => (
             <li key={p.label}>
               <button type="button" onClick={() => add(p.text)} className="choice w-full flex-col !items-start gap-1 px-4 py-3 !text-left">
                 <span className="text-sm text-gilt-hi">{p.label}</span>

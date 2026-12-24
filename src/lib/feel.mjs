@@ -16,6 +16,57 @@ export function giftPeople(data, flipped = false) {
   return { to: name(toRole), from: name(toRole === "him" ? "her" : "him"), toRole };
 }
 
+/** Two friends, not a couple. A gift without a bond is a couple's: that is what every gift was before.
+ * @param {{ bond?: string } | null | undefined} data */
+export function arePals(data) { return data?.bond === "friends"; }
+
+/** The first line of a letter that greets nobody by itself.
+ * @param {string} to @param {boolean} [pals] */
+export function dearLine(to, pals = false) { return pals ? `Миний найз ${to},` : `Хайрт ${to} минь,`; }
+
+/** Our own words for a couple, said for two friends. Only for what we wrote: never for a letter, a title or a message of theirs.
+ * @param {string} text */
+export function palWords(text) {
+  const like = (from, to) => from.length > 1 && from === from.toUpperCase() ? to.toUpperCase() : from[0] === from[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to, end = "(?![а-яёөү])";
+  const rules = [
+    [/хайрын баярын мэнд/gi, "баярын мэнд"], [/хайрын 3 эрх/gi, "найзын 3 эрх"], [/кино ба тэврэлт/gi, "кино ба попкорн"], [/нэг хөнжил дор чиний дуртай киног үзнэ/gi, "чиний дуртай киног хамт үзнэ"], [/хайрын аялгуу/gi, "дотно аялгуу"], [/хайрын музей/gi, "дурсамжийн музей"], [/хайрын үндсэн ордон/gi, "дурсамжийн ордон"],
+    [/хайрын (?=захид|дурсамж|ахиц)/gi, ""], [/хайрын ордон/gi, "дурсамжийн ордон"], [/хайрын/gi, "нөхөрлөлийн"], [/бидний хайр(?![а-яёөү])/gi, "бидний нөхөрлөл"],
+    [/чамдаа маш их хайртай шүү/gi, "чам шиг найзтай болохоор мундаг байна"], [/(би ч бас чамдаа|чамд дэндүү|би чамд) хайртай/gi, "чи миний хамгийн сайн найз"], [/хайртай шүү/gi, "мундаг найз шүү"],
+    [/хайрт(?!ай(?:[^а-яёөү]|$))/gi, "найз"], [new RegExp("хайраа" + end, "gi"), "найзаа"],
+    [/хосын төрх/gi, "хоёрын төрх"], [/хосын нэрээр/gi, "хоёрын нэрээр"], [/хосын/gi, "хамтын"], [/хос —/gi, "хоёр найз —"], [/хос (?=хөдөлгөөн)/gi, "хамтын "],
+    [/онцгой болзооны/gi, "онцгой уулзалтын"], [/болзооны/gi, "зугаалгын"], [/болзоогоо/gi, "зугаалгаа"], [/болзоо/gi, "зугаалга"], [/болзох/gi, "зугаалах"],
+    [/вальс бүжиглэ/gi, "бүжиглэ"], [/вальс эргэ/gi, "хамт бүжиглэ"], [/вальс/gi, "бүжиг"], [/романтик (?=цэцэрлэг)/gi, "гэрэлт "], [/романтик (?=оройн зоог|хөгжмийн)/gi, "хамтын "], [/романтик/gi, "хөгжилтэй"], [/улаан сарнай/gi, "шар сарнай"],
+    [new RegExp("(?:өвдөг сөхрөн гар|өлмий дээр|гарыг (?:нь|минь)|өндийж|гар) үнсэх" + end, "gi"), "алга цохих"], [/тэврэх, хөтлөх, үнсэх/gi, "алга цохих, мөрөөр нь тэврэх, хамт инээх"], [new RegExp("үнсэх" + end, "gi"), "алга цохих"], [/үнсэлт/gi, "алга цохилт"],
+    [/зүрх зур/gi, "од зур"], [/гэрлээр нэхсэн сарнайн баглаа/gi, "гэрлээр нэхсэн алтанзул цэцгийн баглаа"], [/гараас нь атгах/gi, "хамт алхах"], [/гар гараасаа хөтлөөд/gi, "зэрэгцээд"], [/гар хөтлөлцөн/gi, "гараа барилцан"], [/тэврэлтийн онцгой/gi, "хөгжилтэй онцгой"], [/тэврэлдэнэ/gi, "инээлдэнэ"],
+    [/хөтлөлцөөд|хөтлөлцөж/gi, "зэрэгцээд"], [/хөтлөлцөн[өэ]/gi, "зэрэгцэнэ"]
+  ];
+  let out = String(text ?? "");
+  for (const [find, say] of rules) out = out.replace(find, (hit, ...rest) => {
+    if (say) return like(hit, say);
+    const next = rest.at(-1)[rest.at(-2) + hit.length] || ""; // the word that is left takes the capital letter
+    return hit[0] === hit[0].toUpperCase() && next ? "\u0001" : "";
+  }).replace(/\u0001(.)/g, (_, c) => c.toUpperCase());
+  return out;
+}
+
+/** The words that stand in the page itself. Read once, before anything of the two people is written into it; then said either way.
+ * @param {ParentNode} root */
+export function createPalPage(root) {
+  const found = [], look = (at, own, words) => { if (/[а-яёөү]/i.test(words)) { const said = palWords(words); if (said !== words) found.push({ at, own, words, said }); } };
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let el = walk.nextNode(); el; el = walk.nextNode()) {
+    if (el.nodeType === 3) { if (!/^(SCRIPT|STYLE|TEXTAREA)$/.test(el.parentElement?.tagName || "")) look(el, "", el.data); }
+    else for (const name of ["aria-label", "title", "placeholder"]) if (el.hasAttribute(name)) look(el, name, el.getAttribute(name));
+  }
+  return { /** @param {boolean} pals */ set(pals) {
+    for (const { at, own, words, said } of found) { // a line that says something else by now is left alone
+      const now = own ? at.getAttribute(own) : at.data, next = pals ? said : words;
+      if (now !== (pals ? words : said)) continue;
+      if (own) at.setAttribute(own, next); else at.data = next;
+    }
+  } };
+}
+
 /** Whole calendar days since the first day, counted by the phone's own midnight. null: no day, a wrong one, or one still ahead.
  * @param {string} start "2024-12-01" @returns {number | null} */
 export function dayCount(start, now = new Date()) {
@@ -91,7 +142,7 @@ export function letterParts(letter, to, from) {
     const end = "(?:г?[аэоө]{2}(?:с\\p{L}{0,3})?|г?ийн|ын|ны?|ний|[дт](?:[аэоө]{2})?|т[аэоө]й|х[аэоө]н)?";
     return new RegExp(`(?:^|[^\\p{L}])${who}${end}(?!\\p{L})`, "u").test(part.replace(/(^|[^\p{L}])одоо(?!\p{L})/gu, "$1 ")); // no look-behind: an iPhone before iOS 16.4 could not read the page at all
   };
-  const greeted = /^[^\p{L}]*(хайрт|миний|сайн уу|сайн байна уу|(hi|hello)(?!\p{L}))|^(?:.{0,30}?[^\p{L}])?минь\s*[,!.…:\n]/su.test(text);
+  const greeted = /^[^\p{L}]*(хайрт|найз|миний|сайн уу|сайн байна уу|(hi|hello)(?!\p{L}))|^(?:.{0,30}?[^\p{L}])?минь\s*[,!.…:\n]/su.test(text);
   return {
     greet: Boolean(text && to && !greeted && !has(text.slice(0, 30), to)),
     sign: Boolean(text && from && !has(text.slice(-40), from))
@@ -117,7 +168,7 @@ export function giftMarks(id) {
 /**
  * @typedef {{ ctx: BaseAudioContext, out: AudioNode, shift?: number, gain?: number, note: (midi: number, when: number, dur: number, vel: number) => void }} FeelAudio
  * @typedef {{ calm?: boolean, audio?: () => FeelAudio | null, unlock?: () => void, hush?: (level: number, ms: number) => void,
- *   busy?: () => boolean, serif?: string, palace?: string, hint?: string, touch?: string }} FeelAdapter
+ *   busy?: () => boolean, pals?: () => boolean, serif?: string, palace?: string, hint?: string, touch?: string }} FeelAdapter
  * serif: the template's lettering family. palace: address of the tall picture of this gift's world, opened, for the reply.
  * hint, touch: what the hand is asked to do, written under the light and read aloud.
  * unlock() can be called twice for one touch and must keep a sound the visitor has switched off, off.
@@ -126,7 +177,7 @@ export function giftMarks(id) {
 /** @param {FeelAdapter} [adapter] */
 export function createFeel(adapter = {}) {
   const app = {
-    calm: false, audio: () => null, unlock() {}, hush() {}, busy: () => false,
+    calm: false, audio: () => null, unlock() {}, hush() {}, busy: () => false, pals: () => false,
     serif: 'Georgia, "Times New Roman", serif', palace: "/hero/palace-tall-lit.webp?v=1", hint: "Гэрлийг нь чи асаагаарай.", touch: "Гэрэл асаах", ...adapter
   };
   const calm = app.calm, alive = new Set(), fading = new WeakMap(), latest = {};
@@ -520,7 +571,7 @@ export function createFeel(adapter = {}) {
   /* The seal, when the template gives an empty box for it. */
   function wax(box) {
     const edge = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2, r = 46 + 1.7 * Math.sin(3 * a + 1) + 1.3 * Math.sin(5 * a + 2.4) + 0.7 * Math.sin(9 * a); return `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`; }).join("L");
-    const heart = "M50 68C36 58 31 50 31 43.5C31 37 36 33 41 33C45 33 48.3 35.4 50 39C51.700 35.400 55 33 59 33C64 33 69 37 69 43.500C69 50 64 58 50 68Z";
+    const heart = app.pals() ? "M50 31L55.2 43.9L69 44.8L58.4 53.7L61.8 67.2L50 59.8L38.2 67.2L41.6 53.7L31 44.8L44.8 43.9Z" : "M50 68C36 58 31 50 31 43.5C31 37 36 33 41 33C45 33 48.3 35.4 50 39C51.700 35.400 55 33 59 33C64 33 69 37 69 43.500C69 50 64 58 50 68Z";
     const over = tag("p", "fl-over", "Чамд бичсэн захидал"), seal = tag("button", "fl-wax"), under = tag("p", "fl-under", "Лацан дээр хуруугаа тавиарай.");
     seal.setAttribute("aria-label", "Захидлыг нээх");
     seal.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="fl-wax" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#c2455c"/><stop offset=".42" stop-color="#8e1f34"/><stop offset="1" stop-color="#560d1d"/></radialGradient><radialGradient id="fl-dip" cx=".6" cy=".7" r=".8"><stop offset="0" stop-color="#9d2a40"/><stop offset="1" stop-color="#6d1426"/></radialGradient></defs><path d="M${edge}Z" fill="#1c0410" opacity=".45" transform="translate(0 4)"/><path d="M${edge}Z" fill="url(#fl-wax)"/><circle cx="50" cy="50" r="34.500" fill="url(#fl-dip)"/><circle cx="50" cy="50" r="34.500" fill="none" stroke="#4c0a18" stroke-opacity=".55" stroke-width="1.600"/><circle cx="50.400" cy="50.700" r="35.300" fill="none" stroke="#e88b9b" stroke-opacity=".35" stroke-width=".8"/><path d="${heart}" fill="#4c0a18" opacity=".6" transform="translate(-.7 -.9)"/><path d="${heart}" fill="#e88b9b" opacity=".5" transform="translate(.8 1)"/><path d="${heart}" fill="#93233a"/></svg>`;
@@ -533,7 +584,7 @@ export function createFeel(adapter = {}) {
     const t = timeline(), off = new AbortController(), { to = "", from = "" } = people || {}, parts = letterParts(text, to, from);
     let press = null, voice = null, opened = false, closed = false;
     const put = (el, words, on) => { if (!el) return; el.textContent = words; el.classList.toggle("fl-off", !on); };
-    put(greet, `Хайрт ${to} минь,`, parts.greet); put(sign, from, parts.sign); put(close, text.trim() ? "Уншлаа" : "Сонслоо", true); put(reveal, "Бүгдийг харах", true); reveal?.classList.add("fl-reveal");
+    put(greet, dearLine(to, app.pals()), parts.greet); put(sign, from, parts.sign); put(close, text.trim() ? "Уншлаа" : "Сонслоо", true); put(reveal, "Бүгдийг харах", true); reveal?.classList.add("fl-reveal");
     body.replaceChildren(); body.classList.add("fl-letter"); if (reveal) fade(reveal, false);
     const stop = () => { if (!alive.delete(stop)) return; t.end(); off.abort(); press?.destroy(); voice?.stop(); if (opened && !closed) app.hush(1, 600); };
     begin("letter", stop);
@@ -586,7 +637,7 @@ export function createFeel(adapter = {}) {
     let shown = false, early = true, resting = null, stars = null; const skies = new Set();
     days.setAttribute("role", "status"); acts.append(row); foot.append(shade, days, acts); el.append(veil, sky, foot);
     [days, shade, acts].forEach(x => fade(x, false)); fade(veil, false); fade(veil, true, 900);
-    const makeStars = (canvas, reduced) => { try { const made = createStarNames(canvas, { ...look, reduced }); skies.add(made); return made; } catch { return null; } };
+    const makeStars = (canvas, reduced) => { try { const made = createStarNames(canvas, { ...look, reduced, star: () => app.pals() }); skies.add(made); return made; } catch { return null; } };
     const stop = () => { if (!alive.delete(stop)) return; t.end(); off.abort(); skies.forEach(x => x.destroy()); el.remove(); };
     const leave = then => { fade(el, false, 500); t.after(500, stop); latest.ending = null; then?.(); };
     const button = (cls, text, fn) => { const b = tag("button", cls, text); b.addEventListener("click", single(fn), { signal: off.signal }); return b; };

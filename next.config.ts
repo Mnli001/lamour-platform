@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 // Security headers (CSP, HSTS, framing, permissions) and the cross-site request check live in src/proxy.ts.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // `next dev` only: a phone on the same Wi-Fi (or the computer on the phone's hotspot) may open the test server.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.20.10.*", "172.16.*.*"],
   // Avoid spinning up Sharp / Next image optimizer workers on Railway (reduces RAM spikes).
   images: {
     unoptimized: true,

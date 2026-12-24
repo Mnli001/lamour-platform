@@ -156,6 +156,7 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
         tier: result.tier,
         amountMnt: pi.amount as number,
         kind,
+        museumId: result.museumId,
       }),
     )
     .catch(() => {});

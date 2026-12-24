@@ -3,6 +3,7 @@ export { PRICES_MNT, isGiftSlug, LOOK_LIMITS, OPTIONAL_LOOK_LIMITS, AVATAR_LIMIT
 
 export type Tier = "1d" | "2d" | "3d";
 export type Role = "him" | "her";
+export type Bond = "couple" | "friends";
 export type Look = Record<"skinHim" | "skinHer" | "hairHim" | "hairHer" | "dress" | "suit", number> &
   Partial<Record<"eyeHim" | "eyeHer" | "browHim" | "browHer" | "hairStyleHim" | "hairStyleHer" | "lipHer", number>>;
 export type Morph = "height" | "build" | "head" | "faceWidth" | "jaw" | "cheek" | "eyeSize" | "eyeTilt" | "eyeGap" |
@@ -27,6 +28,8 @@ export interface MuseumData {
   start: string;
   letter: string;
   creatorRole: Role;
+  /** Who the two are to each other. Gifts made before friends existed have no bond and stay a couple's. */
+  bond?: Bond;
   giftMode: boolean;
   look: Look;
   avatar?: Avatar;

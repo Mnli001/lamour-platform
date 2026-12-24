@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Tier } from "@/lib/schema";
+import type { Bond, Tier } from "@/lib/schema";
 import { trackEvent } from "@/lib/analytics";
 import { saveHeroChoice } from "@/lib/couple-names";
 import { loadStoredStudio } from "@/lib/studio-storage";
@@ -23,6 +23,7 @@ import {
 /** The public home page. Holds the hero's choices (tier, names) and the open demo; sections live in ./landing. */
 export default function Landing() {
   const [heroTier, setHeroTier] = useState<Tier>("3d");
+  const [bond, setBond] = useState<Bond>("couple");
   const [him, setHim] = useState("");
   const [her, setHer] = useState("");
   const [demoTier, setDemoTier] = useState<Tier | null>(null);
@@ -36,7 +37,7 @@ export default function Landing() {
   };
 
   // Every link to /try takes the names and the version along, like the hero's own button.
-  const carry = useCallback((t?: Tier) => saveHeroChoice({ him: him.trim(), her: her.trim(), tier: t ?? heroTier }), [him, her, heroTier]);
+  const carry = useCallback((t?: Tier) => saveHeroChoice({ him: him.trim(), her: her.trim(), tier: t ?? heroTier, bond }), [him, her, heroTier, bond]);
 
   useEffect(() => {
     const stored = loadStoredStudio();
@@ -64,6 +65,8 @@ export default function Landing() {
           setHim={setHim}
           her={her}
           setHer={setHer}
+          bond={bond}
+          setBond={setBond}
           heroTier={heroTier}
           setHeroTier={setHeroTier}
           demoOpen={demoTier !== null}
@@ -77,7 +80,7 @@ export default function Landing() {
         <FaqSection />
       </main>
 
-      <ClosingSection tier={heroTier} him={him} her={her} demoOpen={demoTier !== null} resume={resume} onTry={carry} />
+      <ClosingSection tier={heroTier} him={him} her={her} friends={bond === "friends"} demoOpen={demoTier !== null} resume={resume} onTry={carry} />
 
       {demoTier && <DemoModal tier={demoTier} onTry={carry} onClose={() => setDemoTier(null)} />}
     </div>

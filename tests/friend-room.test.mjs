@@ -1,0 +1,240 @@
+// The room of up to five friends (/api/room): everybody with the link gets a seat, sees the others, keeps the
+// seat over a dropped line, and nothing of the room outlives it.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { appModule, cleanEnv } from "./helpers/app-modules.mjs";
+
+const dir = mkdtempSync(path.join(tmpdir(), "lamour-room-"));
+cleanEnv({ LAMOUR_DATA_DIR: dir, LAMOUR_STORAGE: "json" });
+const api = await appModule("src/app/api/room/route.ts");
+const rooms = globalThis.__lamourFriendRooms;
+const clear = () => { for (const r of rooms.values()) { if (r.timer) clearInterval(r.timer); for (const s of r.seats) s.line?.close(); } rooms.clear(); };
+test.afterEach(clear);
+test.after(() => rmSync(dir, { recursive: true, force: true }));
+
+const wait = (ms = 5) => new Promise(r => setTimeout(r, ms));
+let n = 0;
+const freshIp = () => `10.6.${n >> 8}.${n++ & 255}`;
+const LOOK = { skin: 1, hair: 2, style: 3, wear: 4 };
+async function connect(room, cid, ip = freshIp()) {
+  const ac = new AbortController();
+  const res = await api.GET(new Request(`http://localhost/api/room?room=${room}&cid=${cid}`, { signal: ac.signal, headers: { "x-real-ip": ip } }));
+  const c = {
+    room, cid, res, text: "", ended: false, drop: () => ac.abort(),
+    all(name) { return [...this.text.matchAll(new RegExp(`event: ${name}\\ndata: (.*)\\n`, "g"))].map(m => JSON.parse(m[1])); },
+    moves() { return [...this.text.matchAll(/(?:^|\n\n)data: (.*)\n/g)].map(m => JSON.parse(m[1])); },
+    get err() { return this.all("err")[0]?.type ?? null; }, get ready() { return this.all("ready")[0]; },
+  };
+  void (async () => { try { const rd = res.body.getReader(), dec = new TextDecoder(); for (;;) { const { done, value } = await rd.read(); if (done) break; c.text += dec.decode(value); } } catch {} c.ended = true; })();
+  await wait();
+  return c;
+}
+const say = async (c, msg, headers = {}) => {
+  const r = await api.POST(new Request("http://localhost/api/room", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ room: c.room, cid: c.cid, msg }) }));
+  await wait();
+  return r.status;
+};
+const friend = async (room, i, name = `Найз ${i}`) => {
+  const c = await connect(room, `friendnumber${i}`);
+  assert.equal(await say(c, { t: "who", name, sex: i % 2 ? "m" : "f", look: LOOK }), 200);
+  return c;
+};
+
+test("five friends meet with one link and the sixth is told the room is full", async () => {
+  const all = []; for (let i = 1; i <= 5; i++) all.push(await friend("AAAABBBB", i));
+  assert.deepEqual(all.map(c => c.ready.n), [1, 2, 3, 4, 5]);
+  assert.deepEqual(all[4].ready.people.map(p => p.who.name), ["Найз 1", "Найз 2", "Найз 3", "Найз 4"]);
+  assert.deepEqual(all[0].all("who").map(p => p.n), [2, 3, 4, 5]);
+  assert.equal((await connect("AAAABBBB", "friendnumber6")).err, "room-full");
+  assert.equal((await friend("CCCCDDDD", 7)).ready.people.length, 0, "another room is empty");
+});
+
+test("where people stand reaches everybody together, and only what is a place", async () => {
+  const a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
+  await say(a, { t: "st", x: 1.23456, z: -4, h: 3, s: 1.5 }); await say(b, { t: "st", x: 2, z: 2, h: 0, s: 0 });
+  await wait(260);
+  assert.deepEqual(a.moves(), [[[1, 1.235, -4, 3, 1.5], [2, 2, 2, 0, 0]]]);
+  assert.deepEqual(b.moves(), a.moves());
+  for (const bad of [{ x: "1" }, { x: 1e9 }, { x: null }, {}]) assert.equal(await say(a, { t: "st", z: 0, h: 0, s: 0, ...bad }), 400);
+});
+
+test("a dropped line keeps the seat; saying goodbye frees it at once", async () => {
+  const a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
+  b.drop(); await wait();
+  assert.equal(a.all("left").length, 0);
+  const again = await connect("AAAABBBB", b.cid);
+  assert.equal(again.ready.n, 2); assert.equal(again.ready.people.length, 1);
+  assert.equal(await say(again, { t: "bye" }), 200);
+  assert.deepEqual(a.all("left"), [{ n: 2 }]);
+  assert.equal((await friend("AAAABBBB", 3)).ready.n, 2, "the free seat is given on");
+});
+
+test("names and words are one clean line; looks and gestures come from the lists", async () => {
+  const a = await friend("AAAABBBB", 1), b = await connect("AAAABBBB", "friendnumber2");
+  assert.equal(await say(b, { t: "chat", text: "эхлээд нэр" }), 400);
+  assert.equal(await say(b, { t: "who", name: "  Болд\n\u202e Бат   эрдэнэ урт нэртэй хүн", sex: "m", look: LOOK }), 200);
+  assert.equal(a.all("who")[0].who.name, "Болд Бат эрдэнэ ".trim().slice(0, 16));
+  for (const bad of [{ name: " " }, { sex: "x" }, { look: { ...LOOK, wear: 6 } }, { look: null }]) assert.equal(await say(b, { t: "who", name: "Болд", sex: "m", look: LOOK, ...bad }), 400);
+  assert.equal(await say(b, { t: "act", id: "wave" }), 200); assert.equal(await say(b, { t: "act", id: "kiss" }), 400);
+  assert.deepEqual(a.all("act"), [{ n: 2, id: "wave" }]);
+  await say(b, { t: "chat", text: "сайн\nуу" });
+  assert.deepEqual(a.all("chat"), [{ n: 2, text: "сайн уу" }]);
+  assert.equal(b.all("chat").length, 0);
+});
+
+test("the photo call goes to everyone with the same order", async () => {
+  const a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
+  await say(b, { t: "snap" });
+  assert.deepEqual(a.all("snap"), [{ n: 2, order: [1, 2] }]); assert.deepEqual(b.all("snap"), a.all("snap"));
+});
+
+/** The clock of the room, moved by hand; its beat keeps running. */
+const clock = t => { t.mock.timers.enable({ apis: ["Date"], now: Date.now() }); return async ms => { t.mock.timers.setTime(Date.now() + ms); await wait(260); }; };
+const stand = (c, x, z = 0) => say(c, { t: "st", x, z, h: 0, s: 0 });
+const BALL = { t: "throw", x: 0, y: 1.5, z: 0, vx: 3, vy: 3, vz: 3 };
+
+test("snowballs: the room keeps the time and the points, and the one hit can run", async t => {
+  const pass = clock(t), a = await friend("AAAABBBB", 1);
+  assert.equal(await say(a, { t: "game", id: "snow" }), 409, "nobody to play with");
+  const b = await friend("AAAABBBB", 2); await stand(a, 0); await stand(b, 8);
+  assert.equal(await say(a, { t: "game", id: "chess" }), 400); assert.equal(await say(a, { t: "game", id: "toString" }), 400);
+  assert.equal(await say(a, { t: "game", id: "snow" }), 200); assert.equal(await say(b, { t: "game", id: "hide" }), 409);
+  assert.deepEqual([b.all("game")[0].phase, b.all("game")[0].in, b.all("game")[0].left], ["ready", [1, 2], 6000]);
+  assert.equal(await say(a, BALL), 409, "not before the start"); assert.equal(await say(a, { t: "snap" }), 409);
+  await pass(6100); assert.equal(b.all("game").at(-1).phase, "play");
+  assert.equal(await say(a, { t: "hit", to: 2 }), 409, "without a ball");
+  assert.equal(await say(a, { ...BALL, vx: 400 }), 400); assert.equal(await say(a, BALL), 200); assert.equal(await say(a, BALL), 409, "too soon");
+  assert.deepEqual(b.all("throw"), [{ n: 1, at: [0, 1.5, 0, 3, 3, 3] }]); assert.equal(a.all("throw").length, 0);
+  assert.equal(await say(a, { t: "hit", to: 1 }), 400); assert.equal(await say(a, { t: "hit", to: 4 }), 400);
+  assert.equal(await say(a, { t: "hit", to: 2 }), 200); assert.equal(await say(a, { t: "hit", to: 2 }), 409);
+  await stand(b, 90); await pass(1000); assert.equal(await say(a, BALL), 200); assert.equal(await say(a, { t: "hit", to: 2 }), 409, "too far away");
+  assert.deepEqual(b.all("hit"), [{ n: 1, to: 2, score: 1 }]);
+  const c = await friend("AAAABBBB", 3); assert.deepEqual(c.ready.game.score, { 1: 1, 2: 0 }); assert.deepEqual(a.all("game").at(-1).in, [1, 2, 3], "a newcomer plays along");
+  await pass(90_000); const over = a.all("over"); assert.equal(over.length, 1); assert.deepEqual([over[0].why, over[0].score], ["done", { 1: 1, 2: 0, 3: 0 }]);
+  assert.equal(await say(a, BALL), 409);
+});
+
+test("hide and seek: whoever is found helps to seek, the first of them seeks next", async t => {
+  const pass = clock(t), all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i)); for (const [i, c] of all.entries()) await stand(c, i * 20);
+  await say(all[0], { t: "game", id: "hide" }); const g = all[0].all("game")[0]; assert.equal(g.seek.length, 1);
+  const s = all[g.seek[0] - 1], [x, y] = all.filter(c => c !== s), n = c => all.indexOf(c) + 1;
+  await stand(s, 0); await stand(x, 1); await stand(y, 40);
+  assert.equal(await say(s, { t: "found", to: n(x) }), 409, "the eyes are still closed"); await pass(30_100);
+  assert.equal(await say(s, { t: "found", to: n(y) }), 409, "too far away"); assert.equal(await say(y, { t: "found", to: n(x) }), 409, "only seekers find");
+  assert.equal(await say(s, { t: "found", to: n(x) }), 200); assert.equal(await say(s, { t: "found", to: n(x) }), 409);
+  await stand(y, 2); assert.equal(await say(x, { t: "found", to: n(y) }), 200);
+  assert.deepEqual(y.all("over").map(o => [o.why, [...o.seek].sort()]), [["done", [1, 2, 3]]]);
+  await say(y, { t: "game", id: "hide" }); assert.deepEqual(y.all("game").at(-1).seek, [n(x)]);
+  assert.equal(await say(s, { t: "game-x" }), 200); assert.equal(y.all("over").at(-1).why, "stop");
+});
+
+test("a game goes on without the one who left, and ends when one is alone", async () => {
+  const all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i));
+  await say(all[0], { t: "game", id: "hide" }); const seeker = all[all[0].all("game")[0].seek[0] - 1], rest = all.filter(c => c !== seeker);
+  await say(seeker, { t: "bye" }); const now = rest[0].all("game").at(-1); assert.equal(now.in.length, 2); assert.equal(now.seek.length, 1); assert.ok(now.in.includes(now.seek[0]));
+  await say(rest[1], { t: "bye" }); assert.deepEqual(rest[0].all("over").map(o => o.why), ["left"]); assert.equal(rooms.get("AAAABBBB").game, null);
+});
+
+test("the New Year count: everybody at once, also alone, not into a photograph, and it ends by itself", async t => {
+  const pass = clock(t), a = await friend("AAAABBBB", 1); await say(a, { t: "snap" }); assert.equal(await say(a, { t: "game", id: "year" }), 409); await pass(6100);
+  assert.equal(await say(a, { t: "game", id: "year" }), 200); assert.equal(await say(a, { t: "game-x" }), 400);
+  const b = await friend("AAAABBBB", 2); assert.deepEqual(rooms.get("AAAABBBB").game.in, [1]); assert.equal(b.ready.game.id, "year");
+  await pass(24_100); assert.deepEqual(b.all("over").map(o => o.why), ["done"]);
+});
+
+test("the sled race: one course, nobody flies down it, and the first one down ends the waiting", async t => {
+  const pass = clock(t), a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2); const sled = (c, s, lat = 0) => say(c, { t: "sled", s, lat, up: 0 });
+  assert.equal(await say(a, { t: "game", id: "sled" }), 200); const g = b.all("game")[0]; assert.ok(g.seed > 0); assert.equal(g.seed, a.all("game")[0].seed);
+  assert.equal(await sled(a, 1), 409, "before the start"); await pass(7100);
+  assert.equal(await sled(a, 380), 409, "too fast"); assert.equal(await sled(a, 5, 40), 400); assert.equal(await sled(a, 5, 1), 200);
+  assert.deepEqual([b.all("sled"), a.all("sled").length], [[{ n: 1, at: [5, 1, 0] }], 0]);
+  await pass(28_000); assert.equal(await sled(a, 378), 200); let now = b.all("game").at(-1); assert.ok(now.score[1] >= 28_000 && now.score[2] === 0); assert.ok(now.left <= 25_000);
+  const time = now.score[1]; await pass(1000); await sled(a, 379); assert.equal(rooms.get("AAAABBBB").game.score[1], time, "only the first time counts");
+  await sled(b, 377); now = b.all("game").at(-1); assert.ok(now.score[2] > time); assert.ok(now.left <= 3500);
+  await pass(3600); assert.deepEqual(a.all("over").map(o => [o.why, o.score[1] < o.score[2]]), [["done", true]]);
+  await say(b, { t: "bye" }); assert.equal(await say(a, { t: "game", id: "sled" }), 200, "also alone"); await say(a, { t: "game-x" });
+});
+
+test("who is it: votes stay secret until everybody voted, and the end tells who it was", async t => {
+  const pass = clock(t), all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i)); const [a, b, c] = all, now = () => c.all("game").at(-1), vote = (x, to, round = now().round) => say(x, { t: "vote", to, round });
+  await say(a, { t: "game", id: "who" }); assert.deepEqual([now().phase, now().ask, now().of], ["ready", "", 8]); assert.equal(await vote(a, 1), 409);
+  await pass(5100); assert.match(now().ask, /^Хэн .* вэ\?$/); assert.equal(await vote(a, 5), 400); assert.equal(await vote(a, 2, 2), 409, "the question before or after");
+  await vote(a, 1); await vote(a, 2); assert.deepEqual([now().phase, now().voted, now().votes], ["play", [1], {}]);
+  await vote(b, 2); await vote(c, 3); assert.deepEqual([now().phase, now().votes, now().score], ["show", { 1: 2, 2: 2, 3: 3 }, { 1: 0, 2: 2, 3: 1 }]); assert.equal(await vote(c, 1), 409);
+  await pass(7100); assert.deepEqual([now().phase, now().round, now().voted], ["play", 2, []]);
+  await vote(a, 3); await vote(b, 1); await say(c, { t: "bye" }); let last = a.all("game").at(-1); assert.deepEqual([last.phase, last.voted], ["play", [2]], "a vote for the one who left is given back");
+  await vote(a, 1); last = a.all("game").at(-1); assert.equal(last.phase, "show");
+  for (let i = 0; i < 6; i++) { await pass(7100); await pass(20_100); } // nobody votes: it goes on by itself
+  assert.equal(a.all("over").length, 0); await pass(7100); const [over] = a.all("over"); assert.equal(over.why, "done"); assert.deepEqual(over.told.map(x => x.who), [[2], [1]]);
+  assert.equal(new Set(a.all("game").map(x => x.ask).filter(Boolean)).size, 8, "no question twice");
+});
+
+test("the questions fit the sentence they end up in", async () => {
+  const { WHO_QUESTIONS: Q } = await appModule("src/lib/who-questions.ts"); assert.ok(Q.length >= 24); assert.equal(new Set(Q).size, Q.length);
+  for (const q of Q) { assert.match(q, /^Хэн .+ вэ\?$/); assert.ok(q.length <= 70, q); }
+});
+
+test("photographs: only a JPEG, a few of them, only in the room, never on the disk", async () => {
+  const a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400, 7)]), d = "data:image/jpeg;base64," + jpeg.toString("base64");
+  assert.equal(await say(a, { t: "photo", d }), 200);
+  const { id } = b.all("photo")[0], get = (room, photo) => api.GET(new Request(`http://localhost/api/room?room=${room}&photo=${photo}`));
+  const res = await get("AAAABBBB", id);
+  assert.equal(res.headers.get("content-type"), "image/jpeg"); assert.deepEqual(Buffer.from(await res.arrayBuffer()), jpeg);
+  assert.equal((await get("CCCCDDDD", id)).status, 404);
+  assert.equal(await say(a, { t: "photo", d: "data:image/jpeg;base64," + Buffer.from("<script>".repeat(40)).toString("base64") }), 400);
+  assert.equal(await say(a, { t: "photo", d: "data:image/svg+xml;base64,AAAA" }), 400);
+  for (let i = 1; i < 12; i++) assert.equal(await say(a, { t: "photo", d }), 200);
+  assert.equal(await say(a, { t: "photo", d }), 409);
+  assert.equal(await say(b, { t: "photo-x", id }), 200); assert.equal((await get("AAAABBBB", id)).status, 404);
+  assert.deepEqual(readdirSync(dir), []);
+});
+
+test("an empty room goes with its photographs; a kept seat is freed in time", async t => {
+  const a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
+  b.drop(); await wait();
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 41_000 });
+  await wait(260);
+  assert.deepEqual(a.all("left"), [{ n: 2 }]);
+  await say(a, { t: "bye" });
+  t.mock.timers.setTime(Date.now() + 11 * 60_000);
+  await connect("CCCCDDDD", "someoneelse12");
+  assert.deepEqual([...rooms.keys()], ["CCCCDDDD"]);
+});
+
+test("strangers and floods are turned away", async () => {
+  const a = await friend("AAAABBBB", 1);
+  assert.equal((await api.GET(new Request("http://localhost/api/room?room=short&cid=friendnumber1"))).status, 400);
+  assert.equal(await say({ room: "AAAABBBB", cid: "notamember123" }, { t: "chat", text: "x" }), 404);
+  assert.notEqual(await say(a, { t: "chat", text: "x" }, { origin: "https://evil.example", "sec-fetch-site": "cross-site" }), 200);
+  const got = []; for (let i = 0; i < 80; i++) got.push(await say(a, { t: "act", id: "wave" }));
+  assert.ok(got.includes(429));
+  const ip = freshIp(); let last; for (let i = 0; i < 61; i++) { last = await connect(`EEEE${"ABCDEFGH"[i >> 3]}${"ABCDEFGH"[i & 7]}FF`, `visitor${1000000 + i}`, ip); last.drop(); if (last.err) break; }
+  assert.ok(["too-many", "busy"].includes(last.err));
+});
+
+test("the palace asks only for gestures the room knows, and a gesture without an end keeps a whole body", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../public/templates/3d.html", import.meta.url), "utf8"), route = readFileSync(new URL("../src/app/api/room/route.ts", import.meta.url), "utf8");
+  const acts = Function(`return ${/const PARTY_ACTS = (\{.*?\});/.exec(page)[1]}`)(), known = JSON.parse(/const ACTS = (\[.*?\]);/.exec(route)[1]);
+  assert.deepEqual([...Object.keys(acts), "stop"].sort(), known.sort());
+  const weight = Function("smooth", `return { ${/^ {4}(weight\(A\) \{.*\})/m.exec(page)[1]} }.weight`)((a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); });
+  assert.equal(weight({ pact: { t: 5, end: Infinity } }), 1);
+  assert.equal(weight({ pact: { t: 3, end: 3 } }), 0);
+  assert.match(page, /if \(ROOM_CODE\) \{[^\n]*return; \} \/\/ nothing is read from this device/);
+});
+
+test("friends walk the whole palace, read only the room's own messages, and hear a line that is alive", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../public/templates/3d.html", import.meta.url), "utf8"), route = readFileSync(new URL("../src/app/api/room/route.ts", import.meta.url), "utf8");
+  assert.match(page, /const TRIAL_LOCKED = [^\n]*return !ROOM_CODE && /);
+  assert.match(page, /ROOM_CODE && !roomSpeaks\)\) return;/);
+  const party = page.slice(page.indexOf("\nconst Party = {"), page.indexOf("\nasync function boot()"));
+  assert.equal(party.split("showToast(").length - 1, 1, "every message of the room goes through tell()");
+  // a comment never reaches the page, so the sign of life has to be a message, and an often enough one
+  const every = Number(/send\("data: \[\]\\n\\n"\), ([\d_]+)\)/.exec(route)[1].replaceAll("_", "")), patience = Number(/this\.heard > (\d+)/.exec(party)[1]);
+  assert.ok(patience > every * 2);
+});

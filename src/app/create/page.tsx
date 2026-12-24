@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ tier?: string; him?: string; her?: string }>;
+  searchParams: Promise<{ tier?: string; him?: string; her?: string; bond?: string }>;
 }
 
 function StudioContent({ searchParams }: PageProps) {
@@ -27,7 +27,7 @@ async function StudioLoader({ searchParams }: PageProps) {
     ? (params.tier as Tier)
     : "2d";
 
-  return <StudioEditor initialTier={initialTier} initialHim={params.him} initialHer={params.her} />;
+  return <StudioEditor initialTier={initialTier} initialHim={params.him} initialHer={params.her} initialBond={params.bond === "friends" ? "friends" : "couple"} />;
 }
 
 export default function CreatePage(props: PageProps) {

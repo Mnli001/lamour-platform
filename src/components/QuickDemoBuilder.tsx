@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
-import { takeHeroChoice } from "@/lib/couple-names";
+import { nameLabels, takeHeroChoice } from "@/lib/couple-names";
 import { loadTry, rememberDemoToken, saveTry } from "@/lib/demo-storage";
-import { ownFrame } from "@/lib/feel.mjs";
+import { arePals, ownFrame, palWords } from "@/lib/feel.mjs";
 import type { MuseumData, Role, Tier } from "@/lib/schema";
 import { starLabel } from "@/lib/star-names.mjs";
+import BondChoice from "./BondChoice";
 import GiverQuestion from "./GiverQuestion";
 import { NightPalace, SkyNames } from "./NightPalace";
 import { Price } from "./Promo";
@@ -20,7 +21,7 @@ import {
   MEDIA_ACCEPT,
   createDefaultFrames,
 } from "./studio/constants";
-import { autoSlug, newEditToken, newMuseumId, ourWords, patchFrame } from "./studio/logic";
+import { autoSlug, newEditToken, newMuseumId, ourWords, patchFrame, withBond } from "./studio/logic";
 import { useMediaUpload } from "./studio/useMediaUpload";
 import { useNotice } from "./studio/useNotice";
 import TryPhotos from "./TryPhotos";
@@ -81,11 +82,13 @@ export default function QuickDemoBuilder() {
     const kept = loadTry();
     const chosen = takeHeroChoice();
     const asked = new URLSearchParams(window.location.search).get("tier");
+    const askedBond = new URLSearchParams(window.location.search).get("bond");
     const tier = chosen?.tier ?? TIERS.find((t) => t.id === asked)?.id;
     setDraft((d) => {
       // a draft kept from before may still carry our own sentences under their photos
       const base = kept ? { ...kept.draft, frames: kept.draft.frames.map((f) => ({ ...f, ...ownFrame(f) })) } : d;
-      return { ...base, him: chosen?.him || base.him, her: chosen?.her || base.her, tier: tier ?? base.tier };
+      const bond = chosen?.bond ?? (askedBond === "friends" ? "friends" : base.bond ?? "couple");
+      return withBond({ ...base, him: chosen?.him || base.him, her: chosen?.her || base.her, tier: tier ?? base.tier }, bond, DEFAULT_LETTER);
     });
     if (kept?.giver === "him" || kept?.giver === "her") setGiver(kept.giver);
     setEditToken((cur) => kept?.editToken || cur || newEditToken());
@@ -229,6 +232,8 @@ export default function QuickDemoBuilder() {
   const asks = both || missed || photos.length > 0;
   const glow = saving ? 1 : glowFor(both, readyCount);
   const tier = TIERS.find((t) => t.id === draft.tier)!;
+  const pals = arePals(draft);
+  const label = nameLabels(draft.bond, draft.tier);
   const name = "field field-night h-13 !rounded-2xl !py-0";
 
   return (
@@ -241,7 +246,7 @@ export default function QuickDemoBuilder() {
         <div className="try-plate">
           <NightPalace glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
         </div>
-        <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} className="try-names" />
+        <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} star={pals} className="try-names" />
         {dragActive && (
           <p className="absolute inset-x-0 bottom-[12%] hidden text-center font-display text-3xl text-ivory lg:block [text-shadow:0_2px_24px_rgba(10,3,6,0.9)]">
             Энд тавиарай
@@ -264,7 +269,9 @@ export default function QuickDemoBuilder() {
               Та хоёрын шөнө эндээс эхэлнэ.
             </h1>
 
-            <div className="mt-3 grid grid-cols-2 gap-2.5 lg:mt-7">
+            <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-3 lg:mt-7 ${photos.length ? "max-lg:hidden" : ""}`} />
+
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
               <input
                 ref={himInput}
                 value={draft.him}
@@ -275,8 +282,8 @@ export default function QuickDemoBuilder() {
                 maxLength={24}
                 autoComplete="off"
                 enterKeyHint="next"
-                aria-label="Залуугийн нэр"
-                placeholder="Залуугийн нэр"
+                aria-label={label.him}
+                placeholder={label.him}
                 className={name}
               />
               <input
@@ -289,8 +296,8 @@ export default function QuickDemoBuilder() {
                 maxLength={24}
                 autoComplete="off"
                 enterKeyHint="done"
-                aria-label="Бүсгүйн нэр"
-                placeholder="Бүсгүйн нэр"
+                aria-label={label.her}
+                placeholder={label.her}
                 className={name}
               />
             </div>
@@ -301,7 +308,7 @@ export default function QuickDemoBuilder() {
 
             {asks && (
               <div ref={question} className="rise-in mt-3.5 scroll-mt-6 lg:mt-6">
-                <GiverQuestion him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
+                <GiverQuestion anyone={pals && draft.tier === "1d"} him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
               </div>
             )}
 
@@ -368,7 +375,7 @@ export default function QuickDemoBuilder() {
                       >
                         <span className="min-w-0">
                           <span className="block font-display text-xl leading-tight">{t.name}</span>
-                          <span className="block text-sm leading-snug text-blush">{t.line}</span>
+                          <span className="block text-sm leading-snug text-blush">{pals ? palWords(t.line) : t.line}</span>
                         </span>
                         <span className="shrink-0 text-right">
                           <Price tier={t.id} className="tabular-nums text-gilt-hi" oldClassName="text-[13px] leading-tight text-mute tabular-nums" />
@@ -379,7 +386,7 @@ export default function QuickDemoBuilder() {
                 </div>
               )}
               <label className="row relative cursor-pointer focus-within:text-gilt-hi">
-                <span>Хэзээнээс хамт вэ?</span>
+                <span>{pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}</span>
                 <span className="relative flex h-11 w-40 items-center justify-end">
                   <input
                     type="date"
@@ -399,7 +406,7 @@ export default function QuickDemoBuilder() {
               </label>
               <p className="row !min-h-11 flex-wrap !gap-x-4 !gap-y-0 text-sm !text-mute">
                 <span className="text-sm">Үнэгүй, бүртгэлгүй.</span>
-                <Link href={`/create?tier=${draft.tier}`} className="inline-flex min-h-11 items-center text-sm link-quiet hover:text-gilt-hi">
+                <Link href={`/create?tier=${draft.tier}${pals ? "&bond=friends" : ""}`} className="inline-flex min-h-11 items-center text-sm link-quiet hover:text-gilt-hi">
                   Бүгдийг нь өөрөө тааруулах
                 </Link>
               </p>

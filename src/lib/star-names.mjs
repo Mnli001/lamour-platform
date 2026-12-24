@@ -3,9 +3,17 @@
    and the landing hero imports it, so the couple's names look the same everywhere they appear in the sky. */
 
 /**
- * @typedef {{ font?: string, maxStars?: number, reduced?: boolean, maxSize?: number, centerY?: number, padX?: number, onFormed?: () => void }} StarOptions
+ * @typedef {{ font?: string, maxStars?: number, reduced?: boolean, maxSize?: number, centerY?: number, padX?: number, star?: () => boolean, onFormed?: () => void }} StarOptions
  * font: CSS family for the lettering. centerY: 0..1 height of the names inside the canvas. maxSize: largest letter size in px.
  */
+
+/** One point on the line of a heart, or of a star for two friends. t goes once round (0..2π); the shape is about 32 wide, and up is minus.
+ * @param {number} t @param {boolean} [star] @returns {[number, number]} */
+export function skyShape(t, star = false) {
+  if (!star) return [16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))];
+  const u = ((t / (Math.PI * 2)) % 1 + 1) % 1 * 10, i = Math.floor(u), f = u - i, tip = k => { const r = k % 2 ? 7.4 : 17, a = k * Math.PI / 5; return [Math.sin(a) * r, -Math.cos(a) * r]; }, a = tip(i), b = tip(i + 1);
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
 
 /** @param {HTMLCanvasElement} canvas @param {StarOptions} [options] */
 export function createStarNames(canvas, options = {}) {
@@ -65,7 +73,7 @@ export function createStarNames(canvas, options = {}) {
 
   /* A heart of stars: most of them on the line, evenly spaced, the rest thinning out towards the middle. */
   function heartPoints({ centerY = 0.42, size = Math.min(W * 0.52, H * 0.34) } = {}) {
-    const at = t => [16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) - 2.5];
+    const star = Boolean(options.star?.()), at = t => { const [x, y] = skyShape(t, star); return [x, star ? y : y - 2.5]; };
     const k = size / 32, line = [], long = [0];
     for (let i = 0; i <= 720; i++) { line.push(at(i / 720 * TAU)); if (i) long.push(long[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); }
     const n = Math.min(options.maxStars || (W < 640 ? 620 : 1300), Math.round(size * 2.3)), rim = Math.round(n * 0.7), pts = [];
@@ -103,7 +111,7 @@ export function createStarNames(canvas, options = {}) {
     const n = Math.round((W < 640 ? 96 : 150) * Math.min(1.3, scale)), k = (Math.random() * FIRE.length) | 0, k2 = (k + 1) % FIRE.length;
     for (let i = 0; i < n; i++) {
       let vx, vy;
-      if (heart) { const t = i / n * TAU, f = rnd(0.94, 1.05); vx = Math.pow(Math.sin(t), 3) * 150 * scale * f; vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 * 150 * scale * f; }
+      if (heart) { const t = i / n * TAU, f = rnd(0.94, 1.05), p = skyShape(t, Boolean(options.star?.())); vx = p[0] / 16 * 150 * scale * f; vy = p[1] / 16 * 150 * scale * f; }
       else { const a = rnd(0, TAU), v = 160 * scale * Math.sqrt(Math.random()); vx = Math.cos(a) * v; vy = Math.sin(a) * v; }
       sparks.push({ x, y, vx, vy, t: 0, life: rnd(1.4, 2.4), r: rnd(1.5, 3.1) * (W < 640 ? 0.85 : 1.15), k: i % 4 ? k : k2 });
     }

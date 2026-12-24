@@ -107,6 +107,7 @@ export async function POST(req: Request) {
               amountMnt: 0,
               kind: "publish",
               couponCode: appliedCouponCode,
+              museumId,
               freeCoupon: true,
             }),
           )

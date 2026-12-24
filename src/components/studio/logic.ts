@@ -1,4 +1,4 @@
-import type { Frame, MuseumData } from "@/lib/schema";
+import type { Bond, Frame, MuseumData } from "@/lib/schema";
 
 /*
  * The studio's rules, free of React and the browser: names to links, validation, who goes where.
@@ -90,9 +90,19 @@ export function publishChecklist(d: MuseumData): CheckItem[] {
 export const OLD_SAMPLE_LETTER =
   "Хайрт минь, чамтай учирснаас хойш миний өдөр бүр өөр өнгөтэй, илүү гоё болсон. Энэ жижигхэн музейд хоёулангийнх нь хамгийн гоё дурсамжуудыг цуглууллаа. Үргэлж дэргэд минь байгаарай. Хайртай шүү.";
 
+/** The sample letter of two friends. */
+export const PAL_SAMPLE_LETTER =
+  "Чамтай найзууд болсноос хойш миний өдрүүд илүү хөгжилтэй болсон. Хамт инээж байсан, хамт төөрч байсан, хамт давж гарсан бүхнийг энд цуглууллаа. Чам шиг найзтай байгаадаа баярладаг шүү. Цаашдаа ч ингээд л хамт явъя.";
+
+/** Couple or friends. Our own sample letter changes with the answer; a letter somebody wrote never does. */
+export function withBond(d: MuseumData, bond: Bond, coupleLetter: string): MuseumData {
+  const letter = isSampleLetter(d.letter, coupleLetter) ? (bond === "friends" ? PAL_SAMPLE_LETTER : coupleLetter) : d.letter;
+  return { ...d, bond, letter };
+}
+
 /** True for our own sample letter, as it reads now or as it read in earlier drafts. */
 export function isSampleLetter(letter: string, sample: string): boolean {
-  return [sample, OLD_SAMPLE_LETTER].some((own) => letter.trim() === own.trim());
+  return [sample, OLD_SAMPLE_LETTER, PAL_SAMPLE_LETTER].some((own) => letter.trim() === own.trim());
 }
 
 /** Things a studio draft still says in our words rather than the couple's; publishing is allowed, but the buyer should know. */

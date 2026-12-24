@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
+import BondChoice from "../BondChoice";
 import ClosedRow from "../ClosedRow";
+import FeedbackForm from "../FeedbackForm";
 import GiverQuestion from "../GiverQuestion";
 import { Price, usePromo } from "../Promo";
 import { DEFAULT_LETTER, TIER_CARDS, input } from "./constants";
-import { isSampleLetter, renameCouple, type CheckItem } from "./logic";
+import { isSampleLetter, renameCouple, withBond, type CheckItem } from "./logic";
 import LetterField from "./LetterField";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
+import { nameLabels } from "@/lib/couple-names";
+import { arePals, palWords } from "@/lib/feel.mjs";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
 
@@ -41,6 +45,13 @@ export function StepButtons({ back, next, quiet = false }: { back?: () => void; 
   );
 }
 
+/** What a version holds, for two friends: the same places, other gestures. */
+const palFeature = (feat: string) => palWords(feat
+  .replace("Гараас нь хөтөлж, гарыг нь үнсэж, хамтдаа вальс бүжиглэнэ", "Алга цохиж, хамтдаа инээж, хөгжилтэй бүжиглэнэ")
+  .replace("гар үнсэх, өвдөг сөгдөх зэрэг поз", "алга цохих, баярлах зэрэг поз")
+  .replace("Вальсын талбай дээр бүжиглэж, лаатай ширээнд болзоно", "Бүжгийн талбай дээр бүжиглэж, лаатай ширээнд хамт хооллоно")
+  .replace("«Хайрын эрх»", "«Найзын эрх»"));
+
 /** Step 1: where the two of them will meet, chosen by looking. A published museum keeps its version. */
 export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void; onStartOver: () => void }) {
   const activeTier = TIER_CARDS.find((t) => t.id === draft.tier) ?? TIER_CARDS[1];
@@ -49,6 +60,8 @@ export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: 
   return (
     <div className="space-y-6">
       <StepTitle title="Хаана уулзах вэ?" sub={isPublished ? undefined : "Аль алиныг нь сольж үзээрэй. Оруулсан зүйл чинь устахгүй."} />
+
+      <BondChoice value={draft.bond} disabled={isPublished} onChange={(bond) => setDraft((p) => withBond(p, bond, DEFAULT_LETTER))} />
 
       {isPublished && (
         <p className="text-[0.9375rem] leading-relaxed text-blush">Нээгдсэн бэлгийн загвар, дүр хоёр хэвээрээ үлдэнэ. Зураг, бичлэг, захидлаа хэдийд ч засаж болно.</p>
@@ -89,7 +102,7 @@ export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: 
         <ClosedRow label="Дотор нь юу байдаг вэ?">
           <p className="font-display text-[1.375rem] leading-tight text-gilt-hi">{activeTier.kind} {activeTier.name}</p>
           <ul className="mt-3 space-y-2 text-[0.9375rem] leading-relaxed text-blush">
-            {activeTier.features.map((feat) => <li key={feat}>{feat}.</li>)}
+            {activeTier.features.map((feat) => <li key={feat}>{arePals(draft) ? palFeature(feat) : feat}.</li>)}
           </ul>
         </ClosedRow>
       </div>
@@ -255,22 +268,23 @@ export function SongFields({ draft, setDraft, uploadSong, songProgress }: { draf
 
 /** Names (the gift link follows them), who gives the gift, and the day it all began. */
 export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft: SetDraft }) {
+  const label = nameLabels(draft.bond, draft.tier);
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={fieldLabel} htmlFor="studio-him">Залуугийн нэр</label>
+          <label className={fieldLabel} htmlFor="studio-him">{label.him}</label>
           <input id="studio-him" type="text" autoComplete="off" value={draft.him} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "him", v)); }} maxLength={TEXT_LIMITS.him} className={input} placeholder="Бат" />
           <LimitCount value={draft.him} max={TEXT_LIMITS.him} />
         </div>
         <div>
-          <label className={fieldLabel} htmlFor="studio-her">Бүсгүйн нэр</label>
+          <label className={fieldLabel} htmlFor="studio-her">{label.her}</label>
           <input id="studio-her" type="text" autoComplete="off" value={draft.her} onChange={(e) => { const v = e.target.value; setDraft((p) => renameCouple(p, "her", v)); }} maxLength={TEXT_LIMITS.her} className={input} placeholder="Сараа" />
           <LimitCount value={draft.her} max={TEXT_LIMITS.her} />
         </div>
       </div>
 
-      <GiverQuestion him={draft.him} her={draft.her} value={draft.creatorRole} onChange={(role) => setDraft((p) => ({ ...p, creatorRole: role }))} />
+      <GiverQuestion anyone={arePals(draft) && draft.tier === "1d"} him={draft.him} her={draft.her} value={draft.creatorRole} onChange={(role) => setDraft((p) => ({ ...p, creatorRole: role }))} />
 
       <div>
         <label className={fieldLabel} htmlFor="studio-start">Танилцсан өдөр</label>
@@ -281,12 +295,13 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
 }
 
 /** A museum that began as a free demo still holds our sample letter; the field is empty then, so nobody mistakes it for their own. */
-export function LetterEditor({ letter, setDraft }: { letter: string; setDraft: SetDraft }) {
+export function LetterEditor({ letter, setDraft, pals }: { letter: string; setDraft: SetDraft; pals: boolean }) {
   const sample = isSampleLetter(letter, DEFAULT_LETTER);
   return (
     <div>
       <LetterField
         id="studio-letter"
+        pals={pals}
         value={sample ? "" : letter}
         onChange={(text) => setDraft((p) => ({ ...p, letter: text }))}
         className={input}
@@ -311,13 +326,15 @@ function Hint({ children, action, onClick }: { children: ReactNode; action: stri
 
 /** Step 4: the publish checklist; each missing item links to the step that fixes it. */
 export function ReviewStep({
-  checklist, untouched, photoCount, isUploadingAny, readyToPublish, isPublished, setStep, onPublish,
+  pals, checklist, untouched, photoCount, isUploadingAny, readyToPublish, isPublished, setStep, onPublish, wish,
 }: {
-  checklist: CheckItem[]; untouched: string[]; photoCount: number; isUploadingAny: boolean; readyToPublish: boolean; isPublished: boolean; setStep: (n: number) => void; onPublish: () => void;
+  pals: boolean; checklist: CheckItem[]; untouched: string[]; photoCount: number; isUploadingAny: boolean; readyToPublish: boolean; isPublished: boolean; setStep: (n: number) => void; onPublish: () => void;
+  /** whose museum a wish is for */
+  wish: { museumId: string; names: string; tier: string };
 }) {
   return (
     <div className="space-y-6">
-      <StepTitle title="Хайртынхаа нүдээр хараарай" sub="Өгөхөөсөө өмнө дотор нь нэг ороод үзээрэй." />
+      <StepTitle title={pals ? "Найзынхаа нүдээр хараарай" : "Хайртынхаа нүдээр хараарай"} sub="Өгөхөөсөө өмнө дотор нь нэг ороод үзээрэй." />
 
       <ul className="[&>li:first-child]:border-t-0">
         {checklist.map((item) => (
@@ -338,12 +355,25 @@ export function ReviewStep({
 
       {!isPublished && untouched.length > 0 && (
         <Hint action="Өөрийнхөөрөө бичих" onClick={() => setStep(2)}>
-          {capital(untouched.join(", "))} чинь одоогоор бидний бичсэн жишээ хэвээрээ байна. Хайртдаа өгөхөөсөө өмнө өөрийнхөөрөө солиорой.
+          {capital(untouched.join(", "))} чинь одоогоор бидний бичсэн жишээ хэвээрээ байна. {pals ? "Найздаа" : "Хайртдаа"} өгөхөөсөө өмнө өөрийнхөөрөө солиорой.
         </Hint>
       )}
       {photoCount < 3 && (
         <Hint action="Зураг нэмэх" onClick={() => setStep(3)}>3-аас дээш зураг оруулбал музей илүү гоё харагдана.</Hint>
       )}
+
+      <div className="border-y border-gilt/15 py-5">
+        <FeedbackForm
+          key={wish.museumId}
+          label="Ертөнцдөө өөр юу нэмүүлмээр байна?"
+          placeholder="Жишээ нь: манай нохой хажуугаар гүйж явдаг бай"
+          note="Нэг зүйл бичээрэй. Бүгдийг амлаж чадахгүй ч болохыг нь нэмж өгнө."
+          thanks="Хүсэлт чинь очлоо. Болох бол нэмнэ."
+          reply="Хариуг үлдээсэн хаягаар чинь бичнэ."
+          about={{ kind: "wish", ...wish }}
+          keep={`lamour-wish-${wish.museumId}`}
+        />
+      </div>
 
       <p className="text-[0.9375rem] leading-relaxed text-blush">
         {isUploadingAny

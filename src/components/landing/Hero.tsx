@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import type { Tier } from "@/lib/schema";
+import type { Bond, Tier } from "@/lib/schema";
 import { trackEvent } from "@/lib/analytics";
-import { saveHeroChoice } from "@/lib/couple-names";
+import { nameLabels, saveHeroChoice } from "@/lib/couple-names";
 import { fmtMnt, shownPrice } from "@/lib/promo";
 import { createStarNames, starLabel } from "@/lib/star-names.mjs";
 import { TALL } from "../NightPalace";
+import BondChoice from "../BondChoice";
 import { usePromo } from "../Promo";
 import { Air, AIR } from "./Air";
 import { EXHIBITS, TIERS } from "./content";
@@ -28,6 +29,8 @@ export function HeroSection({
   setHim,
   her,
   setHer,
+  bond,
+  setBond,
   heroTier,
   setHeroTier,
   demoOpen,
@@ -38,6 +41,8 @@ export function HeroSection({
   setHim: (v: string) => void;
   her: string;
   setHer: (v: string) => void;
+  bond: Bond;
+  setBond: (b: Bond) => void;
   heroTier: Tier;
   setHeroTier: (t: Tier) => void;
   demoOpen: boolean;
@@ -53,13 +58,19 @@ export function HeroSection({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const label = starLabel(him, her) || SAMPLE;
   const latest = useRef(label);
+  const friends = useRef(false);
   const [typing, setTyping] = useState(false);
   const running = onScreen && !demoOpen;
   const onSale = usePromo() !== null;
+  const names = nameLabels(bond, heroTier);
 
   useEffect(() => {
     latest.current = label;
   }, [label]);
+
+  useEffect(() => {
+    friends.current = bond === "friends";
+  }, [bond]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -88,6 +99,7 @@ export function HeroSection({
           // under the fixed header, above the palace flags
           centerY: Math.max(tall ? 0.225 : 0.215, (108 + maxSize * 0.62) / Math.max(1, el.clientHeight)),
           maxSize,
+          star: () => friends.current,
           onFormed: salute,
         });
         // the names arrive while the lights are still spreading
@@ -209,7 +221,7 @@ export function HeroSection({
             style={{ "--d": "0.12s" } as React.CSSProperties}
             className="hero-sub rise-in mt-2.5 sm:mt-4 mx-auto lg:mx-0 max-w-lg text-[0.92rem] sm:text-lg leading-snug sm:leading-relaxed text-ivory/85"
           >
-            Зураг, захидлаа оруулаад өөрөө бүтээнэ. Хайрт чинь <span className="whitespace-nowrap">QR-ыг</span> нь уншуулаад шууд дотор нь орно.
+            Зураг, захидлаа оруулаад өөрөө бүтээнэ. {bond === "friends" ? "Найз" : "Хайрт"} чинь <span className="whitespace-nowrap">QR-ыг</span> нь уншуулаад шууд дотор нь орно.
           </p>
         </div>
 
@@ -218,6 +230,7 @@ export function HeroSection({
           className="rise-in lg:col-span-6 pointer-events-auto w-full max-w-xl mx-auto lg:mr-0 lg:rounded-2xl lg:border lg:border-gilt/25 lg:bg-wall-deep/70 lg:backdrop-blur-xl lg:p-5"
         >
           <p className="hidden sm:block mb-2.5 text-sm text-gilt-hi">Хоёр нэрээ бичээрэй. Тэнгэрт одоор бичигдэнэ.</p>
+          <BondChoice value={bond} onChange={setBond} className="mb-2.5" />
           <div className="grid grid-cols-2 gap-2.5">
             <input
               value={him}
@@ -228,8 +241,8 @@ export function HeroSection({
               maxLength={24}
               autoComplete="off"
               enterKeyHint="next"
-              aria-label="Залуугийн нэр"
-              placeholder="Залуугийн нэр"
+              aria-label={names.him}
+              placeholder={names.him}
               className="field !bg-wall-deep/75 !border-gilt/45 !py-3 !text-base"
             />
             <input
@@ -242,8 +255,8 @@ export function HeroSection({
               maxLength={24}
               autoComplete="off"
               enterKeyHint="done"
-              aria-label="Бүсгүйн нэр"
-              placeholder="Бүсгүйн нэр"
+              aria-label={names.her}
+              placeholder={names.her}
               className="field !bg-wall-deep/75 !border-gilt/45 !py-3 !text-base"
             />
           </div>
@@ -273,7 +286,7 @@ export function HeroSection({
             <Link
               href={resume ? "/create" : "/try"}
               onClick={() => {
-                saveHeroChoice({ him: him.trim(), her: her.trim(), tier: heroTier });
+                saveHeroChoice({ him: him.trim(), her: her.trim(), tier: heroTier, bond });
                 trackEvent("studio_start", { tier: heroTier, hasNames: Boolean(him.trim() || her.trim()), from: "hero_cta" });
               }}
               className="btn btn-gilt hero-cta !rounded-full px-3 sm:px-6 py-3.5 text-base whitespace-nowrap"

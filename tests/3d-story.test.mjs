@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { palWords } from '../src/lib/feel.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext, Script } from 'node:vm';
@@ -91,7 +92,7 @@ test('hosted media uses the boot queue, subsequent Studio changes update only on
 
 test('GEMINI-3D-FIX-01: opening IK, doorway trim, music mood, unified pause, and InstancedMesh', () => {
   assert.doesNotMatch(html, /hand\.t\.set\(0,\s*1\.08,\s*6\.12\)/);
-  assert.match(html, /if \(IntroCine\.joined && t > 22\) holdHands/);
+  assert.match(html, /if \(IntroCine\.joined && t > 22\) \{ if \(!pals\(\)\) holdHands/);
   assert.doesNotMatch(html, /trim\(W,\s*cx,\s*z1 - 0\.03,\s*0\)/);
   assert.match(html, /\[-1,\s*1\]\.forEach\(side => trim\(7\.8,\s*side \* 5\.75,\s*z1 - 0\.03,\s*0\)\)/);
   assert.match(html, /if \(IntroCine && IntroCine\.on\) return \(IntroCine\.joined && IntroCine\.time >= 22\) \? 'castle' : 'intro'/);
@@ -501,7 +502,7 @@ test('a secret on the gazebo path never interrupts guided walking with a spin', 
   const calls = [];
   const context = {
     Guide: { auto: true }, RomSys: { on: false, request: id => calls.push(id) },
-    state: { foundSecrets: [] }, secretMeshes: [], save() {}, addLove() {}, showToast() {}
+    state: { foundSecrets: [] }, secretMeshes: [], save() {}, addLove() {}, showToast() {}, tongue: words => words
   };
   const open = runInNewContext(section('    function openSecret(s) {', '\n    }') + '\n    }\nopenSecret', context);
   open({id:'anim'});
@@ -1071,9 +1072,10 @@ test('at midnight the two of them stand in front of the camera, with the sky abo
   const vec = () => ({ set(x, y, z) { Object.assign(this, { x, y, z }); } }), who = () => ({ root: { position: vec(), rotation: vec() }, spine: { rotation: vec() }, head: { rotation: vec() } });
   const HIM = who(), HER = who(), cp = vec(), cl = vec(), camera = { aspect: 390 / 844 };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), lerp = (a, b, t) => a + (b - a) * t;
-  const scene = runInNewContext(section('const HUG = {', '\n};') + '\n};' + section('function embrace(', '\n}\n') + '\n}\n({ on: true, celebT: 5, ' + section('    placeAvatars() {\n        if (!this.on) return;\n        const [cx, cz] = W_SPOT.clock;', '    armsActive() { return this.on && this.phase === \'fire\'; }') +
+  let friends = false;
+  const scene = runInNewContext(section('const HUG = {', '\n};') + '\n};' + section('function embrace(', '\n}\n') + '\n}\n' + section('function sideTogether(', '\n}\n') + '\n}\n({ on: true, celebT: 5, ' + section('    placeAvatars() {\n        if (!this.on) return;\n        const [cx, cz] = W_SPOT.clock;', '    armsActive() { return this.on && this.phase === \'fire\'; }') +
     section('    camTarget(cp, cl) {\n        const [cx, cz] = W_SPOT.clock;', '    onRemote(d) {\n        if (!this.on) return;\n        if (d.act === \'stop\') { this.stop(true, true); return; }\n        if (d.act === \'tap\')') + '})',
-    { W_SPOT: { clock: [24, -35.8] }, HIM, HER, camera, ease: x => x, lerp, clamp, smooth: (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); } });
+    { pals: () => friends, W_SPOT: { clock: [24, -35.8] }, HIM, HER, camera, ease: x => x, lerp, clamp, smooth: (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); } });
   for (const phase of ['count', 'fire']) {
     scene.phase = phase; scene.placeAvatars(); scene.camTarget(cp, cl);
     const look = Math.atan2(cl.x - cp.x, cl.z - cp.z), half = Math.atan(Math.tan(31 * Math.PI / 180) * 390 / 844);
@@ -1084,6 +1086,11 @@ test('at midnight the two of them stand in front of the camera, with the sky abo
   camera.aspect = 844 / 390; scene.camTarget(cp, cl);
   const off = Math.abs(Math.atan2(24 - cp.x, -35.8 - cp.z) - Math.atan2(cl.x - cp.x, cl.z - cp.z));
   assert.ok(off > Math.atan(Math.tan(25 * Math.PI / 180) * 844 / 390) + .1, 'the street clock does not stand behind the buttons of a sideways phone');
+  friends = true; camera.aspect = 390 / 844; scene.placeAvatars(); scene.camTarget(cp, cl);
+  const apart = Math.abs(HIM.root.position.x - HER.root.position.x), same = Math.cos(HIM.root.rotation.y - HER.root.rotation.y);
+  assert.ok(apart > .3 && same > .999, 'two friends stand side by side and look the same way');
+  const look = Math.atan2(cl.x - cp.x, cl.z - cp.z), half = Math.atan(Math.tan(31 * Math.PI / 180) * 390 / 844);
+  for (const A of [HIM, HER]) assert.ok(Math.abs(Math.atan2(A.root.position.x - cp.x, A.root.position.z - cp.z) - look) < half, 'both in a phone picture');
 });
 
 test('an iPhone on iOS 15 gets the two small things it lacks before anything uses them', () => {
@@ -1119,8 +1126,11 @@ test('two phones: he at the door reads about her, and no code of an error is sho
   assert.equal(read('her', 1), 'Хэн нэгэн чамайг хүлээж байна.'); assert.equal(read('her', 3), 'Бат байна.');
   assert.equal(read('him', 1), 'Сараа чам руу ирж байна.'); assert.equal(read('him', 3), 'Сараа байна.');
   assert.equal(read('him', 1, {}), 'Хэн нэгэн чам руу ирж байна.');
-  const trouble = runInNewContext(section('const mpTrouble = et => ({', 'const startHost') + '; mpTrouble');
-  for (const et of ['peer-unavailable', 'room-full', 'too-many', 'busy', 'network', 'anything']) assert.match(trouble(et), /^[А-ЯӨҮ][^a-zA-Z{}]+\.$/);
+  for (const friends of [false, true]) {
+    const trouble = runInNewContext(section('const mpTrouble = et => ({', 'const startHost') + '; mpTrouble', { tongue: words => friends ? palWords(words) : words });
+    for (const et of ['peer-unavailable', 'room-full', 'too-many', 'busy', 'network', 'anything']) assert.match(trouble(et), /^[А-ЯӨҮ][^a-zA-Z{}]+\.$/);
+    assert.equal(/хайр/i.test(trouble('peer-unavailable')), !friends);
+  }
 });
 
 test('the dishes on the menu are painted, not typed as pictures of a phone', () => {

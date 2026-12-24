@@ -365,7 +365,7 @@ export async function notifyCustomerEmail(p: {
     </p>
     ${editBlockHtml}
     <p style="margin:14px 0 0;font-size:13px;color:#a89890;">
-      Дээрх бэлгийн холбоосыг хайртдаа илгээж хамтдаа үзээрэй. Хугацаа дуусахад <a href="${renewUrl}" style="color:#e6c795;">энд дарж</a> дахин сунгах боломжтой.
+      Дээрх холбоосыг бэлгээ авах хүндээ илгээгээд, хамтдаа үзээрэй. Хугацаа дуусахад <a href="${renewUrl}" style="color:#e6c795;">энд дарж</a> дахин сунгах боломжтой.
     </p>
   `;
 

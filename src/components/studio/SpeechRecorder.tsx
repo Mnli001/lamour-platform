@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { arePals } from "@/lib/feel.mjs";
 import type { MuseumData } from "@/lib/schema";
 import { MAX_AUDIO } from "@/lib/upload-limits";
 import ClosedRow from "../ClosedRow";
@@ -207,7 +208,7 @@ export default function SpeechRecorder({
   return (
     <ClosedRow label={draft.speechAudio && !busy ? "Өөрийн хоолойгоор хэлэх үг. Орсон" : "Өөрийн хоолойгоор хэлэх үг"}>
       <p className="text-[0.9375rem] leading-relaxed text-blush">
-        Хайрт чинь сүүдрэвчинд сууж байгаад хоолойг чинь сонсоно. Төгсгөлд нь цэцгийн баглаа авна. Оруулахгүй бол захидал чинь уншигдана.
+        {arePals(draft) ? "Найз" : "Хайрт"} чинь сүүдрэвчинд сууж байгаад хоолойг чинь сонсоно. Төгсгөлд нь цэцгийн баглаа авна. Оруулахгүй бол захидал чинь уншигдана.
       </p>
 
       {audioSrc && (

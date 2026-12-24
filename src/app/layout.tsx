@@ -39,6 +39,7 @@ export const metadata: Metadata = {
 };
 
 import Analytics from "@/components/Analytics";
+import Feedback from "@/components/Feedback";
 import { InAppBrowserBanner } from "@/components/InAppBrowserBanner";
 import { PromoProvider } from "@/components/Promo";
 import { promoActive } from "@/lib/promo";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="bg-night text-ivory font-sans antialiased selection:bg-gilt/35 selection:text-ivory">
         <InAppBrowserBanner />
         <PromoProvider initial={promoActive()}>{children}</PromoProvider>
+        <Feedback />
         <Analytics />
       </body>
     </html>

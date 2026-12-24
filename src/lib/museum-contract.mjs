@@ -124,6 +124,7 @@ export function matchesMuseumContract(data) {
   if (!textFields(data, ["id", "slug", "him", "her", "start", "letter"])) return false;
   if (data.v !== 2 || !/^[\w-]{1,64}$/.test(data.id) || ["__proto__", "constructor", "prototype"].includes(data.id) || !TIERS.includes(data.tier)) return false;
   if (data.slug !== "" && !isGiftSlug(data.slug)) return false;
+  if (data.bond !== undefined && !["couple", "friends"].includes(data.bond)) return false; // no bond: a couple, as in every gift before friends
   if (!["him", "her"].includes(data.creatorRole) || typeof data.giftMode !== "boolean") return false;
   if (!record(data.look) || !Object.entries(LOOK_LIMITS).every(([key, limit]) =>
     Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit)) return false;

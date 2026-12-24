@@ -1,5 +1,5 @@
 import { giftPeople } from "./feel.mjs";
-import type { Role, Tier } from "./schema";
+import type { Bond, Role, Tier } from "./schema";
 
 /* Names typed on the home page, handed to /try. Kept in this browser tab only, so they never land in a URL or a visit log. */
 const KEY = "lamour-hero-choice";
@@ -8,6 +8,7 @@ export interface HeroChoice {
   him: string;
   her: string;
   tier: Tier;
+  bond?: Bond;
 }
 
 export function saveHeroChoice(choice: HeroChoice) {
@@ -22,7 +23,7 @@ export function takeHeroChoice(): HeroChoice | null {
     const v = JSON.parse(sessionStorage.getItem(KEY) || "null");
     sessionStorage.removeItem(KEY);
     if (!v || typeof v.him !== "string" || typeof v.her !== "string" || !["1d", "2d", "3d"].includes(v.tier)) return null;
-    return { him: v.him.slice(0, 24), her: v.her.slice(0, 24), tier: v.tier };
+    return { him: v.him.slice(0, 24), her: v.her.slice(0, 24), tier: v.tier, bond: v.bond === "friends" ? "friends" : "couple" };
   } catch {
     return null;
   }
@@ -36,6 +37,11 @@ export function giftPreview(gift: { him: string; her: string; creatorRole: Role 
     title: to ? `${cut(to)}, энэ чамд` : "Энэ чамд",
     description: from ? `${cut(from)} чамд нэг юм бэлджээ.` : "Чамд нэг юм бэлджээ.",
   };
+}
+
+/** How the two are asked for their names. The album draws nobody, so any two friends fit; 2D and 3D walk as a man and a woman. */
+export function nameLabels(bond: Bond | undefined, tier: Tier): { him: string; her: string } {
+  return bond === "friends" && tier === "1d" ? { him: "Нэг найзын нэр", her: "Нөгөө найзын нэр" } : { him: "Залуугийн нэр", her: "Бүсгүйн нэр" };
 }
 
 /** "12-р сарын 27-нд", by the clock of Ulaanbaatar; "" when the date is missing or wrong. */

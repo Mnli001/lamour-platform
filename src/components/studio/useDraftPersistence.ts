@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import type { MuseumData } from "@/lib/schema";
 import { loadStoredStudio, saveStoredStudio } from "@/lib/studio-storage";
 import { loadAside, setAsideFor, swapAside } from "./asideDraft";
-import { newEditToken, ourWords, renameCouple } from "./logic";
+import { DEFAULT_LETTER } from "./constants";
+import { newEditToken, ourWords, renameCouple, withBond } from "./logic";
 import type { Notify } from "./useNotice";
 
 export interface StudioSession {
@@ -77,6 +78,7 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
         let nextDraft = { ...stored.draft };
         if (!stored.publishedSlug) {
           if (urlTier === "1d" || urlTier === "2d" || urlTier === "3d") nextDraft.tier = urlTier;
+          if (params.get("bond") === "friends") nextDraft = withBond(nextDraft, "friends", DEFAULT_LETTER);
           if (urlHim) nextDraft = renameCouple(nextDraft, "him", urlHim.slice(0, 24));
           if (urlHer) nextDraft = renameCouple(nextDraft, "her", urlHer.slice(0, 24));
         }

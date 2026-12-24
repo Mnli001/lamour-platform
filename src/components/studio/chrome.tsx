@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { Tier } from "@/lib/schema";
+import { openFeedback } from "../Feedback";
 import LamourLogo from "../LamourLogo";
 import type { PreviewZoom } from "./constants";
 import { Segmented } from "./Pickers";
@@ -59,6 +60,9 @@ export function StudioHeader({
         </nav>
 
         <div className="flex items-center gap-5">
+          <button type="button" onClick={openFeedback} className="hidden min-h-11 cursor-pointer text-sm text-mute link-quiet hover:text-ivory lg:inline-flex lg:items-center">
+            Санал хүсэлт
+          </button>
           <button type="button" onClick={onStartOver} className="hidden min-h-11 cursor-pointer text-sm text-mute link-quiet hover:text-ivory lg:inline-flex lg:items-center">
             Шинээр эхлэх
           </button>
@@ -85,6 +89,7 @@ export function StudioHeader({
               {s.title}
             </button>
           ))}
+          <button type="button" onClick={() => (setList(false), openFeedback())} className="row cursor-pointer !text-blush">Санал хүсэлт</button>
         </nav>
       )}
     </header>

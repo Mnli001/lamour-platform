@@ -1,5 +1,6 @@
 import { getDetailedSalesStats, ubDateKey, type TierBreakdown } from "./db/admin";
 import { diskSpace, recentErrors } from "./ops";
+import { recentFeedback, wishOf, type Feedback } from "./feedback";
 import type { Tier } from "./schema";
 
 export interface TelegramUpdate {
@@ -67,7 +68,10 @@ const MENU_MARKUP = {
       { text: "🧾 Сүүлийн захиалгууд", callback_data: "/recent" },
       { text: "🚨 Алдаанууд", callback_data: "/errors" },
     ],
-    [{ text: "🖥 Серверийн төлөв", callback_data: "/status" }],
+    [
+      { text: "💬 Санал хүсэлт", callback_data: "/feedback" },
+      { text: "🖥 Серверийн төлөв", callback_data: "/status" },
+    ],
   ],
 };
 
@@ -133,6 +137,7 @@ export async function setupTelegramWebhook(
       { command: "today", description: "Өнөөдрийн борлуулалт ба тойм" },
       { command: "stats", description: "Нийт орлого ба хувилбаруудын задаргаа" },
       { command: "recent", description: "Сүүлийн 10 худалдан авалт" },
+      { command: "feedback", description: "Сүүлийн 10 санал, хүсэлт" },
       { command: "errors", description: "Сүүлийн серверийн алдаанууд" },
       { command: "status", description: "Сервер, DB, диск, төлбөрийн төлөв" },
       { command: "help", description: "Бүх командын жагсаалт" },
@@ -254,6 +259,7 @@ export function buildHelpReport(): string {
     `/today — Өнөөдрийн борлуулалт, хувилбар ба орлого`,
     `/stats — Бүх цаг үеийн нийт орлого ба задаргаа`,
     `/recent — Сүүлийн 10 худалдан авалт`,
+    `/feedback — Сүүлийн 10 санал, хүсэлт`,
     `/errors — Сүүлийн 10 серверийн алдаа`,
     `/status — Сервер, DB, R2, Wire.mn, дискний төлөв`,
     `/help — Энэ тусламжийн цэс`,
@@ -271,6 +277,7 @@ export async function notifyTelegramSale(p: {
   kind: "publish" | "renew";
   couponCode?: string | null;
   freeCoupon?: boolean;
+  museumId?: string;
 }): Promise<void> {
   if (!isTelegramConfigured()) return;
   if (notifiedSales.has(p.dedupeKey)) return;
@@ -280,6 +287,7 @@ export async function notifyTelegramSale(p: {
     if (first) notifiedSales.delete(first);
   }
 
+  const wish = p.museumId && p.kind === "publish" ? await wishOf(p.museumId) : undefined;
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-platform-production.up.railway.app").replace(/\/$/, "");
   const header = p.freeCoupon
     ? "🎟 <b>Шинэ музей (100% купон)</b>"
@@ -295,8 +303,52 @@ export async function notifyTelegramSale(p: {
     `• Музей: <a href="${baseUrl}/s/${encodeURIComponent(p.slug)}">/s/${escapeHtml(p.slug)}</a>`,
     ...(p.couponCode ? [`• Купон: <code>${escapeHtml(p.couponCode)}</code>`] : []),
     `• Цаг (УБ): <code>${formatUbTime(new Date().toISOString())}</code>`,
+    ...(wish ? ["", "🎁 <b>Нэмүүлэхийг хүссэн зүйл:</b>", escapeHtml(wish.text), ...(wish.contact ? [`• Холбоо барих: <b>${escapeHtml(wish.contact)}</b>`] : [])] : []),
   ];
   await sendTelegramMessage(lines.join("\n"));
+}
+
+function feedbackLines(f: Feedback): string[] {
+  return [
+    escapeHtml(f.text),
+    ...(f.contact ? [`• Холбоо барих: <b>${escapeHtml(f.contact)}</b>`] : []),
+    ...(f.names || f.tier ? [`• Музей: ${escapeHtml(f.names ?? "")}${f.tier ? ` (${tierLabel(f.tier)})` : ""}`] : []),
+  ];
+}
+
+/** Told one by one while they come at a human pace; a flood stays in the list only (/feedback). */
+const FEEDBACK_PER_HOUR = 40;
+let toldAt: number[] = [];
+
+export async function notifyTelegramFeedback(f: Feedback): Promise<void> {
+  if (!isTelegramConfigured()) return;
+  const now = Date.now();
+  toldAt = toldAt.filter((t) => now - t < 3_600_000);
+  if (toldAt.length >= FEEDBACK_PER_HOUR) return;
+  toldAt.push(now);
+  const last = toldAt.length === FEEDBACK_PER_HOUR;
+  await sendTelegramMessage([
+    f.kind === "wish" ? "🎁 <b>Ертөнцдөө нэг зүйл нэмүүлье гэж байна</b>" : "💬 <b>Шинэ санал хүсэлт</b>",
+    "",
+    ...feedbackLines(f),
+    ...(f.kind === "wish" ? ["• Төлсөн үед нь энэ хүсэлтийг захиалгын мэдэгдэлтэй хамт дахин явуулна"] : [`• Хуудас: <code>${escapeHtml(f.page ?? "/")}</code>`]),
+    `• Цаг (УБ): <code>${formatUbTime(f.at)}</code>`,
+    ...(last ? ["", "⚠️ Энэ цагт хэт олон ирлээ. Дараагийнхыг /feedback гэж хараарай."] : []),
+  ].join("\n"));
+}
+
+export async function buildFeedbackReport(): Promise<string> {
+  const all = await recentFeedback(10);
+  if (all.length === 0) return "<b>💬 Санал хүсэлт</b>\nОдоогоор ирсэн зүйл алга.";
+  const parts = [`<b>💬 Сүүлийн ${all.length} санал, хүсэлт</b>`];
+  let size = 0;
+  for (const f of all) {
+    const text = f.text.length > 300 ? `${f.text.slice(0, 300)}…` : f.text;
+    const part = `${f.kind === "wish" ? "🎁" : "💬"} <code>${formatUbTime(f.at)}</code>\n${feedbackLines({ ...f, text }).join("\n")}`;
+    if ((size += part.length) > 3500) break; // a message cut in the middle of a tag is refused
+    parts.push(part);
+  }
+  return parts.join("\n\n");
 }
 
 export async function notifyTelegramError(where: string, msg: string): Promise<void> {
@@ -349,6 +401,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
   if (cmd === "/today" || cmd === "/start") reply = await buildTodayReport();
   else if (cmd === "/stats") reply = await buildFullStatsReport();
   else if (cmd === "/recent") reply = await buildRecentOrdersReport();
+  else if (cmd === "/feedback") reply = await buildFeedbackReport();
   else if (cmd === "/errors") reply = await buildErrorsReport();
   else if (cmd === "/status") reply = await buildStatusReport();
   else reply = buildHelpReport();

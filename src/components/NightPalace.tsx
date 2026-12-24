@@ -41,12 +41,14 @@ export function NightPalace({ glow, lazy = false, position = "object-[50%_30%]",
  * One line written in stars over the night behind it. Works only while it is on screen.
  * `salute` is what follows when the line is written: two small hearts, one large one, or nothing.
  */
-export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute = "two", className = "" }: {
+export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute = "two", star = false, className = "" }: {
   label: string;
   active?: boolean;
   centerY?: number;
   maxSize?: number;
   salute?: "two" | "one" | "none";
+  /** two friends: stars go up instead of hearts */
+  star?: boolean;
   className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -56,6 +58,8 @@ export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute 
   const running = active && onScreen;
   const hearts = useRef(salute);
   hearts.current = salute;
+  const friends = useRef(star);
+  friends.current = star;
 
   useEffect(() => {
     const el = canvas.current;
@@ -69,6 +73,7 @@ export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute 
         if (!alive) return;
         sky.current = createStarNames(el, {
           font,
+          star: () => friends.current,
           centerY,
           maxSize: maxSize ?? Math.min(130, el.clientWidth * 0.17),
           onFormed: () => {

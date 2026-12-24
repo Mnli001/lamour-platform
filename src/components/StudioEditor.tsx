@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { MuseumData, Tier } from "@/lib/schema";
+import { arePals } from "@/lib/feel.mjs";
+import type { Bond, MuseumData, Tier } from "@/lib/schema";
 import { clearStoredStudio, loadStoredStudio } from "@/lib/studio-storage";
 import CharacterCustomizer from "./studio/CharacterCustomizer";
 import { MobileBottomBar, MobileReviewTabs, NoticeToast, PreviewPanel, StudioHeader, type StepItem } from "./studio/chrome";
@@ -24,10 +25,12 @@ export default function StudioEditor({
   initialTier = "2d",
   initialHim = "Бат",
   initialHer = "Сараа",
+  initialBond = "couple",
 }: {
   initialTier?: Tier;
   initialHim?: string;
   initialHer?: string;
+  initialBond?: Bond;
 }) {
   const [step, setStep] = useState<number>(1);
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
@@ -50,6 +53,7 @@ export default function StudioEditor({
     start: STUDIO_START,
     letter: "",
     creatorRole: "him",
+    bond: initialBond,
     giftMode: false,
     look: DEFAULT_LOOK,
     frames: createDefaultFrames(),
@@ -213,7 +217,7 @@ export default function StudioEditor({
             <div className="space-y-6">
               <StepTitle title="Та хоёр" />
               <CoupleFields draft={draft} setDraft={setDraft} />
-              <LetterEditor letter={draft.letter} setDraft={setDraft} />
+              <LetterEditor letter={draft.letter} setDraft={setDraft} pals={arePals(draft)} />
               <CharacterCustomizer
                 draft={draft}
                 setDraft={setDraft}
@@ -247,6 +251,7 @@ export default function StudioEditor({
 
           {step === 4 && (
             <ReviewStep
+              pals={arePals(draft)}
               checklist={checklist}
               untouched={[...(sampleNames ? ["нэр"] : []), ...untouchedParts(draft, { start: sampleStart, letter: DEFAULT_LETTER })]}
               photoCount={draft.frames.filter((f) => Boolean(f.mediaUrl)).length}
@@ -255,6 +260,7 @@ export default function StudioEditor({
               isPublished={isPublished}
               setStep={setStep}
               onPublish={() => go(5)}
+              wish={{ museumId: draft.id, names: `${draft.him} & ${draft.her}`, tier: draft.tier }}
             />
           )}
 
