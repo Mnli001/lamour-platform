@@ -40,7 +40,7 @@ export default async function RenewPage({ params }: { params: Promise<{ slug: st
     <main className="night min-h-[100dvh] px-5 pb-12 pt-5 text-ivory">
       <h1 className="sr-only">Музейг сунгах</h1>
       <div className="mx-auto max-w-[420px]">
-        <RenewCheckout slug={slug} priceLabel={`${price.toLocaleString("en-US")}₮`} names={status.names} closed={status.closed}>
+        <RenewCheckout slug={slug} tier={status.tier} priceLabel={`${price.toLocaleString("en-US")}₮`} names={status.names} closed={status.closed}>
           <dl className="[&>.row:first-child]:border-t-0">
             <div className={row}>
               <dt className="text-mute">Одоо</dt>

@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { PLATE, PLATE_V } from "./NightPalace";
+import type { Tier } from "@/lib/schema";
+import { PLATE_V, worldPlate } from "./NightPalace";
 
-/** What is being paid for: their palace with every light on, and their names over it. */
-export function PaidFor({ names, what, lit = true }: { names: string; what: string; lit?: boolean }) {
+/** What is being paid for: their own world with every light on, and their names over it. */
+export function PaidFor({ tier, names, what, lit = true }: { tier: Tier; names: string; what: string; lit?: boolean }) {
   return (
     <div className="relative isolate flex aspect-video flex-col [@media(max-height:500px)]:aspect-[16/5] justify-end overflow-hidden rounded-[1.25rem] px-5 pb-4 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`${PLATE}-wide-lit.webp?v=${PLATE_V}`} alt="" className={`absolute inset-0 -z-10 h-full w-full object-cover object-[50%_40%] ${lit ? "" : "brightness-[0.35] saturate-50"}`} />
+      <img src={`${worldPlate(tier)}-wide-lit.webp?v=${PLATE_V}`} alt="" className={`absolute inset-0 -z-10 h-full w-full object-cover object-[50%_40%] ${lit ? "" : "brightness-[0.35] saturate-50"}`} />
       <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[rgba(10,3,6,0.92)] via-[rgba(10,3,6,0.35)] via-45% to-transparent" />
       <p className="font-display text-[1.875rem] font-medium leading-[1.05] text-balance text-ivory [overflow-wrap:anywhere] [text-shadow:0_2px_20px_rgba(10,3,6,0.9)]">{names}</p>
       <p className="mt-1 text-[0.9375rem] text-gilt-hi">{what}</p>

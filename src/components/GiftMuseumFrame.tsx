@@ -202,10 +202,11 @@ export default function GiftMuseumFrame({
     window.scrollTo(0, 0);
   }
 
+  const plate = src.includes("/1d.html") ? "/hero/album" : src.includes("/2d.html") ? "/hero/tree" : "/hero/castle";
   if (!ready) {
     return (
       <div className="fixed inset-0">
-        <NightCurtain lifted={false} />
+        <NightCurtain lifted={false} plate={plate} />
       </div>
     );
   }
@@ -215,7 +216,7 @@ export default function GiftMuseumFrame({
     <>
       {/* the same dark picture this gift begins with (album, tree or palace), for the seconds before the museum paints itself */}
       <div className="fixed inset-0" aria-hidden="true">
-        <NightPalace glow={0} position="object-center" plate={src.includes("/1d.html") ? "/hero/album" : src.includes("/2d.html") ? "/hero/tree" : "/hero/castle"} />
+        <NightPalace glow={0} position="object-center" plate={plate} />
       </div>
       {/* a line of its own above the museum, so it never lies over one of the museum's buttons */}
       {renew && ended && (

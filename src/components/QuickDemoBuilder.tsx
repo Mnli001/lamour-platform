@@ -9,10 +9,11 @@ import { loadTry, rememberDemoToken, saveTry } from "@/lib/demo-storage";
 import { arePals, ownFrame, palWords } from "@/lib/feel.mjs";
 import type { MuseumData, Role, Tier } from "@/lib/schema";
 import { starLabel } from "@/lib/star-names.mjs";
-import { EXHIBITS, TERMS } from "./landing/content";
+import { EXHIBITS, TERMS, TIERS } from "./landing/content";
+import { warmWorlds } from "./landing/Worlds";
 import BondChoice from "./BondChoice";
 import GiverQuestion from "./GiverQuestion";
-import { NightPalace, SkyNames } from "./NightPalace";
+import { SkyNames, WorldNight } from "./NightPalace";
 import { Price } from "./Promo";
 import {
   DEFAULT_LETTER,
@@ -27,13 +28,13 @@ import { useMediaUpload } from "./studio/useMediaUpload";
 import { useNotice } from "./studio/useNotice";
 import TryPhotos from "./TryPhotos";
 
-const TIERS: { id: Tier; name: string; line: string }[] = [
-  { id: "3d", name: "3D Ордон", line: "Хамт алхаж, вальс эргэнэ" },
-  { id: "2d", name: "2D Музей", line: "Зургуудынхаа дундуур хөтлөлцөнө" },
-  { id: "1d", name: "1D Цомог", line: "Гүйлгэхэд нэг нэгээрээ гэрэлтэнэ" },
-];
+const LINES: Record<Tier, string> = {
+  "1d": "Гүйлгэхэд нэг нэгээрээ гэрэлтэнэ",
+  "2d": "Зургуудынхаа дундуур хөтлөлцөнө",
+  "3d": "Хамт алхаж, вальс эргэнэ",
+};
 
-/** How far the palace is lit: each answer turns on more of it. */
+/** How far their world is lit: each answer turns on more of it. */
 const glowFor = (named: boolean, photos: number) => (photos >= 3 ? 0.8 : photos === 2 ? 0.7 : photos === 1 ? 0.6 : named ? 0.35 : 0.18);
 
 function createInitialDraft(): MuseumData {
@@ -54,7 +55,7 @@ function createInitialDraft(): MuseumData {
   };
 }
 
-/** The free demo: their palace above, a few questions below. */
+/** The free demo: the world they chose above, a few questions below. */
 export default function QuickDemoBuilder() {
   const router = useRouter();
   const [draft, setDraft] = useState<MuseumData>(() => createInitialDraft());
@@ -66,7 +67,6 @@ export default function QuickDemoBuilder() {
   const [saving, setSaving] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [tiersOpen, setTiersOpen] = useState(false);
   const [dateFocus, setDateFocus] = useState(false);
   const [today, setToday] = useState("");
   const [skySize, setSkySize] = useState<number>();
@@ -84,7 +84,7 @@ export default function QuickDemoBuilder() {
     const chosen = takeHeroChoice();
     const asked = new URLSearchParams(window.location.search).get("tier");
     const askedBond = new URLSearchParams(window.location.search).get("bond");
-    const tier = chosen?.tier ?? TIERS.find((t) => t.id === asked)?.id;
+    const tier = chosen?.tier ?? TIERS.find((t) => t === asked);
     setDraft((d) => {
       // a draft kept from before may still carry our own sentences under their photos
       const base = kept ? { ...kept.draft, frames: kept.draft.frames.map((f) => ({ ...f, ...ownFrame(f) })) } : d;
@@ -93,6 +93,12 @@ export default function QuickDemoBuilder() {
     });
     if (kept?.giver === "him" || kept?.giver === "her") setGiver(kept.giver);
     setEditToken((cur) => kept?.editToken || cur || newEditToken());
+  }, []);
+
+  // the other two worlds are fetched while the page is quiet, so a choice is answered at once
+  useEffect(() => {
+    const id = setTimeout(() => warmWorlds(TIERS), 1500);
+    return () => clearTimeout(id);
   }, []);
 
   // A closed tab, or coming back from the demo, never loses the names, the answer and the photos.
@@ -134,6 +140,18 @@ export default function QuickDemoBuilder() {
     setGiver(role);
     setMissed(false);
     setDraft((d) => ({ ...d, creatorRole: role }));
+  }
+
+  function chooseTier(tier: Tier) {
+    setDraft((d) => ({ ...d, tier }));
+    // an address that asked for one version (?tier=) must not undo this choice on a reload
+    if (window.location.search.includes("tier=")) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("tier");
+      window.history.replaceState(null, "", url);
+    }
+    // the change is up in the sky: a page scrolled down to the photos goes back to it
+    if (window.scrollY > 40) window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   async function createDemo() {
@@ -232,7 +250,6 @@ export default function QuickDemoBuilder() {
   const named = starLabel(draft.him, draft.her);
   const asks = both || missed || photos.length > 0;
   const glow = saving ? 1 : glowFor(both, readyCount);
-  const tier = TIERS.find((t) => t.id === draft.tier)!;
   const pals = arePals(draft);
   const label = nameLabels(draft.bond, draft.tier);
   const name = "field field-night h-13 !rounded-2xl !py-0";
@@ -245,8 +262,9 @@ export default function QuickDemoBuilder() {
     >
       <div className="try-sky -z-10">
         <div className="try-plate">
-          <NightPalace glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
+          <WorldNight tier={draft.tier} glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
         </div>
+        {draft.tier !== "3d" && <div className="try-names names-dusk" aria-hidden="true" />}
         <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} star={pals} className="try-names" />
         {dragActive && (
           <p className="absolute inset-x-0 bottom-[12%] hidden text-center font-display text-3xl text-ivory lg:block [text-shadow:0_2px_24px_rgba(10,3,6,0.9)]">
@@ -270,7 +288,29 @@ export default function QuickDemoBuilder() {
               Та хоёрын шөнө эндээс эхэлнэ.
             </h1>
 
-            <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-3 lg:mt-7 ${photos.length ? "max-lg:hidden" : ""}`} />
+            {/* right under the sky, so the world is seen changing under the finger */}
+            <div role="radiogroup" aria-label="Музейн загвар сонгох" className="mt-3 grid grid-cols-3 gap-1.5 lg:mt-6 lg:gap-2">
+              {TIERS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={draft.tier === t}
+                  onClick={() => chooseTier(t)}
+                  className={`world-pick relative isolate cursor-pointer overflow-hidden rounded-xl border px-1.5 pb-1.5 pt-6 text-center lg:pt-11 ${draft.tier === t ? "is-on border-gilt-hi text-ivory" : "border-gilt/25 text-ivory/85"}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/hero/live-${t}-card.webp?v=2`} alt="" width={330} height={220} className="absolute inset-0 -z-10 h-full w-full object-cover" />
+                  <span className="block text-sm font-medium leading-tight">{EXHIBITS[t].name}</span>
+                  <Price tier={t} className="block text-[13px] leading-tight tabular-nums text-gilt-hi" oldClassName="sr-only" />
+                </button>
+              ))}
+            </div>
+            <p aria-live="polite" className={`mt-2 text-center text-sm leading-snug text-blush ${photos.length ? "max-lg:hidden" : ""}`}>
+              {pals ? palWords(LINES[draft.tier]) : LINES[draft.tier]}
+            </p>
+
+            <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-2.5 lg:mt-4 ${photos.length ? "max-lg:hidden" : ""}`} />
 
             <div className="mt-2.5 grid grid-cols-2 gap-2.5">
               <input
@@ -351,42 +391,7 @@ export default function QuickDemoBuilder() {
             </div>
 
             <div className="lg:mt-5">
-              <button type="button" aria-expanded={tiersOpen} onClick={() => setTiersOpen((o) => !o)} className="row cursor-pointer !border-t-0">
-                <span>
-                  {tier.name} <span className="text-mute" aria-hidden="true">·</span>{" "}
-                  <Price tier={tier.id} className="tabular-nums text-blush" oldClassName="sr-only" />
-                </span>
-                <span className="text-gilt-hi">{tiersOpen ? "Хаах" : "Солих"}</span>
-              </button>
-              {tiersOpen && (
-                <div role="radiogroup" aria-label="Музейн загвар сонгох" className="rise-in pb-2">
-                  {TIERS.map((t) => {
-                    const active = draft.tier === t.id;
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => {
-                          setDraft((d) => ({ ...d, tier: t.id }));
-                          setTiersOpen(false);
-                        }}
-                        className="choice mt-2 w-full !justify-between gap-4 px-4 py-2 !text-left"
-                      >
-                        <span className="min-w-0">
-                          <span className="block font-display text-xl leading-tight">{t.name}</span>
-                          <span className="block text-sm leading-snug text-blush">{pals ? palWords(t.line) : t.line}</span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <Price tier={t.id} className="tabular-nums text-gilt-hi" oldClassName="text-[13px] leading-tight text-mute tabular-nums" />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <label className="row relative cursor-pointer focus-within:text-gilt-hi">
+              <label className="row relative cursor-pointer !border-t-0 focus-within:text-gilt-hi">
                 <span>{pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}</span>
                 <span className="relative flex h-11 w-40 items-center justify-end">
                   <input
@@ -405,7 +410,7 @@ export default function QuickDemoBuilder() {
                   )}
                 </span>
               </label>
-              <p className="row !min-h-11 flex-wrap !gap-x-4 !gap-y-0 text-sm !text-mute">
+              <p className="row !min-h-11 lg:!min-h-28 lg:content-start lg:pt-3 flex-wrap !gap-x-4 !gap-y-0 text-sm !text-mute">
                 <span className="text-sm leading-snug">Хийж үзэх үнэгүй, бүртгэлгүй. {EXHIBITS[draft.tier].trial} Таалагдвал {TERMS.toLowerCase()}</span>
               </p>
             </div>

@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { Tier } from "@/lib/schema";
-import { Plate, TALL } from "../NightPalace";
+import { Plate, TALL, worldPlate } from "../NightPalace";
 import { attachAndPlay, onTouch, stillsOnly } from "./Trailers";
 
 /*
@@ -10,7 +10,6 @@ import { attachAndPlay, onTouch, stillsOnly } from "./Trailers";
  * The film begins with the dark picture and ends with the lit one, and the loop begins there, so no change is ever seen.
  */
 const WORLD_V = 3;
-export const worldPlate = (t: Tier) => `/hero/live-${t}`;
 const film = (t: Tier, part: "open" | "loop") => `/videos/live-${t}-${window.matchMedia(TALL).matches ? "tall" : "wide"}-${part}.mp4?v=${WORLD_V}`;
 
 /** The pictures of the other worlds, fetched when the page is quiet, so a choice is answered at once. */

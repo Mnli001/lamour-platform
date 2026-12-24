@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { Tier } from "@/lib/schema";
 import { createStarNames } from "@/lib/star-names.mjs";
 
 /* The palace is the real 3D scene, rendered asleep and with its lights on: wide for desktop, tall for phones. */
 export const PLATE = "/hero/live-3d";
 export const PLATE_V = 1;
+/** Every version has a night of its own: an album by candlelight, a tree in blossom, a palace in the snow. */
+export const worldPlate = (tier: Tier) => `/hero/live-${tier}`;
 export const TALL = "(max-aspect-ratio: 4/5)";
 
 export function Plate({ kind, className, lazy = false, plate = PLATE }: { kind: "dark" | "lit"; className: string; lazy?: boolean; plate?: string }) {
@@ -35,6 +38,23 @@ export function NightPalace({ glow, lazy = false, position = "object-[50%_30%]",
       </div>
     </div>
   );
+}
+
+/** The night of the chosen version. Another choice comes in over the one before, still dark, and then lights up. */
+export function WorldNight({ tier, glow, position }: { tier: Tier; glow: number; position?: string }) {
+  const [stack, setStack] = useState([{ tier, id: 0 }]);
+  const top = stack[stack.length - 1];
+  if (top.tier !== tier) setStack([...stack.slice(-2), { tier, id: top.id + 1 }]);
+  return stack.map((w) => (
+    <div
+      key={w.id}
+      data-world={w.tier}
+      className={`absolute inset-0 ${w.id ? "world-in" : ""}`}
+      onAnimationEnd={(e) => e.animationName === "worldIn" && setStack((s) => s.filter((x) => x.id >= w.id))}
+    >
+      <NightPalace glow={glow} plate={worldPlate(w.tier)} position={position} />
+    </div>
+  ));
 }
 
 /**
@@ -121,13 +141,13 @@ export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute 
  * The palace still dark, over a museum that is loading; the museum then turns its own lights on.
  * It never says the names: the stars write them for the first time inside.
  */
-export function NightCurtain({ line = "", lifted }: { line?: string; lifted: boolean }) {
+export function NightCurtain({ line = "", lifted, plate }: { line?: string; lifted: boolean; plate?: string }) {
   return (
     <div
       aria-hidden={lifted}
       className={`absolute inset-0 z-20 overflow-hidden bg-night transition-opacity duration-1000 ${lifted ? "pointer-events-none opacity-0 delay-300" : "opacity-100"}`}
     >
-      <NightPalace glow={0} />
+      <NightPalace glow={0} plate={plate} />
       <div className="night-dusk absolute inset-0" />
       {/* its words go first, so they never lie over the museum's own */}
       <div className={`absolute inset-x-0 bottom-[14%] flex flex-col items-center gap-5 px-8 text-center transition-opacity duration-300 ${lifted ? "opacity-0" : ""}`}>

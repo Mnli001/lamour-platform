@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Tier } from "@/lib/schema";
 import { loadPending, savePending, usePaymentPoll, type PendingPayment } from "@/lib/use-payment-poll";
 import { PaidFor, PayError, WaitingForMoney } from "./PayParts";
 import QPayInvoice from "./QPayInvoice";
@@ -9,8 +10,9 @@ import { ourWords } from "./studio/logic";
 type Invoice = PendingPayment;
 
 /** Opens a renewal invoice, shows QPay, and polls until the payment is confirmed. Its lights come back on when it is paid. */
-export default function RenewCheckout({ slug, priceLabel, names, closed, children }: {
+export default function RenewCheckout({ slug, tier, priceLabel, names, closed, children }: {
   slug: string;
+  tier: Tier;
   priceLabel: string;
   names: string;
   closed: boolean;
@@ -75,7 +77,7 @@ export default function RenewCheckout({ slug, priceLabel, names, closed, childre
   if (done) {
     return (
       <div className="space-y-6 text-center" role="status">
-        <PaidFor names={names} what="Гэрэл нь дахин аслаа." />
+        <PaidFor tier={tier} names={names} what="Гэрэл нь дахин аслаа." />
         <a href={`/s/${slug}`} className="btn btn-gilt min-h-14 w-full px-6 text-base">
           Музей рүү орох
         </a>
@@ -85,7 +87,7 @@ export default function RenewCheckout({ slug, priceLabel, names, closed, childre
 
   return (
     <div className="space-y-6">
-      <PaidFor names={names} what="Музейн хугацаа сунгах" lit={!closed} />
+      <PaidFor tier={tier} names={names} what="Музейн хугацаа сунгах" lit={!closed} />
       {!invoice ? (
         <>
           {children}

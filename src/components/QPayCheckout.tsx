@@ -310,7 +310,7 @@ export default function QPayCheckout({
   return (
     <div ref={box} tabIndex={-1} className="mx-auto max-w-[420px] scroll-mt-20 space-y-6">
       <div>
-        <PaidFor names={names} what={TIER_LABEL[tier]} />
+        <PaidFor tier={tier} names={names} what={TIER_LABEL[tier]} />
         <p className="mt-5 flex items-baseline justify-center gap-3 tabular-nums">
           <span className={`text-[2.5rem] font-medium leading-none text-gilt-hi transition-opacity ${asking ? "opacity-50" : ""}`}>{fmtMnt(priceMnt)}</span>
           {coupon && (

@@ -3,7 +3,7 @@ import type { Frame, MuseumData, Sculpture } from "@/lib/schema";
 import { ownFrame } from "@/lib/feel.mjs";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 import ClosedRow from "../ClosedRow";
-import { NightPalace } from "../NightPalace";
+import { NightPalace, worldPlate } from "../NightPalace";
 import { DEFAULT_SCULPT, input, MEDIA_ACCEPT, photoQuestion } from "./constants";
 import { patchFrame } from "./logic";
 import type { LocalPreview } from "./useMediaUpload";
@@ -309,7 +309,7 @@ export default function MemoriesStep({
       {shown.length === 0 ? (
         <AddFiles onBatch={onBatch} className="isolate flex h-[40svh] min-h-64 flex-col items-center justify-end overflow-hidden rounded-[1.25rem] px-6 pb-7 text-center">
           <span className="absolute inset-0 -z-10">
-            <NightPalace glow={0.18} />
+            <NightPalace glow={0.18} plate={worldPlate(draft.tier)} />
             <span className="night-dusk absolute inset-0" />
           </span>
           <span className="font-display text-[1.75rem] leading-tight text-balance text-ivory [text-shadow:0_2px_24px_rgba(10,3,6,0.9)]">Дуртай гурван зургаасаа эхлээрэй.</span>

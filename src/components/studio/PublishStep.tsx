@@ -49,6 +49,7 @@ export default function PublishStep({
         />
       ) : (
         <PaidGift
+          tier={draft.tier}
           slug={publishedSlug || draft.slug}
           him={draft.him}
           her={draft.her}

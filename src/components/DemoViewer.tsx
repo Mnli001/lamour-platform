@@ -10,7 +10,7 @@ import type { MuseumData, Role } from "@/lib/schema";
 import { editLink, loadStoredStudio, updateStoredStudio } from "@/lib/studio-storage";
 import GiftReady from "./GiftReady";
 import GiverQuestion from "./GiverQuestion";
-import { NightCurtain } from "./NightPalace";
+import { NightCurtain, worldPlate } from "./NightPalace";
 import { usePrice } from "./Promo";
 import QPayCheckout from "./QPayCheckout";
 import { DEFAULT_LETTER, DEMO_DEFAULTS } from "./studio/constants";
@@ -221,7 +221,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
 
   // paid: the museum behind is let go and the evening's last picture takes the whole screen
   if (publishedSlug && token) {
-    return <GiftReady id={id} token={token} slug={publishedSlug} him={shown.him} her={shown.her} start={shown.start} email={email} />;
+    return <GiftReady id={id} tier={tier} token={token} slug={publishedSlug} him={shown.him} her={shown.her} start={shown.start} email={email} />;
   }
 
   return (
@@ -236,7 +236,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
           allowFullScreen
         />
       </div>
-      <NightCurtain line={token ? `${to && !sample ? to : arePals(shown) ? "Найз чинь" : "Хайртай хүн чинь"} үүнийг ингэж харна.` : ""} lifted={ready} />
+      <NightCurtain plate={worldPlate(tier)} line={token ? `${to && !sample ? to : arePals(shown) ? "Найз чинь" : "Хайртай хүн чинь"} үүнийг ингэж харна.` : ""} lifted={ready} />
 
       {/* Below the museum, never over it. Its place is kept from the start, so the museum does not jump when it slides in. */}
       <div className={`relative z-10 shrink-0 bg-wall ${bar ? "" : "overflow-hidden"}`}>
