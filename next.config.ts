@@ -9,6 +9,18 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  // The site has a name of its own now. Pages opened at the address Railway gave it move there, gifts and QR cards too.
+  // /api stays where it is asked: the payment provider and the Telegram bot may still call the old address.
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/|_next/|.*\\.[a-z0-9]+$).*)",
+        has: [{ type: "host", value: "lamour-platform-production.up.railway.app" }],
+        destination: "https://lamour-museum.com/:path",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
