@@ -353,6 +353,8 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
     return () => clearTimeout(t);
   }, [draft.id, draft.letter, him, her, start, giver, letter]);
   const [noLetter, setNoLetter] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const [missing, setMissing] = useState<"name" | "date" | "future" | null>(null);
   const hint = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (noLetter) hint.current?.scrollIntoView({ block: "center" });
@@ -367,7 +369,10 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
     e.preventDefault();
     if (saving) return;
     const next: MuseumData = { ...draft, him: him.trim(), her: her.trim(), creatorRole: giver, start, letter: letter.trim() };
-    if (!next.him || !next.her) return setError("Хоёр нэрээ бичээрэй.");
+    // said here in our own words: the browser says it in the language of the phone
+    const wrong = !next.him || !next.her ? "name" : !start ? "date" : today && start > today ? "future" : null;
+    setMissing(wrong);
+    if (wrong) return void form.current?.querySelector<HTMLInputElement>(wrong !== "name" ? "input[type=date]" : next.him ? "[name=her]" : "[name=him]")?.focus();
     // a gift can go without a letter, but never by accident
     if (!next.letter && !noLetter) return setNoLetter(true);
     // the address follows the names, unless it was chosen by hand
@@ -385,22 +390,25 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form ref={form} onSubmit={submit} noValidate className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm text-blush">
           {label.him}
-          <input value={him} onChange={(e) => setHim(e.target.value)} required maxLength={24} autoComplete="off" className="field mt-1.5" />
+          <input name="him" value={him} onChange={(e) => { setHim(e.target.value); setMissing(null); }} aria-invalid={missing === "name" && !him.trim()} maxLength={24} autoComplete="off" className="field mt-1.5" />
         </label>
         <label className="block text-sm text-blush">
           {label.her}
-          <input value={her} onChange={(e) => setHer(e.target.value)} required maxLength={24} autoComplete="off" className="field mt-1.5" />
+          <input name="her" value={her} onChange={(e) => { setHer(e.target.value); setMissing(null); }} aria-invalid={missing === "name" && !her.trim()} maxLength={24} autoComplete="off" className="field mt-1.5" />
         </label>
       </div>
+      {missing === "name" && <p role="alert" className="!mt-2 text-sm text-gilt-hi">Хоёр нэрээ бичээрэй.</p>}
       <GiverQuestion anyone={pals && draft.tier === "1d"} him={him} her={her} value={giver} onChange={setGiver} />
       <label className="block text-sm text-blush">
         {pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}
-        <input type="date" value={start} max={today || undefined} onChange={(e) => setStart(e.target.value)} required className="field mt-1.5" />
-        <span className="mt-1.5 block text-[13px] leading-snug text-mute">Музейд хамт байсан өдрийг чинь эндээс тоолно.</span>
+        <input type="date" value={start} max={today || undefined} onChange={(e) => { setStart(e.target.value); setMissing(null); }} aria-invalid={missing === "date" || missing === "future"} className="field mt-1.5" />
+        {missing === "date" || missing === "future"
+          ? <span role="alert" className="mt-1.5 block text-sm leading-snug text-gilt-hi">{missing === "date" ? "Өдрөө сонгоорой. Яг таараагүй ч зүгээр." : "Ирээдүйн өдөр байна. Өнгөрсөн өдөр сонгоорой."}</span>
+          : <span className="mt-1.5 block text-[13px] leading-snug text-mute">Музейд хамт байсан өдрийг чинь эндээс тоолно.</span>}
       </label>
       <LetterField
         pals={pals}

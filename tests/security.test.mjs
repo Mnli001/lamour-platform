@@ -345,7 +345,7 @@ async function appScenario(t, makeStore) {
       assert.equal((await saveMuseum(draft("__proto__"), "token-123456")).status, 400);
       // built-in property names as links are plain data, not prototype lookups
       assert.equal((await fetch(`${B}/api/museum?slug=constructor`, { headers: { "x-real-ip": ip() } })).status, 404);
-      assert.deepEqual(await (await fetch(`${B}/api/museum?check_slug=constructor`, { headers: { "x-real-ip": ip() } })).json(), { available: true, slug: "constructor" });
+      assert.deepEqual(await (await fetch(`${B}/api/museum?check_slug=constructor`, { headers: { "x-real-ip": ip() } })).json(), { available: true, slug: "constructor", mail: false });
       assert.equal((await saveMuseum(draft(`mus_sec_${randomUUID().slice(0, 8)}`, { slug: "constructor" }), "token-123456")).status, 200);
       const junk = await fetch(B + "/api/museum", { method: "POST", headers: { "content-type": "application/json", ...same, "x-real-ip": ip() }, body: "{not json" });
       assert.ok([400, 500].includes(junk.status));

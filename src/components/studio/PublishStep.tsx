@@ -56,6 +56,8 @@ export default function PublishStep({
           start={draft.start}
           email={email}
           editUrl={typeof window !== "undefined" ? editLink(window.location.origin, draft.id, editToken) : ""}
+          owner={{ museumId: draft.id, editToken }}
+          onUpgraded={() => setDraft((p) => ({ ...p, tier: "3d" }))}
         />
       )}
 

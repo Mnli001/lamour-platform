@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
 import LamourLogo from "@/components/LamourLogo";
 import { CONTACT_INSTAGRAM, DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
 
@@ -32,10 +33,10 @@ export default function TermsPage() {
     <div className="min-h-screen bg-wall text-ivory">
       <header className="px-5 sm:px-8 py-5 border-b border-gilt/20">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <a href="/" aria-label="L'AMOUR нүүр хуудас">
+          <a href="/" aria-label="L'AMOUR нүүр хуудас" className="inline-flex min-h-11 items-center">
             <LamourLogo size="sm" />
           </a>
-          <a href="/" className="text-sm text-mute hover:text-ivory transition-colors">
+          <a href="/" className="inline-flex min-h-11 items-center text-sm text-mute hover:text-ivory transition-colors">
             Нүүр хуудас
           </a>
         </div>
@@ -44,8 +45,8 @@ export default function TermsPage() {
       <main className="max-w-3xl mx-auto px-5 sm:px-8 py-12 space-y-10">
         <div>
           <h1 className="font-display text-4xl sm:text-5xl">Үйлчилгээний нөхцөл ба нууцлал</h1>
-          <p className="mt-4 text-base text-mute">Сүүлд шинэчилсэн: 2026 оны 11 сарын 30</p>
-          <nav aria-label="Агуулга" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <p className="mt-4 text-base text-mute">Сүүлд шинэчилсэн: 2026 оны 12 сарын 25</p>
+          <nav aria-label="Агуулга" className="mt-6 flex flex-wrap gap-x-6 text-sm">
             {[
               ["#service", "Үйлчилгээ"],
               ["#storage", "Хадгалах хугацаа"],
@@ -53,7 +54,7 @@ export default function TermsPage() {
               ["#privacy", "Нууцлал"],
               ["#contact", "Холбоо барих"],
             ].map(([href, label]) => (
-              <a key={href} href={href} className="text-gilt-hi underline underline-offset-4">
+              <a key={href} href={href} className="inline-flex min-h-11 items-center text-gilt-hi underline underline-offset-4">
                 {label}
               </a>
             ))}
@@ -69,6 +70,11 @@ export default function TermsPage() {
             Музейг бүтээх, урьдчилан үзэх нь үнэгүй. Музейгээ нийтлэх үедээ нэг удаа төлнө. Үнийг төлбөрийн алхамд, төлөхөөс өмнө
             харуулна. Төлбөрийг QPay-ээр хүлээн авна.
           </p>
+          <p>
+            1D Цомгийг нэг утаснаас үзнэ. 2D Музейд хоёр хүн, 3D Ордонд тав хүртэл хүн зэрэг орж болно. Төлсөн 1D, 2D бэлгээ үнийн
+            зөрүүг нь төлөөд 3D болгож болно. Тэгэхэд холбоос, QR карт хэвээрээ үлдэж, {STORAGE_DAYS} хоног шинээр эхэлнэ.
+          </p>
+          <p>Бэлэггүй нээсэн найзуудын өрөө бол туршилт: хоёр дахь хүн орсноос хойш {FREE_ROOM_MINUTES} минут үнэгүй ажиллана.</p>
           <p>
             Та зөвхөн өөрийн эзэмшдэг, эсвэл ашиглах зөвшөөрөлтэй зураг, бичлэг, дууг оруулна. Бусдын эрхийг зөрчсөн, хууль бус, хэн
             нэгнийг доромжилсон агуулгатай музейг бид анхааруулгагүйгээр хааж болно.
@@ -119,6 +125,10 @@ export default function TermsPage() {
             <strong className="text-ivory">Бэлгийн холбоосыг мэддэг хүн бүр музейг үзэж чадна.</strong> Музейг хайлтын системд
             харуулахгүй, гэхдээ холбоосоо зөвхөн үзүүлэхийг хүссэн хүндээ өгөөрэй. Засварлах хувийн холбоосыг хэнд ч бүү өг: түүгээр
             музейг өөрчилж болно.
+          </p>
+          <p>
+            3D бэлгийн найзуудын өрөө тусдаа холбоостой. Түүгээр орсон хүн хоёр нэр, ханан дээрх зураг, бичлэг, гарчгийг чинь харна.
+            Захидал, дуу хоолой, бэлгийн холбоос чинь харагдахгүй. Өрөөнд нэмж өлгөсөн зураг бүгд гарахад устна.
           </p>
           <p>
             Ноорог таны төхөөрөмжийн хөтөч дээр хадгалагдана. Хоёулаа зэрэг орох үеийн чат, хөдөлгөөн хоёр төхөөрөмжийн хооронд

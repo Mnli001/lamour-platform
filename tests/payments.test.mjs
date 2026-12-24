@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import net from "node:net";
 import path from "node:path";
 import { startMockWire } from "./helpers/mock-wire.mjs";
+import { promoActive, upgradePrice } from "../src/lib/promo.ts";
 import { STORAGE_DAYS } from "../src/lib/site.ts";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
@@ -63,6 +64,7 @@ function appClient(base) {
       return { id, slug, token, save: d => post("/api/museum", { draft: d, editToken: token }) };
     },
     create: m => post("/api/qpay", { action: "create_invoice", museumId: m.id, editToken: m.token }),
+    upgrade: m => post("/api/qpay", { action: "create_upgrade", museumId: m.id, editToken: m.token }),
     renew: slug => post("/api/qpay", { action: "create_renewal", slug }),
     check: pi => post("/api/qpay", { action: "check_payment", providerInvoiceId: pi }),
     simulate: pi => post("/api/qpay", { action: "simulate_paid", providerInvoiceId: pi }),
@@ -255,6 +257,41 @@ for (const { make } of stores) {
     await c.webhook({ ...succeededEvent(rpi), data: { id: rpi } });
     const after = await store.published(m.id);
     assert.equal(Date.parse(after.paid_until) - Date.parse(before.published_at), 2 * STORAGE_DAYS * DAY);
+  });
+
+  test(`[${name}] a paid 2D or 1D gift becomes a palace for the difference; its link, its time and older payments stay right`, { skip }, async () => {
+    const m = await c.museum("2d");
+    const upgrade = token => c.upgrade({ ...m, token: token ?? m.token });
+    assert.equal((await upgrade()).status, 400, "nothing is paid for yet");
+    const first = (await c.create(m)).body.providerInvoiceId;
+    wire.pay(first); await c.check(first);
+    assert.equal((await upgrade(randomUUID())).status, 404, "only its owner");
+    const rpi = (await c.renew(m.slug)).body.providerInvoiceId;
+    wire.pay(rpi, { amount: 4900 }); await c.check(rpi);
+    const until = (await store.published(m.id)).paid_until;
+
+    const up = await upgrade();
+    assert.equal(up.status, 200, JSON.stringify(up.body));
+    const price = upgradePrice("2d", promoActive());
+    assert.equal(up.body.amountMnt, price); assert.equal(wire.intents.get(up.body.providerInvoiceId).amount, price); assert.ok(price <= 5000);
+    assert.equal((await store.published(m.id)).tier, "2d", "not before the money");
+    assert.equal((await upgrade()).body.providerInvoiceId, up.body.providerInvoiceId, "pressed twice, one payment");
+    wire.pay(up.body.providerInvoiceId, { amount: price });
+    await Promise.all(Array.from({ length: 4 }, () => c.check(up.body.providerInvoiceId)));
+    const now = await store.published(m.id);
+    assert.deepEqual([now.tier, now.config.tier, now.slug, Date.parse(now.paid_until)], ["3d", "3d", m.slug, Date.parse(until)]);
+
+    // the first payment is asked about again (an old tab, a late webhook): the palace stays
+    assert.equal((await c.check(first)).body.tier, "3d");
+    await c.webhook(succeededEvent(first));
+    assert.equal((await store.published(m.id)).tier, "3d");
+    assert.equal((await upgrade()).body.alreadyPaid, true, "and it is not sold twice");
+    assert.equal((await c.create(m)).status, 409, "nor sold down by an old draft");
+
+    // the studio opens it as the palace, and what is changed there is live again
+    const opened = await fetch(`${app.base}/api/museum?id=${m.id}`, { headers: { "x-edit-token": m.token, "x-real-ip": ip() } }).then(r => r.json());
+    assert.equal(opened.draft.tier, "3d");
+    assert.equal((await m.save({ ...opened.draft, letter: "шинэ" })).body.live, true);
   });
 
   test(`[${name}] production refuses the payment simulator`, { skip }, async () => {

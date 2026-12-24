@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { giftMarks } from "@/lib/feel.mjs";
 import { IN_APP_DISMISSED_EVENT, isInAppOverlayActive } from "@/lib/in-app";
+import { useBackInside } from "@/lib/use-back-inside";
+import LeavingNote from "./LeavingNote";
 import { NightCurtain, NightPalace } from "./NightPalace";
 
 /* Nothing about the address, the browser or the closing day comes between a person and the gift. These things wait
@@ -31,6 +33,7 @@ export default function GiftMuseumFrame({
   /** "before": its end was seen on an earlier visit; "now": it has just been seen, or enough time has passed */
   const [ended, setEnded] = useState<"" | "before" | "now">("");
   const frame = useRef<HTMLIFrameElement>(null);
+  const leaving = useBackInside(frame, ready);
   const dismissedRef = useRef(false);
   const openHeightRef = useRef(0);
 
@@ -236,6 +239,7 @@ export default function GiftMuseumFrame({
         allow="autoplay; fullscreen; camera; microphone; xr-spatial-tracking; web-share; clipboard-write"
         allowFullScreen
       />
+      {leaving && <LeavingNote>Дахиад нэг буцвал бэлгээс гарна.</LeavingNote>}
       {swipeFs && (
         <div
           aria-live="polite"

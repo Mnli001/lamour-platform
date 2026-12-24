@@ -16,7 +16,7 @@ interface Props {
   searchParams: Promise<{ pi?: string }>;
 }
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace(/\/$/, "");
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com").replace(/\/$/, "");
 
 // Deduplicates the Supabase read shared by generateMetadata() and RecipientGiftPage() within one request.
 const loadPublishedMuseum = cache((slug: string) => getPublishedMuseumBySlug(slug));

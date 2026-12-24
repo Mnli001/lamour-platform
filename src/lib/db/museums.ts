@@ -4,7 +4,7 @@ import type { MuseumData, Tier } from "../schema";
 import { isMuseumData } from "../schema";
 import { closesAt, isClosed, isDeleted, STORAGE_DAYS } from "../site";
 import { logError } from "../ops";
-import { contractOnly, dbError, getSupabase, hashToken, SlugTakenError } from "./core";
+import { allRows, contractOnly, dbError, getSupabase, hashToken, SlugTakenError } from "./core";
 import { getLocalStore, mutateStore, saveLocalStore, type LocalStore } from "./json-store";
 
 /* --------------------------------------------------------------------------
@@ -228,6 +228,13 @@ export async function isMediaOpen(fileUrl: string): Promise<boolean> {
     usedByClosed = true;
   }
   return !usedByClosed;
+}
+
+/** The addresses of every 3D gift. Whether one is still open is asked when it is used. */
+export async function list3dSlugs(): Promise<string[]> {
+  const sb = getSupabase();
+  if (sb) return (await allRows<{ slug: string; tier: Tier }>(sb, "published_museums", "slug", "slug, tier")).filter(p => p.tier === "3d").map(p => p.slug);
+  return Object.values((await getLocalStore()).published).filter(p => p.tier === "3d").map(p => p.slug);
 }
 
 /** A museum that was ever published, open or closed: when it closes and which tier it is. */

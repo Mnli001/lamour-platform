@@ -50,6 +50,13 @@ const TIER_LABEL: Record<Tier, string> = {
   "3d": "3D Ордон",
 };
 
+/** Said beside the price: how many can be inside together is the difference between the versions. */
+const WHO_COMES: Record<Tier, string> = {
+  "1d": "Нэг удаа төлнө, нэг утаснаас үзнэ.",
+  "2d": "Нэг удаа төлнө, хоёулаа орно.",
+  "3d": "Нэг удаа төлнө, тав хүртэл хүн орно.",
+};
+
 const cleanSlug = (v: string) => v.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 64);
 
 export default function QPayCheckout({
@@ -71,6 +78,8 @@ export default function QPayCheckout({
   const [error, setError] = useState("");
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [host, setHost] = useState("");
+  /** whether this site can send e-mail at all: an address is asked for only when something will arrive at it */
+  const [mail, setMail] = useState(false);
 
   const promo = usePromo();
   const saleCode = promo?.code;
@@ -122,6 +131,7 @@ export default function QPayCheckout({
         const res = await fetch(`/api/museum?check_slug=${encodeURIComponent(slug)}&museum_id=${encodeURIComponent(museumId)}`, { signal: ctrl.signal });
         const data = await res.json();
         setSlugStatus(data.available ? "available" : "taken");
+        setMail(data.mail === true);
       } catch {
         if (!ctrl.signal.aborted) setSlugStatus("idle");
       }
@@ -322,7 +332,7 @@ export default function QPayCheckout({
         </p>
         <p className="mt-2 text-center text-[0.9375rem] leading-relaxed text-balance text-blush">
           {coupon && <span className="text-gilt-hi">{coupon.discountPercent}% хямдарсан.</span>}{" "}
-          <span className="inline-block">Нэг удаа төлнө, хоёулаа орно.</span>
+          <span className="inline-block">{WHO_COMES[tier]}</span>
         </p>
         {saleRefused && !invoice && (
           <p role="status" className="mt-2 text-center text-[0.9375rem] leading-relaxed text-ivory">
@@ -340,15 +350,15 @@ export default function QPayCheckout({
         <div>
           <fieldset className="grid grid-cols-2 gap-x-3 gap-y-2 pb-5">
             <legend className="mb-3 text-[0.9375rem] text-ivory">Холбоо барих (заавал биш)</legend>
-            <label className="block text-sm text-blush">
+            <label className={`block text-sm text-blush ${mail ? "" : "col-span-2"}`}>
               Утас
               <input type="tel" autoComplete="tel" value={phone} onChange={(e) => onPhoneChange(e.target.value)} placeholder="9911 0000" className={`${input} mt-1.5`} />
             </label>
-            <label className="block text-sm text-blush">
+            {mail && <label className="block text-sm text-blush">
               И-мэйл
               <input type="email" autoComplete="email" value={email} onChange={(e) => onEmailChange(e.target.value)} placeholder="ner@gmail.com" className={`${input} mt-1.5`} />
-            </label>
-            <p className="col-span-2 text-sm leading-relaxed text-mute">И-мэйлээ бичвэл бэлгийн холбоос, төлбөрийн баталгааг чинь илгээнэ.</p>
+            </label>}
+            <p className="col-span-2 text-sm leading-relaxed text-mute">{mail ? "И-мэйлээ бичвэл бэлгийн холбоос, төлбөрийн баталгааг чинь илгээнэ." : "Холбоосоо алдвал энэ дугаараар чинь олж өгнө."}</p>
           </fieldset>
 
           <ClosedRow label="Бэлгийн хаяг" value={slug ? `/s/${slug}` : ""} openNow={!slug || slugBad}>

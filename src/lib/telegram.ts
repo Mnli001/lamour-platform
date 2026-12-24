@@ -288,7 +288,7 @@ export async function notifyTelegramSale(p: {
   }
 
   const wish = p.museumId && p.kind === "publish" ? await wishOf(p.museumId) : undefined;
-  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-platform-production.up.railway.app").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com").replace(/\/$/, "");
   const header = p.freeCoupon
     ? "🎟 <b>Шинэ музей (100% купон)</b>"
     : p.kind === "renew"

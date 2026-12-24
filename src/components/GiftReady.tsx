@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { clearTry } from "@/lib/demo-storage";
 import { starLabel } from "@/lib/star-names.mjs";
-import { editLink, updateStoredStudio } from "@/lib/studio-storage";
+import { editLink, loadStoredStudio, updateStoredStudio } from "@/lib/studio-storage";
 import GiveGift, { useFirstShow } from "./GiveGift";
 import type { Tier } from "@/lib/schema";
 import { NightPalace, SkyNames, worldPlate } from "./NightPalace";
@@ -60,12 +60,19 @@ export default function GiftReady({ id, tier, token, slug, him, her, start, emai
     setOrigin(window.location.origin);
   }, [id, slug]);
 
+  /** the page is made again by the server, which now finds a palace; the copy in this browser follows */
+  function upgraded() {
+    const kept = loadStoredStudio();
+    if (kept?.draft.id === id) updateStoredStudio(id, { draft: { ...kept.draft, tier: "3d" } });
+    window.location.reload();
+  }
+
   return (
     <main className="night relative isolate min-h-[100dvh] overflow-clip text-ivory">
       <h1 className="sr-only">{him} &amp; {her}</h1>
       <LitPalace tier={tier} him={him} her={her} first={first} className="absolute inset-x-0 top-0 -z-10 h-[78svh]" namesClassName="absolute inset-x-0 top-[2svh] h-[28svh] w-full" />
       <div className="mx-auto max-w-2xl px-5 pt-[50svh] pb-16 lg:pt-[56svh]">
-        <GiveGift slug={slug} him={him} her={her} start={start} email={email} editUrl={editLink(origin, id, token)} delay={first ? 2.2 : 0} />
+        <GiveGift slug={slug} tier={tier} him={him} her={her} start={start} email={email} editUrl={editLink(origin, id, token)} owner={{ museumId: id, editToken: token }} onUpgraded={upgraded} delay={first ? 2.2 : 0} />
       </div>
     </main>
   );

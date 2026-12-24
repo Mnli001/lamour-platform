@@ -1,7 +1,9 @@
 import { refuseCrossSite } from "@/lib/csrf";
-import { ROOM_CODE_RE } from "@/lib/friend-room";
+import { FREE_ROOM_MINUTES, ROOM_CODE_RE } from "@/lib/friend-room";
+import { giftOfRoom, roomView } from "@/lib/gift-room";
 import { bodyErrorResponse, readJson } from "@/lib/http";
-import { clientIp, isRateLimited } from "@/lib/rate-limit";
+import { logError } from "@/lib/ops";
+import { clientIp, isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { WHO_QUESTIONS } from "@/lib/who-questions";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +11,9 @@ export const dynamic = "force-dynamic";
 /*
  * A room for up to five friends in the 3D palace. Whoever has the link is in: the first visit makes the room, and
  * nothing of it is ever written to disk. Names, places and photographs live in memory and go when everybody left.
+ *
+ * The room of a 3D gift has the gift's own photographs and stays open as long as the gift does. Any other room is a free
+ * trial: FREE_ROOM_MINUTES from the moment two are inside.
  *
  * Every page has a secret `cid` and a public seat number. Where people stand is gathered and sent to everyone
  * together a few times a second, so five friends cost each phone one small message at a time and not four.
@@ -23,6 +28,9 @@ const SEAT_HOLD_MS = 40_000;
 const EMPTY_ROOM_MS = 10 * 60_000;
 /** A room where nobody walks, waves or writes for this long is closed. */
 const QUIET_ROOM_MS = 60 * 60_000;
+const FREE_ROOM_MS = FREE_ROOM_MINUTES * 60_000;
+/** A trial that is over does not begin again under the same link for this long. */
+const TRIAL_OVER_MS = 12 * 3_600_000;
 const JOINS_PER_ADDRESS = 60;
 const MAX_PHOTOS = 12;
 const PHOTO_BYTES = 320 * 1024;
@@ -93,6 +101,10 @@ interface Game {
 }
 interface Room {
   code: string;
+  /** a trial, not the room of a gift */
+  free: boolean;
+  /** a trial with two inside ends then; 0 until there are two, and for a gift */
+  ends: number;
   game: Game | null;
   games: number;
   /** who was found first seeks in the next round */
@@ -105,8 +117,9 @@ interface Room {
   timer: ReturnType<typeof setInterval> | null;
 }
 
-const g = globalThis as unknown as { __lamourFriendRooms?: Map<string, Room> };
+const g = globalThis as unknown as { __lamourFriendRooms?: Map<string, Room>; __lamourTrialsOver?: Map<string, number> };
 const rooms: Map<string, Room> = (g.__lamourFriendRooms ??= new Map<string, Room>());
+const trialsOver: Map<string, number> = (g.__lamourTrialsOver ??= new Map<string, number>());
 
 const event = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 const tell = (room: Room, chunk: string, but?: Seat) => { for (const s of room.seats) if (s !== but) s.line?.send(chunk); };
@@ -116,6 +129,16 @@ function closeRoom(room: Room) {
   rooms.delete(room.code);
   if (room.timer) clearInterval(room.timer);
   for (const s of room.seats) s.line?.close();
+}
+
+const trialLeft = (room: Room) => (room.ends ? { left: Math.max(0, room.ends - Date.now()) } : {});
+/** true when the free time was up, and the room is closed for everybody in it */
+function endTrial(room: Room, now: number): boolean {
+  if (!room.ends || now < room.ends) return false;
+  trialsOver.set(room.code, now);
+  tell(room, event("err", { type: "trial-over" }));
+  closeRoom(room);
+  return true;
 }
 
 function leave(room: Room, seat: Seat) {
@@ -204,6 +227,7 @@ function gameTime(room: Room, now: number) {
 const apart = (a: Seat, b: Seat) => (a.at && b.at ? Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) : Infinity);
 
 function prune(now = Date.now()) {
+  for (const [code, at] of trialsOver) if (now - at > TRIAL_OVER_MS) trialsOver.delete(code);
   for (const room of [...rooms.values()]) {
     for (const s of [...room.seats]) if (!s.line && now > s.until) leave(room, s);
     const empty = room.seats.length === 0;
@@ -219,6 +243,7 @@ function beat(room: Room) {
     for (const s of moved) s.moved = false;
   }
   const now = Date.now();
+  if (endTrial(room, now)) return;
   for (const s of [...room.seats]) if (!s.line && now > s.until) leave(room, s);
   gameTime(room, now);
   if (!room.seats.some((s) => s.line) && room.timer) { clearInterval(room.timer); room.timer = null; }
@@ -240,17 +265,30 @@ export async function GET(req: Request) {
     return new Response(photo.bytes, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
   }
 
+  const giftHere = () => giftOfRoom(code).catch(async (err) => { await logError("Friends' room, looking for its gift:", err); return undefined; });
+  // asked before the walls are hung: whose palace is it
+  if (url.searchParams.get("about") !== null) {
+    if (await isRateLimited(req, "friend-room-about", 120, 10 * 60_000, clientIp(req))) return Response.json(TOO_MANY, { status: 429 });
+    const gift = await giftHere();
+    return Response.json({ gift: gift ? roomView(gift) : null, minutes: gift === null ? FREE_ROOM_MINUTES : 0 }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
   const cid = url.searchParams.get("cid") || "";
   if (!CID_RE.test(cid)) return Response.json({ error: "invalid-params" }, { status: 400 });
   const known = () => rooms.get(code)?.seats.find((s) => s.cid === cid);
   if (!known() && (await isRateLimited(req, "friend-room", JOINS_PER_ADDRESS, 10 * 60_000, clientIp(req)))) return refusal("too-many");
 
+  // when the store does not answer nobody is hurried out
+  const free = rooms.get(code)?.free ?? (await giftHere()) === null;
+  if (free && trialsOver.has(code)) return refusal("trial-over");
+
   // from here to the seat being taken nothing waits, so two requests cannot both get the last one
   const now = Date.now();
   let room = rooms.get(code);
+  if (room && endTrial(room, now)) return refusal("trial-over"); // nobody was there to end it
   if (!room) {
     if (rooms.size >= MAX_ROOMS) return refusal("busy");
-    room = { code, game: null, games: 0, next: 0, snapAt: 0, seats: [], photos: [], touchedAt: now, activeAt: now, timer: null };
+    room = { code, free, ends: 0, game: null, games: 0, next: 0, snapAt: 0, seats: [], photos: [], touchedAt: now, activeAt: now, timer: null };
     rooms.set(code, room);
   }
   let seat = known();
@@ -292,7 +330,7 @@ export async function GET(req: Request) {
       mine.line = line;
       before?.send(event("moved", {})); // the same page opened twice: the older one stops instead of taking the seat back
       before?.close();
-      send(event("ready", { n: mine.n, seats: SEATS, people: here.seats.filter((s) => s !== mine && s.who).map(present), photos: here.photos.map(({ id, seat: by }) => ({ id, n: by })), game: here.game && gameState(here.game) }));
+      send(event("ready", { n: mine.n, seats: SEATS, people: here.seats.filter((s) => s !== mine && s.who).map(present), photos: here.photos.map(({ id, seat: by }) => ({ id, n: by })), game: here.game && gameState(here.game), ...trialLeft(here) }));
       here.timer ??= setInterval(() => beat(here), TICK_MS);
       req.signal.addEventListener("abort", close, { once: true });
       if (req.signal.aborted) close();
@@ -348,6 +386,10 @@ export async function POST(req: Request) {
     seat.who = who;
     room.activeAt = now;
     tell(room, event("who", present(seat)), seat);
+    if (room.free && !room.ends && room.seats.filter((s) => s.who).length > 1) {
+      room.ends = now + FREE_ROOM_MS;
+      tell(room, event("trial", trialLeft(room)));
+    }
     const game = room.game;
     if (game && game.id !== "year" && !game.in.includes(seat.n)) { // whoever comes in the middle plays along: with snow, on a sled, with a vote, or helping to seek
       game.in.push(seat.n);

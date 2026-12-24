@@ -158,7 +158,7 @@ body:not(.touch) #cafe-bar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 7
 }
 @media (min-aspect-ratio:1/1) and (max-height:500px){
   #inspect::before{width:54vw}
-  .i-in{width:min(54vw,560px);padding:46px max(22px,env(safe-area-inset-right)) 8px 0}
+  .i-in{width:min(54vw,560px);padding:46px max(22px,env(safe-area-inset-right)) 8px 30px}
   .i-nav{margin-top:6px}#i-title{font-size:25px}#i-desc{font-size:19px;line-height:1.35}
 }
 /* ---------- letter ---------- */
@@ -280,6 +280,7 @@ textarea.in{resize:vertical;min-height:62px;line-height:1.5}
 .fine{margin-top:18px!important;font-size:13px!important;line-height:1.5}
 .fine b{font-weight:500;color:#f2dca6}
 #mp-code{font-size:34px;font-weight:600;letter-spacing:.18em;line-height:1.3;color:#f2dca6;-webkit-user-select:text;user-select:text}
+body.duo :is(.mp-how,#mp-created){display:none} /* two are already together: a new code would only part them */
 #mp-join-code{text-align:center;letter-spacing:.18em;text-transform:uppercase;font-weight:600}
 #photo-view,#pb-preview{margin-top:14px;text-align:center}
 #photo-view img,#pb-preview img{display:block;margin:0 auto;max-width:100%;max-height:52vh;max-height:52dvh;border-radius:4px;box-shadow:0 14px 40px rgba(10,3,6,.6)}
@@ -533,11 +534,12 @@ body.pb-open :is(#hud,#joy,.lamour-demo-link,.lamour-demo-back){opacity:0!import
   <div class="mcard">
     <button type="button" class="ib mclose" id="mp-close" aria-label="Хаах"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="mp-modal-title">Хамт алхах</h2>
-    <p>Хоёулаа нэг кодоор ороорой. Хоёр өөр газраас ч хамт алхаж, бүжиглэж, бие биедээ үг бичнэ.</p>
+    <p>Хоёр өөр газраас ч хамт алхаж, бүжиглэж, бие биедээ үг бичнэ.</p>
+    <p class="mp-how">Нэг нь код аваад нөгөөдөө илгээнэ. Нөгөө нь энэ бэлгийг өөрийн утсаар нээж, кодоо доор бичнэ.</p>
     <div id="mp-created" class="hidden"><div class="m-h">Энэ кодоо хайртдаа илгээгээрэй</div><div id="mp-code">----</div><p id="mp-wait" style="margin-top:0"></p></div>
-    <div class="bt"><button type="button" class="gp" id="mp-create">Код авах</button></div>
-    <div class="m-h">Код чинь бэлэн үү?</div>
-    <div class="bt" style="margin-top:0"><input id="mp-join-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M4" aria-label="Хайртын чинь илгээсэн код"><button type="button" class="lp" id="mp-join" style="flex:none">Нэгдэх</button></div>
+    <div class="bt mp-how"><button type="button" class="gp" id="mp-create">Код авах</button></div>
+    <div class="m-h mp-how">Код чинь бэлэн үү?</div>
+    <div class="bt mp-how" style="margin-top:0"><input id="mp-join-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M4" aria-label="Хайртын чинь илгээсэн код"><button type="button" class="lp" id="mp-join" style="flex:none">Нэгдэх</button></div>
     <div id="mp-dis-wrap" class="hidden" style="margin-top:10px"><button type="button" class="tb" id="mp-dis" style="padding:0">Холболтыг салгах</button></div>
   </div>
 </div>
@@ -1956,17 +1958,19 @@ function createMuseumHost(tier, embedded) {
       if (!isGiftSlug(slug)) throw new Error("Бэлгийн холбоосын хаяг буруу байна.");
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
-      let data;
+      let data, busy = false;
       try {
         const response = await fetch("/api/museum?slug=" + encodeURIComponent(slug), {
           headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal
         });
         if (response.ok) data = await response.json();
+        else busy = response.status !== 404; // the gift is there, only the site cannot give it just now
       } catch {
         throw new Error("Музейтэй холбогдож чадсангүй. Холболтоо шалгаад дахин нээгээрэй.");
       } finally {
         clearTimeout(timer);
       }
+      if (busy) throw new Error("Бэлэг чинь байгаа, гэхдээ сайт яг одоо хариулж чадсангүй. Хэдэн минутын дараа дахин нээгээрэй.");
       if (!matchesMuseumContract(data) || data.slug !== slug || data.tier !== tier) {
         throw new Error("Энэ холбоосоор нээгдэх музей олдсонгүй.");
       }
@@ -2147,7 +2151,7 @@ const people = () => giftPeople(data, seen().has('flip'));
 const early = () => SHOWN && !seen().has('ended');
 /* Only what somebody wrote. Ready-made titles and texts stay unsaid in a gift. */
 const STOCK = [...DEFAULT_FRAMES, ...DEFAULT_SCULPT].flatMap(f => [f.title, f.desc, f.date || '']).filter(Boolean)
-    .concat('Бид хоёрын амлалт', 'Ямар ч үед гараа тавихгүй, үргэлж хамт байна аа.', 'Сарны доорх бүжиг', 'Гэрэлт сарны доор хоёулхнаа бүжиглэх мөрөөдөл.');
+    .concat('Бид хоёрын амлалт', 'Ямар ч үед гараа тавихгүй, үргэлж хамт байна аа.', 'Сарны доорх бүжиг', 'Гэрэлт сарны доор хоёулхнаа бүжиглэх мөрөөдөл.', 'Одтой шөнө хоёулхнаа эргэлдээд бүжиглэсэн тэр үдэш.');
 const wordCache = new Map();
 function ownWords(frame) {
     if (!frame) return { title: '', desc: '', date: '' };
@@ -5028,6 +5032,7 @@ async function applyMedia(i, rec, save = true) {
         media[i] = { type: 'image', blob: rec.blob, url, img: im, w: im.naturalWidth, h: im.naturalHeight };
         setFrameAspect(i, im.naturalWidth / im.naturalHeight);
     }
+    if (Tour.lost && Tour.focus?.kind === 'frame' && Tour.focus.i === i) { Tour.lost = false; $('w-date').textContent = Tour.focus.words.date || Tour.focus.words.sub || ''; }
     if (save) scheduleSave(i);
     if (typeof refreshFrameCard === 'function') refreshFrameCard(i);
 }
@@ -5640,9 +5645,9 @@ function sitDown(b, fromRemote) {
 }
 function standUp(fromRemote) {
     if (!Sit.on) return;
+    if (!fromRemote) MP.send({ t: 'stand' });
     if (Sit.phase === 'walk') { Sit.on = false;[HIM, HER].forEach(P => setMode(P, 'loco')); return; }
     Sit.phase = 'stand';
-    if (!fromRemote) MP.send({ t: 'stand' });
 }
 function updateSit(dt) {
     if (!Sit.on) return;
@@ -5895,13 +5900,15 @@ function seeMemory(m) {
     feel.note(Tour.idx, Tour.list.length);
     const v = media[m.i];
     if (m.kind === 'frame' && v?.type === 'video') { // a clip is heard as well, unless the visitor wants silence
-        try { v.el.currentTime = 0; filmSound.begin(v.el, Audio.enabled && soundWanted); if (!v.el.muted) { Hush.set(0.18, 700); Tour.voice = v.el; } v.el.play().catch(() => { v.el.muted = true; filmSound.sync(); v.el.play().catch(() => { }); }); } catch (e) { }
+        try { v.el.currentTime = 0; filmSound.begin(v.el, clipHeard()); if (!v.el.muted) { Hush.set(0.18, 700); Tour.voice = v.el; } v.el.play().catch(() => { v.el.muted = true; filmSound.sync(); v.el.play().catch(() => { }); }); } catch (e) { }
     }
     $('w-film').style.display = m.kind === 'frame' && v?.type === 'video' ? '' : 'none'; wShow('w-film', true); // too loud is put right at once, before the words
+    const lost = m.kind === 'frame' && Boolean(data.frames[m.i].mediaType) && !v; // an empty frame is explained, not passed over
+    Tour.lost = lost;
     const painted = m.kind === 'frame' && !data.frames[m.i].mediaType; // these words already hang on the wall in gold
-    $('w-title').textContent = painted ? '' : w.title || ''; $('w-desc').textContent = painted && !w.title ? '' : w.desc || ''; $('w-date').textContent = w.date || w.sub || '';
+    $('w-title').textContent = painted ? '' : w.title || ''; $('w-desc').textContent = painted && !w.title ? '' : w.desc || ''; $('w-date').textContent = lost ? 'Зураг хараахан ирээгүй байна. Интернэтээ шалгаарай.' : w.date || w.sub || '';
     $('w-words').scrollTop = 0;
-    const words = Boolean($('w-title').textContent || $('w-desc').textContent || w.date);
+    const words = Boolean($('w-title').textContent || $('w-desc').textContent || w.date || lost);
     const song = first && !Tour.song && !Jukebox2D.playing && Jukebox2D.parseYT(data.ytMusic);
     if (song) { Tour.song = true; const from = people().from; $('w-song-t').textContent = from ? `${from} нэг дуу сонгожээ.` : 'Нэг дуу сонгожээ.'; $('w-song-go').onclick = () => { wShow('w-song', false); Jukebox2D.playYouTube(song, false); }; }
     $('w-song').style.display = song ? '' : 'none';
@@ -5928,7 +5935,7 @@ function walkSound() {
     $('btn-sound').click();
     const on = Jukebox2D.playing ? !Jukebox2D.muted : Audio.enabled, v = Tour.focus && Tour.focus.kind === 'frame' && media[Tour.focus.i];
     $('w-sound').classList.toggle('on', on);
-    if (v && v.type === 'video') { filmSound.begin(v.el, on); Tour.voice = on ? v.el : null; if (on) Hush.set(0.18, 300); }
+    if (v && v.type === 'video') { const heard = on && clipHeard(); filmSound.begin(v.el, heard); Tour.voice = heard ? v.el : null; if (heard) Hush.set(0.18, 300); }
 }
 /** «Өөрөө алхъя»: the walk is left, the museum is theirs. */
 function walkAlone() {
@@ -6197,9 +6204,10 @@ function openInspect(li) {
     $('i-sound').classList.toggle('hidden', !film);
     ['i-prev', 'i-next'].forEach(id => $(id).classList.toggle('hidden', !Insp.list.some((e, j) => j !== li && leafed(e))));
     if (film) {
-        try { m.el.currentTime = 0; filmSound.begin(m.el); m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); updateSoundBtn(); }); } catch (e) { }
+        try { m.el.currentTime = 0; filmSound.begin(m.el, clipHeard()); m.el.play().catch(() => { m.el.muted = true; m.el.play().catch(() => { }); updateSoundBtn(); }); } catch (e) { }
         updateSoundBtn();
     }
+    clipHush();
     const box = $('inspect'); box.classList.add('hush'); box.classList.remove('off'); document.body.classList.add('insp');
     clearTimeout(Insp.say);
     const say = () => { inspectWords(); clearTimeout(Insp.say); Insp.say = setTimeout(() => box.classList.remove('hush'), CALM ? 150 : step ? 260 : 800); }; // the photo first, then the words
@@ -6208,7 +6216,8 @@ function openInspect(li) {
     if (!step) Audio.chime();
 }
 function inspectWords() {
-    const ex = Insp.list[Insp.cur], s = ex.kind === 'frame' ? null : data.sculpt[ex.i], f = s ? { title: s.title, date: s.sub, desc: s.desc } : frameWords(ex.i);
+    const ex = Insp.list[Insp.cur], s = ex.kind === 'frame' ? null : data.sculpt[ex.i], own = GIFT && s && ownWords(s);
+    const f = own ? { title: own.title || (own.desc ? '' : s.title), desc: own.desc } : s ? { title: s.title, date: s.sub, desc: s.desc } : frameWords(ex.i); // in a gift our ready-made lines are not said as if the giver had written them
     $('i-date').textContent = f.date || ''; $('i-title').textContent = f.title || ''; $('i-desc').textContent = f.desc || ''; document.querySelector('.i-words').scrollTop = 0;
     Insp.wh = document.querySelector('.i-in').offsetHeight; $('inspect').style.setProperty('--ih', Insp.wh + 'px');
 }
@@ -6226,15 +6235,23 @@ function updateInspect(dt) {
         Insp.move = null;
     }
 }
+/** A clip speaks by itself, unless the visitor wants silence or has put on a song. */
+const clipHeard = () => Audio.enabled && soundWanted && !(Jukebox2D.playing && !Jukebox2D.muted);
+/** While a clip is heard close up the piano steps back, and returns to where it was. */
+function clipHush() {
+    const m = Insp.frame >= 0 ? media[Insp.frame] : null, heard = Boolean(m && m.type === 'video' && !m.el.muted);
+    if (heard && !Insp.low && Hush.level > 0.18) { Insp.low = Hush.level; Hush.set(0.18, 500); }
+    else if (!heard && Insp.low) { Hush.set(Insp.low, 900); Insp.low = 0; }
+}
 function muteFrameVideo(i) { const m = media[i]; if (m && m.type === 'video') m.el.muted = true; }
 function updateSoundBtn() {
     const m = Insp.frame >= 0 ? media[Insp.frame] : null; if (!m || m.type !== 'video') return;
-    $('i-sound').classList.toggle('on', !m.el.muted); $('i-sound').setAttribute('aria-label', m.el.muted ? 'Дууг нээх' : 'Дууг хаах'); filmSound.sync();
+    $('i-sound').classList.toggle('on', !m.el.muted); $('i-sound').setAttribute('aria-label', m.el.muted ? 'Дууг нээх' : 'Дууг хаах'); filmSound.sync(); clipHush();
 }
 function closeInspect() {
     if (!Insp.on) return;
     if (Insp.frame >= 0) muteFrameVideo(Insp.frame);
-    clearTimeout(Insp.say); Insp.on = false; Insp.frame = -1;
+    clearTimeout(Insp.say); Insp.on = false; Insp.frame = -1; clipHush();
     $('inspect').classList.add('off');
     document.body.classList.remove('insp');
     me.lookUp = partner.lookUp = 0;
@@ -6558,7 +6575,7 @@ function brandPolaroid2D(src) {
     g.fillText(names, W / 2, top + bot * 0.34);
     const small = Math.round(iw * (up ? 0.032 : 0.016));
     g.fillStyle = '#7c655c'; g.font = `500 ${small}px "Golos Text", system-ui, sans-serif`; g.fillText(dayLine('  ·  '), W / 2, top + bot * 0.64);
-    g.fillStyle = '#a8937f'; g.font = `500 ${Math.round(small * 0.8)}px "Golos Text", system-ui, sans-serif`; g.fillText('lamour.mn', W / 2, top + bot * 0.86);
+    g.fillStyle = '#a8937f'; g.font = `500 ${Math.round(small * 0.8)}px "Golos Text", system-ui, sans-serif`; g.fillText('lamour-museum.com', W / 2, top + bot * 0.86);
     return out.toDataURL('image/jpeg', 0.92);
 }
 function buildStoryCard2D(photoUrl, subText) {
@@ -6877,8 +6894,11 @@ function mpAttach(conn) {
     };
     if (conn.open) onOpen();
     else conn.on('open', onOpen);
+    if (conn.heard) return; // the same line after a drop: one message is acted on once
+    conn.heard = true;
     conn.on('data', d => {
         if (!mpValid(d)) return;
+        if ((hushed() || PhotoBooth2D.busy) && (d.t === 'sit' || d.t === 'cafe-sit' || d.t === 'skill' || d.t === 'dance' && d.on)) return; // nobody is pulled away from the letter or the walk
         if (d.t === 'hello') { if (MP.hello) return; MP.hello = true; MP.near = true; const mine = me === HIM ? 'him' : 'her'; if (d.role === mine && !MP.host) { [me, partner] = [partner, me]; me.y = WALK_Y; partner.y = BACK_Y; Cam.snap = true; refreshSkillBtn(); showToast(`Чиний дүр: ${me === HIM ? data.him : data.her}`); } }
         else if (d.t === 'st') MP.state = d;
         else if (d.t === 'chat') bubble(1, String(d.text).slice(0, 60));
@@ -6894,9 +6914,9 @@ function mpAttach(conn) {
         else if (d.t === 'jb-yt' && typeof d.id === 'string') Jukebox2D.playYouTube(d.id, true, d.startedAt);
         else if (d.t === 'jb-stop') Jukebox2D.stop(true);
     });
-    conn.on('close', mpReset); conn.on('error', mpReset);
+    conn.on('close', () => mpReset()); conn.on('error', () => mpReset());
 }
-function mpReset() {
+function mpReset(own) {
     clearTimeout(MP.waitTimer);
     const was = MP.open;
     MP.open = false; MP.conn = null; MP.state = null; MP.hello = false;
@@ -6905,7 +6925,7 @@ function mpReset() {
         if (Dance.on && Dance.remote) stopDance(true);
         if (Sit.on) standUp(true);
         if (Cafe2D.on) Cafe2D.stand(true);
-        showToast(tongue('Хайрт чинь гарлаа.'));
+        showToast(own === true ? 'Холболтыг салгалаа.' : tongue('Хайрт чинь гарлаа.'));
     }
 }
 function setupMP() {
@@ -6967,7 +6987,7 @@ function setupMP() {
             if (conn.open) {
                 conn.open = false;
                 emit('close');
-                if (role === 'host') $('mp-wait').textContent = tongue('Хайртыг чинь хүлээж байна…');
+                if (role === 'host') $('mp-wait').textContent = tongue('Хайртыг чинь хүлээж байна. Энэ хуудсыг хаахгүй байгаарай.');
             }
         });
         es.addEventListener('err', (e) => {
@@ -6975,7 +6995,7 @@ function setupMP() {
             let type = 'network';
             try { type = JSON.parse(e.data).type || 'network'; } catch {}
             peer.destroy();
-            onErr(type);
+            onErr(conn.heard ? 'network' : type); // two who were together did not mistype a code
         });
         es.onmessage = (e) => {
             if (destroyed) return;
@@ -6983,13 +7003,19 @@ function setupMP() {
         };
         es.onerror = () => {
             if (destroyed) return;
-            if (!readyFired && es.readyState === EventSource.CLOSED) {
+            if (es.readyState === EventSource.CLOSED) { // it will not come back by itself
                 peer.destroy();
                 onErr('network');
             }
         };
         return peer;
     };
+    const mpTrouble = (et) => showToast({
+        'peer-unavailable': 'Ийм код олдсонгүй. Кодоо шалгаарай. Код илгээсэн хүн музейгээ нээлттэй байлгах хэрэгтэй.',
+        'room-full': 'Энэ кодоор хоёр хүн аль хэдийн орсон байна.',
+        'too-many': 'Хэтэрхий олон оролдлоо. 10 минутын дараа дахин оролдоорой.',
+        busy: 'Одоо хүн их байна. Түр хүлээгээд дахин оролдоорой.'
+    }[et] || 'Холболт тасарлаа. Интернэтээ шалгаад дахин оролдоорой.', 5000);
     const startHost = (code) => {
         if (MP.peer) { try { MP.peer.destroy(); } catch {} mpReset(); }
         MP.host = true;
@@ -6997,9 +7023,9 @@ function setupMP() {
         MP.peer = createRelay(
             mpRoom(code),
             'host',
-            () => { $('mp-wait').textContent = tongue('Хайртыг чинь хүлээж байна…'); },
+            () => { $('mp-wait').textContent = tongue('Хайртыг чинь хүлээж байна. Энэ хуудсыг хаахгүй байгаарай.'); },
             (conn) => { $('mp-wait').textContent = 'Холбогдлоо!'; mpAttach(conn); },
-            (et) => { $('mp-wait').textContent = 'Холболтын алдаа (' + et + ')'; showToast('Холболтын алдаа (' + et + '). Дахин оролдоорой.'); }
+            (et) => { $('mp-created').classList.add('hidden'); mpTrouble(et); }
         );
     };
     $('mp-create').onclick = () => {
@@ -7008,18 +7034,14 @@ function setupMP() {
     };
     const startJoin = (code) => {
         if (MP.peer) { try { MP.peer.destroy(); } catch {} mpReset(); }
-        MP.host = false;
+        MP.host = false; $('mp-created').classList.add('hidden');
         showToast('Холбогдож байна…');
         MP.peer = createRelay(
             mpRoom(code),
             'guest',
             () => {},
             (conn) => { mpAttach(conn); },
-            (et) => {
-                if (et === 'peer-unavailable') showToast('Ийм код олдсонгүй. Кодоо шалгаад дахин оруулаарай.');
-                else if (et === 'room-full') showToast('Энэ өрөөнд өөр хүн холбогдсон байна');
-                else showToast('Холболтын алдаа (' + et + '). Дахин оролдоорой.');
-            }
+            mpTrouble
         );
     };
     $('mp-join').onclick = () => {
@@ -7028,7 +7050,7 @@ function setupMP() {
         if (!/^[A-Z0-9]{4}$/.test(code)) { showToast('4 тэмдэгттэй кодоо оруулаарай'); return; }
         startJoin(code);
     };
-    $('mp-dis').onclick = () => { if (MP.conn) MP.conn.close(); if (MP.peer) MP.peer.destroy(); mpReset(); $('mp-modal').classList.add('hidden'); };
+    $('mp-dis').onclick = () => { mpReset(true); MP.peer?.destroy(); $('mp-created').classList.add('hidden'); $('mp-modal').classList.add('hidden'); };
     $('chat-form').addEventListener('submit', e => {
         e.preventDefault();
         const inp = $('chat-in'), msg = inp.value.trim(); if (!msg) return;
@@ -7071,6 +7093,7 @@ function setupUI() {
     $('set-close').onclick = () => $('set-modal').classList.add('hidden');
     const setQ = (q) => { try { localStorage.setItem('lamour2d-q', q); } catch (e) { } QUALITY = q; onResize(); buildAssets(); $('q-high').classList.toggle('sel', q === 'high'); $('q-low').classList.toggle('sel', q === 'low'); };
     $('q-high').onclick = () => setQ('high'); $('q-low').onclick = () => setQ('low');
+    $('set-fs').classList.toggle('hidden', !(document.fullscreenEnabled || document.webkitFullscreenEnabled)); // an iPhone has no such thing: no button that does nothing
     $('set-fs').onclick = () => { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (() => { })).call(d); $('set-modal').classList.add('hidden'); };
     $('set-editor').onclick = () => { $('set-modal').classList.add('hidden'); openEditor(); };
     $('ed-close').onclick = closeEditor; $('ed-done').onclick = closeEditor; $('ed-back').onclick = closeEditor;
@@ -8207,7 +8230,7 @@ const PhotoBooth2D = {
         let fs = 58; do g.font = `italic 600 ${fs}px "Cormorant Garamond", Georgia, serif`; while (g.measureText(names).width > W - 160 && (fs -= 2) > 24);
         g.fillText(names, W / 2, y + 48);
         g.fillStyle = '#7c655c'; g.font = '500 24px "Golos Text", system-ui, sans-serif'; g.fillText(dayLine('  ·  '), W / 2, y + 100);
-        g.fillStyle = '#ab9888'; g.font = '500 18px "Golos Text", system-ui, sans-serif'; g.fillText('lamour.mn', W / 2, y + 140);
+        g.fillStyle = '#ab9888'; g.font = '500 18px "Golos Text", system-ui, sans-serif'; g.fillText('lamour-museum.com', W / 2, y + 140);
         return cv.toDataURL('image/png');
     },
     drawBack() {
@@ -8515,6 +8538,7 @@ function loop(now) {
 
 /* ---------- boot ---------- */
 function setLoad(p, msg) { $('load-bar').style.width = p + '%'; if (msg) $('load-status').textContent = msg; }
+addEventListener('online', () => data?.frames?.forEach((f, i) => { if (f.mediaType && f.mediaUrl && !media[i]) applyMedia(i, { type: f.mediaType, url: f.mediaUrl }, false).catch(console.warn); })); // the internet is back: what is missing is fetched again
 function syncFrameMedia(previous) {
     data.frames.forEach((frame, i) => {
         const old = previous?.frames[i];
@@ -9165,7 +9189,7 @@ const Opening = (() => {
         Night.dark();
         scene = feel.opening({
             root: wrap, to, from, auto: host.sample() ? 6000 : 0,
-            duo: TRIAL_LOCKED || !GIFT ? undefined : () => { begun(); Night.light(1200, true); inside(() => { Jukebox2D.offerSong(); $('mp-modal').classList.remove('hidden'); }); },
+            duo: TRIAL_LOCKED || !GIFT ? undefined : () => { begun(); Night.light(1200, true); inside(() => { Jukebox2D.offerSong(); walkHint(); $('mp-modal').classList.remove('hidden'); }); },
             onFlip() { if (mine.has('flip')) mine.remove('flip'); else mine.add('flip'); selectedRole = people().toRole; },
             onLight(p) { Night.glow(p); flower?.glow(p); },
             onLit(done) {
@@ -9205,7 +9229,7 @@ function replay() {
 boot().catch(e => {
     console.error(e);
     const el = $('err'), p = document.createElement('p'), b = document.createElement('button');
-    p.textContent = 'Музей нээгдсэнгүй. Интернэтээ шалгаад дахиад нэг оролдоорой.';
+    p.textContent = /сайт яг одоо/.test(e?.message) ? e.message : 'Музей нээгдсэнгүй. Интернэтээ шалгаад дахиад нэг оролдоорой.';
     b.type = 'button'; b.textContent = 'Дахин нээх'; b.onclick = () => location.reload();
     $('loading').classList.add('out'); el.replaceChildren(p, b); el.style.display = 'flex';
 });

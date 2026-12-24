@@ -173,6 +173,8 @@ export function NightMessage({ title, text, glow = 0.35, plain = false, children
         </>
       )}
       <div className="relative mx-auto mt-auto w-full max-w-lg px-6 pb-14 pt-24 text-center sm:pb-20">
+        {/* the lit windows behind the words are held back, however tall the words are */}
+        {!plain && <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-gradient-to-b from-transparent via-[rgba(10,3,6,0.7)] via-40% to-[rgba(10,3,6,0.85)]" />}
         <h1 className="font-display text-[2.125rem] font-medium leading-[1.1] text-balance text-ivory [text-shadow:0_2px_30px_rgba(10,3,6,0.9)] sm:text-[2.75rem]">{title}</h1>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-balance text-blush">{text}</p>
         {children && <div className="mt-7 flex flex-col items-center gap-2">{children}</div>}

@@ -15,7 +15,7 @@ export default function OpenRoom() {
         window.location.assign(`/naiz/${newRoomCode()}`);
       }}
     >
-      {opening ? "Нээж байна…" : "Өрөө нээх"}
+      {opening ? "Нээж байна…" : "Үнэгүй өрөө нээх"}
     </button>
   );
 }

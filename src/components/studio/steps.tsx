@@ -10,6 +10,7 @@ import { DEFAULT_LETTER, TIER_CARDS, input } from "./constants";
 import { isSampleLetter, renameCouple, withBond, type CheckItem } from "./logic";
 import LetterField from "./LetterField";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
+import Upgrade3D from "../Upgrade3D";
 import { nameLabels } from "@/lib/couple-names";
 import { arePals, palWords } from "@/lib/feel.mjs";
 
@@ -54,7 +55,7 @@ const palFeature = (feat: string) => palWords(feat
   .replace("«Хайрын эрх»", "«Найзын эрх»"));
 
 /** Step 1: where the two of them will meet, chosen by looking. A published museum keeps its version. */
-export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: { draft: MuseumData; setDraft: SetDraft; isPublished: boolean; onNext: () => void; onStartOver: () => void }) {
+export function TierStep({ draft, setDraft, editToken, isPublished, onNext, onStartOver }: { draft: MuseumData; setDraft: SetDraft; editToken: string; isPublished: boolean; onNext: () => void; onStartOver: () => void }) {
   const activeTier = TIER_CARDS.find((t) => t.id === draft.tier) ?? TIER_CARDS[1];
   const promo = usePromo();
 
@@ -65,8 +66,10 @@ export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: 
       <BondChoice value={draft.bond} disabled={isPublished} onChange={(bond) => setDraft((p) => withBond(p, bond, DEFAULT_LETTER))} />
 
       {isPublished && (
-        <p className="text-[0.9375rem] leading-relaxed text-blush">Нээгдсэн бэлгийн загвар, дүр хоёр хэвээрээ үлдэнэ. Зураг, бичлэг, захидлаа хэдийд ч засаж болно.</p>
+        <p className="text-[0.9375rem] leading-relaxed text-blush">{draft.tier === "3d" ? "Нээгдсэн бэлгийн загвар, дүр хоёр хэвээрээ үлдэнэ." : "Нээгдсэн бэлгийн дүр хэвээрээ үлдэнэ."} Зураг, бичлэг, захидлаа хэдийд ч засаж болно.</p>
       )}
+
+      {isPublished && draft.tier !== "3d" && <Upgrade3D from={draft.tier} museumId={draft.id} editToken={editToken} onDone={() => setDraft((p) => ({ ...p, tier: "3d" }))} />}
 
       <div role="radiogroup" aria-label="Музейн загвар" className="space-y-3.5">
         {TIER_CARDS.map((tc) => {

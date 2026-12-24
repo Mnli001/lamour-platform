@@ -2,7 +2,8 @@ import { PRICES_MNT } from "./museum-contract.mjs";
 
 /*
  * The current sale, in one place. Every page reads it through usePromo() (components/Promo.tsx).
- * It only decides what the pages show: the server charges by the coupon itself (lib/db/coupons.ts).
+ * For a new gift it only decides what the pages show: the server charges by the coupon itself (lib/db/coupons.ts).
+ * The step from 1D or 2D to 3D takes no coupon, so there the server reads the sale from here.
  * That coupon is made from these lines the first time it is asked for; one already in /admin stays as it is.
  */
 export const PROMO = {
@@ -21,6 +22,12 @@ export function promoActive(now: number = Date.now()): boolean {
 export function shownPrice(tier: keyof typeof PRICES_MNT, onSale: boolean): number {
   const full = PRICES_MNT[tier];
   return onSale ? Math.max(1, Math.round((full * (100 - PROMO.percent)) / 100)) : full;
+}
+
+/** What an owner still pays to turn a paid 1D or 2D gift into a palace: only the difference. */
+export function upgradePrice(from: keyof typeof PRICES_MNT, onSale: boolean): number {
+  const rest = PRICES_MNT["3d"] - PRICES_MNT[from];
+  return onSale ? Math.round((rest * (100 - PROMO.percent)) / 100) : rest;
 }
 
 export const fmtMnt = (n: number) => `${n.toLocaleString("en-US")}₮`;

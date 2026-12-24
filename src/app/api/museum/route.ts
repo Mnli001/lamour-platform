@@ -1,3 +1,4 @@
+import { getEmailConfig } from "@/lib/email";
 import { NextResponse } from "next/server";
 import { refuseCrossSite } from "@/lib/csrf";
 import { logError } from "@/lib/ops";
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
     if (checkSlug) {
       if (await isRateLimited(req, "slug-check", 60, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const available = await checkSlugAvailable(checkSlug, museumId || undefined);
-      return NextResponse.json({ available, slug: checkSlug });
+      return NextResponse.json({ available, slug: checkSlug, mail: getEmailConfig().configured });
     }
 
     // Recipients only ever see paid, published snapshots.
@@ -81,7 +82,8 @@ export async function GET(req: Request) {
       if (!record || !tokenMatches(record.tokenHash, token)) {
         return NextResponse.json({ error: "Ноорог олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
-      const draft = record.draft;
+      // a paid gift is the version that was paid for, whatever its draft said when the money came
+      const draft = record.draft && published ? { ...record.draft, tier: published.tier } : record.draft;
       if (!draft) return NextResponse.json({ error: "Ноорог олдсонгүй." }, { status: 404 });
       // files the cleanup set aside come back into use when their museum is opened again
       await claimMedia(id, record.tokenHash, mediaNamesIn(draft), NO_ADOPTION);

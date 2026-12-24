@@ -127,12 +127,13 @@ body:not(.playing) #hud>*{pointer-events:none}
 #scope-ov:not(.on),#scope-ov:not(.on) *{pointer-events:none!important}
 #scope-c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 #scope-c:active{cursor:grabbing}
-#scope-ui{position:absolute;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px}
+#scope-ui{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 10px;width:max-content;max-width:92vw;padding:8px 18px;border-radius:24px;text-align:center}
+body:has(#scope-ov.on) #toast{top:calc(max(14px,env(safe-area-inset-top)) + 76px)!important}
 #scope-ui b{font:italic 700 21px 'Cormorant Garamond', Georgia, serif;color:var(--gold2)}
-#scope-ui span{font-size:12px;color:var(--muted)}
-#scope-bot{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+#scope-ui span{font-size:14px;color:var(--muted)}
+#scope-bot{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:92vw}
 #scope-ov.on #scope-ui,#scope-ov.on #scope-bot{pointer-events:auto}
-#scope-bot button{padding:10px 20px;border-radius:999px;font:600 13.5px var(--font-ui);cursor:pointer;transition:transform .16s}
+#scope-bot button{min-height:48px;padding:10px 22px;border-radius:999px;font:600 15px var(--font-ui);cursor:pointer;transition:transform .16s}
 #scope-bot button:active{transform:scale(.95)}
 #scope-wish{background:linear-gradient(135deg,#c99568,#f3d6a4 60%,#fff0d6);color:#1c1216;border:none;box-shadow:0 8px 24px rgba(232,195,142,.35)}
 #scope-x{background:rgba(18,20,34,.78);color:#fff2dc;border:1px solid rgba(235,200,138,.45)}
@@ -214,6 +215,7 @@ body.lett #letter .paper{box-shadow:0 28px 90px rgba(4,1,3,.82),0 0 44px rgba(21
 /* ---------- letter ---------- */
 #letter{position:fixed;inset:0;z-index:52;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 46%,rgba(10,4,16,.8),rgba(8,3,14,.62));transition:opacity .6s}
 #letter.off{opacity:0;pointer-events:none}
+body:not(.story-letter) #letter::before{content:'';position:absolute;inset:0;z-index:-1;background:rgba(10,4,9,.8);pointer-events:none} /* the names on the stone do not show through the words over the seal */
 #l-seal{width:100%;color:#fff3da;text-shadow:0 1px 14px rgba(8,3,14,.8)}
 .letter-card{max-width:600px;width:100%;max-height:86dvh;overflow:auto;border-radius:6px;padding:clamp(26px,6vw,46px) clamp(22px,6.4vw,52px) clamp(20px,4vw,30px);background:linear-gradient(172deg,#fffaf0,#f3e6d0 62%,#e6d3b6);color:#33131d;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 90px rgba(255,196,120,.14);touch-action:pan-y;scrollbar-width:none}
 .letter-card::-webkit-scrollbar{display:none}
@@ -366,6 +368,8 @@ body.touring #tour-hud{opacity:1;transform:translate(-50%,0);pointer-events:auto
 #vote button{border:0;border-radius:12px;padding:8px 12px;font:600 13px var(--font-ui);cursor:pointer;white-space:nowrap}
 #vote .v-yes{background:linear-gradient(180deg,#f6dfae,#d8ad62);color:#2a1218}
 #vote .v-no{background:rgba(255,255,255,.12);color:#fff4e6}
+#vote button{min-height:44px}
+@media (max-width:640px){#vote{flex-wrap:wrap;width:min(92vw,400px);gap:8px 10px;padding:12px 14px}#vote>div{flex:1 0 100%!important}#vote .v-t{font-size:15px;line-height:1.35}#vote .v-sub{font-size:14px}#v-btns{margin-left:auto}#vote button{padding:8px 16px;font-size:15px}} /* the question over its whole width, the answers under it */
 #vote.done{border-color:#9be3b0}
 #vote.done .v-n{color:#9be3b0}
 
@@ -434,7 +438,7 @@ body.selfie #selfie{display:flex}
 .cap-item{background:rgba(255,255,255,.72);border:1px solid rgba(180,140,100,.25);border-radius:14px;padding:10px 12px;color:#2c1d22;position:relative}
 .cap-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#7c5e58;margin-bottom:4px;font-weight:600}
 .cap-txt{font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-.cap-del{border:0;background:transparent;color:#9c7a74;cursor:pointer;font-size:12px;padding:2px 5px;border-radius:6px}
+.cap-del{border:0;background:transparent;color:#9c7a74;cursor:pointer;font-size:14px;width:44px;height:44px;margin:-10px -12px -8px 0;border-radius:6px}
 .cap-del:hover{background:rgba(180,40,60,.12);color:#a02438}
 #sb-score{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);z-index:26;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;color:#ffecc8;display:flex;align-items:center;gap:8px;letter-spacing:.02em;pointer-events:none}
 body.piano-open #help,body.piano-open #prompt,body.emote-open #help,body.ln-open #help,body.qz-open #help{opacity:0!important;pointer-events:none!important}
@@ -474,6 +478,7 @@ body.selfie #selfie{display:grid;grid-template-columns:minmax(0,1fr) min(38vw,27
 #sf-shutter{width:56px;height:56px}
 }
 body.selfie #photo-modal{z-index:80}
+body.selfie #hunt{display:none!important}
 
 /* ---------- record player ---------- */
 #jb{position:fixed;z-index:45;right:max(14px,env(safe-area-inset-right));bottom:max(90px,calc(env(safe-area-inset-bottom) + 90px));width:min(92vw,356px);max-height:calc(100dvh - 120px);overflow-y:auto;padding:16px;border-radius:20px;background:rgba(26,13,19,.92);border:1px solid rgba(240,207,150,.4);box-shadow:0 22px 50px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff4e6;font:500 13px/1.35 var(--font-ui);transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .25s}
@@ -716,7 +721,7 @@ body.touch #fx-bloom{mix-blend-mode:normal!important;opacity:.55}
 #gz-tease.hidden{display:none}
 @keyframes gzPop{0%{transform:scale(.82) translateY(8px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
 #gz-bar{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border-radius:999px;border:1px solid rgba(235,200,138,.32);background:rgba(18,9,15,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.48)}
-.gz-btn{pointer-events:auto;touch-action:manipulation;cursor:pointer;border:1px solid rgba(244,237,225,.2);background:rgba(255,248,240,.08);color:#f7eee2;font:600 12.5px/1 var(--font-ui);padding:10px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;transition:transform .16s,background .18s,border-color .18s}
+.gz-btn{min-height:44px;pointer-events:auto;touch-action:manipulation;cursor:pointer;border:1px solid rgba(244,237,225,.2);background:rgba(255,248,240,.08);color:#f7eee2;font:600 12.5px/1 var(--font-ui);padding:10px 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;transition:transform .16s,background .18s,border-color .18s}
 .gz-btn:hover{background:rgba(255,248,240,.15);border-color:rgba(235,200,138,.48)}
 .gz-btn:active{transform:scale(.96)}
 .gz-btn.gold{background:linear-gradient(135deg,#c99568,#f1d29c 58%,#ffefd2);color:#1f1116;border-color:rgba(255,236,196,.7);box-shadow:0 6px 20px rgba(232,192,132,.32)}
@@ -1201,6 +1206,7 @@ body.hud-clean #hud #act #btn-action.ready:active{transform:scale(.97);transitio
 @keyframes q-up{from{opacity:0;translate:0 14px}}
 #btn-action .act-ic{display:inline-flex}#btn-action .act-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #hud #act #btn-action .act-tx{font-size:17px!important;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:380px){#hud #act #btn-action .act-tx{font-size:15.5px!important}}
 #btn-action kbd{min-width:24px;height:24px;padding:0 6px;margin-left:2px;border-radius:6px;border:1px solid rgba(26,6,11,.35);background:none;box-shadow:none;color:#1a060b;font-size:13px}
 
 /* the walking ring waits half asleep and wakes under the thumb */
@@ -1224,6 +1230,9 @@ body.hud-clean #hud #quick-hint.show{opacity:1;transition:opacity .6s ease}
 #toast .toast-item{padding:11px 18px;border:0;border-radius:22px;background:rgba(20,9,16,.9);box-shadow:0 8px 26px rgba(8,3,10,.4);color:var(--q-text);font-size:15px;line-height:1.4;opacity:0}
 #toast .toast-item.on{opacity:1}
 #toast{top:calc(max(12px,env(safe-area-inset-top)) + 56px)!important;width:min(86vw,440px)}
+body.dn-book :is(#toast,.bubble){display:none!important}
+body:has(#dn-bar.on) #toast{top:auto!important;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 128px)!important}
+body:has(#place-name.on):not(:has(#cap-modal:not(.hidden))) #toast{top:calc(max(12px,env(safe-area-inset-top)) + 9vh + 78px)!important}
 body.touch #hud .chat-bar{display:block}
 #mp-pill{top:calc(max(8px,env(safe-area-inset-top)) + 48px);padding:4px 10px;border:0;background:none;color:var(--q-soft);font-size:14px;text-shadow:0 1px 3px rgba(8,3,10,.9)}
 #date-guide:not([hidden]){border:0;background:rgba(20,9,16,.86);box-shadow:0 8px 26px rgba(8,3,10,.4);border-radius:26px}
@@ -1257,10 +1266,10 @@ body.story-dinner:has(#dn-bar:empty) #tour-hud{bottom:max(22px,env(safe-area-ins
 #v3-menu-back{margin-left:-14px}
 #v3-menu svg,#journey-close svg,.gd-x svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #v3-menu-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 14px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:0}
-#v3-menu-body.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;align-content:start}
+#v3-menu-body.tiles{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:max-content;gap:2px;align-content:start}
 .v3-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;min-height:88px;padding:14px 4px 8px;border:0;border-radius:18px;background:none;color:var(--q-text);font:400 15px/1.25 var(--font-ui);text-align:center;text-wrap:balance;transition:transform .26s var(--q-up),background .26s ease}
 .v3-tile svg{color:var(--q-gold);width:26px!important;height:26px!important}
-.v3-item{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;padding:9px 10px;border:0;border-radius:16px;background:none;color:var(--q-text);text-align:left;transition:transform .26s var(--q-up),background .26s ease}
+.v3-item{flex:none;display:flex;align-items:center;gap:16px;width:100%;min-height:56px;padding:9px 10px;border:0;border-radius:16px;background:none;color:var(--q-text);text-align:left;transition:transform .26s var(--q-up),background .26s ease}
 .v3-item svg{color:var(--q-gold)}
 .v3-item.wide{grid-column:1/-1}
 .v3-meta{flex:1;min-width:0;display:block}
@@ -1306,7 +1315,9 @@ body.story-dinner:has(#dn-bar:empty) #tour-hud{bottom:max(22px,env(safe-area-ins
 /* the way home from the sample, alone in its corner */
 body.playing .lamour-demo-back,body.touch.playing .lamour-demo-back{top:max(8px,env(safe-area-inset-top));bottom:auto;left:max(8px,env(safe-area-inset-left));min-height:44px;display:inline-flex;align-items:center;padding:0 10px;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--q-gold);font:500 15px/1 var(--font-ui);opacity:1;text-shadow:0 1px 2px rgba(8,3,10,.95),0 0 12px rgba(8,3,10,.8)}
 #rom-bar{padding:4px 6px 4px 20px;border:0;background:rgba(20,9,16,.8);-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--q-text);font:italic 600 21px/1.2 var(--font-display);box-shadow:none}
-#rom-bar-view,#rom-bar-stop{min-height:44px;padding:0 16px;border:0;background:none;color:var(--q-gold);font:500 16px/1 var(--font-ui)}
+#rom-bar{width:max-content;max-width:94vw}
+@media(max-width:480px){#rom-bar:has(#rom-bar-view:not(.hidden)) #rom-bar-t{display:none}#rom-bar:has(#rom-bar-view:not(.hidden)){padding-left:6px}}
+#rom-bar-view,#rom-bar-stop{flex:none;white-space:nowrap;min-height:44px;padding:0 16px;border:0;background:none;color:var(--q-gold);font:500 16px/1 var(--font-ui)}
 @media(prefers-reduced-motion:reduce){#v3-menu,#v3-menu-card,#btn-action.ready{animation-duration:.15s!important}#place-name,#quick-hint,#tour-hud{transition-duration:.15s!important}}
 #place-name::before{content:'';position:absolute;inset:-46px -30vw -40px;z-index:-1;background:radial-gradient(50% 50% at 50% 50%,rgba(12,6,20,.62),rgba(12,6,20,.34) 52%,rgba(12,6,20,0));pointer-events:none}
 #cinema-bar.mini{padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -1416,6 +1427,8 @@ body :is(#hunt,#sb-hud,#sl-hud,#td-hud,#id-hud,#ir-hud){min-height:44px;padding:
 body :is(#hunt,#sb-hud,#sl-hud,#td-hud,#id-hud,#ir-hud) span{white-space:nowrap}
 body :is(#hunt,#sb-hud,#sl-hud,#td-hud,#id-hud,#ir-hud).ready{box-shadow:0 0 0 1px rgba(242,220,166,.55)}
 body :is(#sb-bar,#sl-bar,#td-bar,#id-bar){width:64px;height:3px;background:rgba(248,236,220,.18)}
+@media(max-width:480px){#sb-hud:has(#sb-act:not(.hidden)) #sb-bar,#td-hud:has(#td-act:not(.hidden)) #td-bar{display:none}}
+@media(max-width:380px){body :is(#sb-hud,#td-hud):has(:is(#sb-act,#td-act):not(.hidden)){gap:4px!important;padding-left:10px!important;font-size:13px!important}body :is(#sb-act,#td-act){padding:0 7px!important;font-size:13px!important}} /* the words need the room when the button is there */
 body :is(#sb-fill,#sl-fill,#td-fill,#id-fill){background:#efdcab}
 body :is(#sb-act,#td-act){min-height:44px;padding:0 14px;border-radius:22px;background:none;color:var(--q-gold);font:600 14px/1 var(--font-ui)}
 body :is(#sb-x,#sl-x,#td-x,#id-x,#ir-x,#hunt button,#ln-x,#qz-x,#cn-x){flex:none;display:grid;place-items:center;width:44px!important;height:44px!important;border:0;background:none;color:var(--q-gold);font-size:15px!important}
@@ -1477,7 +1490,7 @@ body #date-guide button{color:var(--q-text);font:500 15px/1.25 var(--font-ui)}
 body #date-guide #date-progress{color:var(--q-soft);font-size:13px;letter-spacing:0}
 body #cinema-bar:not(.mini){padding:12px 16px 14px;border:0;border-radius:24px;background:linear-gradient(180deg,rgba(24,10,20,.95),rgba(15,6,14,.98));box-shadow:0 24px 70px rgba(4,1,6,.6);-webkit-backdrop-filter:none;backdrop-filter:none}
 body #cinema-bar .cn-empty{color:var(--q-soft);font-size:14px}
-body #cinema-bar :is(.cn-btn,.cn-speed,.cn-vol-wrap){height:40px;min-width:40px;border:0;border-radius:20px;background:rgba(248,236,220,.07);color:var(--q-text);font-size:14px}
+body #cinema-bar :is(.cn-btn,.cn-speed,.cn-vol-wrap){height:44px;min-width:42px;border:0;border-radius:20px;background:rgba(248,236,220,.07);color:var(--q-text);font-size:14px}
 body #cinema-bar .cn-vol-wrap .cn-btn{background:none}
 body #cinema-bar .cn-btn.on{background:rgba(239,220,171,.18);color:var(--q-gold)}
 body #cinema-bar .cn-btn.play{min-width:52px;height:44px;border-radius:22px;background:linear-gradient(#efdcab,#d3ae63);color:#1a060b;box-shadow:none}
@@ -1522,6 +1535,7 @@ body.tour-paused #ending::before{animation-play-state:paused}
 @keyframes night-deepens{from{opacity:0}}
 body.rom-cine #hud,body.rom-cine :is(#rom-bar,#joy,#quick-hint,#act){opacity:0!important;pointer-events:none!important}
 body.rom-active :is(#quick-hint,#place-name){opacity:0!important}
+body:is(.rom-active,.dancing,.selfie,.lett,.cine,.insp,.photo) #cinema-bar.mini,body:has(.pop-gate:not(.hidden),#cap-modal:not(.hidden)) #cinema-bar.mini{display:none!important} /* the screen's own button does not float over a kiss, a dance or an open page */
 body.rom-active:not(.rom-cine) #rom-bar-t{display:none}
 /* ---------- the photograph is the screen: its words lie on the dark wall beside it ---------- */
 #inspect{position:fixed;inset:0;z-index:30;pointer-events:none;color:var(--q-text);transition:opacity .3s ease}
@@ -1585,6 +1599,7 @@ body .mcard.paper{border:0;border-radius:28px;background:rgba(20,9,16,.98);color
 .mcard.paper .in{min-height:48px;padding:0 16px;border:1px solid rgba(242,220,166,.24);border-radius:16px;background:rgba(255,255,255,.05);color:var(--q-text);font-size:16px}
 .mcard.paper .in::placeholder{color:rgba(248,236,220,.5)}
 .mcard.paper #mp-code{color:var(--q-gold)!important}
+.mcard.paper .cap-meta{color:rgba(242,220,166,.75)}
 .mcard.paper :is(.cap-item,.vs-item){border:0;background:rgba(242,220,166,.07);color:var(--q-text)}
 .mcard .mclose{position:absolute;top:12px;right:10px;z-index:2;width:44px;height:44px;padding:0;border:0;background:none;color:var(--q-gold);display:flex;align-items:center;justify-content:center}
 .mcard .mclose svg,#wmap-x svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
@@ -1598,7 +1613,8 @@ body .mcard.paper{border:0;border-radius:28px;background:rgba(20,9,16,.98);color
 .set-links{display:flex;flex-wrap:wrap;border-top:1px solid rgba(242,220,166,.12);padding-top:8px}
 .mcard.paper .set-links .pbtn{width:auto;margin:0;padding:0 18px 0 0;background:none}
 .set-credit{margin:12px 0 0;font:400 13px/1.5 var(--font-ui);color:rgba(248,236,220,.6)}
-body:has(:is(#set-modal,#guide-modal,#photo-modal,#mp-modal,#voice-modal):not(.hidden)) #toast{display:none!important}
+body:has(:is(#set-modal,#guide-modal,#mp-modal,#voice-modal):not(.hidden)) #toast{display:none!important}
+body:has(#photo-modal:not(.hidden)) #toast{top:auto!important;bottom:calc(max(6px,env(safe-area-inset-bottom)))!important} /* saved, hung, or it did not work: said under the picture */
 /* the map */
 #wmap-modal{background:rgba(8,3,10,.7);-webkit-backdrop-filter:none;backdrop-filter:none}
 #wmap-card{border:0;border-radius:28px;background:rgba(20,9,16,.98);box-shadow:0 30px 80px rgba(8,3,10,.7);padding:18px 20px 20px;gap:12px}
@@ -1625,7 +1641,7 @@ body:has(:is(#set-modal,#guide-modal,#photo-modal,#mp-modal,#voice-modal):not(.h
  #wmap-wrap{flex:none}
  #wmap-side{display:grid;grid-template-columns:1fr 1fr;align-content:start;flex:1;min-height:0;max-height:none;margin:0 -8px;padding:0;overflow:auto}
  .wmap-item span{display:none}
- #wmap-act{padding-top:4px}#wmap-act button{padding:0 16px}
+ #wmap-act{padding-top:4px;flex-wrap:wrap}#wmap-act button{padding:0 16px;flex:1}#wmap-sel{flex:1 0 100%;max-width:none}
  #wmap-sel{font-size:19px}#wmap-sel:has(~#wmap-go:not(:disabled)){display:none}#wmap-act:has(#wmap-go:not(:disabled)) button{flex:1}
 }
 @media(orientation:landscape) and (max-height:520px){
@@ -1877,6 +1893,7 @@ body:has(:is(#set-modal,#guide-modal,#photo-modal,#mp-modal,#voice-modal):not(.h
       <div class="row" style="margin-top:8px"><input class="in" id="mp-join-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M4" aria-label="4 тэмдэгттэй код" style="text-align:center;letter-spacing:.28em;font-weight:700;text-transform:uppercase"><button class="pbtn gold" id="mp-join" style="max-width:100px">Орох</button></div>
       <p id="mp-note" class="small" role="status" style="margin:8px 0 0" hidden></p>
     </div>
+    <p id="mp-five" class="small" style="margin:12px 0 0" hidden>Хоёроос олуулаа юу? <a href="/naiz" target="_top" style="display:inline-block;padding:12px 0;font-weight:700;color:#9e3b55">Тавуулаа орох өрөө</a></p>
     <div id="mp-dis-wrap" class="hidden" style="text-align:center;margin-top:12px"><button class="chip alt" id="mp-dis">Холболтыг салгах</button></div>
   </div>
 </div>
@@ -2005,7 +2022,7 @@ body:has(:is(#set-modal,#guide-modal,#photo-modal,#mp-modal,#voice-modal):not(.h
   <div class="mcard paper" style="max-width:480px">
     <button class="mclose" id="cap-close" aria-label="Хаах"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 class="serif">Бидний Захидлын Хайрцаг</h2>
-    <p class="small" style="color:#6b5258;margin-top:4px">Хайртдаа нэг үг үлдээгээрэй. Дараа ороход нь энд хүлээж байна.</p>
+    <p class="small" style="color:#6b5258;margin-top:4px">Хайртдаа нэг үг үлдээгээрэй. Энэ утсан дээр хадгалагдана. Хоёр утсаар хамт орсон үед хоёуланд нь очно.</p>
     <div style="display:flex;gap:8px;margin-top:10px;align-items:stretch">
       <input class="in" id="cap-in" maxlength="200" placeholder="Хайртдаа үлдээх зурвас..." style="flex:1;min-width:0;width:auto;margin:0">
       <button type="button" class="pbtn gold" id="cap-add" style="width:auto;margin:0;padding:0 18px;flex:none;white-space:nowrap">Хадгалах</button>
@@ -3498,17 +3515,19 @@ function createMuseumHost(tier, embedded) {
       if (!isGiftSlug(slug)) throw new Error("Бэлгийн холбоосын хаяг буруу байна.");
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
-      let data;
+      let data, busy = false;
       try {
         const response = await fetch("/api/museum?slug=" + encodeURIComponent(slug), {
           headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal
         });
         if (response.ok) data = await response.json();
+        else busy = response.status !== 404; // the gift is there, only the site cannot give it just now
       } catch {
         throw new Error("Музейтэй холбогдож чадсангүй. Холболтоо шалгаад дахин нээгээрэй.");
       } finally {
         clearTimeout(timer);
       }
+      if (busy) throw new Error("Бэлэг чинь байгаа, гэхдээ сайт яг одоо хариулж чадсангүй. Хэдэн минутын дараа дахин нээгээрэй.");
       if (!matchesMuseumContract(data) || data.slug !== slug || data.tier !== tier) {
         throw new Error("Энэ холбоосоор нээгдэх музей олдсонгүй.");
       }
@@ -3710,7 +3729,10 @@ const tongue = words => pals() ? palWords(words) : words;
 const palPage = createPalPage(document.documentElement);
 const mediaLoadQueue = [];
 let filmLoad = null;            // the terrace film waiting for boot: {blob, save}
-const coupleNames = () => ROOM_CODE ? 'Найзуудын өрөө' : `${data.him || '...'} & ${data.her || '...'}`;
+const leaveTo = url => { try { top.location.href = url; } catch { location.href = url; } };
+let roomOf = null; // the names of the 3D gift this friends' room belongs to; null in a free room
+let roomMinutes = 0; // how long a free room lasts, 0 without an end
+const coupleNames = () => ROOM_CODE ? roomOf || 'Найзуудын өрөө' : `${data.him || '...'} & ${data.her || '...'}`;
 /** 1407 -> 1,407, the way the ending counts */
 const daysText = () => String(daysTogether()).replace(/\B(?=(\d{3})+$)/g, ',');
 function daysTogether() {
@@ -3783,10 +3805,19 @@ const DEMO_MEDIA = [
     { mediaType: 'video', mediaUrl: '/demo-media/frame-11.mp4', title: 'Онцгой болзооны үдэш', date: '2025.12.14', desc: 'Гоёлын даашинзтай чамайг хараад үг ч хэлж чадахгүй ширтээд зогсчихсон тэр үдэш.' },
     { mediaType: 'video', mediaUrl: '/demo-media/frame-12.mp4', title: '«Тийм ээ, би чамд хайртай»', date: '2025.12.21', desc: 'Шөнийн замд инээд алдан зүрх гаргаад «би чамд хайртай» гэж хэлсэн хамгийн хөөрхөн бичлэг.' }
 ];
+/** in a gift nothing can be saved to the museum: the season its visitor chose stays on this phone */
+const themeKey = () => 'lamour-theme-' + (new URLSearchParams(location.search).get('slug') || 'trial');
 async function loadData() {
-    if (ROOM_CODE) { Object.assign(data, { bond: 'friends', him: 'Найзуудын өрөө', her: '', letter: '' }); data.frames.forEach(f => Object.assign(f, { title: 'Найзуудын зураг', date: '', desc: '' })); document.body.classList.add('party'); return; } // nothing is read from this device
+    if (ROOM_CODE) { Object.assign(data, { bond: 'friends', him: 'Найзуудын өрөө', her: '', letter: '' }); data.frames.forEach(f => Object.assign(f, { title: 'Найзуудын зураг', date: '', desc: '' })); document.body.classList.add('party'); // nothing is read from this device
+        try { // the room of a gift has the gift's photographs on its walls
+            const r = await fetch(`/api/room?room=${ROOM_CODE}&about=1`, { signal: AbortSignal.timeout?.(8000) }), about = r.ok ? await r.json() : null;
+            roomMinutes = about?.minutes || 0;
+            if (about?.gift) { roomOf = String(about.gift.names); about.gift.frames.forEach((f, i) => { if (f && data.frames[i] && ['image', 'video'].includes(f.type) && isMediaURL(f.url)) Object.assign(data.frames[i], { mediaType: f.type, mediaUrl: f.url, title: f.title || '' }); }); }
+        } catch { }
+        return;
+    }
     const incoming = await host.initial();
-    if (incoming) { data = { theme: 'newyear', ...incoming }; return; }
+    if (incoming) { data = { theme: 'newyear', ...incoming }; if (host.isolated) try { const kept = localStorage.getItem(themeKey()); if (kept) data.theme = kept; } catch { } return; }
     if (host.isolated && !host.embeddedGift) {
         if (SAMPLE_ART) DEMO_MEDIA.forEach((m, i) => { if (data.frames[i] && !data.frames[i].mediaType) Object.assign(data.frames[i], m); });
         return;
@@ -4237,8 +4268,8 @@ function drawLiving(item, t) {
 /* Sample paintings only on the public demo; a couple's own museum shows a quiet panel in empty frames. */
 const SAMPLE_ART = new URLSearchParams(location.search).get('demo') === '1';
 const TRIAL_LOCKED = (() => { const p = new URLSearchParams(location.search); return !ROOM_CODE && p.get('slug') === null && (p.get('demo') === '1' || p.get('preview') === '1'); })(); // friends walk everywhere
-const TRIAL_LOCKED_PINS = new Set(['dine', 'ice', 'snowman', 'tree', 'market', 'lantern', 'sled', 'lookout', 'gazebo', 'roses']);
-const trialPinLabel = id => id === 'dine' ? 'Ле Кёр ресторан' : 'Мөсөн нуур болон өвлийн ертөнц';
+const TRIAL_LOCKED_PINS = new Set(['dine', 'ice', 'snowman', 'tree', 'market', 'lantern', 'sled', 'lookout', 'gazebo', 'roses', 'carousel', 'ferris']);
+const trialPinLabel = id => id === 'dine' ? 'Ле Кёр ресторан' : id === 'gazebo' || id === 'roses' ? tongue('Романтик цэцэрлэг болон сүүдрэвч') : 'Мөсөн нуур болон өвлийн ертөнц';
 let _trialGateToast = 0;
 function trialLockMsg(feat) { showToast(feat + ' жинхэнэ бэлэгт нээгдэнэ.', 3200); }
 function paintEmptyFrame(ctx, w, h) {
@@ -8180,8 +8211,10 @@ const Film = {
         this.syncUI();
     },
     camTarget(outPos, outLook) {
-        outPos.set(0, 2.02, -20.55);
-        outLook.set(0, 1.92, -25.24);
+        // an upright phone steps back until the whole picture fits its width, and lifts it above the buttons
+        const wide = this.m ? this.screen.vid.scale.x : 4.6, far = clamp((wide * .5 + .12) / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect), 4.69, 10), u = clamp((far - 4.69) / 3, 0, 1);
+        outPos.set(0, lerp(2.02, 3, u), -25.24 + far);
+        outLook.set(0, lerp(1.92, .75, u), -25.24);
     },
     async remove() { this.dispose(); if (IDB.db && !host.isolated) await IDB.del('media:film'); },
     show() {
@@ -8286,7 +8319,7 @@ const Film = {
             if (nearCinema && !this._quiet) { this._quiet = true; this.mini = true; }   // a word first, the whole player when it is asked for
             this.syncUI();
         }
-        const m = this.m; if (!m) return;
+        const m = this.m; if (!m) { this.hush(false); return; }
         const _sp = typeof Tour !== 'undefined' && Tour.on && Tour.paused;
         if (_sp) { if (!m.el.paused) try { m.el.pause(); } catch {} }
         else if (d < 18 && m.el.paused && !this.userPaused) m.el.play().catch(() => { });
@@ -8297,10 +8330,13 @@ const Film = {
         filmSound.put(m.el, effVol);
         if (m.el.playbackRate !== this.rate) m.el.playbackRate = this.rate;
         const audible = !m.el.paused && !m.el.muted && effVol > 0.01 ? effVol : 0;
+        this.hush(audible > 0 && (this.focus || d < 10.5) && (m.el.audioTracks ? m.el.audioTracks.length > 0 : m.el.webkitAudioDecodedByteCount !== 0));
         const k = 1 - 0.85 * audible;
         if (Math.abs(k - this._k) > 0.01) { this._k = k; this.quietMusic(k); }
         if (this.uiOpen && !this.mini) this.syncUI();
     },
+    /** in front of the screen only the film is heard; a film without sound leaves the song alone */
+    hush(on) { if (on === Boolean(this._hush)) return; this._hush = on; songAway(on, 'film'); },
     quietMusic(k) {
         if (Music.el && Music.on && !Music.ducked) Music.el.volume = Music.vol * Music.level * k;
         if (Jukebox.el) Jukebox.el.volume = k;
@@ -10446,7 +10482,7 @@ function openInspect(li) {
     const snd = $('i-sound');
     if (ex.kind === 'frame') {
         const m = media[ex.idx], lost = FRAMES[ex.idx]?.lost;
-        if (lost) { FRAMES[ex.idx].lost = null; applyMedia(ex.idx, lost, false); } // the network may have come back
+        if (lost) { FRAMES[ex.idx].lost = null; applyMedia(ex.idx, lost, false).then(ok => { if (ok === false && Insp.on && Insp.frame === ex.idx) { FRAMES[ex.idx].lost ||= lost; showToast('Зураг хараахан ирээгүй байна. Интернэтээ шалгаарай.', 4200); } }).catch(() => { }); } // the network may have come back
         cat = ROOM_NAMES[FRAME_SLOTS[ex.idx].room];
         ({ title, date, desc } = frameWords(ex.idx));
         Insp.frame = ex.idx;
@@ -11656,7 +11692,7 @@ const Cam = {
             const btn = $(id);
             if (btn) { btn.innerHTML = svg; btn.classList.toggle('on', this.fp); }
         });
-        showToast(this.fp ? '1-р биеийн харагдац (C)' : '3-р биеийн харагдац (C)', 2200);
+        showToast(this.fp ? 'Өөрийн нүдээр харж байна' : 'Хоёуланг нь харж байна', 2200);
     }
 };
 const _cp = new V3(), _cl = new V3(), _dir = new V3(), _rc = new THREE.Raycaster();
@@ -11755,7 +11791,7 @@ function followDesired(dt, outPos, outLook) {
     const calmStep = 1 - smooth(1.4, 2.4, me.speed), clear = smooth(1.6, 2.6, d);
     const side = walkingPair || !beside ? 0 : camera.aspect < .85 ? half : half - Math.sign(half) * .62 * calmStep * clear;
     const gaze = curInter && curInter.kind === 'frame' && !walkingPair && me.speed < 1.2 ? 1 : 0;
-    Cam._side = Cam.snap ? side : damp(Cam._side || 0, side, 2.6, dt); Cam._gaze = Cam.snap ? gaze : damp(Cam._gaze || 0, gaze, 2.6, dt);
+    Cam._side = Cam.snap ? side : damp(Cam._side || 0, side, 2.6, dt); Cam._gaze = Cam.faces ? 0 : Cam.snap ? gaze : damp(Cam._gaze || 0, gaze, 2.6, dt);
     outPos.x += rx * Cam._side; outPos.z += rz * Cam._side; outLook.x += rx * Cam._side; outLook.z += rz * Cam._side;
     outPos.y -= Cam._gaze * .45; outLook.y += Cam._gaze * .95;
     outPos.y = clamp(outPos.y, Math.max(0.55, p.y + 0.55), ceilingAt(p.x, p.z));
@@ -12354,9 +12390,16 @@ function onPUp(e) {
         if (tap && playing()) tapAt(e.clientX, e.clientY);
     } else if (e.pointerId === Input.pinchId) { Input.pinchId = null; }
 }
+/** Escape, and the phone's own back button with it: the sheet on top closes first */
+function closeSheet() {
+    for (const [sheet, x] of [['photo-modal', 'ph-close'], ['album-modal', 'album-close'], ['set-modal', 'set-close'], ['mp-modal', 'mp-close'], ['voice-modal', 'vs-close'], ['wish-modal', 'wish-close'], ['v3-menu', 'v3-menu-close']])
+        if (!$(sheet).classList.contains('hidden')) { $(x).click(); return true; }
+    return false;
+}
 function onKey(e) {
     if (Party.on) return Party.key(e);
     const tag = e.target && e.target.tagName;
+    if (e.code === 'Escape' && !$('journey').open && closeSheet()) { e.preventDefault(); return; }
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if ($('journey').open) return;
     if (Tour.on && !$('photo-modal').classList.contains('hidden')) {
@@ -12699,7 +12742,7 @@ function stopTour(silent) {
     $('btn-tour').classList.remove('on');
     Cam.snap=true; unlockMouse(); if (held) sideBySide();
     if (silent && Tour.idx===Tour.steps.length-1 && !Ending.seen) WinterDate.invite(); // after the last light it stays quiet; the date waits in the menu
-    if(!silent) { showToast('Цэснээс үргэлжлүүлж болно.'); showQuickHint(); }
+    if(!silent) { showToast('Аяллаа дараа нь «Цэс» дотроос үргэлжлүүлж болно.'); showQuickHint(); }
 }
 function openJourney() {
     unlockMouse();
@@ -13587,7 +13630,7 @@ const QuickHint = {
         clearTimeout(this._t); this._t = setTimeout(() => this.hide(), ms);
     },
     hide() { clearTimeout(this._t); $('quick-hint')?.classList.remove('show'); },
-    still() { return playing() && canMove() && !inStory() && !Guide.auto && !MP.open && !(Input.moveMag > .1) && !window.V3Menu?.isOpen && !WorldMap.open; }
+    still() { return playing() && canMove() && !gameOn() && !inStory() && !Guide.auto && !MP.open && !(Input.moveMag > .1) && !window.V3Menu?.isOpen && !WorldMap.open; }
 };
 function showQuickHint() {
     clearTimeout(QuickHint._q);
@@ -14302,10 +14345,12 @@ function minimapJump() {
 const _bp = new V3();
 /** the whole sentence stays on the screen, even when its speaker is at the very edge */
 function bubbleX(el, x) {
-    if (el._for !== el.textContent || el._at !== innerWidth) { el._for = el.textContent; el._at = innerWidth; el._half = el.offsetWidth / 2 + 10; }
+    if (el.offsetWidth && (el._for !== el.textContent || el._at !== innerWidth)) { el._for = el.textContent; el._at = innerWidth; el._half = el.offsetWidth / 2 + 10; }
+    if (!el._half) return Math.round(x);
     return Math.round(el._half * 2 > innerWidth ? innerWidth / 2 : clamp(x, el._half, innerWidth - el._half));
 }
 function projectBubbles() {
+    let news = -1;                                                  // where the notice at the top ends: a speech bubble goes under it, not behind it
     for (let k = 0; k < 2; k++) {
         const el = $('bubble-' + k); if (!el || el.style.opacity !== '1') continue;
         const A = k === 0 ? me : partner; if (!A) continue;
@@ -14313,7 +14358,8 @@ function projectBubbles() {
         if (_bp.z > 1) { if (el.style.display !== 'none') el.style.display = 'none'; continue; }
         if (el.style.display !== 'block') el.style.display = 'block';
         const lx = bubbleX(el, (_bp.x * 0.5 + 0.5) * innerWidth + (innerHeight < 520 && Dine.fpOn() ? 150 : 0)) + 'px';   // beside the face, not over it
-        const ty = Math.max(Dine.active && innerHeight > 520 ? 150 : 110, Math.round((-_bp.y * 0.5 + 0.5) * innerHeight)) + 'px';
+        if (news < 0) { const box = $('toast'), r = box && box.childElementCount && innerHeight > 520 ? box.getBoundingClientRect() : null; news = r && r.height && r.bottom < innerHeight * .45 ? r.bottom + 8 : 0; }
+        const ty = Math.max(Dine.active && innerHeight > 520 ? 150 : 110, news && news + el.offsetHeight, Math.round((-_bp.y * 0.5 + 0.5) * innerHeight)) + 'px';
         if (el.style.left !== lx) el.style.left = lx;
         if (el.style.top !== ty) el.style.top = ty;
     }
@@ -14349,7 +14395,7 @@ function brandPolaroid(srcCanvas, locText) {
     g.fillStyle = '#9e3b55'; g.font = `italic 700 ${Math.round(fs * 1.01)}px 'Cormorant Garamond', Georgia, serif`;
     g.fillText("L'AMOUR", W - border - 8, border + ih + bot * 0.40);
     g.fillStyle = '#8b6f5c'; g.font = `600 ${Math.round(fs * 0.55)}px 'Cormorant Garamond', Georgia, serif`;
-    g.fillText('lamour.mn  ·  @lamour.mn', W - border - 8, border + ih + bot * 0.75);
+    g.fillText('lamour-museum.com  ·  @lamour.mn', W - border - 8, border + ih + bot * 0.75);
     return out.toDataURL('image/jpeg', 0.92);
 }
 function buildStoryCard(photoUrl, subText) {
@@ -14380,9 +14426,9 @@ function buildStoryCard(photoUrl, subText) {
             g.fillStyle = '#e2c4a8'; g.font = '500 30px "Cormorant Garamond", Georgia, serif';
             g.fillText(subText || `Хамтдаа ${daysText()} өдөр`, W / 2, footY + 60);
             g.fillStyle = 'rgba(232,195,142,0.14)'; g.strokeStyle = 'rgba(232,195,142,0.55)'; g.lineWidth = 2;
-            g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 255, H - 220, 510, 68, 34); else g.rect(W / 2 - 255, H - 220, 510, 68); g.fill(); g.stroke();
+            g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 310, H - 220, 620, 68, 34); else g.rect(W / 2 - 310, H - 220, 620, 68); g.fill(); g.stroke();
             g.fillStyle = '#f6dcae'; g.font = '700 32px "Cormorant Garamond", Georgia, serif';
-            g.fillText('lamour.mn   •   @lamour.mn', W / 2, H - 186);
+            g.fillText('lamour-museum.com   •   @lamour.mn', W / 2, H - 186);
             g.fillStyle = 'rgba(244,230,210,0.65)'; g.font = '500 24px "Cormorant Garamond", Georgia, serif';
             g.fillText(tongue('Өөрсдийн хайрын музейгээ бүтээгээрэй'), W / 2, H - 116);
             resolve(cv.toDataURL('image/jpeg', 0.93));
@@ -14397,11 +14443,11 @@ async function shareToIGStory(photoUrl, subText) {
         const blob = await (await fetch(storyUrl)).blob();
         const file = new File([blob], name, { type: 'image/jpeg' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: `${coupleNames()} — L'AMOUR`, text: 'lamour.mn @lamour.mn' });
+            await navigator.share({ files: [file], title: `${coupleNames()} — L'AMOUR`, text: 'lamour-museum.com @lamour.mn' });
             return;
         }
         downloadURL(storyUrl, name);
-        showToast('IG Story зураг (9:16) татагдлаа — Story дээрээ оруулаад @lamour.mn-г tag хийгээрэй!', 4200);
+        showToast('IG Story зураг (9:16) татагдлаа — Story дээрээ оруулаад @lamour.mn-г дурдаарай!', 4200);
     } catch (e) {
         if (e && e.name === 'AbortError') return;
         showToast('Story зураг бэлдэхэд алдаа гарлаа');
@@ -14831,6 +14877,7 @@ function setupMP() {
         $('btn-mp').title = 'Хамт орох (жинхэнэ бэлэгт)';
     }
     $('btn-mp').onclick = () => { if (TRIAL_LOCKED) { trialLockMsg('Хоёулаа хамт алхах нь'); return; } ensurePeerJS(); $('mp-modal').classList.remove('hidden'); };
+    { const gift = new URLSearchParams(location.search).get('slug'); if (!ROOM_CODE && isGiftSlug(gift || '')) { $('mp-five').hidden = false; $('mp-five').querySelector('a').href = '/naiz?gift=' + encodeURIComponent(gift); } }
     $('mp-close').onclick = () => $('mp-modal').classList.add('hidden');
     const createRelay = (room, role, onReady, onJoined, onErr) => {
         const cid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
@@ -15100,7 +15147,7 @@ const DINEPOSE = { far: .62, lean: .2, neck: .1, x: .74, z: .17 };
 const DINECAM = { wide: .28, tall: .95, near: 2.75, far: 2.75, y: 1.46, ly: 1.08, z: -1 };
 const Dine = {
     va: 0, active: false, phase: 'idle', t0: 0, fp: true, yo: 0, po: 0, lookAt: 0, W: null, orders: { him: null, her: null }, pick: { him: {}, her: {} },
-    cheersT: -1, eatT: { him: -1, her: -1 }, bites: { him: 0, her: 0 }, MAX_BITES: 4, _eatCounted: { him: false, her: false }, said: {}, COOK_READY: 12.5, autoTm: null,
+    cheersT: -1, eatT: { him: -1, her: -1 }, bites: { him: 0, her: 0 }, MAX_BITES: 4, _eatCounted: { him: false, her: false }, said: {}, COOK_READY: 68.5, autoTm: null,
     auth() { return !MP.open || MP.host; },
     myRole() { return me === HER ? 'her' : 'him'; },
     seatOf(A) { const T = REST.table, s = A === HIM ? -1 : 1; return { x: T.x + s * .98, z: T.z, yaw: A === HIM ? Math.PI / 2 : -Math.PI / 2, bench: 'dine-' + (A === HIM ? 'him' : 'her') }; },
@@ -15606,8 +15653,13 @@ const Dine = {
         this._barSig = this.phase + (Book.shown() ? 'b' : '') + (this.orders[me_] ? 'o' : '') + (dyn.rest.gl.him.fill > 0.5 ? 'g' : '') + (this.fp ? 'f' : '') + this.bites[me_];
         bar.classList.add('on'); bar.textContent = '';
         const btn = (txt, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.onclick = fn; bar.append(b); };
-        if (Book.shown()) { btn('‹ Өмнөх', () => Book.turn(-1)); btn('Дараах ›', () => Book.turn(1), 'gold'); btn('Цэсээ тавих', () => Book.close()); return; }
-        if (this.phase === 'menu' && !this.orders[me_]) btn('Цэс харах', () => Book.open(), 'gold');
+        if (Book.shown()) {
+            const last = Book.page === Book.spreads.length - 1; // no button that does nothing: the last page orders
+            if (Book.page) btn('‹ Өмнөх', () => Book.turn(-1));
+            if (!last) btn('Дараах ›', () => Book.turn(1), 'gold'); else if (this.cleanOrder(this.pick[me_])) btn('Захиалах', () => this.submit(), 'gold');
+            btn('Цэсээ тавих', () => Book.close()); return;
+        }
+        if (this.phase === 'menu' && !this.orders[me_]) btn('Хоолны цэс', () => Book.open(), 'gold');
         if (this.phase === 'eating') {
             if (this.bites[me_] < this.MAX_BITES) btn('Хоол идэх', () => this.eat(me_), 'gold');
             else btn('Дахин захиалах', () => this.go('menu'), 'gold');
@@ -15683,6 +15735,7 @@ const Book = {
     turn(d) {
         if (!this.on || this.turnT >= 0) return;
         const n = clamp(this.page + d, 0, this.spreads.length - 1); if (n === this.page) return;
+        requestAnimationFrame(() => Dine.renderBar());
         // the turning leaf shows the old right page on its front and the new left page on its back (or the reverse going back)
         const old = this.page;
         if (d > 0) { this.F.g.drawImage(this.R.c, 0, 0); this.F.t.needsUpdate = true; this.page = n; this.drawLeft(this.B.g); this.B.t.needsUpdate = true; this.drawRight(this.R.g); this.R.t.needsUpdate = true; }
@@ -15701,7 +15754,7 @@ const Book = {
         if (h.act === 'order') { Dine.submit(); return; }
         const pick = Dine.pick[Dine.myRole()];
         pick[h.cat] = pick[h.cat] === h.id && !MENU[h.cat].need ? undefined : h.id; this.focus[h.cat] = h.id;
-        this.redraw(); Audio.chime && Audio.ready && Audio.enabled && Audio.piano(84, Audio.ctx.currentTime, 0.5, 0.2);
+        this.redraw(); Dine.renderBar(); Audio.chime && Audio.ready && Audio.enabled && Audio.piano(84, Audio.ctx.currentTime, 0.5, 0.2);
     },
     redraw() { if (!this.g) return; this.drawLeft(this.L.g); this.L.t.needsUpdate = true; this.drawRight(this.R.g); this.R.t.needsUpdate = true; },
     paper(g, n) {
@@ -16325,6 +16378,8 @@ const EmoteSys = {
         if (!playing() || editorOpen || Selfie.on) return;
         unlockMouse();
         this.open = true;
+        // a face is chosen looking at it, not at the back of the head
+        if (!Cam.isFP() && me.mode === 'loco' && canMove()) { this.view = [Cam.yaw, Cam.distT, Cam.pitch]; Cam.faces = true; const f = Cam.clearView(me.heading + Math.PI); me.heading = wrapA(f + Math.PI); Cam.yaw = f + Math.PI; Cam.snap = true; Cam.distT = Math.min(Cam.distT, 2.9); Cam.pitch = .1; Cam.manualT = 0; }
         this.render();
         $('emote-panel').classList.remove('hidden');
         document.body.classList.add('emote-open');
@@ -16332,6 +16387,7 @@ const EmoteSys = {
     },
     close() {
         this.open = false;
+        if (this.view) { if (!MP.open && !Party.on && me.mode === 'loco' && canMove() && me.root.position.distanceTo(partner.root.position) < 1.6) sideBySide(this.view[0]); [Cam.yaw, Cam.distT, Cam.pitch] = this.view; Cam.snap = true; this.view = null; Cam.faces = false; }
         $('emote-panel').classList.add('hidden');
         document.body.classList.remove('emote-open');
         if ($('btn-emote')) $('btn-emote').classList.remove('on');
@@ -16610,12 +16666,15 @@ const WishSys = {
 
 /* ---------- 2. Shared Time Capsule / Love Letterbox ---------- */
 const CapsuleSys = {
-    isOpen: false, key: 'lamour-capsule-v1', notes: [], unread: false,
+    isOpen: false, notes: [], unread: false,
+    /** every gift has a box of its own: the words of one couple never lie in the box of another */
+    get key() { return W_KEY() + '-capsule'; },
     load() {
-        try { const raw = localStorage.getItem(this.key); this.notes = raw ? JSON.parse(raw) : []; if (!Array.isArray(this.notes)) this.notes = []; } catch (e) { this.notes = []; }
-        if (!this.notes.length) {
-            this.notes = [{ id: 'init-1', who: data.him || 'Бат', role: 'him', date: 'Өнөөдөр', text: 'Бидний энэ ордонд хамтдаа олон сайхан дурсамж бүтээцгээе!' }];
-        }
+        try {
+            const old = 'lamour-capsule-v1', raw = localStorage.getItem(this.key) ?? localStorage.getItem(old), list = raw ? JSON.parse(raw) : [];
+            this.notes = Array.isArray(list) ? list.filter(n => n && n.id !== 'init-1') : []; // nobody is made to say what they did not write
+            if (localStorage.getItem(old) !== null) { this.save(); localStorage.removeItem(old); } // what was written before moves into the first box opened
+        } catch (e) { this.notes = []; }
     },
     save() { try { localStorage.setItem(this.key, JSON.stringify(this.notes.slice(0, 40))); } catch (e) { } },
     open() {
@@ -17050,7 +17109,7 @@ $('sf-options').onclick = () => {
 const Selfie = {
     on: false, cam: 'solo', coupleSub: 'arm', pose: 'peace', poseHim: 'hug', poseHer: 'lean', filter: 'none', zoom: 1, timer: 0,
     aimYaw: 0, aimPitch: 0.02, holder: null, other: null, cx: 0, cz: 0, yaw: 0,
-    session: 0, counting: false, captureNext: false, shots: [], fov0: 55, handT: new V3(), _hangIdx: 0,
+    session: 0, counting: false, captureNext: false, shots: [], fov0: 55, handT: new V3(), _hung: [],
     toggle() { if (this.on) this.close(); else if (playing() && !editorOpen) this.open(); },
     open(P, fromRemote) {
         if (typeof Phase6FX !== 'undefined' && Phase6FX.ride) Phase6FX.stopRide();
@@ -17573,7 +17632,7 @@ const Selfie = {
         g.fillStyle = '#9e3b55'; g.font = `italic 700 ${Math.round(fs * 1.01)}px 'Cormorant Garamond', Georgia, serif`;
         g.fillText("L'AMOUR", W - border - 8, border + ih + bot * 0.42);
         g.fillStyle = '#8b6f5c'; g.font = `600 ${Math.round(fs * 0.55)}px 'Cormorant Garamond', Georgia, serif`;
-        g.fillText('lamour.mn  ·  @lamour.mn', W - border - 8, border + ih + bot * 0.76);
+        g.fillText('lamour-museum.com  ·  @lamour.mn', W - border - 8, border + ih + bot * 0.76);
         g.textAlign = 'left';
         const url = await new Promise((resolve,reject) => {
             out.toBlob(blob => {
@@ -17605,8 +17664,10 @@ const Selfie = {
     },
     hangOnWall(shot) {
         if (!shot || !FRAMES || !FRAMES.length) return;
-        const idx = this._hangIdx % FRAMES.length;
-        this._hangIdx = (this._hangIdx + 1) % FRAMES.length;
+        // the pictures of the gift stay where they hang: a new one goes to an empty frame, and only when none is left does the last wall begin again
+        const own = i => !media[i] && !FRAMES[i].lost, free = FRAMES.findIndex((_, i) => own(i) && !this._hung.includes(i));
+        const idx = shot.wall ?? (free >= 0 ? free : this._hung.length ? this._hung.shift() : FRAMES.length - 1);
+        if (shot.wall === undefined) this._hung.push(shot.wall = idx);
         loadImage(shot.url).then(im => {
             const tex = new THREE.Texture(im); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = ANISO; tex.needsUpdate = true;
             setFrameTexture(idx, tex, shot.aspect || 4 / 3);
@@ -17615,7 +17676,7 @@ const Selfie = {
                 data.frames[idx].date = shot.dd || '';
                 updatePlacard(idx);
             }
-            showToast(`Зургийг Ордны #${idx + 1} жаазанд өлгөлөө!`, 3200);
+            const at = INTER.find(e => e.kind === 'frame' && e.idx === idx), hall = at && ROOM_NAMES[roomAt(at.x, at.z)]; showToast(`Зураг өлгөгдлөө${hall ? ': ' + hall : ''}`, 3200);
         }).catch(() => showToast('Жаазанд өлгөхөд алдаа гарлаа'));
     },
     preview() {
@@ -17814,6 +17875,7 @@ const PAL_LINES = {
 const voiceLines = role => pals() ? PAL_LINES[role].map((label, i) => ({ id: `${role}-${i + 1}`, label })) : VOICE_PRESETS[role];
 
 const VoiceSys = {
+    get panelOpen() { return !$('voice-panel').classList.contains('hidden'); },
     tab: 'him',
     studioRole: 'him',
     custom: { him: [], her: [] },
@@ -17851,6 +17913,7 @@ const VoiceSys = {
         try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(this.custom, 'custom'); } catch {}
     },
     duckMusic(on) {
+        Music.duck(on, 'voice'); EntranceSong.setDuck(on, 'voice', .18);
         if (!Audio.ready || !Audio.music || !Audio.ctx) return;
         try { Audio.music.gain.setTargetAtTime(on ? 0.14 : 0.8, Audio.ctx.currentTime, 0.12); } catch {}
     },
@@ -18201,7 +18264,7 @@ function setupUI() {
     if ($('btn-mood')) $('btn-mood').onclick = () => MoodSys.cycle();
     if ($('cap-close')) $('cap-close').onclick = () => CapsuleSys.close();
     if ($('cap-add')) $('cap-add').onclick = () => CapsuleSys.add($('cap-in')?.value);
-    if ($('cap-in')) $('cap-in').addEventListener('keydown', e => { if (e.key === 'Enter') CapsuleSys.add($('cap-in')?.value); });
+    if ($('cap-in')) $('cap-in').addEventListener('keydown', e => { if (e.key === 'Enter') CapsuleSys.add($('cap-in')?.value); else if (e.key === 'Escape') CapsuleSys.close(); });
     if ($('cap-modal')) $('cap-modal').addEventListener('click', e => { if (e.target.id === 'cap-modal') CapsuleSys.close(); });
     CapsuleSys.load();
     PianoSys.init();
@@ -18323,7 +18386,6 @@ function setupUI() {
     const pen = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PEN[n] || PEN.heart}</svg>`;
     const ACT_PEN = { five:'hand', buddy:'two', laugh:'smile', cheer:'star', hold:'two', hug:'hearts', backhug:'hearts', forehead:'heart', handkiss:'ring', cheek:'heart', shoulder:'moon', rose:'rose', spin:'star', dance:'note', stargaze:'star', umbrella:'umbrella', gift:'gift', photo:'camera' };
     const TASK_PEN = { dance:'note', letter:'letter', dine:'candle', selfie:'camera', sled:'sled', tree:'tree', snowman:'snowman', draw:'heart', lantern:'lantern', lookout:'scope' };
-    const leaveTo = url => { try { top.location.href = url; } catch { location.href = url; } };
 
     const V3Menu = {
         isOpen: false,
@@ -18388,6 +18450,7 @@ function setupUI() {
                     tile('note', 'Дуу сонгох', away(() => Jukebox.open()));
                     tile('mic', 'Дуу хоолой', press('btn-voice'));
                     tile('two', 'Хамт орох', press('btn-mp'));
+                    if (!$('mp-five').hidden) row('two', 'Найзуудтайгаа тавуулаа орох', 'Нэг холбоосоор таван хүн хүртэл', () => leaveTo($('mp-five').querySelector('a').getAttribute('href')), 'wide');
                 }
                 const links = document.createElement('div'); links.className = 'v3-links'; body.append(links);
                 const link = (t, fn) => put('v3-link', t, fn, links);
@@ -18502,7 +18565,7 @@ function setupUI() {
     $('set-close').onclick = () => $('set-modal').classList.add('hidden');
     const setQ = (q) => { try { localStorage.setItem('lamour-q', q); } catch (e) { } saveNow().then(() => location.reload()); };
     $('q-medium').onclick=()=>setQ('medium'); $('q-high').onclick = () => setQ('high'); $('q-low').onclick = () => setQ('low');
-    const setTh = (th) => { if (data.theme === th) { $('set-modal').classList.add('hidden'); return; } data.theme = th; saveNow().then(() => location.reload()); };
+    const setTh = (th) => { if (data.theme === th) { $('set-modal').classList.add('hidden'); return; } data.theme = th; if (host.isolated) try { localStorage.setItem(themeKey(), th); } catch { } saveNow().then(() => location.reload()); };
     $('th-classic').onclick = () => setTh('classic'); $('th-newyear').onclick = () => setTh('newyear');
     $('inapp-close').onclick = () => { $('inapp-bar').classList.add('hidden'); if (TitleView.on) TitleView.open(); };
     if (/FBAN|FBAV|Instagram|Line|MicroMessenger|Musical_ly|TikTok/i.test(navigator.userAgent)) $('inapp-bar').classList.remove('hidden');
@@ -18728,7 +18791,7 @@ const Cinema = {
     },
     /** what the picture is of: two people close by get the soft edge, a photograph of theirs keeps its own colours */
     frame(dt) {
-        const near = !Insp.on && (storyHug() || RomSys.isCine() || Skill.on || Dance.on || Dine.active || (IntroCine.on && IntroCine.face > .2));
+        const near = !Insp.on && !Book.shown() && (storyHug() || RomSys.isCine() || Skill.on || Dance.on || Dine.active || (IntroCine.on && IntroCine.face > .2));
         this.soft = damp(this.soft, near ? .85 : 0, 2, dt); this.mood = damp(this.mood, Insp.on ? .2 : Selfie.on || Studio.on ? .5 : 1, 4, dt);
         if (near && HIM && HER) { const p = this._p ||= new V3(); p.addVectors(HIM.root.position, HER.root.position).multiplyScalar(.5); p.y += 1.35; p.project(camera); if (p.z < 1) { this.at.x = damp(this.at.x, clamp(p.x * .5 + .5, .15, .85), 4, dt); this.at.y = damp(this.at.y, clamp(p.y * .5 + .5, .2, .8), 4, dt); } }
     },
@@ -18741,7 +18804,7 @@ const Cinema = {
         renderer.shadowMap.autoUpdate = false; U.cold.value = this.take.uniforms.cold.value = smooth(27, 33, camera.position.z) * (1 - .6 * (IntroCine.on ? IntroCine.face : 0));
         this.spread(this.shot, this.small[0], 1, 1); this.spread(this.small[0][0], this.small[1], 0, 1); this.spread(this.small[1][0], this.small[2], 0, 2);
         if (this.soft > .01) this.spread(this.shot, this.small[3], 0, 1);
-        U.mood.value = this.mood; U.soft.value = this.soft; U.at.value.copy(this.at); U.glow.value = Insp.on ? .25 : .9;
+        U.mood.value = this.mood; U.soft.value = this.soft; U.at.value.copy(this.at); U.glow.value = Insp.on ? .25 : lerp(.9, .04, ease(Book.openT)); // white paper held close to the eyes does not glow: its words stay readable
         this.pass(this.print, null); renderer.shadowMap.autoUpdate = before;
     },
     off() { if (!this.on) return; this.on = false; this.shot.dispose(); this.small.flat().forEach(t => t.dispose()); }
@@ -19209,11 +19272,11 @@ body.pt-open :is(#joy,.pt-acts,.pt-chat){display:none!important}
 .pt-tag p{max-width:min(230px,56vw);width:max-content;margin:0;padding:8px 12px;border-radius:14px;background:#fbf4e8;color:#2a141a;font-size:15px;line-height:1.35;overflow-wrap:anywhere;opacity:0;transition:opacity .25s}
 .pt-tag p.on{opacity:1}
 .pt-top{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.pt-who{padding:9px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--line);font-size:13px;line-height:1.4;max-width:min(300px,46vw)}
-.pt-who{pointer-events:auto;text-align:left}
+.pt-names{padding:9px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--line);font-size:13px;line-height:1.4;max-width:min(300px,46vw)}
+.pt-names{pointer-events:auto;text-align:left}
 .pt-friend{display:flex;align-items:center;gap:10px;font-size:16px;min-height:44px}.pt-friend span{flex:1;overflow-wrap:anywhere}.pt-friend button{height:42px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--gold2)!important;font-size:14px}
-.pt-who b{display:block;font-size:14px;font-weight:600;color:var(--gold2)}
-.pt-who span{color:var(--text);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.pt-names b{display:block;white-space:nowrap;font-size:14px;font-weight:600;color:var(--gold2)}
+.pt-names span{color:var(--text);overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .pt-row{display:flex;gap:8px;pointer-events:auto}
 .pt-b{display:grid;place-items:center;align-content:center;gap:2px;width:58px;height:58px;padding:0;border-radius:18px;background:var(--glass);border:1px solid var(--line);color:var(--gold2)}
 .pt-b span{font-size:11px;line-height:1.1;color:var(--text)}
@@ -19307,7 +19370,7 @@ const Party = {
         this.es?.close(); this.heard = performance.now();
         const es = this.es = new EventSource(`/api/room?room=${ROOM_CODE}&cid=${this.cid}`), on = (name, f) => es.addEventListener(name, e => { if (this.es !== es) return; this.heard = performance.now(); let d; try { d = JSON.parse(e.data); } catch { return; } f(d); });
         on('ready', d => {
-            this.lost = false; this.n = d.n; this.seats = d.seats;
+            this.lost = false; this.n = d.n; this.seats = d.seats; this.until(d.left);
             const here = new Set(d.people.map(p => p.n));
             for (const n of [...this.people.keys()]) if (!here.has(n)) this.goodbye(n, true);
             for (const p of d.people) this.meet(p, true);
@@ -19318,7 +19381,7 @@ const Party = {
             if (this.stage === 'in') { this.send({ t: 'who', ...this.who }); this.sent = ''; } // the line was away for a while
             this.paint();
         });
-        on('who', p => this.meet(p));
+        on('who', p => this.meet(p)); on('trial', d => { this.until(d.left); this.paint(); });
         on('left', d => this.goodbye(d.n));
         on('game', d => PartyGame.news(d)); on('over', d => PartyGame.over(d)); on('throw', d => PartyGame.fly(d.n, d.at)); on('hit', d => PartyGame.hit(d)); on('found', d => PartyGame.found(d)); on('sled', d => PartySled.hear(d));
         on('act', d => { const p = this.people.get(d.n); if (p) this.play(p.A, d.id); });
@@ -19327,7 +19390,7 @@ const Party = {
         on('photo', d => { this.hang(d.id); if (d.n !== this.n) this.tell(`${this.people.get(d.n)?.who.name || 'Найз'} ханан дээр зураг өлгөлөө`); });
         on('photo-x', d => this.takeDown(d.id));
         on('moved', () => this.close('Энэ өрөө өөр цонхонд нээгдсэн байна.', 'Энд үргэлжлүүлэх'));
-        on('err', d => this.close({ 'room-full': 'Өрөөнд аль хэдийн 5 хүн байна. Нэг нь гарвал та орж болно.', busy: 'Яг одоо өрөө олон нээлттэй байна. Хэдэн минутын дараа дахин оролдоорой.', 'too-many': 'Хэт олон удаа орох гэж оролдлоо. Хэдэн минут хүлээгээрэй.' }[d.type] || 'Өрөөнд холбогдож чадсангүй.', 'Дахин оролдох'));
+        on('err', d => d.type === 'trial-over' ? this.trialOver() : this.close({ 'room-full': 'Өрөөнд аль хэдийн 5 хүн байна. Нэг нь гарвал та орж болно.', busy: 'Яг одоо өрөө олон нээлттэй байна. Хэдэн минутын дараа дахин оролдоорой.', 'too-many': 'Хэт олон удаа орох гэж оролдлоо. Хэдэн минут хүлээгээрэй.' }[d.type] || 'Өрөөнд холбогдож чадсангүй.', 'Дахин оролдох'));
         es.onopen = () => { this.heard = performance.now(); };
         es.onmessage = e => { if (this.es !== es) return; this.heard = performance.now(); try { for (const [n, x, z, h, s] of JSON.parse(e.data)) { const p = this.people.get(n); if (p) p.at = { x, z, h, s }; } } catch { } };
         es.onerror = () => {
@@ -19337,7 +19400,10 @@ const Party = {
         };
     },
     /** a phone that slept, or a network that changed, can leave a line which looks open and says nothing; the room speaks every 15 s */
-    listen() { if (this.es && performance.now() - this.heard > 34000) { this.lost = true; this.paint(); this.connect(); } },
+    listen() {
+        if (this.stage === 'in' && this.ends) { this.paint(); if (!this.warned && this.ends - performance.now() < 120000) { this.warned = true; this.tell('Үнэгүй хугацаа 2 минутын дараа дуусна', 5200); } }
+        if (this.es && performance.now() - this.heard > 34000) { this.lost = true; this.paint(); this.connect(); }
+    },
     async send(msg) {
         try {
             const r = await fetch('/api/room', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: ROOM_CODE, cid: this.cid, msg }), signal: AbortSignal.timeout?.(msg.t === 'photo' ? 40000 : 8000) });
@@ -19347,9 +19413,20 @@ const Party = {
             return why;
         } catch { return 'offline'; }
     },
+    /** a free room says how long it has; the room itself ends it */
+    until(left) { this.ends = left ? performance.now() + left : 0; },
+    get minutes() { return this.ends ? Math.max(1, Math.ceil((this.ends - performance.now()) / 60000)) : 0; },
+    trialOver() {
+        this.leaveRoom();
+        const card = this.sheet('Үнэгүй хугацаа дууслаа', '3D Ордон бэлэг авбал ханан дээр нь та нарын зураг өлгөөтэй өрөөтэй болно. Бэлэг нээлттэй байх хугацаанд тавуулаа хэдэн ч удаа орно.'), b = this.el('button', 'pt-go', 'Өөрсдийн ордноо хийх'), c = this.el('button', 'pt-plain', 'Нүүр хуудас');
+        b.onclick = () => leaveTo('/try?tier=3d&bond=friends'); c.onclick = () => leaveTo('/'); card.append(b, c);
+    },
+    leaveRoom() {
+        PartyGame.clear(); this.es?.close(); this.es = null; this.stage = 'closed'; document.body.classList.remove('playing'); this.root.querySelectorAll('.pt-top,.pt-acts,.pt-chat,.pt-join').forEach(e => e.remove());
+    },
     /** the room is over for this page */
     close(text, again) {
-        PartyGame.clear(); this.es?.close(); this.es = null; this.stage = 'closed'; document.body.classList.remove('playing'); this.root.querySelectorAll('.pt-top,.pt-acts,.pt-chat,.pt-join').forEach(e => e.remove());
+        this.leaveRoom();
         const card = this.sheet('Найзуудын өрөө', text), b = this.el('button', 'pt-go', again); b.onclick = () => location.reload(); card.append(b);
     },
     /* ---------- people ---------- */
@@ -19607,13 +19684,13 @@ const Party = {
     /* ---------- photographs on the walls ---------- */
     hang(id) {
         if (this.wall.some(p => p.id === id)) return;
-        const i = FRAMES.findIndex((_, k) => !this.wall.some(p => p.i === k)); if (i < 0) return;
+        const free = k => !this.wall.some(p => p.i === k); let i = FRAMES.findIndex((_, k) => free(k) && !data.frames[k]?.mediaUrl); if (i < 0) i = FRAMES.findIndex((_, k) => free(k)); if (i < 0) return; // an empty frame first, then one of the gift's for the evening
         const p = { id, i, url: `/api/room?room=${ROOM_CODE}&photo=${id}` }; this.wall.push(p);
         applyMedia(i, { type: 'image', url: p.url }, false).catch(() => { }); this.drawWall?.();
     },
     takeDown(id) {
         const k = this.wall.findIndex(p => p.id === id); if (k < 0) return;
-        const [p] = this.wall.splice(k, 1); resetMedia(p.i, false); this.drawWall?.();
+        const [p] = this.wall.splice(k, 1), own = data.frames[p.i]; resetMedia(p.i, false); if (own?.mediaUrl) applyMedia(p.i, { type: own.mediaType, url: own.mediaUrl }, false).catch(() => { }); this.drawWall?.();
     },
     async upload(source) {
         const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height; let url = '';
@@ -19626,7 +19703,7 @@ const Party = {
         return r === 'ok';
     },
     openWall() {
-        const card = this.sheet('Ханын зургууд', 'Энд өлгөсөн зураг бүх найзад харагдана. Бүгд гарахад зургууд устна.'), grid = this.el('div', 'pt-wall'), add = this.el('button', 'pt-go', 'Зураг нэмэх'), file = this.el('input');
+        const card = this.sheet('Ханын зургууд', roomOf ? 'Энд өлгөсөн зураг бүх найзад харагдана. Бүгд гарахад буугаад, бэлгийн зургууд хэвээрээ үлдэнэ.' : 'Энд өлгөсөн зураг бүх найзад харагдана. Бүгд гарахад зургууд устна.'), grid = this.el('div', 'pt-wall'), add = this.el('button', 'pt-go', 'Зураг нэмэх'), file = this.el('input');
         file.type = 'file'; file.accept = 'image/jpeg,image/png,image/webp'; file.multiple = true; file.hidden = true;
         file.onchange = async () => {
             add.disabled = true; add.textContent = 'Өлгөж байна…';
@@ -19655,11 +19732,11 @@ const Party = {
     paint() {
         if (this.stage === 'join') {
             const names = [...this.people.values()].map(p => p.who.name);
-            this.hint.textContent = this.lost ? 'Холболт сэргээж байна…' : names.length ? `Одоо өрөөнд: ${names.join(', ')}` : 'Та хамгийн түрүүнд ирлээ. Ороод найзууддаа холбоосоо илгээгээрэй.';
+            this.hint.textContent = this.lost ? 'Холболт сэргээж байна…' : names.length ? `Одоо өрөөнд: ${names.join(', ')}` : `Та хамгийн түрүүнд ирлээ. Ороод найзууддаа холбоосоо илгээгээрэй.${roomMinutes ? ` Найз чинь ирснээс хойш ${roomMinutes} минут үнэгүй.` : ''}`;
             return;
         }
         if (this.stage !== 'in') return;
-        this.pill.firstChild.textContent = this.lost ? 'Холболт сэргээж байна…' : `Өрөөнд ${this.everyone().length}/${this.seats}`;
+        this.pill.firstChild.textContent = this.lost ? 'Холболт сэргээж байна…' : `${this.minutes ? '' : 'Өрөөнд '}${this.everyone().length}/${this.seats}${this.minutes ? ` · ${this.minutes} мин үлдсэн` : ''}`;
         this.pill.lastChild.textContent = this.everyone().map(o => o.who.name).join(', ');
         this.danceBtn.classList.toggle('on', me.pact?.id === 'dance' && me.pact.end === Infinity);
     },
@@ -19690,7 +19767,7 @@ const Party = {
     },
     key(e) {
         if (/INPUT|TEXTAREA/.test(e.target?.tagName || '')) return;
-        if (e.code === 'Escape') { if (this._sheet && this.stage === 'in') this.closeSheet(); else if (!this.chat?.hidden) this.chat.hidden = true; return; }
+        if (e.code === 'Escape') { if (this._sheet && this.stage === 'in') this.closeSheet(); else if (this.chat && !this.chat.hidden) this.chat.hidden = true; return; }
         if (this.stage !== 'in' || e.ctrlKey || e.metaKey || e.altKey) return;
         Input.keys[e.code] = true;
         if (/^(Space|Arrow)/.test(e.code) && !(e.target?.tagName === 'BUTTON' && e.code === 'Space')) e.preventDefault();
@@ -19716,7 +19793,7 @@ const Party = {
         if (!w || !['m', 'f'].includes(w.sex) || typeof w.name !== 'string' || !fits(w.look)) w = { name: '', sex: any(2) ? 'm' : 'f', look: { skin: any(3), hair: any(4), style: any(4), wear: any(6) } };
         this.who = { name: w.name.slice(0, 16), sex: w.sex, look: w.look };
         const card = this.card = this.el('form', 'pt-card pt-join'), name = this.el('input', 'pt-name'), go = this.el('button', 'pt-go', 'Өрөөнд орох'), rows = this.el('div'); rows.style.cssText = 'display:contents';
-        this.hint = this.el('p', 'say'); this.hint.setAttribute('role', 'status'); card.append(this.el('h2', '', 'Найзуудын өрөө'), this.hint);
+        this.hint = this.el('p', 'say'); this.hint.setAttribute('role', 'status'); card.append(this.el('h2', '', roomOf || 'Найзуудын өрөө'), this.hint);
         name.placeholder = 'Нэрээ бичээрэй'; name.maxLength = 16; name.value = this.who.name; name.autocomplete = 'nickname'; name.setAttribute('aria-label', 'Таны нэр'); name.style.flex = 'none';
         name.oninput = () => { go.disabled = !name.value.trim(); };
         go.type = 'submit'; go.disabled = !this.who.name; go.style.flex = 'none';
@@ -19758,7 +19835,7 @@ const Party = {
     },
     furnish() {
         const top = this.el('div', 'pt-top'), row = this.el('div', 'pt-row'), acts = this.el('div', 'pt-acts'), snd = this.button('sound', 'Дуу', () => { setSound(!Audio.enabled); snd.classList.toggle('mute', !Audio.enabled); });
-        this.pill = this.el('button', 'pt-who'); this.pill.onclick = () => this.friends(); this.pill.append(this.el('b'), this.el('span')); this.pill.setAttribute('aria-live', 'polite');
+        this.pill = this.el('button', 'pt-names'); this.pill.onclick = () => this.friends(); this.pill.append(this.el('b'), this.el('span')); this.pill.setAttribute('aria-live', 'polite');
         row.append(this.button('invite', 'Урих', () => this.invite()), this.button('hang', 'Хана', () => this.openWall()), snd); top.append(this.pill, row);
         this.danceBtn = this.button('dance', 'Бүжиг', () => this.doAct('dance'));
         acts.append(this.button('wave', 'Даллах', () => this.doAct('wave')), this.danceBtn, this.button('cheer', 'Баярлах', () => this.doAct('cheer')), this.button('laugh', 'Инээх', () => this.doAct('laugh')), this.button('chat', 'Бичих', () => this.chat.hidden ? this.talk() : (this.chat.hidden = true)), this.button('snap', 'Зураг', () => { if (!this.shot) this.send({ t: 'snap' }); }), this.button('game', 'Тоглоом', () => PartyGame.menu(), true));
@@ -21931,7 +22008,7 @@ const Winter = {
         INTER.push({ kind: 'w', x: W_SPOT.hunt[0], z: W_SPOT.hunt[1], r: 2.0, label: () => Hunt.on ? null : ['💗', 'Нуугдсан зүрх хайх' + st('hearts')], act: () => MG.ask('hearts') });
         INTER.push({ kind: 'w', x: W_SPOT.sled[0], z: W_SPOT.sled[1], r: 2.4, label: () => ['🛷', 'Чаргаар гулгах' + st('sled')], act: () => MG.ask('sled') });
         INTER.push({ kind: 'w', x: W_SPOT.scope[0], z: W_SPOT.scope[1], r: 2.2, label: L('🔭', 'Од харах'), act: () => this.lookSky() });
-        INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Дурсамжийн карт авах'), act: () => { Winter.certificate(LanternSky.wish || ''); } });
+        INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Дурсамжийн карт'), act: () => { Winter.certificate(LanternSky.wish || ''); } });
         INTER.push({ kind: 'w', x: W_SPOT.mcocoa[0], z: W_SPOT.mcocoa[1], r: 2.0, label: L('☕', 'Захын какао'), act: () => this.cocoa() });
         INTER.push({ kind: 'w', x: W_SPOT.sweets[0], z: W_SPOT.sweets[1], r: 2.0, label: L('🍬', 'Чихэр хуваалцах'), act: () => { bubble(0, 'Чамд хамгийн амттайг нь'); setTimeout(() => bubble(1, 'Ммм… чи өөрөө илүү амттай'), 1400); heartBurst(me.root.position.x, 1.9, me.root.position.z, 10); } });
         INTER.push({ kind: 'w', x: -25.0, z: -46.85, r: 2.65, label: () => (typeof GazeboScene !== 'undefined' && !GazeboScene.isMeIn() && GazeboScene.listener !== me) ? ['💐', 'Буйдан дээр суух'] : null, act: () => { if (typeof GazeboScene !== 'undefined') GazeboScene.sitSofa(); } });
@@ -21961,6 +22038,8 @@ const Winter = {
         const baseRing = mesh(new THREE.CylinderGeometry(1.78, 1.92, 0.14, 28), MAT.trim, 0, 0.07, 0, g); baseRing.receiveShadow = true;
         const goldRim = mesh(new THREE.TorusGeometry(1.80, 0.035, 8, 36), MAT.gold, 0, 0.14, 0, g); goldRim.rotation.x = Math.PI / 2;
         mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.05, 10), MAT.bark, 0, 0.58, 0, g);
+        // the camera stays outside the branches: walking away from the tree used to fill the screen with green
+        const shy = new THREE.Mesh(new THREE.ConeGeometry(2.15, 4.8, 16)); shy.position.set(x, 2.6, z); shy.updateMatrixWorld(true); camBlockers.push(shy);
         // Lush 5-tier sculpted drooping spruce (replaces stacked zebra cones)
         const spruceMat = std({ color: 0x163829, roughness: 0.86, emissive: 0x05130d, emissiveIntensity: 0.25 });
         [[1.78, 1.55, 1.25, 12, 0.0], [1.46, 1.48, 2.02, 12, 0.28], [1.16, 1.38, 2.78, 10, 0.56], [0.84, 1.26, 3.48, 10, 0.84], [0.50, 1.12, 4.18, 8, 1.12]].forEach(([r, h, y, segs, rot], ti) => {
@@ -22067,7 +22146,7 @@ const Winter = {
         }
         if (!silent && prev >= 0 && s > prev && !Letter.on && !Insp.on && !Tour.on && !IntroCine.on && !Selfie.on && !Dance.on && !RomSys.on) {
             heartBurst(W_SPOT.tree[0], 3.6, W_SPOT.tree[1], 14);
-            showToast(tongue('Гаднах хайрын мод дахин нэг мөчрөө дэлгэлээ.'), 3400);
+            showToast(tongue('Гаднах хайрын мод чинь жаахан томорлоо.'), 3400);
         }
     },
     syncLoveTree(silent) {
@@ -22184,7 +22263,7 @@ const Winter = {
         if (h) heartBurst(h.x, 1.1, h.z, 12);
         if (!fromRemote && MP.open) MP.send({ t: 'w-ht', i });
         if (Audio.ready && Audio.enabled) Audio.piano(76 + (H.got.size % 5) * 2, Audio.ctx.currentTime + 0.01, 0.5, 0.45);
-        showToast(`Нуугдсан зүрх олдлоо! ${H.got.size}/12`, 2200);
+        showToast(`Нуугдсан зүрх олдлоо! ${Hunt.on ? Hunt.found + 1 + '/' + Hunt.target : H.got.size + '/12'}`, 2200);
         Hunt.got();
         if (H.got.size >= 12) Tasks.hit('hearts');
         wSave(); Tasks.render();
@@ -22511,7 +22590,7 @@ body.rom-active #btn-action,body.rom-active #prompt,body.rom-active #gd,body.par
 @media(max-width:700px){
     body.park-ride #pill{display:none!important}
     body.park-ride #rom-bar{width:max-content;max-width:94vw}
-    body.park-ride #rom-bar-t{font-size:12px}
+    body.park-ride #rom-bar-t{font-size:15px}
 }
 #gd-t{font:700 11.5px var(--font-ui);color:#fff;background:rgba(20,10,20,.6);padding:3px 8px;border-radius:999px;white-space:nowrap}
 #gd-x{pointer-events:auto;width:22px;height:22px;border-radius:50%;background:rgba(20,10,20,.6);color:#fff;font-size:11px}
@@ -22990,13 +23069,16 @@ const Phase6FX = {
     createCoupleStar() {
         if (!this.namedStar) {
             const sg = new THREE.Group();
-            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
-            const halo = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 12), new THREE.MeshBasicMaterial({ color: 0xf6cf7c, transparent: true, opacity: 0.32, depthWrite: false }));
+            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false }));
+            const light = canvasTex(64, 64, c => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,240,200,1)'); r.addColorStop(.25, 'rgba(255,214,130,.5)'); r.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
+            const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: light, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending })); halo.scale.setScalar(6);
             sg.add(core, halo);
-            sg.position.set(58, 26, -34);
+            sg.traverse(o => { if (o.material) o.material.fog = false; });
             scene.add(sg);
             this.namedStar = sg;
         }
+        // it rises where the two of them are looking, not behind their backs
+        this.namedStar.position.set(0, .58, .5).unproject(camera).sub(camera.position).setLength(46).add(camera.position);
         this.namedStar.visible = true;
         if (typeof Audio !== 'undefined' && Audio.ready && Audio.enabled) Audio.chime();
         if (typeof heartBurst === 'function') heartBurst(me.root.position.x, 1.8, me.root.position.z, 18);
@@ -23141,7 +23223,7 @@ function buildPhase6Locations() {
     notePost.position.y = 0.33; notePed.add(notePost, noteEnv); scene.add(notePed);
     INTER.push({
         kind: 'w', x: -21.5, z: -29.35, r: 2.3,
-        label: () => ['💌', 'Нуугдсан захидал унших'],
+        label: () => ['💌', 'Захидал унших'],
         act: () => {
             if (typeof Audio !== 'undefined' && Audio.ready && Audio.enabled) Audio.chime();
             if (typeof heartBurst === 'function') heartBurst(-21.5, 1.3, -29.35, 5);
@@ -23647,7 +23729,7 @@ function buildPhase6Locations() {
     // === 6.9 Observatory: Shooting Star + Name a Star + Stargaze together ===
     Phase6FX.shootStar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.18, 4.2, 6), new THREE.MeshBasicMaterial({ color: 0xfff6d2, transparent: true, opacity: 0 }));
     Phase6FX.shootStar.rotation.z = 1.15; Phase6FX.shootStar.visible = false; scene.add(Phase6FX.shootStar);
-    INTER.push({ kind: 'w', x: W_SPOT.scope[0] - 2.2, z: W_SPOT.scope[1] + 1.7, r: 2.3, label: () => ['✨', tongue('Хосын нэрээр од үүсгэх')], act: () => Phase6FX.createCoupleStar() });
+    INTER.push({ kind: 'w', x: W_SPOT.scope[0] - 2.2, z: W_SPOT.scope[1] + 1.7, r: 2.3, label: () => ['✨', 'Нэрээрээ од үүсгэх'], act: () => Phase6FX.createCoupleStar() });
     INTER.push({ kind: 'w', x: W_SPOT.scope[0] - 2.2, z: W_SPOT.scope[1] - 1.7, r: 2.3, label: () => ['🌌', 'Хамтдаа од харах'], act: () => RomSys.request('stargaze') });
 
     // === 6.10 Secret Garden Sanctuary (North Moon Terrace z = -16.4..-25.6) ===
@@ -26569,7 +26651,7 @@ const GazeboScene = {
 
         if (this.phase === 'speaking') {
             sub.classList.remove('hidden');
-            lbl.textContent = (this.speaker === HIM ? data.him : data.her) + ' · Сэтгэлийн үг';
+            lbl.textContent = (Gift.people().from || (this.speaker === HIM ? data.him : data.her)) + ' · Сэтгэлийн үг'; // the voice and the words are the giver's, whoever stands at the microphone
         } else {
             sub.classList.add('hidden');
         }
@@ -26597,14 +26679,14 @@ const GazeboScene = {
                 btns.push(`<button type="button" class="gz-btn gold${this.teased ? ' pulse' : ''}" data-gz="accept">${this.teased ? 'За тэгье, цэцгээ авъя!' : 'Цэцэг авах'}</button>`);
                 if (!this.teased) btns.push(`<button type="button" class="gz-btn" data-gz="tease">Болих</button>`);
             } else if (isSp) {
-                btns.push(`<span style="font:500 12px 'Cormorant Garamond', Georgia, serif;color:#f3d6a4;padding:0 10px">${tongue('Хайрт чинь цэцгийн баглааг хүлээн авч байна…')}</span>`);
+                btns.push(`<span style="font:500 14px var(--font-ui);color:#f3d6a4;padding:0 10px">${tongue('Хайрт чинь цэцгийн баглааг хүлээн авч байна…')}</span>`);
                 if (!MP.open) btns.push(`<button type="button" class="gz-btn gold" data-gz="accept">Бэлэглэх</button>`);
             }
         } else if (this.phase === 'celebrating') {
             btns.push(`<button type="button" class="gz-btn gold" data-gz="leave">Цэцгээ бариад алхах</button>`);
             if (isSp || !MP.open) btns.push(`<button type="button" class="gz-btn" data-gz="startSpeech">Дахин сонсох</button>`);
         }
-        btns.push(`<button type="button" class="gz-btn" data-gz="leave">Босох</button>`);
+        btns.push(`<button type="button" class="gz-btn" data-gz="leave">${isSp ? 'Буух' : 'Босох'}</button>`);
         bar.innerHTML = btns.join('');
     }
 };
@@ -26622,10 +26704,12 @@ function mgBg(x, W, H, top, bot) { const gr = x.createLinearGradient(0, 0, 0, H)
 function mgDot(x, X, Y, r, col) { x.fillStyle = col; x.beginPath(); x.arc(X, Y, Math.max(0.1, r), 0, TAU); x.fill(); }
 function mgSnd(n, v = 0.45, d = 0.35) { if (Audio.ctx && Audio.enabled) Audio.piano(n, Audio.ctx.currentTime + 0.01, d, v); }
 
+/** something is being played: no second game, and no advice about the phone in the middle of it */
+const gameOn = () => Boolean(MG.g || Hunt.on || SnowBuild.on || SledRide.on || TreeDeco.on || LanternSky.on || IceDraw.on || IceRhythm.on || CountSky.on || CoupleQuiz.on);
 const MG = {
     g: null, best: {}, held: {}, defs: {}, W: 1, H: 1, dpr: 1,
     get on() { return !!this.g; },
-    ask(id) { if (this.g || Hunt.on || SnowBuild.on || SledRide.on || TreeDeco.on || LanternSky.on || IceDraw.on || IceRhythm.on || CountSky.on || CoupleQuiz.on || !this.defs[id]) return; Vote.ask(id, { seed: 1 + (Math.random() * 1e9 | 0) }); },
+    ask(id) { if (!this.defs[id]) return; if (gameOn()) { showToast('Эхлээд одоогийн тоглоомоо дуусгаарай. Болих бол дээрх × дээр дарна.'); return; } Vote.ask(id, { seed: 1 + (Math.random() * 1e9 | 0) }); },
     start(id, p, initiator) {
         const D = this.defs[id]; if (!D || this.g) return;
         if (Insp.on) closeInspect(); if (Letter.on) closeLetter(); if (Dance.on) stopDance(); if (Guide.tgt) Guide.stop();
@@ -27713,9 +27797,9 @@ const SnowBuild = {
         { name: 'Толгой', r0: 0.13, rMax: 0.29, y: 1.86 }
     ],
     DECOS: [
-        ['Хамар & Нүд зүүх', 'Би хамар, нүдийг нь зүүчихье!'],
+        ['Хамар, нүд зүүх', 'Би хамар, нүдийг нь зүүчихье!'],
         ['Улаан ороолт зүүх', 'Ороолтыг нь дулаахан зүүе!'],
-        ['Малгай & Гар зүүх', 'Малгайг нь өмсгөөд дуусгая!']
+        ['Малгай, гар зүүх', 'Малгайг нь өмсгөөд дуусгая!']
     ],
     decoLabel() { return (this.DECOS[this.deco] && this.DECOS[this.deco][0]) || 'Чимэглэх'; },
     makeBallGeo() {
@@ -27823,7 +27907,7 @@ const SnowBuild = {
         $('sb-act').classList.add('hidden');
         this.updateHud();
         showToast('Цасан бөмбөг рүү алхаж түлхээд өнхрүүлэн томруул! Томрохоор нь гэрэлтэх тойрогт давхарлаарай', 4800);
-        if (!MP.open) bubble(partner === HIM ? 0 : 1, 'Би нөгөө бөмбөгийг нь өнхрүүлье!');
+        if (!MP.open) setTimeout(() => { if (this.on) bubble(partner === HIM ? 0 : 1, 'Би нөгөө бөмбөгийг нь өнхрүүлье!'); }, 5600);
         if (Audio.ready && Audio.enabled) Audio.chime();
     },
     clearMeshes() {
@@ -28643,7 +28727,7 @@ const TreeDeco = {
         $('td-act').classList.add('hidden');
         this.updateHud();
         bubble(me === HIM ? 0 : 1, 'Гацуураа хамтдаа чимэглэцгээе!');
-        setTimeout(() => { if (this.on) bubble(partner === HIM ? 0 : 1, 'Цасан дээрх гэрэлтэх бөмбөлгөөс аваад өлгөе'); }, 1500);
+        setTimeout(() => { if (this.on) bubble(partner === HIM ? 0 : 1, 'Цасан дээрх гэрэлтэх бөмбөлгөөс аваад өлгөе'); }, 4900); // once the instruction above has gone: they covered each other
         showToast('Цасан дээрх гэрэлтэх чимэглэл дээр очоод гацуурт өлгөөрэй!', 4200);
     },
     makeBauble(col) {
@@ -28746,7 +28830,7 @@ const TreeDeco = {
         fill.style.width = `${Math.round((this.hangs / this.MAX) * 100)}%`;
         const ic = window.W_IC || {};
         if (this.phase === 'done') el.innerHTML = `${ic.star || ''}<span>Алтан од гэрэлтлээ!</span>`;
-        else if (this.phase === 'star') el.innerHTML = `${ic.star || ''}<span>Одоо алтан одоо өлгөөрэй!</span>`;
+        else if (this.phase === 'star') el.innerHTML = `${ic.star || ''}<span>Чимэглэл бүрэн</span>`;
         else if (this.held.me) el.innerHTML = `${ic.tree || ''}<span>${this.hangs}/${this.MAX} · Гацуурт өлгөөрэй</span>`;
         else el.innerHTML = `${ic.tree || ''}<span>${this.hangs}/${this.MAX} · Чимэглэл аваарай</span>`;
     },
@@ -29226,7 +29310,7 @@ const ScopeView = {
         if (this.built) return; this.built = true;
         const el = document.createElement('div'); el.id = 'scope-ov';
         el.innerHTML = `<canvas id="scope-c"></canvas>
-            <div id="scope-ui" class="glass"><b>ОДНЫ ДУРАН · 48×</b><span>Хулганаар чирж тэнгэрийг ажиглаарай</span></div>
+            <div id="scope-ui" class="glass"><b>ОДНЫ ДУРАН · 48×</b><span>Чирж тэнгэрийг ажиглаарай</span></div>
             <div id="scope-bot"><button id="scope-wish" type="button">Хүсэл шивнэх</button><button id="scope-x" type="button">Гарах</button></div>`;
         document.body.append(el);
         const cv = $('scope-c');
@@ -29253,7 +29337,7 @@ const ScopeView = {
         if (Audio.ready && Audio.enabled) { Audio.piano(84, Audio.ctx.currentTime + 0.02, 0.5, 0.36); Audio.piano(91, Audio.ctx.currentTime + 0.14, 0.6, 0.34); }
         if (!this.wished) {
             this.wished = true;
-            showToast('Од харвалаа! Хүсэл шивнээрэй — «Миний хүсэл аль хэдийн биелсэн, чи энд байна »', 4800);
+            showToast('Од харвалаа! Хүсэл шивнээрэй — «Миний хүсэл аль хэдийн биелсэн, чи энд байна»', 4800);
         } else {
             showToast('Шөнө дундын одод та хоёрын хүслийг тэмдэглэлээ', 3400);
         }
@@ -29689,13 +29773,17 @@ const QUIZ_BANK = [
     { q: 'Өвлийн хүйтэнд хамт болзох хамгийн гоё төлөвлөгөө юу вэ?', o: ['Халуун какао уугаад кино үзэх', 'Цастай үдэш хөтлөлцөж алхах', 'Мөсөн дээр хамт гулгах', 'Зүгээр л хамт байвал хаана ч гоё'], her: 3 },
     { q: 'Энэ харилцаанд эцсийн шийдвэрийг хэн гаргадаг вэ?', o: ['Эмэгтэй нь (босс)', 'Эрэгтэй нь өөрөө тэгж боддог', 'Ардчилсан санал хураалт', 'Хэн нь илүү хөөрхөн нь'], her: 0 }
 ];
-const PAL_QUIZ = [
-    { q: 'Хэн нь түрүүлж мэндэлсэн бэ?', o: ['Мэдээж эрэгтэй нь', 'Эмэгтэй нь зоригтой байсан', 'Хоёулаа зэрэг', 'Хэн ч санахгүй байна'], her: 1 },
-    { q: 'Хоолны газар сонгоход хамгийн удаан боддог нь хэн бэ?', o: ['Эмэгтэй нь', 'Эрэгтэй нь', 'Хоёулаа «хамаагүй» гэдэг', 'Зөөгч нь'], her: 1 },
-    { q: 'Уулзах цагтаа хэн нь ихэвчлэн хоцордог вэ?', o: ['Эмэгтэй нь', 'Эрэгтэй нь', 'Хоёулаа ээлжилдэг', 'Түгжрэл л буруутай'], her: 3 },
-    { q: 'Өвлийн хүйтэнд хамт хийх хамгийн гоё зүйл юу вэ?', o: ['Халуун какао уугаад кино үзэх', 'Цасан бөмбөг шидэлцэх', 'Мөсөн дээр гулгах', 'Бүгдийг нь'], her: 3 },
-    { q: 'Нууцаа хамгийн сайн хадгалдаг нь хэн бэ?', o: ['Эмэгтэй нь', 'Эрэгтэй нь', 'Хоёулаа', 'Энэ асуулт өөрөө нууц'], her: 0 }
-];
+/** two friends are asked by name: who is a man or a woman is not known, and does not matter */
+const palQuiz = () => {
+    const a = data.him || 'Нэг нь', b = data.her || 'Нөгөө нь';
+    return [
+        { q: 'Хэн нь түрүүлж мэндэлсэн бэ?', o: [a, b, 'Хоёулаа зэрэг', 'Хэн ч санахгүй байна'], her: 1 },
+        { q: 'Хоолны газар сонгоход хамгийн удаан боддог нь хэн бэ?', o: [b, a, 'Хоёулаа «хамаагүй» гэдэг', 'Зөөгч нь'], her: 1 },
+        { q: 'Уулзах цагтаа хэн нь ихэвчлэн хоцордог вэ?', o: [b, a, 'Хоёулаа ээлжилдэг', 'Түгжрэл л буруутай'], her: 3 },
+        { q: 'Өвлийн хүйтэнд хамт хийх хамгийн гоё зүйл юу вэ?', o: ['Халуун какао уугаад кино үзэх', 'Цасан бөмбөг шидэлцэх', 'Мөсөн дээр гулгах', 'Бүгдийг нь'], her: 3 },
+        { q: 'Нууцаа хамгийн сайн хадгалдаг нь хэн бэ?', o: [b, a, 'Хоёулаа', 'Энэ асуулт өөрөө нууц'], her: 0 }
+    ];
+};
 const CoupleQuiz = {
     on: false, qs: [], idx: 0, score: 0, locked: false, cheerT: 0, himPick: -1, herPick: -1,
     start() {
@@ -29707,7 +29795,7 @@ const CoupleQuiz = {
         if (me.mode === 'sit') standUp(true);
         me.vel.set(0, 0, 0); partner.vel.set(0, 0, 0);
         if (Audio.ready && !Audio.enabled && soundWanted) setSound(true);
-        this.on = true; this.qs = pals() ? PAL_QUIZ : QUIZ_BANK;
+        this.on = true; this.qs = pals() ? palQuiz() : QUIZ_BANK;
         this.idx = 0; this.score = 0; this.locked = false; this.cheerT = 0; this.himPick = -1; this.herPick = -1;
         $('qz-hud').classList.remove('hidden');
         document.body.classList.add('qz-open');
@@ -29779,16 +29867,17 @@ const CoupleQuiz = {
         Tasks.hit('quiz'); Rewards.check(); wSave();
         heartBurst(W_SPOT.sign[0], 2.2, W_SPOT.sign[1], 22);
         $('qz-step').textContent = `Дууслаа · ${this.score}/${this.qs.length} зөв`;
-        $('qz-q').textContent = 'Яагаад зөвхөн эмэгтэйн сонгосон хариулт зөв байсан бэ?';
+        const mates = pals(), right = escapeHTML(data.her || 'Нөгөө нь');
+        $('qz-q').textContent = mates ? 'Яагаад зөвхөн нэг хүний хариулт зөв байсан бэ?' : 'Яагаад зөвхөн эмэгтэйн сонгосон хариулт зөв байсан бэ?';
         const box = $('qz-opts'); box.innerHTML = '';
         const card = document.createElement('div'); card.className = 'qz-joke'; card.style.gridColumn = '1 / -1';
-        card.innerHTML = '<div>Учир нь ертөнцийн алтан хуулиар <b>эмэгтэйчүүд үргэлж зөв байдаг</b> юм шүү дээ!</div>' + (me === HER ? '<div>Чи мэдээж 5/5 төгс авлаа!</div>' : `<div>${tongue('Чи хайртынхаа бодолтой')} ${this.score}/5 таарлаа — үлдсэн нь ч гэсэн түүний зөв шүү!</div>`);
+        card.innerHTML = (mates ? `<div>Учир нь энэ ордны алтан дүрмээр <b>${right} үргэлж зөв байдаг</b> юм шүү дээ!</div>` : '<div>Учир нь ертөнцийн алтан хуулиар <b>эмэгтэйчүүд үргэлж зөв байдаг</b> юм шүү дээ!</div>') + (me === HER ? '<div>Чи мэдээж 5/5 төгс авлаа!</div>' : `<div>${tongue('Чи хайртынхаа бодолтой')} ${this.score}/5 таарлаа — үлдсэн нь ч гэсэн түүний зөв шүү!</div>`);
         const doneBtn = document.createElement('button'); doneBtn.type = 'button'; doneBtn.style.cssText = 'justify-content:center;background:rgba(232,195,142,.26);border-color:#f5d491;color:#fff5e4;font-weight:700';
-        doneBtn.textContent = 'Ойлголоо, эмэгтэйчүүд үргэлж зөв';
+        doneBtn.textContent = mates ? 'Ойлголоо' : 'Ойлголоо, эмэгтэйчүүд үргэлж зөв';
         doneBtn.onclick = () => this.stop(true);
         card.append(doneBtn);
         box.append(card);
-        bubble(1, 'Эмэгтэйчүүд үргэлж зөв шүү дээ!');
+        bubble(1, mates ? 'Би үргэлж зөв шүү дээ!' : 'Эмэгтэйчүүд үргэлж зөв шүү дээ!');
     },
     tick(dt) {
         if (!this.on) return;
@@ -29838,14 +29927,17 @@ const Cocoa3D = {
         this.cleanup();
         this.on = true; this.t = 7.5;
         document.body.classList.add('cocoa-scene');
-        const mx = (HIM.root.position.x + HER.root.position.x) * 0.5;
-        const mz = (HIM.root.position.z + HER.root.position.z) * 0.5;
+        let mx = (HIM.root.position.x + HER.root.position.x) * 0.5;
+        let mz = (HIM.root.position.z + HER.root.position.z) * 0.5;
         const dM = Math.hypot(mx - W_SPOT.mcocoa[0], mz - W_SPOT.mcocoa[1]);
         const dL = Math.hypot(mx - W_SPOT.cocoa[0], mz - W_SPOT.cocoa[1]);
         const tx = dM < dL ? 28.0 : -29, tz = dM < dL ? -51.0 : -24;
+        this.stall = dM < dL ? W_SPOT.mcocoa : W_SPOT.cocoa;
+        const fx = tx - this.stall[0], fz = tz - this.stall[1], fl = Math.hypot(fx, fz);
+        // ordered from behind the stall: they step round to its front, or its wall would stand before the camera
+        if (!MP.open && (mx - this.stall[0]) * fx + (mz - this.stall[1]) * fz < fl) { mx = this.stall[0] + fx / fl * 1.9; mz = this.stall[1] + fz / fl * 1.9; }
         const dx = tx - mx, dz = tz - mz, dl = Math.hypot(dx, dz) || 1;
         this.cx = mx; this.cz = mz; this.ox = dx / dl; this.oz = dz / dl;
-        this.stall = dM < dL ? W_SPOT.mcocoa : W_SPOT.cocoa;
         if(!MP.open){
             for (const [A,sign] of [[HIM,-1],[HER,1]]) {
                 const x=mx+sign*this.oz*.34,z=mz-sign*this.ox*.34;
@@ -30165,7 +30257,7 @@ function loop(frameTime) {
         Tour.cardT -= dt;
         if (Tour.cardT <= 0) hideStoryCard();
     }
-    if (Insp.on && Insp.wordsAt && !storyPaused && performance.now() > Insp.wordsAt) { Insp.wordsAt = 0; $('inspect').classList.remove('hush'); }
+    if (Insp.on && Insp.wordsAt && !storyPaused && performance.now() > Insp.wordsAt) { Insp.wordsAt = 0; hideStoryCard(); $('inspect').classList.remove('hush'); }
     if (Tour.on) {
         if (!Tour.paused) {
             Tour.age += dt;
@@ -30666,10 +30758,8 @@ const Phase8 = (() => {
         const prev = state.points;
         state.points = Math.min(100, state.points + act.pts);
         save(); updatePill();
-        if (!silent && !Selfie.on) showToast(`+${act.pts} ${tongue('Хайрын оноо ·')} ${tongue(act.label)} (${Math.round(state.points)}%)`, 2600);
         for (const r of REWARDS) {
             if (prev < r.pct && state.points >= r.pct) {
-                showToast(`${r.pct}% шагнал нээгдлээ: ${tongue(r.name)}!`, 4500);
                 if (typeof heartBurst === 'function') heartBurst(me.root.position.x, 2.2, me.root.position.z, 26);
                 if (typeof Audio !== 'undefined' && Audio.chime) Audio.chime();
             }
@@ -31695,7 +31785,8 @@ const Phase12Opt = (() => {
 boot().catch(e => {
     console.error(e);
     const el = $('err'); el.style.display = 'flex';
-    el.innerHTML = 'Уучлаарай, музейг ачаалах үед алдаа гарлаа.<br><small style="opacity:.6">' + escapeHTML(e && e.message || e) + '</small>';
+    el.innerHTML = '<div style="font-size:16px">Уучлаарай, музейг ачаалах үед алдаа гарлаа.<br><small style="display:block;margin-top:8px;font-size:14px;opacity:.75">' + escapeHTML(e && e.message || e) + '</small><button type="button" style="margin-top:20px;min-height:46px;padding:0 26px;border:0;border-radius:23px;background:#e8c98a;color:#2a1218;font:600 16px var(--font-ui)">Дахин нээх</button></div>';
+    el.querySelector('button').onclick = () => location.reload();
 });
 
 })();

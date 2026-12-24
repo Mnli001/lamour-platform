@@ -71,17 +71,19 @@ function createMuseumHost(tier, embedded) {
       if (!isGiftSlug(slug)) throw new Error("Бэлгийн холбоосын хаяг буруу байна.");
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
-      let data;
+      let data, busy = false;
       try {
         const response = await fetch("/api/museum?slug=" + encodeURIComponent(slug), {
           headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal
         });
         if (response.ok) data = await response.json();
+        else busy = response.status !== 404; // the gift is there, only the site cannot give it just now
       } catch {
         throw new Error("Музейтэй холбогдож чадсангүй. Холболтоо шалгаад дахин нээгээрэй.");
       } finally {
         clearTimeout(timer);
       }
+      if (busy) throw new Error("Бэлэг чинь байгаа, гэхдээ сайт яг одоо хариулж чадсангүй. Хэдэн минутын дараа дахин нээгээрэй.");
       if (!matchesMuseumContract(data) || data.slug !== slug || data.tier !== tier) {
         throw new Error("Энэ холбоосоор нээгдэх музей олдсонгүй.");
       }

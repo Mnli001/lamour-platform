@@ -18,6 +18,7 @@ import {
 import { canSimulatePayments, startPaymentAttempt, verifyWirePaymentAndPublish, WireError } from "@/lib/wire";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { BodyError, bodyErrorResponse, readJson } from "@/lib/http";
+import { promoActive, upgradePrice } from "@/lib/promo";
 import { RENEW_PRICES_MNT } from "@/lib/site";
 import { logError } from "@/lib/ops";
 import { chargeMnt } from "@/lib/test-price";
@@ -82,8 +83,9 @@ export async function POST(req: Request) {
       }
       const { tier, slug } = draft;
       // Already paid for this tier: a second payment would charge the customer twice and restart the
-      // storage period. (A different tier is an upgrade and is paid normally.)
-      if (published && published.tier === tier) {
+      // storage period. A tier below the paid one would take away what was bought. (A tier above it is paid normally;
+      // the pages offer it for the difference, see create_upgrade.)
+      if (published && published.tier >= tier) {
         return NextResponse.json({ error: "Энэ музейн төлбөр аль хэдийн төлөгдсөн байна.", published: true, slug: published.slug }, { status: 409 });
       }
       const baseMnt = chargeMnt(PRICES_MNT[tier]);
@@ -136,6 +138,26 @@ export async function POST(req: Request) {
         ok: true, ...checkout, amountMnt, tier, slug, couponCode: appliedCouponCode,
         isWire: Boolean(checkout.qrText), canSimulate: canSimulatePayments(),
       });
+    }
+
+    // 1b. TURN A PAID 1D OR 2D GIFT INTO A PALACE. Its owner pays the difference; the link, photos and words stay.
+    if (action === "create_upgrade") {
+      if (await isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      const { museumId, editToken } = body as { museumId?: string; editToken?: string };
+      const [record, published] = typeof museumId === "string" && museumId ? await Promise.all([getMuseumRecord(museumId), getPublishedInfo(museumId)]) : [null, null];
+      if (!museumId || !record || !tokenMatches(record.tokenHash, editToken)) {
+        return NextResponse.json({ error: "Музей олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
+      }
+      if (!published) return NextResponse.json({ error: "Энэ бэлэг хараахан төлөгдөөгүй байна. Загвараа шууд 3D болгоод төлөөрэй." }, { status: 400 });
+      if (published.tier === "3d") return NextResponse.json({ ok: true, alreadyPaid: true, slug: published.slug, tier: "3d" });
+      const status = await getPublishedStatus(published.slug);
+      if (!status || status.closed) return NextResponse.json({ error: "Энэ музейн хугацаа дууссан байна. Эхлээд хугацааг нь сунгаарай." }, { status: 409 });
+      const amountMnt = chargeMnt(upgradePrice(published.tier, promoActive()));
+      const checkout = await startPaymentAttempt({
+        museumId, tier: "3d", kind: "publish", amountMnt, slug: published.slug, appUrl: appUrl(req),
+        description: `L'AMOUR 3D болгох (одоо ${published.tier.toUpperCase()}) - ${published.slug}`,
+      });
+      return NextResponse.json({ ok: true, ...checkout, amountMnt, tier: "3d", slug: published.slug, canSimulate: canSimulatePayments() });
     }
 
     // 2. RENEW a published museum (open or closed). Anyone with the gift link may pay; it only extends.

@@ -7,8 +7,8 @@ import FeedbackForm from "./FeedbackForm";
 /** Pages that are a gift, a game or the owner's own: nobody is asked there. */
 const SILENT = /^\/(s|admin|naiz\/[^/]+)(\/|$)/;
 
-/** The studio and the free demo have bars of their own at the edges, the way to pay among them: they open the window from a menu. */
-const OWN_WAY = /^\/(create|demo)(\/|$)/;
+/** A page for paying has only that on it. The studio and the free demo have bars of their own at the edges, the way to pay among them: they open the window from a menu. */
+const OWN_WAY = /^\/(create|demo|renew)(\/|$)/;
 
 export const openFeedback = () => window.dispatchEvent(new Event("lamour-feedback"));
 
@@ -18,15 +18,28 @@ export default function Feedback() {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const home = path === "/";
 
   // the first screen of the home page stays as it is composed; the button comes with the first scroll
   useEffect(() => {
     if (!home) { setShown(true); return; }
-    const look = () => setShown(window.scrollY > window.innerHeight * 0.8);
+    // and it steps aside while something that can be pressed passes under it
+    const look = () => {
+      const spot = button.current?.getBoundingClientRect();
+      const taken = spot && [...document.querySelectorAll("a, button, summary, input")].some((el) => {
+        if (el === button.current || el.closest("dialog, [inert]")) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.bottom > spot.top && r.top < spot.bottom && r.right > spot.left && r.left < spot.right;
+      });
+      setShown(window.scrollY > window.innerHeight * 0.8 && !taken);
+    };
     look();
-    window.addEventListener("scroll", look, { passive: true });
-    return () => window.removeEventListener("scroll", look);
+    // what rises into place as it comes into view is looked at once more when it has settled
+    let settled: ReturnType<typeof setTimeout>;
+    const onScroll = () => { look(); clearTimeout(settled); settled = setTimeout(look, 500); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { clearTimeout(settled); window.removeEventListener("scroll", onScroll); };
   }, [home]);
 
   useEffect(() => {
@@ -43,6 +56,7 @@ export default function Feedback() {
   return (
     <>
       {!OWN_WAY.test(path) && <button
+        ref={button}
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Санал хүсэлт бичих"

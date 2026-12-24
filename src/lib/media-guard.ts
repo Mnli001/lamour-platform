@@ -114,6 +114,12 @@ function secret(): string {
   return "lamour-development-media-secret-not-for-production";
 }
 const mac = (data: string) => createHmac("sha256", secret()).update(data).digest("hex");
+/**
+ * The friends' room of a 3D gift: always the same letters for the same gift, and nobody can work them out from its address,
+ * nor the address from them. The address opens the letter; this one opens only the room.
+ */
+const ROOM_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const giftRoomCode = (slug: string) => [...createHmac("sha256", secret()).update(`room:${slug}`).digest().subarray(0, 8)].map(b => ROOM_LETTERS[b % 32]).join("");
 function same(a: string, b: string): boolean {
   const x = createHash("sha256").update(a).digest(), y = createHash("sha256").update(b).digest();
   return timingSafeEqual(x, y);

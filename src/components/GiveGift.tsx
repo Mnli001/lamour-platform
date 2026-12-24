@@ -4,7 +4,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { giftMarks } from "@/lib/feel.mjs";
 import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
+import type { Tier } from "@/lib/schema";
 import ClosedRow from "./ClosedRow";
+import Upgrade3D from "./Upgrade3D";
 
 // the card and its QR library load only when somebody wants a card
 // Without its own place to wait, the whole evening would hide while the card loads, and then begin again.
@@ -48,14 +50,18 @@ async function copyText(text: string): Promise<boolean> {
  * The gift is paid for and nobody knows yet: how to hand it over, one way at a time, and the private link for changing it.
  * `delay` holds the words back for the seconds the lights need; that the money arrived is said at once.
  */
-export default function GiveGift({ slug, him, her, start, email, editUrl, delay = 0 }: {
+export default function GiveGift({ slug, tier, him, her, start, email, editUrl, owner, onUpgraded, delay = 0 }: {
   slug: string;
+  tier: Tier;
   him: string;
   her: string;
   start?: string;
   email?: string;
   /** Private link that reopens this museum in the studio. */
   editUrl?: string;
+  /** lets a 1D or 2D gift become a palace from here */
+  owner?: { museumId: string; editToken: string };
+  onUpgraded?: () => void;
   delay?: number;
 }) {
   const [origin, setOrigin] = useState("");
@@ -91,7 +97,7 @@ export default function GiveGift({ slug, him, her, start, email, editUrl, delay 
       <div className="text-center">
         <p role="status" className="text-[0.9375rem] text-gilt-hi [overflow-wrap:anywhere] [text-shadow:0_1px_10px_rgba(10,3,6,0.9)]">
           Төлбөр орлоо.
-          {cleanEmail && <span className="block text-sm text-blush">Холбоосыг и-мэйлээр бас явуулсан: {cleanEmail}</span>}
+          {cleanEmail && <span className="block text-sm text-blush">Холбоосыг и-мэйлээр бас явуулна: {cleanEmail}</span>}
         </p>
         <h2 style={after(0)} className="rise-in mt-3 font-display text-[2.625rem] font-medium leading-none text-ivory sm:text-6xl">Бэлэг бэлэн боллоо.</h2>
         <p style={after(0.5)} className="rise-in mt-3 text-[1.0625rem] text-blush">Одоохондоо хэн ч мэдэхгүй байгаа.</p>
@@ -129,6 +135,18 @@ export default function GiveGift({ slug, him, her, start, email, editUrl, delay 
             </button>
           </span>
         </div>
+
+        {tier === "3d" ? (
+          <section aria-label="Найзуудаа урих" className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-black/30 px-5 py-4">
+            <div className="min-w-0 flex-1 basis-56">
+              <h3 className="text-[0.9375rem] text-ivory">Тавуулаа орох</h3>
+              <p className="mt-1 text-sm leading-relaxed text-blush">Энэ ордонд тав хүртэл хүн хамт орж тоглоно. Үнэд нь багтсан.</p>
+            </div>
+            <a href={`/naiz?gift=${slug}`} target="_blank" rel="noopener" className="btn btn-line px-6 text-sm">Найзуудаа урих</a>
+          </section>
+        ) : (
+          owner?.editToken && onUpgraded && <Upgrade3D from={tier} {...owner} onDone={onUpgraded} />
+        )}
 
         {editUrl && (
           <section aria-label="Засах холбоос" className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-black/30 px-5 py-4">

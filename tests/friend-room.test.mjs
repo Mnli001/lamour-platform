@@ -2,7 +2,7 @@
 // seat over a dropped line, and nothing of the room outlives it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { appModule, cleanEnv } from "./helpers/app-modules.mjs";
@@ -11,13 +11,15 @@ const dir = mkdtempSync(path.join(tmpdir(), "lamour-room-"));
 cleanEnv({ LAMOUR_DATA_DIR: dir, LAMOUR_STORAGE: "json" });
 const api = await appModule("src/app/api/room/route.ts");
 const rooms = globalThis.__lamourFriendRooms;
-const clear = () => { for (const r of rooms.values()) { if (r.timer) clearInterval(r.timer); for (const s of r.seats) s.line?.close(); } rooms.clear(); };
+const over = globalThis.__lamourTrialsOver;
+const clear = () => { over.clear(); for (const r of rooms.values()) { if (r.timer) clearInterval(r.timer); for (const s of r.seats) s.line?.close(); } rooms.clear(); };
 test.afterEach(clear);
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 
 const wait = (ms = 5) => new Promise(r => setTimeout(r, ms));
 let n = 0;
 const freshIp = () => `10.6.${n >> 8}.${n++ & 255}`;
+const about = async room => (await api.GET(new Request(`http://localhost/api/room?room=${room}&about=1`, { headers: { "x-real-ip": freshIp() } }))).json();
 const LOOK = { skin: 1, hair: 2, style: 3, wear: 4 };
 async function connect(room, cid, ip = freshIp()) {
   const ac = new AbortController();
@@ -224,7 +226,10 @@ test("the palace asks only for gestures the room knows, and a gesture without an
   const weight = Function("smooth", `return { ${/^ {4}(weight\(A\) \{.*\})/m.exec(page)[1]} }.weight`)((a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); });
   assert.equal(weight({ pact: { t: 5, end: Infinity } }), 1);
   assert.equal(weight({ pact: { t: 3, end: 3 } }), 0);
-  assert.match(page, /if \(ROOM_CODE\) \{[^\n]*return; \} \/\/ nothing is read from this device/);
+  // nothing is read from this device: a room returns before the page looks for a draft
+  const load = page.slice(page.indexOf("async function loadData()"), page.indexOf("const incoming = await host.initial();"));
+  assert.match(load, /if \(ROOM_CODE\) \{[\s\S]*\n {8}return;\n {4}\}\s*$/);
+  assert.doesNotMatch(load, /localStorage|indexedDB|IDB/);
 });
 
 test("friends walk the whole palace, read only the room's own messages, and hear a line that is alive", async () => {
@@ -237,4 +242,44 @@ test("friends walk the whole palace, read only the room's own messages, and hear
   // a comment never reaches the page, so the sign of life has to be a message, and an often enough one
   const every = Number(/send\("data: \[\]\\n\\n"\), ([\d_]+)\)/.exec(route)[1].replaceAll("_", "")), patience = Number(/this\.heard > (\d+)/.exec(party)[1]);
   assert.ok(patience > every * 2);
+});
+
+test("a free room is a trial: the time runs from the second friend, everybody is told, and the same link does not begin again", async t => {
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const a = await friend("AAAABBBB", 1);
+  assert.deepEqual(await about("AAAABBBB"), { gift: null, minutes: 15 });
+  t.mock.timers.setTime(now + 30 * 60_000); // waiting for the others costs nothing
+  await wait(220);
+  assert.equal(a.err, null);
+  const b = await friend("AAAABBBB", 2);
+  assert.deepEqual(a.all("trial"), [{ left: 15 * 60_000 }]);
+  t.mock.timers.setTime(now + 40 * 60_000);
+  assert.equal((await connect("AAAABBBB", "friendnumber3")).ready.left, 5 * 60_000, "whoever comes later sees what is left");
+  t.mock.timers.setTime(now + 45 * 60_000);
+  await wait(260);
+  assert.equal(a.err, "trial-over"); assert.equal(b.err, "trial-over"); assert.equal(rooms.size, 0);
+  assert.equal((await connect("AAAABBBB", "friendnumber1")).err, "trial-over");
+  assert.equal((await connect("AAAACCCC", "friendnumber1")).err, null, "another room is another trial");
+});
+
+test("the room of a 3D gift: its photographs and names, no end, and nothing that leads to the letter", async t => {
+  const { roomOfGift } = await appModule("src/lib/gift-room.ts"), { giftRoomCode } = await appModule("src/lib/media-guard.ts");
+  const at = new Date().toISOString(), gift = (slug, tier, more = {}) => [slug, { slug, museum_id: `m_${slug}`, invoice_id: `i_${slug}`, tier, payment_state: "paid", published_at: at, ...more, config: { v: 2, id: `m_${slug}`, tier, slug, him: "Бат", her: "Сараа", start: "", letter: "НУУЦ ЗАХИДАЛ", speechAudio: "/api/media/voice.webm", bgMusic: "/api/media/song.mp3", creatorRole: "him", giftMode: true, look: { skinHim: 0, skinHer: 0, hairHim: 0, hairHer: 0, dress: 0, suit: 0 },
+    frames: Array.from({ length: 12 }, (_, i) => i ? { title: "", date: "", desc: "", mediaType: null, mediaUrl: "" } : { title: "Анхны өдөр", date: "", desc: "тайлбар", mediaType: "image", mediaUrl: "/api/media/one.jpg" }), sculpt: Array.from({ length: 3 }, () => ({ title: "", sub: "", desc: "" })) } }];
+  mkdirSync(path.join(dir, ".lamour-data"), { recursive: true });
+  writeFileSync(path.join(dir, ".lamour-data", "db.json"), JSON.stringify({ museums: {}, invoices: {}, published: Object.fromEntries([gift("bat-saraa", "3d"), gift("two-d", "2d"), gift("gone", "3d", { published_at: "2020-01-01T00:00:00.000Z" })]) }));
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: now + 6_000 }); // the list of gifts is read again after five seconds
+  const code = giftRoomCode("bat-saraa");
+  assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/); assert.notEqual(code, giftRoomCode("bat-sara")); assert.equal(roomOfGift("bat-saraa"), code);
+  const seen = await about(code);
+  assert.equal(seen.minutes, 0); assert.equal(seen.gift.names, "Бат & Сараа");
+  assert.match(seen.gift.frames[0].url, /^\/api\/media\/one\.jpg\?/); assert.equal(seen.gift.frames[0].title, "Анхны өдөр"); assert.equal(seen.gift.frames[1], null);
+  for (const hidden of ["НУУЦ", "voice.webm", "song.mp3", "bat-saraa", "m_bat"]) assert.ok(!JSON.stringify(seen).includes(hidden), hidden);
+  for (const slug of ["two-d", "gone"]) assert.equal((await about(giftRoomCode(slug))).gift, null, slug);
+  const a = await friend(code, 1); await friend(code, 2);
+  t.mock.timers.setTime(now + 50 * 60_000);
+  await say(a, { t: "chat", text: "энд байна" }); await wait(260);
+  assert.equal(a.err, null); assert.deepEqual(a.all("trial"), []); assert.equal(a.ready.left, undefined);
 });

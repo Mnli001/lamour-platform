@@ -321,7 +321,7 @@ export async function notifyCustomerEmail(p: {
   const contact = await getMuseumContact(p.museumId);
   if (!contact?.email || !isValidEmail(contact.email)) return;
 
-  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-platform-production.up.railway.app").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com").replace(/\/$/, "");
   const giftUrl = `${baseUrl}/s/${encodeURIComponent(p.slug)}`;
   const renewUrl = `${baseUrl}/renew/${encodeURIComponent(p.slug)}`;
   const token = p.kind === "publish" ? (p.editToken || consumeEditToken(p.museumId)) : null;
@@ -401,7 +401,7 @@ export async function sendBroadcastEmail(opts: {
   let failed = 0;
   let lastError: string | undefined;
 
-  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-platform-production.up.railway.app").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com").replace(/\/$/, "");
   const paragraphs = opts.message
     .trim()
     .split(/\n{2,}/)

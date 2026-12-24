@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import RoomFrame from "./RoomFrame";
 import Link from "next/link";
 import { NightMessage } from "@/components/NightPalace";
 import { ROOM_CODE_RE } from "@/lib/friend-room";
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace(/\/$/, "");
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com").replace(/\/$/, "");
 const title = "Найзууд чинь хүлээж байна";
 const description = "Дараад нэрээ бичээд л ороод ир. Хамт алхаж, бүжиглэж, зургаа авахуулъя.";
 const image = { url: `${APP_URL}/hero/gift-night.jpg`, width: 1200, height: 630, alt: "Цастай шөнийн ордон" };
@@ -27,7 +28,7 @@ export default async function FriendsRoom({ params }: { params: Promise<{ code: 
   }
   return (
     <main className="fixed inset-0 bg-night">
-      <iframe src={`/templates/3d.html?room=${code}`} title="Найзуудын өрөө" allow="fullscreen; clipboard-write; web-share" className="h-full w-full border-0" />
+      <RoomFrame code={code} />
     </main>
   );
 }

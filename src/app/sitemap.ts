@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace(/\/$/, "");
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com").replace(/\/$/, "");
 
 // Only public pages; gifts (/s/*) are private and stay out (see robots.ts).
 export default function sitemap(): MetadataRoute.Sitemap {

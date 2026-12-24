@@ -121,6 +121,9 @@ export async function getSettledPaymentAttempt(providerInvoiceId: string): Promi
         : await q.eq("invoice_id", inv.id).maybeSingle();
       if (pubErr) dbError(pubErr);
       if (pub?.slug) return { state: "paid", slug: pub.slug, museumId: inv.museum_id, tier: inv.tier as Tier };
+      // paid once, and the gift has become a palace since: that stands, this payment is not carried out again
+      const now = await publishedNow(inv.museum_id);
+      if (now) return { state: "paid", slug: now.slug, museumId: inv.museum_id, tier: now.tier };
     }
     return null;
   }
@@ -133,10 +136,28 @@ export async function getSettledPaymentAttempt(providerInvoiceId: string): Promi
     const pub = inv.kind === "renew"
       ? Object.values(store.published).find(p => p.museum_id === inv.museum_id)
       : Object.values(store.published).find(p => p.invoice_id === inv.id);
-    if (pub) return { state: "paid", slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
+    if (pub) return { state: "paid", slug: pub.slug, museumId: inv.museum_id, tier: pub.tier };
+    const now = await publishedNow(inv.museum_id);
+    if (now) return { state: "paid", slug: now.slug, museumId: inv.museum_id, tier: now.tier };
   }
   return null;
 }
+
+/** What the museum is now, whichever payment made it so. */
+async function publishedNow(museumId: string): Promise<{ slug: string; tier: Tier; published_at: string; paid_until?: string | null } | null> {
+  const sb = getSupabase();
+  if (sb) {
+    const { data, error } = await sb.from("published_museums").select("slug, tier, published_at, paid_until").eq("museum_id", museumId).maybeSingle();
+    if (error) dbError(error);
+    return data as { slug: string; tier: Tier; published_at: string; paid_until?: string | null } | null;
+  }
+  const { getLocalStore } = await import("./json-store");
+  return Object.values((await getLocalStore()).published).find(p => p.museum_id === museumId) ?? null;
+}
+
+/** An upgrade starts a new period; one already paid for longer than that is kept. */
+const longerUntil = (before: { published_at: string; paid_until?: string | null } | null | undefined) =>
+  before?.paid_until && Date.parse(before.paid_until) > Date.now() + STORAGE_DAYS * 86_400_000 ? before.paid_until : undefined;
 
 function assertPublishable(params: { draft: MuseumData | undefined; slug: string | null | undefined }) {
   const { draft, slug } = params;
@@ -176,6 +197,8 @@ export async function confirmQPayPaymentAndPublish(params: {
 
   const sb = getSupabase();
   if (sb) {
+    const { data: opened } = await sb.from("qpay_invoices").select("museum_id, kind, state").eq("provider_invoice_id", providerInvoiceId).maybeSingle();
+    const keep = opened && opened.kind !== "renew" && opened.state === "pending" ? longerUntil(await publishedNow(opened.museum_id)) : undefined;
     // One transaction with row locks: see confirm_payment() in supabase/schema.sql.
     const { data, error } = await sb.rpc("confirm_payment", {
       p_provider_invoice_id: providerInvoiceId,
@@ -186,6 +209,10 @@ export async function confirmQPayPaymentAndPublish(params: {
     });
     if (error) throw CONFIRM_ERRORS[error.message] ? new PaymentRefusal(CONFIRM_ERRORS[error.message]) : new Error(error.message);
     const row = Array.isArray(data) ? data[0] : data;
+    if (keep) {
+      const { error: late } = await sb.from("published_museums").update({ paid_until: keep }).eq("museum_id", row.museum_id).is("paid_until", null);
+      if (late) dbError(late);
+    }
     return { slug: row.slug, museumId: row.museum_id, tier: row.tier };
   }
 
@@ -224,7 +251,9 @@ export async function confirmQPayPaymentAndPublish(params: {
 
     if (inv.state === "paid") {
       const pub = Object.values(store.published).find(p => p.invoice_id === inv.id);
-      if (pub) return { slug: pub.slug, museumId: inv.museum_id, tier: inv.tier };
+      if (pub) return { slug: pub.slug, museumId: inv.museum_id, tier: pub.tier };
+      const later = Object.values(store.published).find(p => p.museum_id === inv.museum_id);
+      if (later) return { slug: later.slug, museumId: inv.museum_id, tier: later.tier };
     }
 
     const mus = store.museums[inv.museum_id];
@@ -242,18 +271,23 @@ export async function confirmQPayPaymentAndPublish(params: {
       }
     }
 
+    const before = store.published[mus.slug];
+    const until = longerUntil(before);
+    // two payments were open and the cheaper one came last: the finer version stays ("1d" < "2d" < "3d")
+    const tier = before && before.tier > inv.tier ? before.tier : inv.tier;
     store.published[mus.slug] = {
       slug: mus.slug,
       museum_id: mus.id,
       invoice_id: inv.id,
-      tier: inv.tier,
+      tier,
       payment_state: "paid",
-      // Always force tier to the paid invoice tier so a mid-checkout draft edit never strands a paid customer or grants a higher tier.
-      config: { ...mus.draft, tier: inv.tier, giftMode: true, slug: mus.slug },
+      // Always force the paid tier so a mid-checkout draft edit never strands a paid customer or grants a higher tier.
+      config: { ...mus.draft, tier, giftMode: true, slug: mus.slug },
       published_at: now,
+      ...(until ? { paid_until: until } : {}),
     };
 
     await saveLocalStore(store);
-    return { slug: mus.slug, museumId: mus.id, tier: inv.tier };
+    return { slug: mus.slug, museumId: mus.id, tier };
   });
 }

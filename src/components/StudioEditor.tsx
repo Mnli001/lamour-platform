@@ -214,7 +214,7 @@ export default function StudioEditor({
             </p>
           )}
 
-          {step === 1 && <TierStep draft={draft} setDraft={setDraft} isPublished={isPublished} onNext={() => setStep(2)} onStartOver={startOver} />}
+          {step === 1 && <TierStep draft={draft} setDraft={setDraft} editToken={editToken} isPublished={isPublished} onNext={() => setStep(2)} onStartOver={startOver} />}
 
           {step === 2 && (
             <div className="space-y-6">

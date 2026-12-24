@@ -29,9 +29,9 @@ import { useNotice } from "./studio/useNotice";
 import TryPhotos from "./TryPhotos";
 
 const LINES: Record<Tier, string> = {
-  "1d": "Гүйлгэхэд нэг нэгээрээ гэрэлтэнэ",
-  "2d": "Зургуудынхаа дундуур хөтлөлцөнө",
-  "3d": "Хамт алхаж, вальс эргэнэ",
+  "1d": "Нэг утаснаас гүйлгэж үзнэ",
+  "2d": "Хоёр утаснаас хоёулаа орно",
+  "3d": "Тав хүртэл хүн орж, хамт алхана",
 };
 
 /** How far their world is lit: each answer turns on more of it. */

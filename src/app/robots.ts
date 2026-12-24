@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn").replace(/\/$/, "");
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com").replace(/\/$/, "");
 
 // Gifts and the editor are private; only the landing and terms pages belong in search.
 export default function robots(): MetadataRoute.Robots {

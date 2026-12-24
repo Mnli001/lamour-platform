@@ -283,7 +283,7 @@ main { position: relative; z-index: 2; }
   #room-rotunda > .fairy-garland { top: 74px; }
   #room-rotunda .room-header { padding-top: 120px; min-height: 68vh; min-height: 68svh; }
 }
-@media (max-height: 640px) { #room-rotunda .room-header { padding-top: 116px; } }
+@media (max-height: 700px) { #room-rotunda .room-header { padding-top: 116px; } }
 @media (max-height: 480px) { .room-header .year { font-size: 104px; } .room-header .season { font-size: 34px; } }
 #room-north .room-header { min-height: 32vh; min-height: 32svh; }
 .room-header > :is(p, h2, a) { margin: 0; opacity: 0; transition: opacity 1.2s ease 0.3s; }
@@ -477,7 +477,7 @@ main { position: relative; z-index: 2; }
 .mood-btn.active { color: var(--gold2); text-shadow: 0 0 16px rgba(255, 196, 110, 0.65); }
 
 .lantern-page { position: relative; margin-top: 40px; height: 84vh; height: 84svh; min-height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; text-align: center; background: linear-gradient(var(--wall), #08061c 22%, var(--night) 48%, #15102f 78%, #2a1430 92%); }
-#room-west { padding-bottom: 0; }
+#room-west, #room-north { padding-bottom: 0; }
 .lantern-page::before { inset: 6% 0 12%; }
 .lantern { position: relative; z-index: 2; width: 150px; height: 175px; }
 .lantern canvas { width: 150px; height: 175px; display: block; transform-origin: 50% 0; animation: sway 5.6s ease-in-out infinite alternate; }
@@ -654,7 +654,9 @@ body:is(.reading, .ending) #ambient-canvas { opacity: 0; }
 #snap-modal.on { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(56px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
 #snap-preview { position: relative; min-height: 0; display: flex; }
 #snap-preview img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; display: block; border-radius: 10px; box-shadow: 0 0 70px rgba(255, 196, 118, 0.14); }
-#snap-save { position: relative; flex: none; }
+#snap-save, #snap-note { position: relative; flex: none; }
+#snap-preview img { -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
+#snap-note { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(248, 236, 220, 0.78); }
 
 /* Editor Drawer */
 .cb { width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, 0.07); flex: none; display: inline-flex; align-items: center; justify-content: center; color: #2a1b20; font-size: 15px; }
@@ -881,6 +883,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       </div>
       <canvas id="finale-sky" aria-hidden="true"></canvas>
       <div class="footer-credit">
+        <button id="btn-to-letter" type="button" hidden>Захидлаа нээх</button>
         <button id="btn-light-again" type="button" hidden>Дахин үзэх</button>
         <a href="/try?tier=1d" target="_top">L'AMOUR · Өөрсдийнхөө музейг хийх</a>
         <span>Хөгжим: Эрик Сати, «Гимнопеди №1»</span>
@@ -919,6 +922,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
   <button type="button" class="i-btn" id="snap-close" aria-label="Хаах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500l13 13m0-13l-13 13"/></svg></button>
   <div id="snap-preview"></div>
   <button type="button" class="gold-pill" id="snap-save">Хадгалах</button>
+  <p id="snap-note" role="status" hidden>Зураг дээр удаан дараад хадгалаарай.</p>
 </div>
 
 <!-- Curator Editor Drawer -->
@@ -2305,17 +2309,19 @@ function createMuseumHost(tier, embedded) {
       if (!isGiftSlug(slug)) throw new Error("Бэлгийн холбоосын хаяг буруу байна.");
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
-      let data;
+      let data, busy = false;
       try {
         const response = await fetch("/api/museum?slug=" + encodeURIComponent(slug), {
           headers: { Accept: "application/json" }, cache: "no-store", signal: controller.signal
         });
         if (response.ok) data = await response.json();
+        else busy = response.status !== 404; // the gift is there, only the site cannot give it just now
       } catch {
         throw new Error("Музейтэй холбогдож чадсангүй. Холболтоо шалгаад дахин нээгээрэй.");
       } finally {
         clearTimeout(timer);
       }
+      if (busy) throw new Error("Бэлэг чинь байгаа, гэхдээ сайт яг одоо хариулж чадсангүй. Хэдэн минутын дараа дахин нээгээрэй.");
       if (!matchesMuseumContract(data) || data.slug !== slug || data.tier !== tier) {
         throw new Error("Энэ холбоосоор нээгдэх музей олдсонгүй.");
       }
@@ -2980,8 +2986,8 @@ function renderNewYearRituals() {
     line.style.opacity = '0';
     setTimeout(() => { line.className = 'wish'; line.textContent = tongue(NYRituals.globeMessages[NYRituals.globeMsgIdx]); line.style.opacity = ''; }, CALM ? 0 : 600);
   });
-  hangPiece(2, 'toast', 'Хундага тулгах', arrived ? `<h3>${year} он гарлаа</h3><p>Энэ жилийн өдөр бүрийг хамтдаа</p>` : `<p>${year} он хүртэл</p><p class="count" id="ny-days">${nightsLeft()}</p><p>хоног</p>`, () => {
-    NYRituals.toastClink = 1;
+  hangPiece(2, 'toast', 'Хундага тулгах', arrived ? `<h3>${year} он гарлаа</h3><p>Энэ жилийн өдөр бүрийг хамтдаа</p>` : `<p>${year} он хүртэл</p><p class="count" id="ny-days">${nightsLeft()}</p><p>хоног</p><p class="once">Хундагуудыг хүрээд тулгаарай</p>`, scene => {
+    NYRituals.toastClink = 1; scene.classList.add('warm');
     setTimeout(() => { Piano.chime(true); launchFireworks(2); }, 420);
   });
 }
@@ -3327,7 +3333,7 @@ document.addEventListener('visibilitychange', () => Piano.updateGain());
 
 /* The sound belongs to the visitor: once it was switched off by hand, or the last light has ended in silence,
    nothing but a hand brings it back. */
-let soundOff = false;
+let soundOff = false, handOff = false; // handOff: the visitor's own hand did it
 function wakeSound() {
   if (soundOff) return;
   if (!Piano.on) Piano.setOn(true);
@@ -3392,7 +3398,7 @@ const Mood = {
   set(m) {
     this.cur = m;
     document.querySelectorAll('.mood-btn').forEach(b => { const on = b.dataset.mood === m; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
-    soundOff = false; if (!Piano.on) Piano.setOn(true);
+    soundOff = handOff = false; if (!Piano.on) Piano.setOn(true);
     if (m === 'piano') this.stopNoise(); else this.startNoise(m);
   }
 };
@@ -3530,6 +3536,7 @@ function openAlbumLights() {
   document.querySelectorAll('.exhibit-card:not(.lit)').forEach(watchLamp);
   document.querySelectorAll('.room-header').forEach(h => timeObs.observe(h));
   document.querySelectorAll('.frame-viewport video').forEach(v => { filmObs.unobserve(v); filmObs.observe(v); });
+  finaleObs.unobserve($('finale')); finaleObs.observe($('finale')); // an album without photos and a letter opens right at its end
 }
 
 /* A film is fetched only when the visitor is close to it, and plays only while it is on the screen. */
@@ -3777,6 +3784,7 @@ function updateRooms() {
   let open = 0;
   const walk = RECIPIENT && !marks.has(hasLetter() ? 'letter' : 'ended');
   document.body.classList.toggle('first-walk', walk);
+  $('btn-to-letter').hidden = !(walk && hasLetter()); // whoever walks past the sealed letter finds the way back: everything else waits behind it
   ROOMS.forEach((room, r) => {
     const sec = $('room-' + room), has = EXHIBITS.some(e => e.room === room);
     sec.classList.toggle('bare', !has);
@@ -4057,7 +4065,7 @@ async function generateKeepsake() {
   const names = coupleNames(), pair = names.split(' & '), days = dayCount(data.start), dated = days !== null;
   const sizeFor = rows => { g.font = `600 100px ${SERIF}`; return Math.min(150, 900 / Math.max(...rows.map(r => g.measureText(r).width)) * 100); };
   const rows = sizeFor([names]) < 92 && pair.length === 2 ? [pair[0] + ' &', pair[1]] : [names], px = sizeFor(rows), row = px * 0.98;
-  const top = shot ? 356 : 800;
+  const top = shot || table ? 356 : 800; // always in the sky: lower down the table is full of pictures
   g.font = `600 ${px}px ${SERIF}`; g.shadowColor = 'rgba(255,184,92,.75)'; g.shadowBlur = 38; g.fillStyle = '#ffe9bb';
   if (names) rows.forEach((r, i) => g.fillText(r, 540, top + px * 0.34 + (i - (rows.length - 1) / 2) * row));
   g.shadowBlur = 0; g.shadowColor = 'transparent';
@@ -4086,7 +4094,7 @@ async function generateKeepsake() {
 
   lastSnapUrl = c.toDataURL('image/png'); c.remove();
   $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Хадгалах зураг">`;
-  $('toast').classList.remove('on');
+  $('toast').classList.remove('on'); $('snap-note').hidden = true;
   showModal('snap-modal', 'snap-close');
 }
 
@@ -4455,7 +4463,7 @@ function waitForHand() {
 function startOver() {
   ['opened', 'letter', 'ended'].forEach(w => marks.remove(w));
   [visitedExhibits, litExhibits, noted].forEach(set => set.clear());
-  soundOff = false; looked = false;
+  soundOff = handOff; looked = false;
   if (Sky.fx) Sky.fx.write('');
   renderMuseum(); setLetter();
   waitForHand();
@@ -4561,8 +4569,8 @@ function lastLight() {
       onReply: RECIPIENT ? () => feel.reply({ root, to }) : undefined,
       onShown() { marks.add('ended'); host.tell('ended'); $('btn-light-again').hidden = false; },
       actions: [
-        { label: 'Зургууд руугаа буцах', onClick() { leave(); (document.querySelector('.room-section:not(.bare)') || $('museum-main')).scrollIntoView({ block: 'start', behavior: 'instant' }); } },
-        { label: 'Дахин үзэх', onClick() { soundOff = false; wakeSound(); setTimeout(play, 520); } }
+        { label: EXHIBITS.length ? 'Зургууд руугаа буцах' : 'Буцах', onClick() { leave(); (document.querySelector('.room-section:not(.bare)') || $('museum-main')).scrollIntoView({ block: 'start', behavior: 'instant' }); } },
+        { label: 'Дахин үзэх', onClick() { soundOff = handOff; wakeSound(); setTimeout(play, 520); } }
       ]
     });
   };
@@ -4574,10 +4582,11 @@ function lastLight() {
 
 /* The end of the walk: the album lies there open, the names over it, and nothing moves.
    A gift without a letter has its last light here, once, when the visitor has come to rest. */
+let finaleObs = null;
 function setupFinale() {
   const el = $('finale'), cv = $('finale-sky');
   let drawn = '', restT = 0;
-  new IntersectionObserver(([e]) => {
+  finaleObs = new IntersectionObserver(([e]) => {
     clearTimeout(restT);
     if (!albumOpen || !e.isIntersecting) return;
     fillBook(el.querySelector('.finale-view'));
@@ -4587,7 +4596,8 @@ function setupFinale() {
       if (cv.getContext('2d')) try { createStarNames(cv, { font: STAR_FONT, reduced: true, centerY: NO_PLATE() ? 0.34 : low ? 0.3 : phone ? 0.21 : 0.2, maxSize: low ? 60 : phone ? Math.min(72, window.innerWidth * 0.18) : 120 }).write(drawn); } catch (err) { /* the picture is enough */ }
     }
     if (e.intersectionRatio >= 0.6 && RECIPIENT && !hasLetter() && !marks.has('ended')) restT = setTimeout(lastLight, 700);
-  }, { root: OWN_VIEW, threshold: [0.05, 0.3, 0.6] }).observe(el);
+  }, { root: OWN_VIEW, threshold: [0.05, 0.3, 0.6] });
+  finaleObs.observe(el);
   $('btn-light-again').hidden = !marks.has('ended');
 }
 
@@ -4797,28 +4807,32 @@ function bindEvents() {
   window.addEventListener('pointerdown', e => { swallow = Boolean(tour) && !e.target.closest('#btn-music'); if (swallow) stopStoryTour(); }, { capture: true, passive: true });
   window.addEventListener('click', e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
   window.addEventListener('wheel', () => stopStoryTour(), { passive: true });
+  $('btn-ny-celebrate').hidden = CALM; // without motion no firework is drawn
   $('btn-ny-celebrate').addEventListener('click', () => {
     launchFireworks(7);
   });
   Piano.paint(); // the demo opens without a touch, so its button must not wait for the first one
-  $('btn-music').addEventListener('click', () => { soundOff = quietFilms = Piano.on; Piano.setOn(!Piano.on); });
+  $('btn-music').addEventListener('click', () => { soundOff = handOff = quietFilms = Piano.on; Piano.setOn(!Piano.on); });
   $('snap-close').addEventListener('click', () => hideModal('snap-modal'));
   $('snap-modal').addEventListener('click', e => { if (!e.target.closest('img, button')) hideModal('snap-modal'); });
   $('snap-save').addEventListener('click', () => {
     if (!lastSnapUrl) return;
     const fname = `LAMOUR-${NY_SEASON ? 'NewYear-' : ''}card-${Date.now()}.png`;
+    const keep = () => { // the browser inside a chat app may drop a download without a word: there the picture is kept by hand
+      const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click();
+      $('snap-note').hidden = !matchMedia('(pointer: coarse)').matches;
+    };
     if (navigator.share && navigator.canShare) {
       fetch(lastSnapUrl).then(r => r.blob()).then(b => {
         const f = new File([b], fname, { type: b.type || 'image/png' });
         if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: "L'AMOUR" });
-        const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click();
-      }).catch(e => { if (!e || e.name !== 'AbortError') { const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click(); } });
-    } else {
-      const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click();
-    }
+        keep();
+      }).catch(e => { if (!e || e.name !== 'AbortError') keep(); });
+    } else keep();
   });
   $('btn-read-again').addEventListener('click', () => openLetter(true));
-  $('btn-light-again').addEventListener('click', () => { soundOff = false; wakeSound(); lastLight(); });
+  $('btn-to-letter').addEventListener('click', () => $('letter-room').scrollIntoView({ block: 'start', behavior: CALM ? 'auto' : 'smooth' }));
+  $('btn-light-again').addEventListener('click', () => { soundOff = handOff; wakeSound(); lastLight(); });
   $('load-again').addEventListener('click', () => location.reload());
   $('i-heart').addEventListener('click', () => { if (curInspect >= 0) toggleHeart(EXHIBITS[curInspect].idx); });
   $('i-close').addEventListener('click', closeInspect);
@@ -4918,7 +4932,7 @@ function refreshPreview(next) {
   try { await loadStoredData(); }
   catch (error) {
     $('loading').classList.add('failed');
-    $('load-status').textContent = /хаяг/.test(error.message) ? error.message : 'Зургууд нь нээгдсэнгүй. Дахиад нэг оролдоод үзээрэй.';
+    $('load-status').textContent = /хаяг|сайт яг одоо/.test(error.message) ? error.message : 'Зургууд нь нээгдсэнгүй. Дахиад нэг оролдоод үзээрэй.';
     $('load-again').hidden = false;
     return;
   }
@@ -4936,7 +4950,11 @@ function refreshPreview(next) {
   setupScrollSpy();
   setupFinale();
   bindEvents();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseFilms(); else if (curInspect < 0) resumeFilms(); });
+  let clipHeld = false; // the large clip stands still while the page is out of sight, like everything else that sounds
+  document.addEventListener('visibilitychange', () => {
+    if (activeInspectVideo) { if (!document.hidden) { if (clipHeld) activeInspectVideo.play().catch(() => {}); clipHeld = false; } else if (!activeInspectVideo.paused) { clipHeld = true; activeInspectVideo.pause(); } }
+    if (document.hidden) pauseFilms(); else if (curInspect < 0) resumeFilms();
+  });
   host.listen(refreshPreview);
   bar(1);
   openEvening();

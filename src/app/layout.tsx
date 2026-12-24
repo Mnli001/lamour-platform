@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 // og:image / twitter:image come from app/opengraph-image.png automatically.
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://lamour.mn"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://lamour-museum.com"),
   title,
   description,
   openGraph: { type: "website", siteName: "L'AMOUR", locale: "mn_MN", title, description },

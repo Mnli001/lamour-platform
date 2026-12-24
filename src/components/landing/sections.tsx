@@ -217,9 +217,9 @@ export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boole
       </Chapter>
 
       <p className="px-5 pb-10 text-center text-[0.9375rem] text-blush">
-        Олон найзаараа юу?{" "}
+        Олон найзаараа юу? 3D Ордонд тав хүртэл хүн орно.{" "}
         <Link href="/naiz" className="inline-flex min-h-11 items-center text-gilt-hi link-quiet hover:text-ivory">
-          Таван хүртэл хүн хамт ордог өрөө
+          Найзуудтайгаа 15 минут үнэгүй турших
         </Link>
       </p>
     </section>
