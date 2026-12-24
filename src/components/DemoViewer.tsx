@@ -7,7 +7,7 @@ import { nameLabels } from "@/lib/couple-names";
 import { arePals, giftMarks, giftPeople } from "@/lib/feel.mjs";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 import type { MuseumData, Role } from "@/lib/schema";
-import { editLink } from "@/lib/studio-storage";
+import { editLink, loadStoredStudio, updateStoredStudio } from "@/lib/studio-storage";
 import GiftReady from "./GiftReady";
 import GiverQuestion from "./GiverQuestion";
 import { NightCurtain } from "./NightPalace";
@@ -17,7 +17,7 @@ import { DEFAULT_LETTER, DEMO_DEFAULTS } from "./studio/constants";
 import { openFeedback } from "./Feedback";
 import LetterField from "./studio/LetterField";
 import { autoSlug, isSampleLetter, needsFinalCheck, ourWords } from "./studio/logic";
-import { saveDraftToServer } from "./studio/useDraftPersistence";
+import { saveDraftToServer, savesSettled } from "./studio/useDraftPersistence";
 import { useDemoOwner } from "./useDemoOwner";
 
 interface DemoViewerProps {
@@ -133,6 +133,8 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
   }
 
   async function readDraft() {
+    // the studio may still be sending the last change
+    await savesSettled();
     const res = await fetch(`/api/museum?id=${encodeURIComponent(id)}`, { headers: { "x-edit-token": token || "" } });
     return { res, data: await res.json().catch(() => ({})) };
   }
@@ -154,6 +156,23 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
       setLoadError(ourWords(err, LOST));
     }
   }
+
+  // Back from the studio: the page itself may be the one from before the change.
+  useEffect(() => {
+    if (!token || loadStoredStudio()?.draft.id !== id) return;
+    let gone = false;
+    readDraft()
+      .then(({ res, data }) => {
+        if (gone || !res.ok || !data.draft) return;
+        if (data.draft.tier !== tier) window.location.reload();
+        else setShown(data.draft);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   function openCheckout() {
     if (!dialog.current?.open) dialog.current?.showModal();
@@ -361,6 +380,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
     setSaving(false);
     if (res.error) return setError(res.error);
     saveCheck(draft.id, draft.letter, null);
+    updateStoredStudio(draft.id, { draft: { ...next, slug: draft.slug } });
     onDone(next);
   }
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { clearTry } from "@/lib/demo-storage";
 import { starLabel } from "@/lib/star-names.mjs";
-import { editLink } from "@/lib/studio-storage";
+import { editLink, updateStoredStudio } from "@/lib/studio-storage";
 import GiveGift, { useFirstShow } from "./GiveGift";
 import { NightPalace, SkyNames } from "./NightPalace";
 
@@ -51,9 +51,10 @@ export default function GiftReady({ id, token, slug, him, her, start, email }: {
 
   useEffect(() => {
     clearTry(id);
+    updateStoredStudio(id, { publishedSlug: slug });
     window.scrollTo(0, 0);
     setOrigin(window.location.origin);
-  }, [id]);
+  }, [id, slug]);
 
   return (
     <main className="night relative isolate min-h-[100dvh] overflow-clip text-ivory">

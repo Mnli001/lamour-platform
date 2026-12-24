@@ -116,3 +116,28 @@ test("the letter written in the last check waits for its writer, and gives way t
     delete globalThis.window;
   }
 });
+
+test("changes made in the studio reach the demo page in the order they were made, also after one fails", async () => {
+  const { saveDraftToServer, savesSettled } = await appModule("src/components/studio/useDraftPersistence.ts");
+  const realFetch = globalThis.fetch;
+  const landed = [];
+  let running = 0;
+  globalThis.fetch = async (_url, init) => {
+    const { draft } = JSON.parse(init.body);
+    assert.equal(++running, 1, "one save at a time");
+    await new Promise(r => setTimeout(r, draft.letter === "нэг" ? 40 : 1));
+    running--;
+    if (draft.letter === "хоёр") throw new Error("offline");
+    landed.push(draft.letter);
+    return Response.json({ ok: true });
+  };
+  try {
+    const save = letter => saveDraftToServer({ draft: { letter }, editToken: "TOKEN123", phone: "", email: "" });
+    const all = [save("нэг"), save("хоёр"), save("гурав")];
+    await savesSettled();
+    assert.deepEqual(landed, ["нэг", "гурав"]);
+    assert.deepEqual((await Promise.all(all)).map(r => Boolean(r.error)), [false, true, false]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
+import { demoToken } from "@/lib/demo-storage";
 import { loadStoredStudio, saveStoredStudio } from "@/lib/studio-storage";
 import { loadAside, setAsideFor, swapAside } from "./asideDraft";
 import { DEFAULT_LETTER } from "./constants";
@@ -120,6 +121,38 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
     return () => clearTimeout(t);
   }, [hydrated, draft, editToken, phone, email, step, isPublished, publishedSlug]);
 
+  // A museum that already has a demo page can be bought there too, so what is changed here is sent there as well.
+  // A paid gift is not touched: its changes go live only when the owner says so.
+  const sent = useRef<MuseumData | null>(null);
+  const send = useCallback(async () => {
+    const { draft, editToken, phone, email, publishedSlug } = latest.current;
+    const before = sent.current;
+    if (!before || before === draft || publishedSlug || demoToken(draft.id) !== editToken) return;
+    sent.current = draft;
+    const { error } = await saveDraftToServer({ draft, editToken, phone, email });
+    // not saved: the next change, or leaving, tries again
+    if (error && sent.current === draft) sent.current = before;
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    // the first one is what was just opened, not a change
+    if (!sent.current) return void (sent.current = draft);
+    const t = setTimeout(send, SEND_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [hydrated, draft, send]);
+
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && void send();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", send);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", send);
+      void send();
+    };
+  }, [send]);
+
   const backToAside = useCallback(() => {
     if (!swapAside({ ...latest.current, savedAt: Date.now() })) return;
     leaving.current = true;
@@ -130,13 +163,31 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
   return { aside, backToAside };
 }
 
+/** Long enough that writing a letter stays far below the server's limit on saves. */
+const SEND_AFTER_MS = 4000;
+
+// one save at a time, so that an older one can never land after a newer one
+let lastSave: Promise<unknown> = Promise.resolve();
+/** Resolves once every save started in this tab has its answer. */
+export const savesSettled = () => lastSave;
+
+export function saveDraftToServer(p: Parameters<typeof postDraft>[0]): ReturnType<typeof postDraft> {
+  const save = lastSave.then(() => postDraft(p));
+  lastSave = save;
+  return save;
+}
+
 /** Saves the draft to the server. For a paid museum whose tier is unchanged, this also updates the live gift. */
-export async function saveDraftToServer(p: { draft: MuseumData; editToken: string; phone: string; email: string }): Promise<{ error: string | null; live: boolean }> {
+async function postDraft(p: { draft: MuseumData; editToken: string; phone: string; email: string }): Promise<{ error: string | null; live: boolean }> {
   try {
+    const body = JSON.stringify({ draft: p.draft, editToken: p.editToken, recoveryPhone: p.phone, recoveryEmail: p.email });
     const res = await fetch("/api/museum", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ draft: p.draft, editToken: p.editToken, recoveryPhone: p.phone, recoveryEmail: p.email }),
+      body,
+      // finishes even if the page is closed; browsers refuse this above 64 KB
+      keepalive: new Blob([body]).size < 60_000,
+      signal: AbortSignal.timeout(20_000),
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return { error: null, live: Boolean(data.live) };

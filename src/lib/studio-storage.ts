@@ -35,6 +35,12 @@ export function saveStoredStudio(s: StoredStudio): void {
   }
 }
 
+/** The same museum was changed outside the studio (its demo page): the studio's copy follows, so it never puts older work back. */
+export function updateStoredStudio(museumId: string, change: Partial<Pick<StoredStudio, "draft" | "publishedSlug">>): void {
+  const s = loadStoredStudio();
+  if (s?.draft.id === museumId) saveStoredStudio({ ...s, ...change, savedAt: Date.now() });
+}
+
 export function clearStoredStudio(): void {
   try {
     window.localStorage.removeItem(KEY);
