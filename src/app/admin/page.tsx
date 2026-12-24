@@ -421,7 +421,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const couponsPanel = (
     <Card
       title="Хөнгөлөлтийн кодууд"
-      note="WELCOME20 гэх мэт хямдралын кодоо эндээс үүсгэж удирдана. Хэрэглэгч төлбөр дээрээ оруулахад үнэ автоматаар хямдарна."
+      note="WELCOME27 гэх мэт хямдралын кодоо эндээс үүсгэж удирдана. Хэрэглэгч төлбөр дээрээ оруулахад үнэ автоматаар хямдарна."
     >
       <AdminCoupons initialCoupons={coupons} />
     </Card>

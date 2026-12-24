@@ -1,5 +1,6 @@
 /* Coupon codes: batch random generation, custom codes, validation, and 100% free publish. */
 import { randomInt, randomUUID } from "node:crypto";
+import { PROMO, promoActive } from "../promo";
 import type { Tier } from "../schema";
 import { dbError, getSupabase } from "./core";
 import { getLocalStore, mutateStore, saveLocalStore } from "./json-store";
@@ -273,6 +274,18 @@ export async function deleteCoupon(codeRaw: string): Promise<boolean> {
   });
 }
 
+/** The coupon of the running sale, made when nobody has made it yet, so the pages never show a price the server refuses. */
+async function saleCoupon(code: string): Promise<CouponRow | null> {
+  if (code !== PROMO.code || !promoActive()) return null;
+  try {
+    return await createCustomCoupon({ code, discountPercent: PROMO.percent, maxUses: null, expiresAt: new Date(PROMO.endsAt).toISOString() });
+  } catch (err) {
+    // two customers at the same moment: the other one has just made it
+    if (err instanceof CouponError && err.code === "duplicate_code") return (await listCoupons()).find((c) => c.code === code) ?? null;
+    throw err;
+  }
+}
+
 export async function validateCoupon(codeRaw: string): Promise<
   | { valid: true; coupon: CouponRow }
   | { valid: false; reason: string; error: string }
@@ -296,6 +309,7 @@ export async function validateCoupon(codeRaw: string): Promise<
     const store = await getLocalStore();
     row = store.coupons?.[code] ?? null;
   }
+  row ??= await saleCoupon(code);
 
   if (!row) return { valid: false, reason: "coupon_not_found", error: COUPON_ERRORS.coupon_not_found };
   const status = couponStatus(row);
