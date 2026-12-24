@@ -8,7 +8,7 @@ import { loadStoredStudio, saveStoredStudio, type StoredStudio } from "@/lib/stu
 const ASIDE_KEY = "lamour:studio:aside:v1";
 
 /** Something would be lost: a photo, a letter, names of their own, or the key to a gift that is already paid for. */
-function worthKeeping(s: StoredStudio): boolean {
+export function worthKeeping(s: StoredStudio): boolean {
   const d = s.draft;
   return Boolean(s.publishedSlug) || d.frames.some((f) => f.mediaUrl || f.desc.trim()) || Boolean(d.letter.trim()) || (Boolean(d.him.trim() && d.her.trim()) && !(d.him === "Бат" && d.her === "Сараа"));
 }

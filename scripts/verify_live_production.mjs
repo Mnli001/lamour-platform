@@ -61,7 +61,7 @@ async function verifyLive() {
   if ((await startBtn.count()) > 0) {
     await startBtn.click();
   } else {
-    await page.goto(`${LIVE_URL}/create?tier=3d&him=Тэмүүлэн&her=Номин`, { waitUntil: "networkidle" });
+    await page.goto(`${LIVE_URL}/try?tier=3d&him=Тэмүүлэн&her=Номин`, { waitUntil: "networkidle" });
   }
 
   await page.waitForLoadState("networkidle");

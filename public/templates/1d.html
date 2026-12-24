@@ -882,7 +882,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       <canvas id="finale-sky" aria-hidden="true"></canvas>
       <div class="footer-credit">
         <button id="btn-light-again" type="button" hidden>Дахин үзэх</button>
-        <a href="/create?tier=1d" target="_top">L'AMOUR · Өөрсдийнхөө музейг хийх</a>
+        <a href="/try?tier=1d" target="_top">L'AMOUR · Өөрсдийнхөө музейг хийх</a>
         <span>Хөгжим: Эрик Сати, «Гимнопеди №1»</span>
       </div>
     </div>
@@ -2270,7 +2270,7 @@ function createMuseumHost(tier, embedded) {
   if (demo && !framed) { // inside our own example window the window has these buttons
     const link = document.createElement("a");
     link.className = "lamour-demo-link";
-    link.href = "/create?tier=" + tier;
+    link.href = "/try?tier=" + tier;
     link.target = "_top";
     link.textContent = "Өөрсдийнхөө музейг хийх";
     document.body.append(link);
@@ -3769,7 +3769,7 @@ function writeRooms() {
     head.told = html;
     head.querySelectorAll('p').forEach(p => p.remove());
     h2.insertAdjacentHTML('beforebegin', html);
-    if (SAMPLE_ART && !head.querySelector('.try-own')) h2.insertAdjacentHTML('afterend', '<a class="try-own" href="/create?tier=1d" target="_top">Өөрсдийнхөө музейг хийх →</a>');
+    if (SAMPLE_ART && !head.querySelector('.try-own')) h2.insertAdjacentHTML('afterend', '<a class="try-own" href="/try?tier=1d" target="_top">Өөрсдийнхөө музейг хийх →</a>');
   });
 }
 /* The rooms that have something to show, their tabs, and what waits until the letter has been read. */
@@ -4557,7 +4557,7 @@ function lastLight() {
     lastRun = feel.ending({
       root, him: data.him.trim(), her: data.her.trim(), start: data.start,
       photos: EXHIBITS.map(e => document.querySelector(`.exhibit-card[data-idx="${e.idx}"] .frame-viewport > :is(img, video)`)).filter(Boolean),
-      main: SAMPLE_ART ? { label: 'Өөрсдийнхөө музейг хийх', onClick: () => window.open('/create?tier=1d', '_top') } : undefined,
+      main: SAMPLE_ART ? { label: 'Өөрсдийнхөө музейг хийх', onClick: () => window.open('/try?tier=1d', '_top') } : undefined,
       onReply: RECIPIENT ? () => feel.reply({ root, to }) : undefined,
       onShown() { marks.add('ended'); host.tell('ended'); $('btn-light-again').hidden = false; },
       actions: [

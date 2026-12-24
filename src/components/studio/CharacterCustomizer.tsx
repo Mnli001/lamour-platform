@@ -1,3 +1,4 @@
+import ClosedRow from "../ClosedRow";
 import type { Dispatch, SetStateAction } from "react";
 import type { Look, MuseumData } from "@/lib/schema";
 import {
@@ -111,11 +112,13 @@ export default function CharacterCustomizer({
           <ColorSwatchPicker label="Арьсны өнгө" swatches={SKIN_SWATCHES} value={look.skinHim} onChange={pick("skinHim", "keep")} disabled={locked} />
           <StyleOptionPicker label="Үсний засалт" options={HAIR_STYLE_HIM} value={look.hairStyleHim ?? 0} onChange={pick("hairStyleHim", "face")} disabled={locked} />
           <ColorSwatchPicker label="Үсний өнгө" swatches={HAIR_SWATCHES} value={look.hairHim} onChange={pick("hairHim", "face")} disabled={locked} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <ColorSwatchPicker label="Нүдний өнгө" swatches={EYE_SWATCHES} value={look.eyeHim ?? 0} onChange={pick("eyeHim", "face")} disabled={locked} />
-            <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHim ?? 0} variant="brow" onChange={pick("browHim", "face")} disabled={locked} />
-          </div>
           <ColorSwatchPicker label="Костюмны өнгө" swatches={SUIT_SWATCHES} value={look.suit} onChange={pick("suit", "body")} disabled={locked} />
+          <ClosedRow label="Нүд, хөмсөг">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <ColorSwatchPicker label="Нүдний өнгө" swatches={EYE_SWATCHES} value={look.eyeHim ?? 0} onChange={pick("eyeHim", "face")} disabled={locked} />
+              <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHim ?? 0} variant="brow" onChange={pick("browHim", "face")} disabled={locked} />
+            </div>
+          </ClosedRow>
           <CharacterCreator role="him" draft={draft} setDraft={setDraft} locked={locked} onFocus={setPreviewZoom} />
         </div>
       ) : (
@@ -123,12 +126,16 @@ export default function CharacterCustomizer({
           <ColorSwatchPicker label="Арьсны өнгө" swatches={SKIN_SWATCHES} value={look.skinHer} onChange={pick("skinHer", "keep")} disabled={locked} />
           <StyleOptionPicker label="Үсний засалт" options={HAIR_STYLE_HER} value={look.hairStyleHer ?? 0} onChange={pick("hairStyleHer", "face")} disabled={locked} />
           <ColorSwatchPicker label="Үсний өнгө" swatches={HAIR_SWATCHES} value={look.hairHer} onChange={pick("hairHer", "face")} disabled={locked} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <ColorSwatchPicker label="Нүдний өнгө" swatches={EYE_SWATCHES} value={look.eyeHer ?? 0} onChange={pick("eyeHer", "face")} disabled={locked} />
-            <ColorSwatchPicker label="Уруулын өнгө" swatches={LIP_SWATCHES} value={look.lipHer ?? 0} onChange={pick("lipHer", "face")} disabled={locked} />
-          </div>
-          <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHer ?? 0} variant="brow" onChange={pick("browHer", "face")} disabled={locked} />
           <ColorSwatchPicker label="Даашинзны өнгө" swatches={DRESS_SWATCHES} value={look.dress} onChange={pick("dress", "body")} disabled={locked} />
+          <ClosedRow label="Нүд, уруул, хөмсөг">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <ColorSwatchPicker label="Нүдний өнгө" swatches={EYE_SWATCHES} value={look.eyeHer ?? 0} onChange={pick("eyeHer", "face")} disabled={locked} />
+                <ColorSwatchPicker label="Уруулын өнгө" swatches={LIP_SWATCHES} value={look.lipHer ?? 0} onChange={pick("lipHer", "face")} disabled={locked} />
+              </div>
+              <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHer ?? 0} variant="brow" onChange={pick("browHer", "face")} disabled={locked} />
+            </div>
+          </ClosedRow>
           <CharacterCreator role="her" draft={draft} setDraft={setDraft} locked={locked} onFocus={setPreviewZoom} />
         </div>
       )}

@@ -105,7 +105,7 @@ export function useDraftPersistence(s: StudioSession, notify: Notify) {
   useEffect(() => {
     if (!hydrated) return;
     const kept = loadAside();
-    setAside(kept && kept.draft.id !== draft.id ? `${kept.draft.him} & ${kept.draft.her}` : "");
+    setAside(kept && kept.draft.id !== draft.id ? [kept.draft.him.trim(), kept.draft.her.trim()].filter(Boolean).join(" & ") || "Өмнө эхэлсэн бэлэг чинь" : "");
   }, [hydrated, draft.id]);
 
   const current = { draft, editToken, phone, email, step, publishedSlug: isPublished ? publishedSlug || draft.slug : null };

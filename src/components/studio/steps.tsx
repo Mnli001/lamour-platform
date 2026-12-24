@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetSta
 import type { MuseumData } from "@/lib/schema";
 import BondChoice from "../BondChoice";
 import ClosedRow from "../ClosedRow";
+import { EXHIBITS, TERMS } from "../landing/content";
 import FeedbackForm from "../FeedbackForm";
 import GiverQuestion from "../GiverQuestion";
 import { Price, usePromo } from "../Promo";
@@ -84,7 +85,10 @@ export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: 
               <img src={`/hero/world-${tc.id}-card.webp?v=4`} alt="" className={`absolute inset-0 h-full w-full object-cover ${tc.id === "2d" ? "object-[50%_30%]" : "object-[50%_70%]"}`} />
               <span className="world-dark" />
               <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-gradient-to-t from-[rgba(10,3,6,0.92)] via-[rgba(10,3,6,0.6)] to-transparent px-5 pb-4 pt-16 text-left">
-                <span className="font-display text-[1.75rem] leading-none text-ivory">{tc.kind} {tc.name}</span>
+                <span className="min-w-0">
+                  <span className="block font-display text-[1.75rem] leading-none text-ivory">{tc.kind} {tc.name}</span>
+                  <span className="mt-1.5 block text-sm leading-snug text-ivory/80">{EXHIBITS[tc.id].how}</span>
+                </span>
                 <span className="flex items-baseline gap-2.5 text-lg tabular-nums text-gilt-hi">
                   <Price tier={tc.id} className="block text-right" oldClassName="text-right text-[0.8125rem] leading-tight text-blush" />
                 </span>
@@ -94,8 +98,11 @@ export function TierStep({ draft, setDraft, isPublished, onNext, onStartOver }: 
         })}
       </div>
 
-      {!isPublished && promo && (
-        <p className="text-[0.9375rem] text-gilt-hi">{promo.label} {promo.percent}% хямдралтай. Төлөхөд өөрөө хасагдана.</p>
+      {!isPublished && (
+        <p className="text-[0.9375rem] leading-relaxed text-blush">
+          {promo && <span className="block text-gilt-hi">{promo.label} {promo.percent}% хямдралтай. Төлөхөд өөрөө хасагдана.</span>}
+          Хийж үзэх үнэгүй. Таалагдвал {TERMS.toLowerCase()}
+        </p>
       )}
 
       <div>
@@ -340,14 +347,14 @@ export function ReviewStep({
         {checklist.map((item) => (
           <li key={item.label} className="row !min-h-14">
             <span className="flex items-center gap-3.5">
-              <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.ok ? "bg-gilt-hi shadow-[0_0_14px_3px_rgba(255,201,120,0.45)]" : "border border-gilt/60"}`} />
-              <span className={item.ok ? "text-ivory" : "text-gilt-hi"}>
+              <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.ok && !item.sample ? "bg-gilt-hi shadow-[0_0_14px_3px_rgba(255,201,120,0.45)]" : "border border-gilt/60"}`} />
+              <span className={item.ok && !item.sample ? "text-ivory" : "text-gilt-hi"}>
                 {item.label}
-                <span className="sr-only">{item.ok ? " бэлэн" : " дутуу"}</span>
+                {item.ok && item.sample ? <span className="text-sm text-mute"> · жишээ хэвээрээ</span> : <span className="sr-only">{item.ok ? " бэлэн" : " дутуу"}</span>}
               </span>
             </span>
             <button type="button" onClick={() => setStep(item.fixStep)} className="min-h-11 shrink-0 cursor-pointer pl-3 text-sm text-gilt-hi link-quiet">
-              {item.ok ? "Засах" : "Нөхөх"}
+              {!item.ok ? "Нөхөх" : item.sample ? "Солих" : "Засах"}
             </button>
           </li>
         ))}

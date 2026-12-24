@@ -14,6 +14,7 @@ import { NightCurtain } from "./NightPalace";
 import { usePrice } from "./Promo";
 import QPayCheckout from "./QPayCheckout";
 import { DEFAULT_LETTER, DEMO_DEFAULTS } from "./studio/constants";
+import { openFeedback } from "./Feedback";
 import LetterField from "./studio/LetterField";
 import { autoSlug, isSampleLetter, needsFinalCheck, ourWords } from "./studio/logic";
 import { saveDraftToServer } from "./studio/useDraftPersistence";
@@ -229,13 +230,13 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
               Төлбөр гараагүй байгаа. <span className="inline-block">Тайван үзээрэй.</span>
             </p>
           ) : (
-            <p className="line-clamp-2 min-w-0 flex-1 text-base leading-tight text-ivory [overflow-wrap:anywhere]">{names}</p>
+            <p className={`line-clamp-2 min-w-0 flex-1 text-base leading-tight text-ivory [overflow-wrap:anywhere] ${token ? "max-sm:invisible max-sm:h-0" : ""}`}>{names}</p>
           )}
           {token === "" && <Link href="/try" className="btn btn-gilt min-h-11 shrink-0 whitespace-nowrap px-4 text-sm">Өөрсдийнхөө музейг хийх</Link>}
           {token && (
             <>
               {!calmLine && (
-                <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMore((v) => !v)} aria-expanded={more} aria-controls="demo-more" aria-label="Холбоос хуулах, засах" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-blush hover:text-ivory">
+                <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => setMore((v) => !v)} aria-expanded={more} aria-controls="demo-more" aria-label="Холбоос хуулах, санал хүсэлт" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-blush hover:text-ivory">
                   <svg width="20" height="4" viewBox="0 0 20 4" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.7" /><circle cx="10" cy="2" r="1.7" /><circle cx="18" cy="2" r="1.7" /></svg>
                 </button>
               )}
@@ -244,8 +245,13 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
                   <button type="button" onClick={copyDemoLink} className="row cursor-pointer hover:text-gilt-hi">
                     {copied ? "Хуулчихлаа" : "Холбоос хуулах"}
                   </button>
-                  <Link href={editLink("", id, token)} onClick={() => clearTry(id)} className="row hover:text-gilt-hi">Засах</Link>
+                  <button type="button" onClick={() => (setMore(false), openFeedback())} className="row cursor-pointer hover:text-gilt-hi">Санал хүсэлт</button>
                 </div>
+              )}
+              {!calmLine && (
+                <Link href={editLink("", id, token)} onClick={() => clearTry(id)} aria-label="Захидал, дүр төрх, зургаа засах" className="btn btn-line min-h-11 shrink-0 whitespace-nowrap px-4 text-[0.9375rem]">
+                  Засах
+                </Link>
               )}
               <button type="button" onClick={openCheckout} className="btn btn-gilt min-h-11 shrink-0 whitespace-nowrap px-4 text-[0.9375rem] tabular-nums sm:px-6">
                 Бэлэглэх · {price}

@@ -9,6 +9,7 @@ import { loadTry, rememberDemoToken, saveTry } from "@/lib/demo-storage";
 import { arePals, ownFrame, palWords } from "@/lib/feel.mjs";
 import type { MuseumData, Role, Tier } from "@/lib/schema";
 import { starLabel } from "@/lib/star-names.mjs";
+import { EXHIBITS, TERMS } from "./landing/content";
 import BondChoice from "./BondChoice";
 import GiverQuestion from "./GiverQuestion";
 import { NightPalace, SkyNames } from "./NightPalace";
@@ -405,10 +406,7 @@ export default function QuickDemoBuilder() {
                 </span>
               </label>
               <p className="row !min-h-11 flex-wrap !gap-x-4 !gap-y-0 text-sm !text-mute">
-                <span className="text-sm">Үнэгүй, бүртгэлгүй.</span>
-                <Link href={`/create?tier=${draft.tier}${pals ? "&bond=friends" : ""}`} className="inline-flex min-h-11 items-center text-sm link-quiet hover:text-gilt-hi">
-                  Бүгдийг нь өөрөө тааруулах
-                </Link>
+                <span className="text-sm leading-snug">Хийж үзэх үнэгүй, бүртгэлгүй. {EXHIBITS[draft.tier].trial} Таалагдвал {TERMS.toLowerCase()}</span>
               </p>
             </div>
           </div>

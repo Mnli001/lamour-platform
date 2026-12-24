@@ -163,7 +163,7 @@ test("5. the list of steps and the review fix buttons are at least 40px tall to 
   const { page } = await studio(4);
   await page.locator("header button[aria-controls=studio-steps]").click();
   const tabs = await page.locator("#studio-steps button").all();
-  assert.equal(tabs.length, 5);
+  assert.equal(tabs.length, 6, "five steps and the feedback row");
   for (const tab of tabs) { const h = await tapHeight(tab); assert.ok(h >= 40, "step tap height " + h); }
   await page.locator("header button[aria-controls=studio-steps]").click();
   const fixes = page.getByRole("button", { name: /^(Засах|Нөхөх)$/ });

@@ -79,3 +79,10 @@ test("a broken line is told in our words, never in the browser's English", () =>
   // Chrome, Safari, Firefox; an answer that is a web page; a request that took too long
   for (const err of [new TypeError("Failed to fetch"), new TypeError("Load failed"), new TypeError("NetworkError when attempting to fetch resource."), new SyntaxError("Unexpected token '<'"), new DOMException("signal timed out", "TimeoutError"), new Error(""), "x", null]) assert.equal(L.ourWords(err, lost), lost, String(err));
 });
+
+test("sample words are never called done, and never hold the gift up either", () => {
+  const items = L.publishChecklist(draft({ frames: [{ mediaUrl: "/a.webp" }] }), ["нэр", "захидал"]);
+  assert.deepEqual(items.map(i => [i.ok, Boolean(i.sample)]), [[true, true], [true, false], [true, true], [true, false]]);
+  const empty = L.publishChecklist(draft({ him: "", her: "", start: "", frames: [] }));
+  assert.deepEqual(empty.slice(0, 2).map(i => i.ok), [false, false], "a builder nobody has written in is not ready");
+});

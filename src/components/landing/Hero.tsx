@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
+import { flushSync } from "react-dom";
 import type { Bond, Tier } from "@/lib/schema";
 import { trackEvent } from "@/lib/analytics";
 import { nameLabels, saveHeroChoice } from "@/lib/couple-names";
@@ -9,7 +10,7 @@ import { TALL } from "../NightPalace";
 import BondChoice from "../BondChoice";
 import { usePromo } from "../Promo";
 import { Air, AIR } from "./Air";
-import { EXHIBITS, TIERS } from "./content";
+import { EXHIBITS, TERMS, TIERS } from "./content";
 import { useOnScreen } from "./Trailers";
 import { LiveWorld, warmWorlds } from "./Worlds";
 import type { Resume } from "./sections";
@@ -52,6 +53,7 @@ export function HeroSection({
   const [section, onScreen] = useOnScreen<HTMLElement>(0.05, true);
   const canvas = useRef<HTMLCanvasElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const himInput = useRef<HTMLInputElement>(null);
   const herInput = useRef<HTMLInputElement>(null);
   const sky = useRef<Sky | null>(null);
   const written = useRef("");
@@ -60,6 +62,8 @@ export function HeroSection({
   const latest = useRef(label);
   const friends = useRef(false);
   const [typing, setTyping] = useState(false);
+  /** The names are a treat for those who want it, not a form everyone meets first. */
+  const [naming, setNaming] = useState(false);
   const running = onScreen && !demoOpen;
   const onSale = usePromo() !== null;
   const names = nameLabels(bond, heroTier);
@@ -219,9 +223,9 @@ export function HeroSection({
           </h1>
           <p
             style={{ "--d": "0.12s" } as React.CSSProperties}
-            className="hero-sub rise-in mt-2.5 sm:mt-4 mx-auto lg:mx-0 max-w-lg text-[0.92rem] sm:text-lg leading-snug sm:leading-relaxed text-ivory/85"
+            className="hero-sub rise-in text-balance mt-2.5 sm:mt-4 mx-auto lg:mx-0 max-w-lg text-[0.92rem] sm:text-lg leading-snug sm:leading-relaxed text-ivory/85"
           >
-            Зураг, захидлаа оруулаад өөрөө бүтээнэ. {bond === "friends" ? "Найз" : "Хайрт"} чинь <span className="whitespace-nowrap">QR-ыг</span> нь уншуулаад шууд дотор нь орно.
+            {bond === "friends" ? "Найздаа" : "Хайртдаа"} өгөх бэлэг. Зургаа оруулаад, холбоосыг нь явуулна. Нээхэд нь дурсамж чинь угтана.
           </p>
         </div>
 
@@ -229,39 +233,7 @@ export function HeroSection({
           style={{ "--d": "0.22s" } as React.CSSProperties}
           className="rise-in lg:col-span-6 pointer-events-auto w-full max-w-xl mx-auto lg:mr-0 lg:rounded-2xl lg:border lg:border-gilt/25 lg:bg-wall-deep/70 lg:backdrop-blur-xl lg:p-5"
         >
-          <p className="hidden sm:block mb-2.5 text-sm text-gilt-hi">Хоёр нэрээ бичээрэй. Тэнгэрт одоор бичигдэнэ.</p>
-          <BondChoice value={bond} onChange={setBond} className="mb-2.5" />
-          <div className="grid grid-cols-2 gap-2.5">
-            <input
-              value={him}
-              onChange={(e) => setHim(e.target.value)}
-              onFocus={() => setTyping(true)}
-              onBlur={doneTyping}
-              onKeyDown={onNameKey}
-              maxLength={24}
-              autoComplete="off"
-              enterKeyHint="next"
-              aria-label={names.him}
-              placeholder={names.him}
-              className="field !bg-wall-deep/75 !border-gilt/45 !py-3 !text-base"
-            />
-            <input
-              ref={herInput}
-              value={her}
-              onChange={(e) => setHer(e.target.value)}
-              onFocus={() => setTyping(true)}
-              onBlur={doneTyping}
-              onKeyDown={onNameKey}
-              maxLength={24}
-              autoComplete="off"
-              enterKeyHint="done"
-              aria-label={names.her}
-              placeholder={names.her}
-              className="field !bg-wall-deep/75 !border-gilt/45 !py-3 !text-base"
-            />
-          </div>
-
-          <div role="radiogroup" aria-label="Музейн загвар сонгох" className="mt-2.5 grid grid-cols-3 gap-1.5">
+          <div role="radiogroup" aria-label="Музейн загвар сонгох" className="grid grid-cols-3 gap-1.5">
             {TIERS.map((t) => {
               const active = t === heroTier;
               return (
@@ -276,7 +248,8 @@ export function HeroSection({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/hero/live-${t}-card.webp?v=2`} alt="" width={330} height={220} className="absolute inset-0 -z-10 h-full w-full object-cover" />
                   <span className="block text-[13px] sm:text-sm font-medium leading-tight">{EXHIBITS[t].name}</span>
-                  <span className="block text-[13px] leading-tight tabular-nums text-gilt-hi">{fmtMnt(shownPrice(t, onSale))}</span>
+                  <span className="block text-[11.5px] sm:text-[13px] leading-tight text-ivory/80">{EXHIBITS[t].how}</span>
+                  <span className="mt-0.5 block text-[13px] leading-tight tabular-nums text-gilt-hi">{fmtMnt(shownPrice(t, onSale))}</span>
                 </button>
               );
             })}
@@ -306,10 +279,63 @@ export function HeroSection({
             </button>
           </div>
 
+          {!resume && (
+            <>
+              <p className="mt-2.5 text-balance text-center text-[13px] leading-snug text-blush sm:text-sm">Хийж үзэх үнэгүй. Таалагдвал {TERMS.toLowerCase()}</p>
+              {naming ? (
+                <div className="rise-in mt-2.5">
+                  <BondChoice value={bond} onChange={setBond} className="mb-2.5" />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <input
+                      ref={himInput}
+                      value={him}
+                      onChange={(e) => setHim(e.target.value)}
+                      onFocus={() => setTyping(true)}
+                      onBlur={doneTyping}
+                      onKeyDown={onNameKey}
+                      maxLength={24}
+                      autoComplete="off"
+                      enterKeyHint="next"
+                      aria-label={names.him}
+                      placeholder={names.him}
+                      className="field !bg-wall-deep/75 !border-gilt/45 !py-3 !text-base"
+                    />
+                    <input
+                      ref={herInput}
+                      value={her}
+                      onChange={(e) => setHer(e.target.value)}
+                      onFocus={() => setTyping(true)}
+                      onBlur={doneTyping}
+                      onKeyDown={onNameKey}
+                      maxLength={24}
+                      autoComplete="off"
+                      enterKeyHint="done"
+                      aria-label={names.her}
+                      placeholder={names.her}
+                      className="field !bg-wall-deep/75 !border-gilt/45 !py-3 !text-base"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // at once: a phone opens its keyboard only within the tap itself
+                    flushSync(() => setNaming(true));
+                    himInput.current?.focus();
+                  }}
+                  className="mx-auto flex min-h-11 cursor-pointer items-center text-sm text-gilt-hi link-quiet hover:text-ivory"
+                >
+                  Хоёр нэрээ тэнгэрт бичиж үзэх
+                </button>
+              )}
+            </>
+          )}
+
           {resume && (
             <p className="mt-3 text-center text-[13px] sm:text-sm text-blush/90">
               {resume.names ? `«${resume.names}» ` : ""}
-              {resume.published ? "музей чинь нээлттэй байна. " : "хадгалсан ноорог чинь бэлэн байна. "}
+              {resume.published ? resume.names ? "музей чинь нээлттэй байна. " : "Музей чинь нээлттэй байна. " : resume.names ? "хадгалсан ноорог чинь бэлэн байна. " : "Хадгалсан ноорог чинь бэлэн байна. "}
               <Link href="/create" className="text-gilt-hi underline underline-offset-4 hover:text-ivory">
                 {resume.published ? "Засах" : "Үргэлжлүүлэх"}
               </Link>

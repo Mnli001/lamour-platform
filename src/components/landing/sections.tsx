@@ -8,7 +8,7 @@ import LamourLogo from "../LamourLogo";
 import { SkyNames } from "../NightPalace";
 import { Price, usePromo } from "../Promo";
 import { Air, AIR } from "./Air";
-import { EXHIBITS, FAQS, FAQS_IN_VIEW, NAV, STEPS } from "./content";
+import { EXHIBITS, FAQS, FAQS_IN_VIEW, NAV, STEPS, TERMS } from "./content";
 import { useOnScreen, WorldWindow } from "./Trailers";
 import { LiveWorld } from "./Worlds";
 
@@ -166,6 +166,14 @@ function World({ tier, gold = false, shape, words, demoOpen, onTry, openDemo }: 
         <div>
           <h3 className="chapter-name font-display text-[2.75rem] leading-none lg:text-[4rem]">{ex.name}</h3>
           <p className="mt-2.5 max-w-md text-[1.0625rem] leading-relaxed text-blush lg:mt-4 lg:text-lg">{ex.line}</p>
+          <ul className="mt-4 max-w-md space-y-1.5 text-[0.9375rem] leading-snug text-ivory/85">
+            {ex.points.map((point) => (
+              <li key={point} className="flex gap-3">
+                <span aria-hidden="true" className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-gilt-hi" />
+                {point}
+              </li>
+            ))}
+          </ul>
         </div>
         <div>
           <div className={`mt-5 flex items-center justify-between gap-4 ${gold ? "lg:mt-0 lg:justify-end lg:gap-9" : "lg:mt-7 lg:justify-start lg:gap-9"}`}>
@@ -176,12 +184,8 @@ function World({ tier, gold = false, shape, words, demoOpen, onTry, openDemo }: 
               Үнэгүй турших
             </Link>
           </div>
-          <details className={`group mt-2 text-[0.9375rem] ${gold ? "lg:text-right" : ""}`}>
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-mute transition-colors hover:text-gilt-hi [&::-webkit-details-marker]:hidden">
-              <span className="link-quiet">Дотор нь юу байдаг вэ?</span>
-            </summary>
-            <p className={`max-w-md pb-1 leading-relaxed text-blush ${gold ? "lg:ml-auto" : ""}`}>{ex.inside}</p>
-          </details>
+          <p className={`mt-3 text-sm text-mute ${gold ? "lg:text-right" : ""}`}>{TERMS}</p>
+          {ex.trial && <p className={`mt-1 max-w-md text-sm leading-relaxed text-mute ${gold ? "lg:ml-auto lg:max-w-xs lg:text-right" : ""}`}>{ex.trial}</p>}
         </div>
       </Reveal>
     </article>
@@ -197,7 +201,9 @@ export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boole
         <h2 className="scene-title">
           Гурван ертөнц, <span className="block sm:inline italic text-gilt-grad pr-1">нэг түүх</span>
         </h2>
-        <p className="scene-text mt-4">Зургаа нэг удаа оруулаад гурвууланг нь сольж үзээрэй.</p>
+        <p className="scene-text mx-auto mt-4 max-w-xl">
+          Гурвууланд нь 12 хүртэл зураг, бичлэг, захидал чинь багтана. Ялгаа нь дотор нь юу хийж болох вэ гэдэгт. Сольж үзэхэд оруулсан зураг чинь хэвээрээ.
+        </p>
       </Reveal>
 
       <Chapter tier="3d">
@@ -210,7 +216,12 @@ export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boole
         <World tier="1d" shape="lg:col-span-5 lg:col-start-8 lg:row-start-1" words="lg:col-span-5 lg:col-start-2 lg:row-start-1 lg:mt-0" {...ways} />
       </Chapter>
 
-      <p className="px-5 pb-10 text-center text-sm text-mute">Илүү том 3D-PLUS ордон тун удахгүй.</p>
+      <p className="px-5 pb-10 text-center text-[0.9375rem] text-blush">
+        Олон найзаараа юу?{" "}
+        <Link href="/naiz" className="inline-flex min-h-11 items-center text-gilt-hi link-quiet hover:text-ivory">
+          Таван хүртэл хүн хамт ордог өрөө
+        </Link>
+      </p>
     </section>
   );
 }
@@ -281,9 +292,7 @@ export function GiftSection({ him, her, onTry }: { him: string; her: string; onT
           <Link href="/try" onClick={() => onTry()} className="btn btn-gilt w-full px-10 text-base sm:w-auto">
             Үнэгүй турших
           </Link>
-          <Link href="/create?tier=3d" className="inline-flex min-h-11 items-center text-center text-sm text-mute link-quiet hover:text-ivory">
-            Бүгдийг нь өөрөө тааруулах
-          </Link>
+          <p className="text-center text-sm text-mute">Бүртгэл, төлбөр хэрэггүй.</p>
         </Reveal>
       </div>
     </section>

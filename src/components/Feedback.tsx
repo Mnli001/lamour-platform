@@ -7,7 +7,9 @@ import FeedbackForm from "./FeedbackForm";
 /** Pages that are a gift, a game or the owner's own: nobody is asked there. */
 const SILENT = /^\/(s|admin|naiz\/[^/]+)(\/|$)/;
 
-/** The studio has bars of its own at the edges, so it opens the window from its header. */
+/** The studio and the free demo have bars of their own at the edges, the way to pay among them: they open the window from a menu. */
+const OWN_WAY = /^\/(create|demo)(\/|$)/;
+
 export const openFeedback = () => window.dispatchEvent(new Event("lamour-feedback"));
 
 /** A small button in the corner of every page of the site, and the little window it opens. */
@@ -40,7 +42,7 @@ export default function Feedback() {
   if (SILENT.test(path)) return null;
   return (
     <>
-      {path !== "/create" && <button
+      {!OWN_WAY.test(path) && <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Санал хүсэлт бичих"

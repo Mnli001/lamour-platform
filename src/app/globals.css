@@ -343,8 +343,8 @@ html {
 /* ---------- Home hero: the palace lights up from its door ---------- */
 .hero-plate { height: 88svh; min-height: 34rem; }
 @media (min-width: 1024px) { .hero-plate { height: 100%; } }
-/* Small phones: the start button stays on the first screen */
-@media (max-width: 639px) and (max-height: 739px) { .hero-sub { display: none; } }
+/* Small phones: the start button stays on the first screen, and so does the line that says what this is */
+@media (max-width: 639px) and (max-height: 739px) { .hero-sub { margin-top: 0.375rem; font-size: 0.8125rem; } }
 @property --lit { syntax: "<percentage>"; inherits: false; initial-value: 150%; }
 @keyframes lightsOn { from { --lit: 0%; } to { --lit: 150%; } }
 .hero-lit {

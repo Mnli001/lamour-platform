@@ -80,7 +80,7 @@ for (const tier of tiers) {
     const demo = host(tier, { search: "?demo=1", embedded: {giftMode:true} });
     assert.ok(demo.live.locked()); assert.equal(demo.live.embeddedGift, false);
     assert.equal(await demo.live.initial(), null);
-    assert.equal(demo.links[0].href, "/create?tier=" + tier);
+    assert.equal(demo.links[0].href, "/try?tier=" + tier);
     let request;
     const published = host(tier, { search: "?slug=bat-saraa", fetch: async url => {
       request = url; return { ok: true, json: async () => gift(tier) };

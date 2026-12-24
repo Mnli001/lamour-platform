@@ -6,6 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import { saveHeroChoice } from "@/lib/couple-names";
 import { loadStoredStudio } from "@/lib/studio-storage";
 import DemoModal from "./DemoModal";
+import { worthKeeping } from "./studio/asideDraft";
 import { usePromo } from "./Promo";
 import { HeroSection } from "./landing/Hero";
 import ReceivingSection from "./landing/ReceivingSection";
@@ -41,7 +42,8 @@ export default function Landing() {
 
   useEffect(() => {
     const stored = loadStoredStudio();
-    if (stored) {
+    // a builder that was only looked into is nothing to go back to
+    if (stored && worthKeeping(stored)) {
       setResume({
         names: [stored.draft.him, stored.draft.her].filter(Boolean).join(" & "),
         published: Boolean(stored.publishedSlug),
@@ -75,8 +77,8 @@ export default function Landing() {
         />
         <ReceivingSection from={him} demoOpen={demoTier !== null} />
         <ExhibitsSection onTry={carry} demoOpen={demoTier !== null} openDemo={openDemo} />
-        <UnfadingFlowerSection demoOpen={demoTier !== null} openDemo={openDemo} />
         <GiftSection him={him} her={her} onTry={carry} />
+        <UnfadingFlowerSection demoOpen={demoTier !== null} openDemo={openDemo} />
         <FaqSection />
       </main>
 

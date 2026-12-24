@@ -3463,7 +3463,7 @@ function createMuseumHost(tier, embedded) {
   if (demo && !framed) { // inside our own example window the window has these buttons
     const link = document.createElement("a");
     link.className = "lamour-demo-link";
-    link.href = "/create?tier=" + tier;
+    link.href = "/try?tier=" + tier;
     link.target = "_top";
     link.textContent = "Өөрсдийнхөө музейг хийх";
     document.body.append(link);
@@ -12433,7 +12433,7 @@ const Ending = {
         this.scene = getFeel().ending({
             root, photos, him: data.him, her: data.her, start: data.start, aside: true,
             actions: [{ label: 'Өөрөө алхаж үзэх', onClick: () => this.leave() }, { label: 'Дахин үзэх', onClick: again }],
-            main: host.sample() ? { label: 'Өөрсдийнхөө музейг хийх', onClick: () => { try { top.location.href = '/create?tier=3d'; } catch { location.href = '/create?tier=3d'; } } } : undefined,
+            main: host.sample() ? { label: 'Өөрсдийнхөө музейг хийх', onClick: () => { try { top.location.href = '/try?tier=3d'; } catch { location.href = '/try?tier=3d'; } } } : undefined,
             onReply: Gift.on && p.to ? () => getFeel().reply({ root, to: p.to, from: p.from, start: data.start }) : undefined,
             onShown: () => { this.seen = true; Gift.marks().add('ended'); host.tell('ended'); }
         });
@@ -12726,7 +12726,7 @@ function openJourney() {
     if(!TRIAL_LOCKED) choice('Зүрхний эрэл',()=>Hunt.start());
     choice('Хамтдаа хийх зүйлс',()=>window.V3Menu.open('tasks'));
     if(done.size>=3 || Ending.seen || Gift.marks().has('ended')) choice('Дурсгалын карт авах',()=>Winter.downloadCard('',Tour.picture,Boolean(Tour.picture)));
-    if(host.recipient()) choice('Өөрөө ийм бэлэг хийх',()=>{ location.href='/create?tier=3d'; });
+    if(host.recipient()) choice('Өөрөө ийм бэлэг хийх',()=>{ location.href='/try?tier=3d'; });
     if(Selfie.shots.length) {
         heading('Энэ удаагийн зургууд. Дарж хадгална.');
         for(const shot of Selfie.shots) {
@@ -18398,7 +18398,7 @@ function setupUI() {
                 if (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) link('Бүтэн дэлгэц', away(toggleFullscreen));
                 link('Тохиргоо', press('btn-settings'));
                 link('Тусламж', press('btn-guide'));
-                if (host.recipient()) link('Өөрөө ийм бэлэг хийх', () => leaveTo('/create?tier=3d'));
+                if (host.recipient()) link('Өөрөө ийм бэлэг хийх', () => leaveTo('/try?tier=3d'));
                 if (host.sample()) link('Нүүр хуудас', () => leaveTo('/'));
             } else if (this.view === 'tasks') {
                 head('Хамтдаа хийх зүйлс', 'Яарах юм алга. Нэг нь хангалттай.');

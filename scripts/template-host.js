@@ -36,7 +36,7 @@ function createMuseumHost(tier, embedded) {
   if (demo && !framed) { // inside our own example window the window has these buttons
     const link = document.createElement("a");
     link.className = "lamour-demo-link";
-    link.href = "/create?tier=" + tier;
+    link.href = "/try?tier=" + tier;
     link.target = "_top";
     link.textContent = "Өөрсдийнхөө музейг хийх";
     document.body.append(link);

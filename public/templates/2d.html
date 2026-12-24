@@ -508,7 +508,7 @@ body.pb-open :is(#hud,#joy,.lamour-demo-link,.lamour-demo-back){opacity:0!import
     <button type="button" class="m-row" id="btn-pet"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="11" r="1.6"/><circle cx="10" cy="7.3" r="1.6"/><circle cx="14.3" cy="7.3" r="1.6"/><circle cx="17.7" cy="11" r="1.6"/><path d="M12.1 12c-2.8 0-4.8 2.4-4.8 4.5 0 1.4 1 2.2 2.3 2.2 1 0 1.7-.4 2.5-.4s1.5.4 2.5.4c1.4 0 2.3-.8 2.3-2.2 0-2.1-2-4.5-4.8-4.5z"/></svg><span>Хамт алхах амьтан</span><em id="pet-v">Муур</em></button>
     <button type="button" class="m-row" id="btn-settings"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg><span>Тохиргоо</span></button>
     <button type="button" class="m-row" id="btn-edit"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L9 18z"/></svg><span>Музейгээ засах</span></button>
-    <div class="m-foot hidden" id="m-foot"><a id="m-own" href="/create?tier=2d" target="_top"></a><a href="/" target="_top">Нүүр хуудас</a></div>
+    <div class="m-foot hidden" id="m-foot"><a id="m-own" href="/try?tier=2d" target="_top"></a><a href="/" target="_top">Нүүр хуудас</a></div>
   </div>
 </div>
 
@@ -1921,7 +1921,7 @@ function createMuseumHost(tier, embedded) {
   if (demo && !framed) { // inside our own example window the window has these buttons
     const link = document.createElement("a");
     link.className = "lamour-demo-link";
-    link.href = "/create?tier=" + tier;
+    link.href = "/try?tier=" + tier;
     link.target = "_top";
     link.textContent = "Өөрсдийнхөө музейг хийх";
     document.body.append(link);
@@ -6318,7 +6318,7 @@ function lastLight() {
     const own = host.sample();
     Last.scene = feel.ending({
         root, photos, him: data.him, her: data.her, start: data.start,
-        main: own ? { label: 'Өөрсдийнхөө музейг хийх', onClick: () => { try { window.top.location.href = '/create?tier=2d'; } catch { location.href = '/create?tier=2d'; } } } : undefined,
+        main: own ? { label: 'Өөрсдийнхөө музейг хийх', onClick: () => { try { window.top.location.href = '/try?tier=2d'; } catch { location.href = '/try?tier=2d'; } } } : undefined,
         onReply: own ? undefined : () => feel.reply({ root, to: people().to }),
         actions: [{ label: 'Өөрөө алхаж үзэх', onClick: () => { leaveLast(); Jukebox2D.offerSong(); walkHint(); } }, { label: 'Дахин үзэх', onClick: () => { leaveLast(); replay(); } }],
         onShown() { seen().add('ended'); host.tell('ended'); }

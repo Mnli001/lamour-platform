@@ -70,18 +70,20 @@ export function patchFrame(d: MuseumData, index: number, patch: Partial<Frame>):
 
 export interface CheckItem {
   ok: boolean;
+  /** filled, but still in our sample words: it holds nothing up, and it is not called done either */
+  sample?: boolean;
   label: string;
   fixStep: number;
 }
 
 /** What must be in place before publishing, and the step that fixes each. */
-export function publishChecklist(d: MuseumData): CheckItem[] {
+export function publishChecklist(d: MuseumData, untouched: string[] = []): CheckItem[] {
   const photoCount = d.frames.filter((f) => Boolean(f.mediaUrl)).length;
   return [
-    { ok: Boolean(d.him.trim() && d.her.trim()), label: "Та хоёрын нэр", fixStep: 2 },
-    { ok: Boolean(d.start), label: "Танилцсан өдөр", fixStep: 2 },
+    { ok: Boolean(d.him.trim() && d.her.trim()), sample: untouched.includes("нэр"), label: "Та хоёрын нэр", fixStep: 2 },
+    { ok: Boolean(d.start), sample: untouched.includes("танилцсан өдөр"), label: "Танилцсан өдөр", fixStep: 2 },
     // two words of their own are a letter too
-    { ok: Boolean(d.letter.trim()), label: "Захидал", fixStep: 2 },
+    { ok: Boolean(d.letter.trim()), sample: untouched.includes("захидал"), label: "Захидал", fixStep: 2 },
     { ok: photoCount > 0, label: `Зураг, бичлэг (${photoCount} / 12)`, fixStep: 3 },
   ];
 }

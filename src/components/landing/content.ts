@@ -6,30 +6,42 @@ import { DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
 export interface Exhibit {
   /** The version's name, the same on every page. */
   name: string;
+  /** What one does there, in two or three words: the difference a first visitor asks about. */
+  how: string;
   /** What happens there, in one line. */
   line: string;
-  /** Everything it holds, for those who ask. */
-  inside: string;
+  /** What makes this version worth choosing over the other two. */
+  points: string[];
+  /** What the free trial shows and what waits for the real gift (TRIAL_LOCKED in the templates). The album holds nothing back. */
+  trial?: string;
 }
 
 export const EXHIBITS: Record<Tier, Exhibit> = {
   "1d": {
     name: "1D Цомог",
+    how: "Гүйлгэж үздэг",
     line: "Доош гүйлгэх тусам дурсамжууд нэг нэгээрээ гэрэлтэнэ.",
-    inside: "12 хүртэл зураг, бичлэг, лацтай захидал, хамт байсан өдрийн тоо.",
+    points: ["Уншиж, гүйлгэж үзэхэд амархан", "Хамт байсан өдрөө тоолно", "Story-д тавих зураг хадгалж авна"],
   },
   "2d": {
     name: "2D Музей",
+    how: "Дүрээр алхдаг",
     line: "Хөтлөлцөөд өөрсдийнхөө зургуудын дундуур алхана.",
-    inside: "Та хоёртой төстэй дүр, дөрвөн өрөө, зургийн бүхээг, вальс. 12 хүртэл зураг, бичлэг, лацтай захидал. Хоёр утаснаас зэрэг орж болно.",
+    points: ["Та хоёртой төстэй хоёр дүр", "Хоёр утаснаас зэрэг орж уулзана", "Хамт бүжиглэж, зургаа авахуулна"],
+    trial: "Туршилтад музейгээрээ алхаж үзнэ. Хамт орох, зургаа авахуулах нь жинхэнэ бэлэгт нээгдэнэ.",
   },
   "3d": {
     name: "3D Ордон",
+    how: "Ордонд ордог",
     line: "Цастай шөнө ордондоо ороод, хоёулаа вальс эргэнэ.",
-    inside: "Гэрэлтсэн танхим, цастай цэцэрлэг, хүслийн дэнлүү, нууц дуу хоолой. 12 хүртэл зураг, бичлэг, лацтай захидал. Хоёр утаснаас зэрэг орж, чөлөөтэй алхана.",
+    points: ["Ордон, цэцэрлэгээр чөлөөтэй алхана", "Хоёр утаснаас зэрэг орж, хамт тоглоно", "Өөрийнхөө хоолойгоор үг үлдээнэ"],
+    trial: "Туршилтад ордон дотуураа алхаж үзнэ. Хамт орох, цэцэрлэг, ресторан, дуу хоолой нь жинхэнэ бэлэгт нээгдэнэ.",
   },
 };
 export const TIERS: Tier[] = ["1d", "2d", "3d"];
+
+/** Said beside every price, so nobody learns it only at the checkout. */
+export const TERMS = `Нэг удаа төлнө, ${STORAGE_DAYS} хоног нээлттэй.`;
 
 export const STEPS = ["Нэр, зургаа оруулна.", "Дотор нь ороод үзнэ.", "Холбоос эсвэл картаар өгнө."];
 
@@ -37,7 +49,7 @@ export const STEPS = ["Нэр, зургаа оруулна.", "Дотор нь �
 export const FAQS = [
   {
     q: "Төлбөрөө хэзээ төлөх вэ?",
-    a: "Хийж үзэх, дотор нь орж шалгах нь бүгд үнэгүй. Яг бэлэн болоод холбоос, QR картаа авах үедээ л нэг удаа төлнө.",
+    a: "Хийж үзэх, дотор нь орж шалгах нь үнэгүй. 2D, 3D-ийн зарим хэсэг жинхэнэ бэлэгт нээгдэнэ. Яг бэлэн болоод холбоос, QR картаа авах үедээ л нэг удаа төлнө.",
   },
   {
     q: "Музей хэр удаан нээлттэй байх вэ?",

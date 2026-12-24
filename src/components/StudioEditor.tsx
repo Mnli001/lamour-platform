@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { arePals } from "@/lib/feel.mjs";
 import type { Bond, MuseumData, Tier } from "@/lib/schema";
 import { clearStoredStudio, loadStoredStudio } from "@/lib/studio-storage";
@@ -23,8 +23,8 @@ import { usePreviewBridge } from "./studio/usePreviewBridge";
  */
 export default function StudioEditor({
   initialTier = "2d",
-  initialHim = "Бат",
-  initialHer = "Сараа",
+  initialHim = "",
+  initialHer = "",
   initialBond = "couple",
 }: {
   initialTier?: Tier;
@@ -48,9 +48,9 @@ export default function StudioEditor({
     id: newMuseumId(),
     tier: initialTier,
     slug: initialHim && initialHer ? autoSlug(initialHim, initialHer) : "",
-    him: initialHim || "Бат",
-    her: initialHer || "Сараа",
-    start: STUDIO_START,
+    him: initialHim,
+    her: initialHer,
+    start: "",
     letter: "",
     creatorRole: "him",
     bond: initialBond,
@@ -65,7 +65,9 @@ export default function StudioEditor({
     { draft, setDraft, editToken, setEditToken, phone, setPhone, email, setEmail, step, setStep, isPublished, setIsPublished, publishedSlug, setPublishedSlug },
     notify
   );
-  const iframeRef = usePreviewBridge({ draft, step, previewZoom, setPreviewZoom });
+  // what is not written yet is empty in the form, but the couple in the picture always has names; the last look shows the truth
+  const shown = useMemo(() => (step < 4 ? { ...draft, him: draft.him.trim() || "Бат", her: draft.her.trim() || "Сараа", start: draft.start || STUDIO_START } : draft), [draft, step]);
+  const iframeRef = usePreviewBridge({ draft: shown, step, previewZoom, setPreviewZoom });
   const media = useMediaUpload({ draft, setDraft, editToken, notify });
 
   useEffect(() => {
@@ -153,7 +155,8 @@ export default function StudioEditor({
   // the names the studio or an unnamed quick demo began with
   const sampleNames = [["Бат", "Сараа"], [DEMO_DEFAULTS.him, DEMO_DEFAULTS.her]].some(([him, her]) => draft.him === him && draft.her === her);
   const sampleStart = draft.start === DEMO_DEFAULTS.start ? draft.start : STUDIO_START;
-  const checklist = publishChecklist(draft);
+  const untouched = [...(sampleNames ? ["нэр"] : []), ...untouchedParts(draft, { start: sampleStart, letter: DEFAULT_LETTER })];
+  const checklist = publishChecklist(draft, untouched);
   const readyToPublish = checklist.every((c) => c.ok) && !uploading;
 
   function go(target: number) {
@@ -253,14 +256,14 @@ export default function StudioEditor({
             <ReviewStep
               pals={arePals(draft)}
               checklist={checklist}
-              untouched={[...(sampleNames ? ["нэр"] : []), ...untouchedParts(draft, { start: sampleStart, letter: DEFAULT_LETTER })]}
+              untouched={untouched}
               photoCount={draft.frames.filter((f) => Boolean(f.mediaUrl)).length}
               isUploadingAny={uploading}
               readyToPublish={readyToPublish}
               isPublished={isPublished}
               setStep={setStep}
               onPublish={() => go(5)}
-              wish={{ museumId: draft.id, names: `${draft.him} & ${draft.her}`, tier: draft.tier }}
+              wish={{ museumId: draft.id, names: [draft.him.trim(), draft.her.trim()].filter(Boolean).join(" & "), tier: draft.tier }}
             />
           )}
 

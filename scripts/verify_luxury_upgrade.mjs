@@ -47,7 +47,7 @@ async function run() {
 
   console.log("2. Testing Studio Mobile Flow...");
   errors.length = 0;
-  await page.goto("http://localhost:3000/create?tier=3d&him=Тэмүүлэн&her=Номин", { waitUntil: "networkidle" });
+  await page.goto("http://localhost:3000/try?tier=3d&him=Тэмүүлэн&her=Номин", { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: artifactDir + "/verify_studio_step1.jpg" });
 
