@@ -152,7 +152,8 @@ export async function setupTelegramWebhook(
 }
 
 export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн тайлан"): Promise<string> {
-  const [stats, errs, way] = await Promise.all([getDetailedSalesStats(), recentErrors(50), getJourney(1).catch(() => null)]);
+  const [stats, errs, way] = await Promise.all([getDetailedSalesStats(), recentErrors(300), getJourney(1).catch(() => null)]);
+  const late = stats.lateYesterday;
   const todayErrs = errs.filter((e) => ubDateKey(e.at) === stats.todayDateUb);
   const openCount = stats.published.filter((p) => !p.closed).length;
   const closedCount = stats.published.length - openCount;
@@ -165,20 +166,25 @@ export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн т
     `• Нийт: <b>${stats.todayPaidCount}</b> захиалга (${stats.todayRenewals} сунгалт)`,
     `• Орлого: <b>${mnt(stats.todayRevenueMnt)}</b>`,
     formatBreakdown(stats.todayByTier),
+    ...(late.count ? [`• Өчигдөр 21:00–24:00 цагт, тайлан явсны дараа: <b>${late.count}</b> захиалга, <b>${mnt(late.revenueMnt)}</b>`] : []),
     "",
     ...(way ? todayWay(way) : []),
     `<b>💰 Бүх цаг үеийн нийт:</b>`,
-    `• Нийт захиалга: <b>${stats.paidCount}</b> | Нийт орлого: <b>${mnt(stats.revenueMnt)}</b>`,
+    `• Нийт захиалга: <b>${stats.paidCount}</b>${stats.freeCount ? ` (үүнээс ${stats.freeCount} нь үнэгүй кодоор, 0₮)` : ""} | Нийт орлого: <b>${mnt(stats.revenueMnt)}</b>`,
     `• Музей: <b>${openCount}</b> нээлттэй / <b>${closedCount}</b> хаалттай / <b>${stats.drafts}</b> ноорог`,
-    ...unpaidLines(stats.stuck),
-    `• Өнөөдрийн алдаа: <b>${todayErrs.length}</b>`,
+    ...todayUnpaidLines(stats.stuck, stats.todayDateUb),
+    ...(todayErrs.length ? [] : ["• Өнөөдөр алдаа гараагүй"]),
   ];
 
   if (todayErrs.length > 0) {
-    lines.push("", "<b>🚨 Өнөөдрийн сүүлийн алдаанууд:</b>");
-    for (const g of groupErrors(todayErrs).slice(0, 3)) {
-      lines.push(`${WEIGHT_MARK[g.w.weight]} <code>${formatUbTime(g.last).slice(11)}</code> ${escapeHtml(g.w.title)}${timesOf(g.times)}`);
+    const groups = groupErrors(todayErrs);
+    lines.push("", "<b>Өнөөдөр гарсан алдаа:</b>");
+    for (const g of groups.slice(0, 3)) {
+      // an old error must not pass for one that is happening now
+      const quiet = Date.now() - Date.parse(g.last) > 3_600_000;
+      lines.push(`${quiet ? "⚪" : WEIGHT_MARK[g.w.weight]} ${escapeHtml(g.w.title)}${timesOf(g.times)}\n   сүүлд <b>${formatUbTime(g.last).slice(11)}</b> цагт (${howLongAgo(g.last)})${quiet ? ", түүнээс хойш гараагүй" : ""}`);
     }
+    lines.push(`${groups.length > 3 ? `Бас ${groups.length - 3} төрөл. ` : ""}Дэлгэрэнгүй: /errors`);
   }
   return lines.join("\n");
 }
@@ -193,13 +199,25 @@ function unpaidLines(stuck: { slug: string; tier: Tier; createdAt: string }[]): 
   ];
 }
 
+/** Asked for a code and paid none, not even a newer one. */
+const leftUnpaid = <T extends { paidLater: boolean }>(all: T[]): T[] => all.filter((o) => !o.paidLater);
+
+/** In the daily report only what is new: an order left unpaid weeks ago is not told again every evening. */
+function todayUnpaidLines(all: { slug: string; tier: Tier; createdAt: string; paidLater: boolean }[], today: string): string[] {
+  const stuck = leftUnpaid(all), now = stuck.filter((o) => ubDateKey(o.createdAt) === today), older = stuck.length - now.length;
+  return [
+    `• Өнөөдөр төлөөгүй орхисон: <b>${now.length}</b>${older ? ` (өмнөх өдрүүдээс ${older}, /stats)` : ""}`,
+    ...(now.length ? unpaidLines(now).slice(1) : []),
+  ];
+}
+
 /** The day's visitors in two lines; the rest is one press away. */
 function todayWay(j: Journey): string[] {
   if (!j.people) return [];
   const top = j.stops[0];
   return [
     `<b>👥 Өнөөдөр сайтаар орсон хүн:</b> ${j.people}`,
-    `• Хийж эхэлсэн: <b>${j.way[1].people}</b> | Музейгээ үзсэн: <b>${j.way[5].people}</b> | Төлбөр хүртэл явсан: <b>${j.way[7].people}</b>`,
+    `• Хийх хуудсыг нээсэн: <b>${j.way[1].people}</b> | Нэрээ бичсэн: <b>${j.way[2].people}</b> | Музейгээ үзсэн: <b>${j.way[5].people}</b> | Төлбөрийн хуудас үзсэн: <b>${j.way[7].people}</b>`,
     ...(top !== undefined ? [`• Олонх нь: ${WAY_WORDS[top].stopped} (${j.way[top].stopped})`] : []),
     `• Дэлгэрэнгүй: /where`,
     "",
@@ -263,14 +281,14 @@ export async function buildFullStatsReport(): Promise<string> {
     `<b>💰 L'AMOUR — Нийт статистик</b>`,
     "",
     `<b>Нийт орлого:</b> <b>${mnt(stats.revenueMnt)}</b>`,
-    `<b>Нийт төлөгдсөн:</b> ${stats.paidCount} (үүнээс сунгалт: ${stats.totalRenewals})`,
+    `<b>Нийт төлөгдсөн:</b> ${stats.paidCount} (үүнээс сунгалт: ${stats.totalRenewals}, үнэгүй кодоор: ${stats.freeCount})`,
     "",
     `<b>Хувилбараар (нийт):</b>`,
     formatBreakdown(stats.totalByTier),
     "",
     `<b>Өнөөдөр (${stats.todayDateUb}):</b> ${stats.todayPaidCount} ш — <b>${mnt(stats.todayRevenueMnt)}</b>`,
     `<b>Музейн тоо:</b> ${openCount} нээлттэй, ${closedCount} хаалттай, ${stats.drafts} ноорог`,
-    ...unpaidLines(stats.stuck),
+    ...unpaidLines(leftUnpaid(stats.stuck)),
   ].join("\n");
 }
 
@@ -349,7 +367,7 @@ export async function buildErrorsReport(): Promise<string> {
 }
 
 export async function buildStatusReport(): Promise<string> {
-  const [stats, disk, errs] = await Promise.all([getDetailedSalesStats(), diskSpace(), recentErrors(50)]);
+  const [stats, disk, errs] = await Promise.all([getDetailedSalesStats(), diskSpace(), recentErrors(300)]);
   const freeGb = disk ? (disk.free / 1024 ** 3).toFixed(2) : "—";
   const totalGb = disk ? (disk.total / 1024 ** 3).toFixed(2) : "—";
   const uptimeMin = Math.floor(process.uptime() / 60);
@@ -361,7 +379,7 @@ export async function buildStatusReport(): Promise<string> {
   );
   const wireOk = Boolean(process.env.WIRE_API_KEY);
   const adminOk = Boolean(process.env.ADMIN_KEY);
-  const todayErrs = errs.filter((e) => ubDateKey(e.at) === stats.todayDateUb).length;
+  const todayErrs = errs.filter((e) => ubDateKey(e.at) === stats.todayDateUb);
 
   return [
     `<b>🖥 L'AMOUR — Серверийн төлөв</b>`,
@@ -372,7 +390,8 @@ export async function buildStatusReport(): Promise<string> {
     `• Админ нууц үг: <b>${adminOk ? "Идэвхтэй ✅" : "Тохируулаагүй ⚠️"}</b>`,
     `• Дискний сул зай: <b>${freeGb} GB / ${totalGb} GB</b>`,
     `• Ажилласан хугацаа: <b>${Math.floor(uptimeMin / 60)}ц ${uptimeMin % 60}м</b>`,
-    `• Төлөөгүй орхисон захиалга: <b>${stats.stuck.length}</b> | Өнөөдрийн алдаа: <b>${todayErrs}</b>`,
+    `• Төлөөгүй орхисон захиалга: <b>${leftUnpaid(stats.stuck).length}</b>`,
+    `• Өнөөдрийн алдаа: <b>${todayErrs.length}</b>${todayErrs.length ? ` (сүүлд ${formatUbTime(todayErrs[0].at).slice(11)} цагт, ${howLongAgo(todayErrs[0].at)})` : ""}`,
   ].join("\n");
 }
 

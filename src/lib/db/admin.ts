@@ -9,7 +9,8 @@ export interface AdminSnapshot {
   published: { slug: string; tier: Tier; publishedAt: string; closesAt: string; closed: boolean; renewals: number }[];
   paidCount: number;
   revenueMnt: number;
-  stuck: { slug: string; tier: Tier; createdAt: string; kind: string }[];
+  /** paidLater: the same gift was paid with a newer code, so nobody walked away */
+  stuck: { slug: string; tier: Tier; createdAt: string; kind: string; paidLater: boolean }[];
 }
 
 type InvoiceRow = { museum_id: string; tier: Tier; amount_mnt: number; state: string; kind?: string | null; created_at: string };
@@ -36,7 +37,7 @@ function summarize(museums: { id: string; slug: string | null }[], invoices: Inv
   // Pending for over 15 minutes: either abandoned, or paid at Wire and never confirmed here.
   const stuck = invoices
     .filter(i => i.state === "pending" && Date.now() - Date.parse(i.created_at) > 15 * 60_000)
-    .map(i => ({ slug: slugOf(i.museum_id), tier: i.tier, createdAt: i.created_at, kind: i.kind || "publish" }))
+    .map(i => ({ slug: slugOf(i.museum_id), tier: i.tier, createdAt: i.created_at, kind: i.kind || "publish", paidLater: paid.some(p => p.museum_id === i.museum_id && p.created_at > i.created_at) }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 50);
   return {
@@ -71,6 +72,10 @@ export interface DetailedSalesStats extends AdminSnapshot {
   todayByTier: TierBreakdown;
   totalByTier: TierBreakdown;
   totalRenewals: number;
+  /** paid in all time with a code of 100 %: an order without money */
+  freeCount: number;
+  /** after yesterday's report went out at 21:00 and before midnight: in no report otherwise */
+  lateYesterday: { count: number; revenueMnt: number };
   recentOrders: PaidOrderSummary[];
   storageMode: "supabase" | "local";
 }
@@ -132,6 +137,9 @@ export async function getDetailedSalesStats(): Promise<DetailedSalesStats> {
   let todayRevenueMnt = 0;
   let todayRenewals = 0;
   let totalRenewals = 0;
+  let freeCount = 0;
+  const midnight = Date.parse(`${todayDateUb}T00:00:00+08:00`);
+  const lateYesterday = { count: 0, revenueMnt: 0 };
 
   const paid = invoices.filter(i => i.state === "paid");
   for (const inv of paid) {
@@ -143,6 +151,12 @@ export async function getDetailedSalesStats(): Promise<DetailedSalesStats> {
     totalByTier[tier].count += 1;
     totalByTier[tier].revenueMnt += inv.amount_mnt;
     if (kind === "renew") totalRenewals += 1;
+    if (inv.amount_mnt === 0) freeCount += 1;
+    const at = Date.parse(ts);
+    if (at < midnight && at >= midnight - 3 * 3_600_000) {
+      lateYesterday.count += 1;
+      lateYesterday.revenueMnt += inv.amount_mnt;
+    }
 
     if (isToday) {
       todayPaidCount += 1;
@@ -174,6 +188,8 @@ export async function getDetailedSalesStats(): Promise<DetailedSalesStats> {
     todayByTier,
     totalByTier,
     totalRenewals,
+    freeCount,
+    lateYesterday,
     recentOrders,
     storageMode,
   };
