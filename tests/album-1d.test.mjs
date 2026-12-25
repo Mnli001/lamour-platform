@@ -95,13 +95,13 @@ test("1D: outside the New Year weeks no garland is hung", () => {
 test("1D: the page speaks up only about files, never to praise a touch", () => {
   const said = [...html.matchAll(/showToast\((['`])(.*?)\1/g)].map(m => m[2]);
   assert.ok(said.length > 0);
-  for (const words of said) assert.match(words, /Постер|Бичлэг|Жааз|төлөвт|Бэлэг/, words);
+  for (const words of said) assert.match(words, /[Зз]ур(аг|г)|Бичлэг|Жааз|төлөвт|Бэлэг/, words);
 });
 
 test("1D: the picture for a story carries the two of them, not their letter and not an advert", () => {
-  const poster = between(html, "async function generateKeepsake()", "\n}\n");
+  const poster = between(html, "const Story = (() => {", "/* ---------- the desk ---------- */");
   assert.ok(poster.length > 500);
-  assert.doesNotMatch(poster, /letter(?!Spacing)|lamour\.mn|L['’]AMOUR/i);
+  assert.doesNotMatch(poster, /letter(?!Spacing)|lamour|L['’]AMOUR/i);
 });
 
 test("1D: a photo lost on a weak network is asked for twice more before its place stays empty", () => {
@@ -129,4 +129,16 @@ test("1D: a photo lost on a weak network is asked for twice more before its plac
 test("1D: «Бүгдийг харах» can keep to the foot of the screen while a long letter is told", () => {
   // a sticky button is caught by any parent that scrolls, and overflow: hidden is one
   assert.match(html, /\.room-section \{[^}]*overflow: clip; \}/);
+});
+
+test("1D: every look of a story has its painter, and long words end inside the picture", () => {
+  const story = between(html, "const Story = (() => {", "/* ---------- the desk ---------- */"), looks = [...story.matchAll(/\{ id: '(\w+)', name: '[^']+', most: (\d) \}/g)].map(m => [m[1], +m[2]]);
+  assert.equal(looks.length, 6);
+  for (const [id] of looks) assert.match(story, new RegExp(`\\n    ${id}\\(g, shots, say\\) \\{`), id);
+  const wrap = vm.runInNewContext(`(${between(story, "function wrap(", "const names = ").trim()})`), g = { measureText: t => ({ width: t.length * 10 }) };
+  assert.deepEqual([...wrap(g, "Чамд хайртай", 900, 2)], ["Чамд хайртай"]);
+  assert.deepEqual([...wrap(g, "   ", 900, 2)], []);
+  const rows = wrap(g, "нэг хоёр гурав дөрөв тав зургаа долоо найм", 120, 2); assert.equal(rows.length, 2); assert.ok(rows[1].endsWith("…"));
+  assert.deepEqual([...wrap({ measureText: () => ({ width: 900.4 }) }, "орой", 900, 2)], ["орой"], "a hair too wide loses no letter");
+  assert.ok(wrap(g, "ө".repeat(70), 300, 2).every(r => r.length <= 31), "one endless word is cut");
 });

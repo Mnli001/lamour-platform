@@ -631,7 +631,7 @@ body:is(.reading, .ending) #ambient-canvas { opacity: 0; }
 .i-btn:focus-visible { border-radius: 50%; outline-offset: -4px; }
 .i-btn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; color: var(--gold2); transition: transform 0.26s ease; }
 .i-btn .heart-ico { width: 27px; height: 27px; }
-#i-close, #snap-close { position: absolute; z-index: 3; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)); }
+#i-close { position: absolute; z-index: 3; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)); }
 .i-foot { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); right: max(26px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); height: 48px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .i-foot button { pointer-events: auto; }
 #i-sound { margin-right: -8px; }
@@ -651,12 +651,42 @@ body:is(.reading, .ending) #ambient-canvas { opacity: 0; }
 @media (max-width: 350px) { #i-pos { gap: 4px; } }
 @media (min-width: 900px) and (min-height: 520px) { .i-title { font-size: 42px; } .i-desc { font-size: 23px; } .i-words { padding: 0; } }
 
-#snap-modal.on { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(56px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
-#snap-preview { position: relative; min-height: 0; display: flex; }
-#snap-preview img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; display: block; border-radius: 10px; box-shadow: 0 0 70px rgba(255, 196, 118, 0.14); }
-#snap-save, #snap-note { position: relative; flex: none; }
-#snap-preview img { -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
-#snap-note { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(248, 236, 220, 0.78); }
+/* The desk where a story is made: the story itself, then its look, its photos and its words */
+.story-desk { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom)); }
+#story-view { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+#story-view > :is(canvas, img) { grid-area: 1 / 1; height: 100%; max-height: 100%; min-height: 0; max-width: calc(100vw - 32px); aspect-ratio: 9 / 16; object-fit: contain; border-radius: 12px; }
+#story-canvas { font-variant-numeric: lining-nums; touch-action: none; cursor: grab; opacity: 0; transition: opacity 0.26s ease; box-shadow: 0 0 60px rgba(255, 196, 118, 0.13); }
+#story-canvas.ready { opacity: 1; }
+#story-kept { position: relative; z-index: 1; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
+#story-kept[hidden] { display: none; }
+.story-tools { flex: none; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
+#story-looks, #story-photos { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px 20px; }
+#story-looks::-webkit-scrollbar, #story-photos::-webkit-scrollbar { display: none; }
+#story-looks[hidden], #story-photos[hidden] { display: none; }
+#story-looks button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; color: rgba(248, 236, 220, 0.74); white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; }
+#story-looks button[aria-pressed="true"] { background: rgba(242, 220, 166, 0.16); color: #ffe9bb; }
+#story-photos button { position: relative; flex: none; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; opacity: 0.55; transition: opacity 0.2s ease; }
+#story-photos button[hidden] { display: none; }
+#story-photos button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--gold2); }
+#story-photos :is(img, canvas) { width: 100%; height: 100%; object-fit: cover; display: block; }
+#story-photos b { position: absolute; right: 3px; bottom: 3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--gold2); color: #1a060b; font-size: 12px; font-weight: 700; line-height: 18px; }
+#story-photos b:empty { display: none; }
+#story-hint, #story-note { margin: 0; padding: 0 20px; text-align: center; font-size: 13px; line-height: 1.45; color: rgba(248, 236, 220, 0.72); }
+#story-hint:empty, #story-note:not([hidden]) ~ #story-hint { display: none; }
+#story-note { font-size: 15px; color: #fff3da; }
+#story-words { margin: 0 20px; min-height: 46px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(232, 195, 142, 0.34); background: rgba(255, 240, 220, 0.05); color: #fff8ec; font-size: 16px; text-align: center; }
+#story-words[hidden] { display: none; }
+#story-words::placeholder { color: rgba(248, 236, 220, 0.5); }
+#story-share { margin: 0 20px; }
+#story-close { position: absolute; z-index: 3; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)); }
+#i-story { position: absolute; z-index: 3; top: max(8px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); background: rgba(7, 4, 13, 0.55); white-space: nowrap; min-height: 44px; padding: 0 15px; border-radius: 999px; border: 1px solid rgba(232, 195, 142, 0.5); color: #fff3da; font-size: 15px; font-weight: 500; }
+#i-story[hidden] { display: none; }
+@media (min-width: 820px) and (min-height: 480px), (orientation: landscape) and (max-height: 479px) {
+  .story-desk { flex-direction: row; justify-content: center; gap: clamp(20px, 5vw, 72px); padding: 26px 70px; }
+  #story-view { flex: none; width: auto; height: 100%; }
+  .story-tools { width: min(46vw, 420px); max-height: 100%; overflow-y: auto; gap: 16px; }
+  #story-looks, #story-photos { flex-wrap: wrap; }
+}
 
 /* Editor Drawer */
 .cb { width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, 0.07); flex: none; display: inline-flex; align-items: center; justify-content: center; color: #2a1b20; font-size: 15px; }
@@ -871,7 +901,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
       </div>
       <div class="ny-toast-bar">
         <button id="btn-ny-celebrate" class="line-pill" type="button">Салют буудуулах</button>
-        <button id="btn-story-poster" class="line-pill" type="button">Story-д тавих</button>
+        <button id="btn-story-poster" class="line-pill" type="button">Стори хийх</button>
       </div>
     </div>
     <!-- The end of the walk: the open album by candlelight, with the names over it -->
@@ -908,6 +938,7 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
   <button type="button" class="i-side" id="i-prev" aria-label="Өмнөх"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5 8 12l6.500 7"/></svg></button>
   <button type="button" class="i-side" id="i-next" aria-label="Дараах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5 16 12l-6.500 7"/></svg></button>
   <button type="button" class="i-btn" id="i-close" aria-label="Хаах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500l13 13m0-13l-13 13"/></svg></button>
+  <button type="button" id="i-story">Стори хийх</button>
   <div class="i-foot">
     <button type="button" class="i-btn" id="i-heart" aria-label="Зүрх дарах"></button>
     <button type="button" class="i-btn" id="i-sound" aria-label="Бичлэгийн дуу" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="slash" d="M15.8 9.6l4.8 4.8M20.600 9.6l-4.8 4.8"/></svg></button>
@@ -916,13 +947,21 @@ html[data-lamour-locked] :is(#btn-edit,#set-editor,#ed-gift,#editor,#ed-back) {d
   </div>
 </div>
 
-<!-- The picture to keep -->
-<div id="snap-modal" class="modal" role="dialog" aria-modal="true" aria-label="Хадгалах зураг">
+<!-- A story of their own -->
+<div id="story-modal" class="modal" role="dialog" aria-modal="true" aria-label="Стори хийх">
   <div class="i-dark"></div>
-  <button type="button" class="i-btn" id="snap-close" aria-label="Хаах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500l13 13m0-13l-13 13"/></svg></button>
-  <div id="snap-preview"></div>
-  <button type="button" class="gold-pill" id="snap-save">Хадгалах</button>
-  <p id="snap-note" role="status" hidden>Зураг дээр удаан дараад хадгалаарай.</p>
+  <button type="button" class="i-btn" id="story-close" aria-label="Хаах"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 5.500l13 13m0-13l-13 13"/></svg></button>
+  <div class="story-desk">
+    <div id="story-view"><canvas id="story-canvas" width="1080" height="1920" role="img" aria-label="Сторины зураг"></canvas><img id="story-kept" alt="Хадгалах зураг" hidden></div>
+    <div class="story-tools">
+      <div id="story-looks" role="group" aria-label="Загвар"></div>
+      <div id="story-photos" role="group" aria-label="Зураг"></div>
+      <p id="story-hint"></p>
+      <input id="story-words" type="text" maxlength="70" placeholder="Үгээ бичээрэй" aria-label="Стори дээрх үг" autocomplete="off" enterkeyhint="done">
+      <p id="story-note" role="status" hidden>Зураг дээр удаан дараад хадгалаарай. Дараа нь сторидоо тавиарай.</p>
+      <button type="button" class="gold-pill" id="story-share">Сторидоо тавих</button>
+    </div>
+  </div>
 </div>
 
 <!-- Curator Editor Drawer -->
@@ -3952,6 +3991,7 @@ function settle(s) {
   if (light) { light.clearRect(0, 0, 64, 48); if (near && near.glow) light.drawImage(near.glow, 0, 0); }
   Piano.setDuck(false);
   $('i-sound').hidden = !s.film;
+  $('i-story').hidden = !media[idx];
   if (s.film) {
     const v = s.film; filmSound.begin(v, !quietFilms); $('i-sound').setAttribute('aria-pressed', String(!v.muted));
     v.play().catch(() => { if (v !== activeInspectVideo) return; v.muted = true; v.play().catch(() => s.querySelector('.i-media').classList.add('held')); }); // a phone may allow it only without sound
@@ -4017,86 +4057,250 @@ function closeInspect() {
 }
 
 /* =====================================================================
-   8. KEEPSAKE SNAPSHOT CARD GENERATOR (PNG)
+   8. A STORY OF THEIR OWN: THEIR PHOTOS, ONE OF SIX LOOKS, THEIR WORDS (1080 × 1920)
    ===================================================================== */
-let lastSnapUrl = '';
 const loadImage = src => new Promise(done => {
   const im = new Image(); im.crossOrigin = 'anonymous';
   im.onload = () => done(im); im.onerror = () => done(null); im.src = src;
 });
+const Story = (() => {
+  const SERIF = '"Cormorant Garamond", Georgia, serif', SANS = '"Golos Text", system-ui, sans-serif', W = 1080, H = 1920;
+  const LOOKS = [ // most: how many photos it holds
+    { id: 'evening', name: 'Орой', most: 1 }, { id: 'full', name: 'Бүтэн', most: 1 }, { id: 'cover', name: 'Сэтгүүл', most: 1 },
+    { id: 'page', name: 'Цомог', most: 4 }, { id: 'booth', name: 'Фото кабин', most: 4 }, { id: 'film', name: 'Кино', most: 3 }
+  ];
+  const stills = new Map(), focus = new Map(); // idx -> its picture; idx -> which part of it is looked at, 0..1
+  let on = false, look = LOOKS[0], picked = [], typed = null, turn = 0, file = null, filing = 0, spots = [], under = false, table = null;
+  const canvas = () => $('story-canvas'), pictures = () => EXHIBITS.filter(e => media[e.idx]).map(e => e.idx);
 
-async function generateKeepsake() {
-  showToast('Постерыг зурж байна…');
-  const SERIF = '"Cormorant Garamond", Georgia, serif', SANS = '"Golos Text", system-ui, sans-serif';
-  const c = document.createElement('canvas');
-  c.width = 1080; c.height = 1920;
-  c.style.cssText = 'position:fixed;visibility:hidden;width:1px;height:1px;font-variant-numeric:lining-nums'; document.body.append(c); // only a canvas on the page draws lining figures
-  const g = c.getContext('2d');
-  // exactly one picture: the one with a heart, otherwise the first; an album of clips gives the picture its first clip stands on
-  const pictures = EXHIBITS.filter(e => media[e.idx] && media[e.idx].type === 'image'), chosen = pictures.find(e => likedExhibits.has(e.idx)) || pictures[0];
-  const [table, picture] = await Promise.all([NO_PLATE() ? null : loadImage('/hero/album-tall-lit.webp?v=1'), chosen ? loadImage(media[chosen.idx].url) : null]);
-  let shot = picture;
-  if (!chosen) for (const v of document.querySelectorAll('.frame-viewport video')) {
-    if (v.readyState < 2) continue;
-    const still = document.createElement('canvas'); still.width = v.videoWidth; still.height = v.videoHeight;
-    try { const x = still.getContext('2d'); x.drawImage(v, 0, 0); x.getImageData(0, 0, 1, 1); shot = still; break; } catch (e) { /* a film from elsewhere may be looked at, not copied */ }
+  /* ---------- the pictures ---------- */
+  const grab = v => { // a film from elsewhere may be looked at, not copied
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    try { const x = c.getContext('2d'); x.drawImage(v, 0, 0); x.getImageData(0, 0, 1, 1); return c.width ? c : null; } catch (e) { return null; }
+  };
+  /* the album has already shown this photo, and the copy the browser kept may not be drawn from: the file is asked for once more, past that copy */
+  const afresh = url => fetch(url, { cache: 'reload' }).then(r => r.ok ? r.blob() : null).then(async b => { if (!b) return null; const own = URL.createObjectURL(b), p = await loadImage(own); URL.revokeObjectURL(own); return p; }).catch(() => null);
+  const clipStill = url => new Promise(done => {
+    const v = document.createElement('video'), end = () => { clearTimeout(late); const c = v.readyState >= 2 ? grab(v) : null; v.removeAttribute('src'); v.load(); done(c); }, late = setTimeout(end, 9000);
+    v.crossOrigin = 'anonymous'; v.muted = v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
+    v.onloadeddata = () => { v.onloadeddata = null; v.onseeked = end; v.currentTime = Math.min(0.7, (v.duration || 1) / 2); };
+    v.onerror = () => { clearTimeout(late); done(null); }; v.src = url; v.load();
+  });
+  function still(idx) {
+    const m = media[idx], had = stills.get(idx);
+    if (had && had.url === m.url) return had.pic;
+    const hung = photoOf(idx), pic = m.type === 'image' ? loadImage(m.url).then(p => p || afresh(m.url)) : (hung && hung.tagName === 'VIDEO' && hung.readyState >= 2 && grab(hung)) || clipStill(m.url);
+    const rec = { url: m.url, pic: Promise.resolve(pic) }; stills.set(idx, rec);
+    rec.pic.then(p => { if (!p) stills.delete(idx); }); // lost on a weak network: asked for again next time
+    return rec.pic;
   }
 
-  // The same evening as the cover: the night in the window, the candles, the open album
-  const bg = g.createLinearGradient(0, 0, 0, 1920);
-  bg.addColorStop(0, '#04061f'); bg.addColorStop(0.45, '#141040'); bg.addColorStop(0.78, '#331a44'); bg.addColorStop(1, '#14060f');
-  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
-  if (table) {
-    g.drawImage(table, 0, 0, 1080, 1920);
-    const dusk = g.createLinearGradient(0, 0, 0, 1920);
-    [[0, 0.4], [0.2, 0.12], [0.6, 0.3], [0.74, 0.74], [1, 0.9]].forEach(([at, a]) => dusk.addColorStop(at, `rgba(14,5,18,${a})`));
-    g.fillStyle = dusk; g.fillRect(0, 0, 1080, 1920);
+  /* ---------- the brush ---------- */
+  const sizeOf = p => [p.naturalWidth || p.width, p.naturalHeight || p.height];
+  /** fills the box with the photo; `near` steps closer. The box is remembered, so a finger can move the photo inside it. */
+  function fill(g, shot, x, y, w, h, near = 1) {
+    const [pw, ph] = sizeOf(shot.pic), k = Math.max(w / pw, h / ph) * near, at = focus.get(shot.idx) || { x: 0.5, y: 0.38 }, sw = w / k, sh = h / k;
+    g.imageSmoothingQuality = 'high'; g.drawImage(shot.pic, (pw - sw) * at.x, (ph - sh) * at.y, sw, sh, x, y, w, h);
+    const m = g.getTransform(), c = m.transformPoint(new DOMPoint(x + w / 2, y + h / 2));
+    spots.push({ idx: shot.idx, x: c.x - w / 2, y: c.y - h / 2, w, h, roomX: pw * k - w, roomY: ph * k - h });
   }
-  g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 150; i++) {
-    const r = i % 13 ? 3 + (i % 5) : 12;
-    g.globalAlpha = 0.25 + (i % 7) * 0.1;
-    g.drawImage(LIGHT_DOTS[i % 3 ? 0 : 2], (i * 173.3) % 1080 - r, (i * 97.7) % 1180 - r, r * 2, r * 2);
+  function haze(g, pic) { // the same photo, far out of focus: safari has no blur for a canvas
+    const a = document.createElement('canvas'), b = document.createElement('canvas'), [pw, ph] = sizeOf(pic), k = Math.max(18 / pw, 32 / ph); a.width = 18; a.height = 32; b.width = 144; b.height = 256;
+    const x = a.getContext('2d'), z = b.getContext('2d'); x.drawImage(pic, (18 - pw * k) / 2, (32 - ph * k) / 2, pw * k, ph * k);
+    z.imageSmoothingQuality = g.imageSmoothingQuality = 'high'; z.drawImage(a, 0, 0, 144, 256); g.drawImage(b, -20, -20, W + 40, H + 40);
   }
-  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const shade = (g, stops, y0 = 0, y1 = H) => { const s = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([at, c]) => s.addColorStop(at, c)); g.fillStyle = s; g.fillRect(0, y0, W, y1 - y0); };
+  const dots = (g, n, down, a = 1) => { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const r = i % 13 ? 3 + (i % 5) : 12; g.globalAlpha = (0.25 + (i % 7) * 0.1) * a; g.drawImage(LIGHT_DOTS[i % 3 ? 0 : 2], (i * 173.3) % W - r, (i * 97.7) % down - r, r * 2, r * 2); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
+  /** the largest size, not above `px`, at which every row fits */
+  const fit = (g, rows, font, px, wide) => { g.font = font.replace('$', 100); return Math.min(px, wide / Math.max(1, ...rows.map(r => g.measureText(r).width)) * 100); };
+  /** the words in as few rows as they need; what is too long ends with three dots */
+  function wrap(g, text, wide, most) {
+    wide += 8; // a row sized to fit exactly may measure a hair wider
+    const rows = ['']; for (const word of text.split(/\s+/).filter(Boolean)) { const next = rows.at(-1) ? rows.at(-1) + ' ' + word : word; if (rows.at(-1) && g.measureText(next).width > wide) rows.push(word); else rows[rows.length - 1] = next; }
+    const kept = rows.slice(0, most).map(r => { while (r.length > 1 && g.measureText(r).width > wide) r = r.slice(0, -1); return r; }); if (rows.length > most) kept[most - 1] = kept[most - 1].replace(/[\s,.!?…]*$/, '') + '…';
+    return kept.filter(Boolean);
+  }
+  const names = () => { const all = coupleNames(), pair = all.split(' & '); return { all, pair }; };
+  const days = () => { const n = dayCount(data.start); return n === null ? null : { n: (n || 1).toLocaleString('en-US'), say: n ? 'өдөр хамтдаа' : 'дэх өдөр хамтдаа' }; };
+  const heart = (g, x, y, s, color) => { // two friends get a star
+    g.save(); g.translate(x, y); g.fillStyle = color; if (pals()) { starPath(g, 0, 0, s * 0.62); g.fill(); g.restore(); return; }
+    g.scale(s / 24, s / 24); g.translate(-12, -12); g.fill(new Path2D('M12 20.2C5.700 15.500 3 12.300 3 8.900 3 6.200 5.100 4.200 7.600 4.200c1.800 0 3.500 1 4.400 2.700.9-1.700 2.600-2.700 4.400-2.700 2.500 0 4.600 2 4.600 4.700 0 3.400-2.700 6.600-9 11.300z')); g.restore();
+  };
 
-  g.textAlign = 'center';
-  // the names
-  const names = coupleNames(), pair = names.split(' & '), days = dayCount(data.start), dated = days !== null;
-  const sizeFor = rows => { g.font = `600 100px ${SERIF}`; return Math.min(150, 900 / Math.max(...rows.map(r => g.measureText(r).width)) * 100); };
-  const rows = sizeFor([names]) < 92 && pair.length === 2 ? [pair[0] + ' &', pair[1]] : [names], px = sizeFor(rows), row = px * 0.98;
-  const top = shot || table ? 356 : 800; // always in the sky: lower down the table is full of pictures
-  g.font = `600 ${px}px ${SERIF}`; g.shadowColor = 'rgba(255,184,92,.75)'; g.shadowBlur = 38; g.fillStyle = '#ffe9bb';
-  if (names) rows.forEach((r, i) => g.fillText(r, 540, top + px * 0.34 + (i - (rows.length - 1) / 2) * row));
-  g.shadowBlur = 0; g.shadowColor = 'transparent';
+  /* ---------- the six looks ---------- */
+  const DRAW = {
+    /* the same evening as the cover: the night in the window, the candles, the open album */
+    evening(g, shots, say) {
+      shade(g, [[0, '#04061f'], [0.45, '#141040'], [0.78, '#331a44'], [1, '#14060f']]);
+      if (table) { g.drawImage(table, 0, 0, W, H); shade(g, [[0, 'rgba(14,5,18,.4)'], [0.2, 'rgba(14,5,18,.12)'], [0.6, 'rgba(14,5,18,.3)'], [0.74, 'rgba(14,5,18,.74)'], [1, 'rgba(14,5,18,.9)']]); }
+      dots(g, 150, 1180); g.textAlign = 'center';
+      const { all, pair } = names(), d = days(), shot = shots[0], SER = `600 $px ${SERIF}`;
+      const rows = fit(g, [all], SER, 150, 900) < 92 && pair.length === 2 ? [pair[0] + ' &', pair[1]] : [all], px = fit(g, rows, SER, 150, 900), top = shot || table ? 356 : 800;
+      g.font = SER.replace('$', px); g.shadowColor = 'rgba(255,184,92,.75)'; g.shadowBlur = 38; g.fillStyle = '#ffe9bb';
+      if (all) rows.forEach((r, i) => g.fillText(r, 540, top + px * 0.34 + (i - (rows.length - 1) / 2) * px * 0.98));
+      g.shadowBlur = 0; g.shadowColor = 'transparent';
+      if (shot) { // the photo, whole, on white paper
+        const [pw, ph] = sizeOf(shot.pic), edge = 26, foot = say ? 104 : edge, k = Math.min(860 / pw, (d ? 800 : 940) / (ph + 0) * (say ? 0.93 : 1)), w = pw * k, h = ph * k;
+        g.save(); g.translate(540, (d ? 900 : 960) - (foot - edge) / 2); g.rotate(-1.6 * Math.PI / 180);
+        g.shadowColor = 'rgba(4,2,16,.7)'; g.shadowBlur = 64; g.shadowOffsetY = 26; g.fillStyle = '#fbf4e6'; g.fillRect(-w / 2 - edge, -h / 2 - edge, w + edge * 2, h + edge + foot);
+        g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; g.imageSmoothingQuality = 'high'; g.drawImage(shot.pic, -w / 2, -h / 2, w, h);
+        if (say) { const s = fit(g, [say], `italic 600 $px ${SERIF}`, 58, Math.max(w - 20, 300)); g.font = `italic 600 ${Math.max(s, 30)}px ${SERIF}`; g.fillStyle = '#3a1a20'; g.fillText(wrap(g, say, Math.max(w, 300), 1)[0], 0, h / 2 + 68); }
+        g.restore();
+      }
+      if (d) {
+        g.shadowColor = 'rgba(8,4,24,.95)'; g.shadowBlur = 40;
+        const gold = g.createLinearGradient(0, 1400, 0, 1560); gold.addColorStop(0, '#fff5d8'); gold.addColorStop(0.55, '#edd192'); gold.addColorStop(1, '#c99c4d');
+        g.fillStyle = gold; g.font = `600 220px ${SERIF}`; for (let k = 0; k < 2; k++) g.fillText(d.n, 540, 1560);
+        g.fillStyle = '#fff3da'; g.font = `500 44px ${SANS}`; for (let k = 0; k < 2; k++) g.fillText(d.say, 540, 1656);
+        g.shadowBlur = 0; g.shadowColor = 'transparent';
+      }
+    },
+    /* the photo is the whole screen */
+    full(g, shots, say) {
+      const shot = shots[0], [pw, ph] = sizeOf(shot.pic), wide = pw / ph > 0.92;
+      if (wide) { haze(g, shot.pic); g.fillStyle = 'rgba(10,4,10,.42)'; g.fillRect(0, 0, W, H); const h = Math.min(1240, Math.max(810, W * ph / pw)), y = 800 - h / 2; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 70; g.fillStyle = '#000'; g.fillRect(0, y, W, h); g.shadowBlur = 0; g.shadowColor = 'transparent'; fill(g, shot, 0, y, W, h); }
+      else fill(g, shot, 0, 0, W, H);
+      shade(g, [[0, 'rgba(12,4,10,.5)'], [0.16, 'rgba(12,4,10,0)'], [0.56, 'rgba(12,4,10,0)'], [0.8, 'rgba(12,4,10,.72)'], [1, 'rgba(12,4,10,.92)']]);
+      const { all } = names(), d = days(), px = fit(g, [all], `600 $px ${SERIF}`, 148, 920); let y = 1590; g.textAlign = 'center';
+      if (d) { g.fillStyle = '#f2dca6'; g.font = `500 42px ${SANS}`; g.fillText(`${d.n} ${d.say}`, 540, y); y -= 78; }
+      if (all) { g.fillStyle = '#fff8ec'; g.font = `600 ${px}px ${SERIF}`; g.fillText(all, 540, y); y -= px * 0.8 + 32; }
+      if (say) { g.font = `italic 500 58px ${SERIF}`; g.fillStyle = 'rgba(255,246,230,.95)'; const rows = wrap(g, say, 900, 2); rows.forEach((r, i) => g.fillText(r, 540, y - (rows.length - 1 - i) * 66)); }
+    },
+    /* the two of them on the cover of a magazine */
+    cover(g, shots, say) {
+      const shot = shots[0], { all } = names(), d = days(), title = pals() ? 'НАЙЗУУД' : 'БИД ХОЁР', today = new Date();
+      fill(g, shot, 0, 0, W, H); shade(g, [[0, 'rgba(20,6,12,.62)'], [0.27, 'rgba(20,6,12,.12)'], [0.42, 'rgba(20,6,12,0)'], [0.58, 'rgba(20,6,12,0)'], [0.84, 'rgba(20,6,12,.78)'], [1, 'rgba(20,6,12,.9)']]);
+      const L = 76, R = W - 76, px = fit(g, [title], `700 $px ${SERIF}`, 260, R - L);
+      g.fillStyle = '#fff'; g.font = `600 27px ${SANS}`; g.textAlign = 'left'; g.fillText(`${today.getFullYear()} ОНЫ ${today.getMonth() + 1}-Р САР`, L, 262); g.textAlign = 'right'; if (d) g.fillText('ДУГААР ' + d.n, R, 262);
+      g.fillRect(L, 286, R - L, 2); g.textAlign = 'center'; g.font = `700 ${px}px ${SERIF}`; g.fillText(title, 540, 306 + px * 0.76);
+      g.textAlign = 'left'; let y = 1594; // from the bottom up
+      if (d) { g.font = `500 36px ${SANS}`; g.fillStyle = '#f2dca6'; g.fillText(`${d.n} ${d.say}`, L, y); y -= 62; }
+      if (all) { const n = fit(g, [all], `600 $px ${SERIF}`, 92, 640); g.font = `600 ${n}px ${SERIF}`; g.fillStyle = '#fff'; g.fillText(all, L, y); y -= n + 26; }
+      if (say) { y = Math.min(y, 1426); g.font = `italic 600 ${Math.max(66, fit(g, [say], `italic 600 $px ${SERIF}`, 88, R - L))}px ${SERIF}`; g.fillStyle = '#fff'; const rows = wrap(g, say, R - L, 2); rows.forEach((r, i) => g.fillText(r, L, y - (rows.length - 1 - i) * 90)); }
+      g.fillStyle = '#fff'; g.fillRect(R - 232, 1462, 232, 142); g.fillStyle = '#1a0b10'; for (let i = 0, x = R - 214; x < R - 22; i++) { const w = 2 + (i * 7 % 4) * 1.6; g.fillRect(x, 1478, w, 82); x += w + 3 + (i * 5 % 3) * 1.7; }
+      g.font = `600 19px ${SANS}`; g.textAlign = 'center'; g.fillText(`${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`, R - 116, 1589);
+    },
+    /* a page of the album: photos laid down by hand, held by tape */
+    page(g, shots, say) {
+      g.fillStyle = '#f3e8d6'; g.fillRect(0, 0, W, H);
+      const glow = g.createRadialGradient(540, 820, 120, 540, 960, 1200); glow.addColorStop(0, 'rgba(255,253,244,.95)'); glow.addColorStop(0.6, 'rgba(247,236,218,.4)'); glow.addColorStop(1, 'rgba(196,158,122,.5)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(120,80,50,.055)'; for (let i = 0; i < 1500; i++) g.fillRect((i * 389.7) % W, (i * 271.3) % H, 2 + i % 3, 1 + i % 2);
+      const { all } = names(), d = days(), n = shots.length;
+      const PLACES = { 1: [[540, 860, 760, 900, -2]], 2: [[412, 640, 640, 520, -4], [668, 1148, 640, 520, 3.4]], 3: [[540, 600, 760, 500, -1.8], [310, 1130, 450, 500, -4.4], [776, 1150, 450, 500, 3.8]], 4: [[304, 624, 450, 510, -3.6], [782, 600, 450, 510, 2.8], [300, 1164, 450, 510, 2.6], [780, 1148, 450, 510, -3]] }[n];
+      const TAPE = ['rgba(214,150,150,.72)', 'rgba(222,186,118,.72)', 'rgba(150,176,160,.72)', 'rgba(178,158,196,.7)'];
+      PLACES.forEach(([x, y, w, h, tilt], i) => {
+        if (n === 1) { const [pw, ph] = sizeOf(shots[0].pic); h = Math.max(560, Math.min(960, w * ph / pw)); }
+        g.save(); g.translate(x, y); g.rotate(tilt * Math.PI / 180); g.shadowColor = 'rgba(70,34,20,.38)'; g.shadowBlur = 34; g.shadowOffsetY = 14; g.fillStyle = '#fffdf8'; g.fillRect(-w / 2 - 20, -h / 2 - 20, w + 40, h + 40); g.shadowColor = 'transparent'; g.shadowBlur = g.shadowOffsetY = 0;
+        fill(g, shots[i], -w / 2, -h / 2, w, h); g.translate(i % 2 ? w * 0.26 : -w * 0.24, -h / 2 - 20); g.rotate((i % 2 ? 5 : -6) * Math.PI / 180); g.fillStyle = TAPE[i]; g.fillRect(-84, -22, 168, 44); g.fillStyle = 'rgba(255,255,255,.16)'; for (let k = 0; k < 8; k++) g.fillRect(-84 + k * 21, -22, 9, 44); g.restore();
+      });
+      g.textAlign = 'center'; g.fillStyle = '#5a1a28';
+      if (say) { const px = Math.max(48, fit(g, [say], `italic 600 $px ${SERIF}`, 84, 900)); g.font = `italic 600 ${px}px ${SERIF}`; const rows = wrap(g, say, 900, 2); rows.forEach((r, i) => g.fillText(r, 540, (n === 1 ? 300 : 286) - (rows.length - 1 - i) * 54)); }
+      if (all) { const px = fit(g, [all], `600 $px ${SERIF}`, 96, 760); g.font = `600 ${px}px ${SERIF}`; g.fillText(all, 540, 1562); const w = g.measureText(all).width / 2 + 54; heart(g, 540 - w, 1534, 46, '#b3263f'); heart(g, 540 + w, 1534, 46, '#b3263f'); }
+      if (d) { g.font = `500 36px ${SANS}`; g.fillStyle = '#7c4a42'; g.fillText(`${d.n} ${d.say}`, 540, 1626); }
+    },
+    /* a strip from a photo booth; one photo alone is taken three times, closer and closer */
+    booth(g, shots, say) {
+      shade(g, [[0, '#5d1024'], [0.5, '#7f1b32'], [1, '#3c0917']]); for (let x = 0; x < W; x += 90) { const f = g.createLinearGradient(x, 0, x + 90, 0); f.addColorStop(0, 'rgba(20,2,8,.42)'); f.addColorStop(0.45, 'rgba(255,170,170,.10)'); f.addColorStop(1, 'rgba(20,2,8,.42)'); g.fillStyle = f; g.fillRect(x, 0, 90, H); } dots(g, 60, H, 0.7);
+      const takes = shots.length === 1 ? [[shots[0], 1], [shots[0], 1.28], [shots[0], 1.6]] : shots.map(s => [s, 1]), n = takes.length, w = 600, h = [0, 0, 520, 372, 290][n], gap = 22, { all } = names(), d = days(), line = say || (d ? `${d.n} ${d.say}` : ''), px = Math.max(36, fit(g, [line], `italic 600 $px ${SERIF}`, 46, w - 20));
+      g.font = `italic 600 ${px}px ${SERIF}`; const rows = wrap(g, line, w, 2), foot = 186 + (rows.length - 1) * 40, tall = gap + n * (h + gap) + foot;
+      g.save(); g.translate(540, 940); g.rotate(-2.6 * Math.PI / 180); g.shadowColor = 'rgba(10,0,4,.65)'; g.shadowBlur = 70; g.shadowOffsetY = 30; g.fillStyle = '#fbf6ec'; g.fillRect(-w / 2 - 28, -tall / 2, w + 56, tall); g.shadowColor = 'transparent'; g.shadowBlur = g.shadowOffsetY = 0;
+      takes.forEach(([shot, near], i) => fill(g, shot, -w / 2, -tall / 2 + gap + i * (h + gap), w, h, near));
+      const base = tall / 2 - foot; g.textAlign = 'center'; g.fillStyle = '#4a1420'; if (all) { g.font = `600 ${fit(g, [all], `600 $px ${SERIF}`, 74, w - 20)}px ${SERIF}`; g.fillText(all, 0, base + 84); }
+      g.font = `italic 600 ${px}px ${SERIF}`; g.fillStyle = '#8a4a4c'; rows.forEach((r, i) => g.fillText(r, 0, base + 146 + i * 40));
+      g.restore();
+    },
+    /* a film about them: still after still, each with its own line below */
+    film(g, shots, say) {
+      g.fillStyle = '#050305'; g.fillRect(0, 0, W, H); const n = shots.length, h = [0, 1000, 640, 462][n], gap = 12, y0 = 850 - (n * h + (n - 1) * gap) / 2, { all } = names(), d = days();
+      shots.forEach((shot, i) => {
+        const y = y0 + i * (h + gap), own = wordsOf(shot.idx).title, text = i === 0 ? say : own; fill(g, shot, 0, y, W, h);
+        g.fillStyle = 'rgba(38,14,4,.12)'; g.fillRect(0, y, W, h); const s = g.createLinearGradient(0, y + h * 0.55, 0, y + h); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.66)'); g.fillStyle = s; g.fillRect(0, y + h * 0.55, W, h * 0.45);
+        if (!text) return; g.textAlign = 'center'; g.font = `500 44px ${SANS}`; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = '#ffe48a'; const rows = wrap(g, text, 940, 2); rows.forEach((r, k) => { const at = y + h - 34 - (rows.length - 1 - k) * 56; g.strokeText(r, 540, at); g.fillText(r, 540, at); });
+      });
+      const base = y0 + n * h + (n - 1) * gap; g.textAlign = 'center'; if (all) { const px = fit(g, [all], `600 $px ${SERIF}`, 68, 900); g.font = `600 ${px}px ${SERIF}`; g.fillStyle = '#f4ead9'; g.fillText(all, 540, base + 82); } if (d) { g.font = `500 32px ${SANS}`; g.fillStyle = 'rgba(244,234,217,.66)'; g.fillText(`${d.n} ${d.say}`, 540, base + 134); }
+    }
+  };
 
-  // the photo, whole, on white paper
-  if (shot) {
-    const k = Math.min(860 / shot.width, (dated ? 800 : 940) / shot.height), w = shot.width * k, h = shot.height * k, edge = 26;
-    g.save(); g.translate(540, dated ? 900 : 960); g.rotate(-1.6 * Math.PI / 180);
-    g.shadowColor = 'rgba(4,2,16,.7)'; g.shadowBlur = 64; g.shadowOffsetY = 26;
-    g.fillStyle = '#fbf4e6'; g.fillRect(-w / 2 - edge, -h / 2 - edge, w + edge * 2, h + edge * 2);
-    g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
-    g.imageSmoothingQuality = 'high'; g.drawImage(shot, -w / 2, -h / 2, w, h);
-    g.restore();
+  /* ---------- the desk ---------- */
+  const words = () => (typed === null ? (picked.length ? wordsOf(picked[0]).title : '') : typed).trim();
+  const inUse = () => picked.slice(0, look.most);
+  function sync() {
+    const used = inUse();
+    $('story-looks').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === look.id)));
+    $('story-photos').querySelectorAll('button').forEach(b => { const at = used.indexOf(+b.dataset.idx); b.setAttribute('aria-pressed', String(at >= 0)); b.querySelector('b').textContent = at >= 0 && look.most > 1 ? at + 1 : ''; });
+    $('story-hint').textContent = !picked.length || (look.most > 1 && pictures().length < 2) ? '' : look.most > 1 ? `${look.most} хүртэл зураг сонгож болно` : 'Зургаа чирээд байрлалыг нь тааруулаарай';
+    if (look.id === 'evening') $('story-hint').textContent = pictures().length > 1 ? 'Аль зургаа тавихаа сонгоорой' : '';
+    if (typed === null) $('story-words').value = words();
   }
-  // and how many days
-  if (dated) {
-    g.shadowColor = 'rgba(8,4,24,.95)'; g.shadowBlur = 40;
-    const number = (days || 1).toLocaleString('en-US'), gold = g.createLinearGradient(0, 1400, 0, 1560);
-    gold.addColorStop(0, '#fff5d8'); gold.addColorStop(0.55, '#edd192'); gold.addColorStop(1, '#c99c4d');
-    g.fillStyle = gold; g.font = `600 220px ${SERIF}`; 
-    for (let k = 0; k < 2; k++) g.fillText(number, 540, 1560);
-    g.fillStyle = '#fff3da'; g.font = `500 44px ${SANS}`;
-    for (let k = 0; k < 2; k++) g.fillText(days ? 'өдөр хамтдаа' : 'дэх өдөр хамтдаа', 540, 1656);
-    g.shadowBlur = 0; g.shadowColor = 'transparent';
+  async function draw() {
+    const mine = ++turn, used = inUse(), pics = await Promise.all(used.map(still)); if (table === null) table = NO_PLATE() ? false : await loadImage('/hero/album-tall-lit.webp?v=1') || false;
+    if (mine !== turn || !on) return;
+    const shots = used.map((idx, i) => ({ idx, pic: pics[i] })).filter(s => s.pic), c = canvas(), g = c.getContext('2d');
+    if (used.length && !shots.length) showToast('Энэ зургийг нээж чадсангүй. Өөр зураг сонгоод үзээрэй.');
+    g.reset ? g.reset() : (c.width = W); spots = []; DRAW[shots.length ? look.id : 'evening'](g, shots, words());
+    c.classList.add('ready'); keepReady();
   }
+  let asked = false; const soon = () => { if (asked) return; asked = true; requestAnimationFrame(() => { asked = false; draw(); }); };
+  /* the file is made ahead, so the phone's own share window opens straight from the finger */
+  const make = () => new Promise(done => canvas().toBlob(b => done(b && new File([b], `LAMOUR-story-${Date.now()}.jpg`, { type: 'image/jpeg' })), 'image/jpeg', 0.93));
+  function keepReady() { file = null; clearTimeout(filing); $('story-kept').hidden = true; $('story-note').hidden = true; const mine = turn; filing = setTimeout(async () => { const f = await make(); if (mine === turn) file = f; }, 220); }
+  const canShare = () => { try { return Boolean(navigator.share && navigator.canShare?.({ files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } };
 
-  lastSnapUrl = c.toDataURL('image/png'); c.remove();
-  $('snap-preview').innerHTML = `<img src="${lastSnapUrl}" alt="Хадгалах зураг">`;
-  $('toast').classList.remove('on'); $('snap-note').hidden = true;
-  showModal('snap-modal', 'snap-close');
-}
+  function choose(idx) {
+    if (look.most === 1) picked = [idx, ...picked.filter(i => i !== idx)].slice(0, 4);
+    else { const used = inUse(); if (used.includes(idx)) { if (used.length > 1) picked = used.filter(i => i !== idx); } else picked = [...used.slice(used.length === look.most ? 1 : 0), idx]; }
+    sync(); draw();
+  }
+  function wear(id) {
+    look = LOOKS.find(l => l.id === id);
+    if (look.most > 1 && !wear.once) { // the first time a look for several photos is tried on, the next ones of the album join in
+      wear.once = true; const all = pictures(), from = all.indexOf(picked[0]); picked = [picked[0]]; for (let k = 1; k < all.length && picked.length < 3; k++) picked.push(all[(from + k) % all.length]);
+    }
+    sync(); draw();
+  }
+  function thumbs() {
+    const all = pictures(), box = $('story-photos'); box.replaceChildren(...all.map((idx, i) => {
+      const b = document.createElement('button'), film = media[idx].type === 'video', pic = document.createElement(film ? 'canvas' : 'img'); b.type = 'button'; b.dataset.idx = idx; b.setAttribute('aria-label', wordsOf(idx).title || `${i + 1}-р ${film ? 'бичлэг' : 'зураг'}`);
+      if (film) { pic.width = 96; pic.height = 96; still(idx).then(p => { if (!p) { b.hidden = true; return; } const [w, h] = sizeOf(p), k = Math.max(96 / w, 96 / h); pic.getContext('2d').drawImage(p, (96 - w * k) / 2, (96 - h * k) / 2, w * k, h * k); }); } else { pic.src = media[idx].url; pic.alt = ''; pic.decoding = 'async'; }
+      b.append(pic, document.createElement('b')); b.addEventListener('click', () => choose(idx)); return b;
+    }));
+    const some = all.length > 0; $('story-looks').hidden = !some; box.hidden = all.length < 2; $('story-words').hidden = !some;
+  }
+  function open(idx) {
+    const all = pictures(), images = all.filter(i => media[i].type === 'image'), first = all.includes(idx) ? idx : images.find(i => likedExhibits.has(i)) ?? images[0] ?? all[0];
+    on = true; typed = null; wear.once = false; picked = first === undefined ? [] : [first]; look = LOOKS[first === undefined || idx === undefined ? 0 : 1];
+    $('toast').classList.remove('on'); canvas().classList.remove('ready'); $('story-share').textContent = canShare() ? 'Сторидоо тавих' : 'Зургийг хадгалах';
+    under = curInspect >= 0; // over a photo that is being looked at, that photo waits below
+    if (under) { $('inspect-modal').inert = true; if (activeInspectVideo) activeInspectVideo.pause(); $('story-modal').classList.add('on'); $('story-close').focus({ preventScroll: true }); } else showModal('story-modal', 'story-close');
+    thumbs(); sync(); for (const k of ['story-looks', 'story-photos']) $(k).querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+    Promise.race([Promise.all([`600 90px ${SERIF}`, `italic 600 60px ${SERIF}`, `700 90px ${SERIF}`, `500 40px ${SANS}`, `600 27px ${SANS}`].map(f => document.fonts.load(f, 'Бид хоёр өү 12'))), wait(2500)]).catch(() => {}).then(draw);
+  }
+  function close() {
+    if (!on) return; on = false; turn++; clearTimeout(filing); file = null; $('story-kept').hidden = true; $('story-kept').removeAttribute('src');
+    if (!under) { hideModal('story-modal'); return; }
+    $('story-modal').classList.remove('on'); $('inspect-modal').inert = false; $('i-story').focus({ preventScroll: true }); if (activeInspectVideo) activeInspectVideo.play().catch(() => {});
+  }
+  async function send() {
+    const f = file || await make(); if (!f) { showToast('Зураг болгож чадсангүй. Дахиад нэг дараарай.'); return; }
+    const keep = () => { // the browser inside a chat app may drop a download without a word: there the picture is kept by hand
+      const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (matchMedia('(pointer: coarse)').matches) { const r = new FileReader(); r.onload = () => { $('story-kept').src = r.result; $('story-kept').hidden = false; $('story-note').hidden = false; }; r.readAsDataURL(f); } else showToast('Зураг татагдлаа. Утсандаа шилжүүлээд сторидоо тавиарай.');
+    };
+    if (!canShare()) { keep(); return; }
+    navigator.share({ files: [f] }).catch(e => { if (!e || e.name !== 'AbortError') keep(); });
+  }
+  function bind() {
+    $('story-looks').replaceChildren(...LOOKS.map(l => { const b = document.createElement('button'); b.type = 'button'; b.dataset.look = l.id; b.textContent = l.name; b.addEventListener('click', () => { wear(l.id); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: CALM ? 'auto' : 'smooth' }); }); return b; }));
+    $('story-close').addEventListener('click', close); $('story-share').addEventListener('click', send);
+    $('story-words').addEventListener('input', e => { typed = e.target.value; soon(); }); $('story-words').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+    // a finger moves the photo inside its frame
+    let hold = null; const c = canvas(), at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+    c.addEventListener('pointerdown', e => { const [x, y] = at(e), s = spots.findLast(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h); if (!s) return; hold = { s, x, y, from: focus.get(s.idx) || { x: 0.5, y: 0.38 } }; try { c.setPointerCapture(e.pointerId); } catch (err) {} });
+    c.addEventListener('pointermove', e => { if (!hold) return; const [x, y] = at(e), { s, from } = hold, put = (v, by, room) => room > 1 ? Math.max(0, Math.min(1, v - by / room)) : v; focus.set(s.idx, { x: put(from.x, x - hold.x, s.roomX), y: put(from.y, y - hold.y, s.roomY) }); soon(); });
+    for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { hold = null; });
+  }
+  return { open, close, bind, get on() { return on; } };
+})();
 
 /* =====================================================================
    9. CURATOR EDITOR DRAWER & GIFT EXPORT
@@ -4800,7 +5004,9 @@ function bindEvents() {
     btn.addEventListener('click', () => Mood.set(btn.dataset.mood));
   });
   $('btn-lantern').addEventListener('click', releaseLantern);
-  $('btn-story-poster').addEventListener('click', generateKeepsake);
+  $('btn-story-poster').addEventListener('click', () => Story.open());
+  $('i-story').addEventListener('click', () => { if (curInspect >= 0) Story.open(EXHIBITS[curInspect].idx); });
+  Story.bind();
   document.querySelectorAll('.ticket').forEach(t => t.addEventListener('click', () => t.setAttribute('aria-pressed', String(t.classList.toggle('turned')))));
   $('btn-tour').addEventListener('click', startStoryTour);
   // while the album turns itself, any touch only stops it
@@ -4813,23 +5019,6 @@ function bindEvents() {
   });
   Piano.paint(); // the demo opens without a touch, so its button must not wait for the first one
   $('btn-music').addEventListener('click', () => { soundOff = handOff = quietFilms = Piano.on; Piano.setOn(!Piano.on); });
-  $('snap-close').addEventListener('click', () => hideModal('snap-modal'));
-  $('snap-modal').addEventListener('click', e => { if (!e.target.closest('img, button')) hideModal('snap-modal'); });
-  $('snap-save').addEventListener('click', () => {
-    if (!lastSnapUrl) return;
-    const fname = `LAMOUR-${NY_SEASON ? 'NewYear-' : ''}card-${Date.now()}.png`;
-    const keep = () => { // the browser inside a chat app may drop a download without a word: there the picture is kept by hand
-      const a = document.createElement('a'); a.href = lastSnapUrl; a.download = fname; a.click();
-      $('snap-note').hidden = !matchMedia('(pointer: coarse)').matches;
-    };
-    if (navigator.share && navigator.canShare) {
-      fetch(lastSnapUrl).then(r => r.blob()).then(b => {
-        const f = new File([b], fname, { type: b.type || 'image/png' });
-        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: "L'AMOUR" });
-        keep();
-      }).catch(e => { if (!e || e.name !== 'AbortError') keep(); });
-    } else keep();
-  });
   $('btn-read-again').addEventListener('click', () => openLetter(true));
   $('btn-to-letter').addEventListener('click', () => $('letter-room').scrollIntoView({ block: 'start', behavior: CALM ? 'auto' : 'smooth' }));
   $('btn-light-again').addEventListener('click', () => { soundOff = handOff; wakeSound(); lastLight(); });
@@ -4879,7 +5068,8 @@ function bindEvents() {
 
   window.addEventListener('keydown', e => {
     if (tour) stopStoryTour(); else if (albumOpen) setBars(false);
-    if (e.key === 'Escape') { closeInspect(); closeEd(); hideModal('snap-modal'); }
+    if (Story.on) { if (e.key === 'Escape') Story.close(); return; }
+    if (e.key === 'Escape') { closeInspect(); closeEd(); }
     if (curInspect >= 0 && e.key === 'ArrowLeft') glideTo(-1);
     if (curInspect >= 0 && e.key === 'ArrowRight') glideTo(1);
   });
