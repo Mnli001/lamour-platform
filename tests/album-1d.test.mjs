@@ -142,3 +142,11 @@ test("1D: every look of a story has its painter, and long words end inside the p
   assert.deepEqual([...wrap({ measureText: () => ({ width: 900.4 }) }, "орой", 900, 2)], ["орой"], "a hair too wide loses no letter");
   assert.ok(wrap(g, "ө".repeat(70), 300, 2).every(r => r.length <= 31), "one endless word is cut");
 });
+
+test("1D: a gift shows everything from the first walk, and every photo offers a story", () => {
+  // for months the tree, the globe, the hearts and the menu waited behind the letter, and people saw an empty album
+  const css = between(html, "<style>", "</style>");
+  assert.doesNotMatch(css, /\.first-walk [^{]*(scene|coupons|mood-bar|lantern|toast-bar|room-nav|card-heart|placard-row)[^{]*\{[^}]*none/);
+  const write = between(html, "function writeWords(card) {", "\n}\n");
+  assert.match(write, /media\[idx\] \? '<button type="button" class="card-story">/);
+});

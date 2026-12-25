@@ -236,7 +236,7 @@ body:is(.away, .turning) :is(#hud .room-nav, #hud #btn-tour, #hud #btn-edit, .la
 @media (min-width: 861px) {
   #hud { padding: 12px 18px; }
   .room-nav { position: absolute; left: 50%; top: 12px; margin-left: -230px; width: 460px; }
-  body.entered:not(.first-walk)::before { content: ''; position: fixed; z-index: 39; top: 0; left: 0; right: 0; height: 96px; pointer-events: none; background: linear-gradient(rgba(10, 3, 6, 0.82), transparent); transition: opacity 0.26s ease; }
+  body.entered::before { content: ''; position: fixed; z-index: 39; top: 0; left: 0; right: 0; height: 96px; pointer-events: none; background: linear-gradient(rgba(10, 3, 6, 0.82), transparent); transition: opacity 0.26s ease; }
   body:is(.away, .turning, .reading, .ending)::before { opacity: 0; }
 }
 @media (max-width: 860px) {
@@ -296,7 +296,7 @@ main { position: relative; z-index: 2; }
 .room-header h2 { margin-top: 24px; font-size: 14px; font-weight: 400; line-height: 1.5; color: rgba(248, 236, 220, 0.78); transition: opacity 0.8s ease 1.4s; }
 .room-header .try-own { min-height: 44px; margin-top: 14px; padding: 0 16px; display: inline-flex; align-items: center; font-size: 15px; color: var(--gold2); text-decoration: none; transition: opacity 0.8s ease 1.8s; }
 /* the same season as the room before, or no date at all: only the name of the room */
-.room-section .room-header.undated { min-height: 40vh; min-height: 40svh; }
+.room-section .room-header.undated { min-height: 30vh; min-height: 30svh; }
 .undated h2 { margin: 0; font: 600 48px/1.06 'Cormorant Garamond', Georgia, serif; color: #fff3da; text-wrap: balance; transition: opacity 1.2s ease 0.3s; }
 
 /* =====================================================================
@@ -342,15 +342,23 @@ main { position: relative; z-index: 2; }
 .placard-title { margin: 3px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 34px; font-weight: 600; line-height: 1.06; color: #fff8ec; text-wrap: balance; overflow-wrap: anywhere; }
 .placard-words { margin: 10px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 500; font-size: 21px; line-height: 1.38; color: rgba(248, 236, 220, 0.9); white-space: pre-line; text-wrap: pretty; overflow-wrap: anywhere; }
 .placard-words.long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.placard-row { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 6px 0 0 -11px; }
+.placard-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; min-height: 44px; margin: 8px 0 0 -11px; }
 .card-heart { width: 44px; height: 44px; flex: none; display: grid; place-items: center; color: var(--gold2); transition: transform 0.26s ease; }
-:is(.card-heart, .card-sound, .card-film):active { transform: scale(0.97); transition-duration: 0.09s; }
+:is(.card-heart, .card-sound, .card-film, .card-story):active { transform: scale(0.97); transition-duration: 0.09s; }
 .heart-ico { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; transition: fill 0.26s ease; }
 .liked { color: #f0a3ad; }
 .liked .heart-ico { fill: #e0808f; stroke: #e0808f; }
 @keyframes heartPop { 40% { transform: scale(1.32); } }
 .popped .heart-ico { animation: heartPop 0.42s ease; }
-:is(.card-sound, .card-film) { min-height: 44px; padding: 0 10px; white-space: nowrap; color: var(--gold2); font-size: 14px; transition: transform 0.26s ease; }
+:is(.card-sound, .card-film, .card-story) { min-height: 44px; padding: 0 10px; white-space: nowrap; color: var(--gold2); font-size: 14px; transition: transform 0.26s ease; }
+
+/* the one button under a photo that looks like a button: a story is what people take away with them */
+.card-story { min-height: 40px; margin: 2px 0 2px 4px; padding: 0 16px; border: 1px solid rgba(232, 195, 142, 0.5); border-radius: 999px; color: #fff3da; }
+
+/* open: nearly the whole screen, with a soft edge */
+.open > .mount { width: min(100vw - 20px, calc(84vh * var(--ar, 1.333))); width: min(100vw - 20px, calc(84svh * var(--ar, 1.333))); border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+.open > .mount .frame-viewport { border-radius: inherit; }
+.pg:is(.brief, .no-words.no-title) { min-height: 0; }
 
 /* print: a photo on white paper, laid down by hand */
 .print > .mount {
@@ -364,6 +372,10 @@ main { position: relative; z-index: 2; }
 .paper-words { min-height: 34px; padding: 13px 6px 17px; text-align: center; color: #3a1420; }
 .paper-words .placard-title { margin: 0; font-size: 23px; font-style: italic; line-height: 1.12; color: inherit; }
 .paper-words .placard-date { margin-top: 3px; color: #8a5638; }
+.paper-words .hand { margin: 0; font: italic 600 25px/1.15 'Cormorant Garamond', Georgia, serif; overflow-wrap: anywhere; filter: drop-shadow(0 0 1px rgba(90, 40, 30, 0.6)); } /* a white heart is seen on white paper too */
+.brief:not(.print) > .placard { text-align: center; }
+.brief:not(.print) > .placard .placard-row { justify-content: center; margin-left: 0; }
+.brief > .placard > .placard-words { font-size: 27px; line-height: 1.2; }
 .print > .placard { padding-top: 32px; max-width: 360px; text-align: center; }
 .print .placard-row { justify-content: center; margin-left: 0; }
 
@@ -380,17 +392,16 @@ main { position: relative; z-index: 2; }
 .gold > .placard { text-align: center; }
 .gold .placard-row { justify-content: center; margin-left: 0; }
 
-/* duo: two photos looking at each other across the page */
-.duo { align-items: stretch; }
-.duo > .exhibit-card { width: 86vw; align-self: flex-start; }
-.duo > .exhibit-card + .exhibit-card { width: 72vw; align-self: flex-end; margin-top: 44px; }
-.duo > .tall { width: 64vw; }
-.duo > .exhibit-card + .tall { width: 56vw; }
-.duo .mount { width: 100%; }
-.duo .placard { padding: 14px 20px 0; }
-.duo > .exhibit-card + .exhibit-card .placard { padding-left: 2px; }
-.duo .placard-title { font-size: 25px; line-height: 1.1; }
-.duo .placard-words { margin-top: 7px; font-size: 19px; line-height: 1.36; }
+/* duo: two photos on paper, laid down one after the other, leaning towards each other */
+.duo { min-height: 0; }
+.duo > .exhibit-card { width: 72vw; max-width: 360px; align-self: flex-start; margin-left: 5vw; }
+.duo > .exhibit-card + .exhibit-card { align-self: flex-end; margin: 26px 5vw 0 0; }
+.duo > .tall { width: 60vw; }
+.duo .mount { width: 100%; padding: 11px 11px 0; border-radius: 2px; --tilt: -2.6deg; transform: rotate(var(--tilt)); background: linear-gradient(170deg, #fffaf0, #efe4d2); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35), 0 26px 50px rgba(0, 0, 0, 0.55); transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.duo > .exhibit-card + .exhibit-card .mount { --tilt: 2.2deg; }
+.duo > .exhibit-card:not(.lit) .mount { transform: rotate(0deg) translateY(22px); }
+.duo .placard { padding: 20px 4px 0; }
+.duo .placard-words { margin-top: 0; font-size: 19px; line-height: 1.36; }
 .duo .placard-row { margin-top: 2px; }
 
 /* words: the sentence first, then the photo it belongs to */
@@ -419,6 +430,8 @@ main { position: relative; z-index: 2; }
   .open > .mount { width: min(1120px, 86vw, calc(76vh * var(--ar, 1.333))); }
   .open.wide > .placard { width: min(1120px, 86vw, calc(76vh * var(--ar, 1.333))); max-width: none; padding: 24px 0 0; display: grid; grid-template-columns: fit-content(54%) minmax(0, 1fr); column-gap: 64px; }
   .open.wide .placard-words { grid-column: 2; grid-row: 1 / span 3; margin: 14px 0 0; }
+  .open.wide.brief > .placard { display: block; }
+  .brief > .placard > .placard-words { margin-left: auto; margin-right: auto; }
   .open.wide.no-title .placard-words { grid-column: 1 / -1; grid-row: auto; margin-top: 4px; }
   .open.tall { flex-direction: row; gap: 64px; }
   .open.tall > .mount { width: min(46vw, calc(84vh * var(--ar, 1))); }
@@ -433,10 +446,10 @@ main { position: relative; z-index: 2; }
   .print.no-words .placard-row { justify-content: center; margin-left: 0; }
   .gold > .mount { width: min(640px, calc(62vh * var(--ar, 1.333) + 28px)); }
   .duo { width: min(1160px, 88vw); margin: 0 auto; display: grid; grid-template-columns: 58fr 40fr; gap: 2%; align-items: start; align-content: center; }
-  .duo > .exhibit-card, .duo > .exhibit-card + .exhibit-card, .duo > .tall, .duo > .exhibit-card + .tall { width: auto; align-self: start; margin: 0; }
+  .duo > .exhibit-card, .duo > .exhibit-card + .exhibit-card, .duo > .tall, .duo > .exhibit-card + .tall { width: auto; max-width: none; align-self: start; margin: 0; }
   .duo > .exhibit-card + .exhibit-card { margin-top: 150px; }
   .duo .mount { width: min(100%, calc(70vh * var(--ar, 1.333))); }
-  .duo .placard, .duo > .exhibit-card + .exhibit-card .placard { padding: 16px 0 0; }
+  .duo .placard, .duo > .exhibit-card + .exhibit-card .placard { padding: 26px 0 0; }
   .duo > .exhibit-card:first-child.tall { justify-self: end; }
   .words { padding-left: 6vw; padding-right: 6vw; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 480px); column-gap: 80px; justify-content: center; align-content: center; justify-items: start; }
   .words > .big-words { padding: 0; grid-row: 1 / 3; align-self: center; }
@@ -445,7 +458,7 @@ main { position: relative; z-index: 2; }
 }
 @media (hover: hover) {
   .print.lit:hover > .mount { transform: rotate(calc(var(--tilt) * 0.4)) translateY(-3px); transition-duration: 0.4s; }
-  .card-heart:hover, .card-sound:hover { color: #fff3da; }
+  :is(.card-heart, .card-sound, .card-film, .card-story):hover { color: #fff3da; }
 }
 
 /* =====================================================================
@@ -533,14 +546,7 @@ body:is(.reading, .ending) #ambient-canvas { opacity: 0; }
 .reading .room-section:not(#room-north) > .room-inner { opacity: 0.3; }
 .reading :is(#room-north .room-header, .finale) { opacity: 0; }
 
-/* The first walk through a gift: photos, words and the sound button. Everything else waits until the letter has been read. */
-.first-walk :is(.coupons-section, .mood-bar, .lantern-page, .scene:not(.own), .ny-toast-bar, .room-nav, #btn-tour, .card-heart, .card-film) { display: none !important; }
-.first-walk .placard-row:not(.sound) { display: none; }
-/* the sealed letter lies there alone */
-.first-walk #room-north .room-header { min-height: 0; height: 1px; padding: 0; overflow: hidden; opacity: 0; }
-.first-walk .monument-wrap { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
-
-.no-letter .monument-wrap, .first-walk .no-letter .room-header { display: none; }
+.no-letter .monument-wrap { display: none; }
 .monument-wrap { position: relative; max-width: 680px; margin: 0 auto; padding-top: 56px; padding-bottom: 72px; text-align: center; }
 /* The letter, folded and sealed: two folds of the paper meet under the wax. */
 .sealed {
@@ -2409,7 +2415,7 @@ function softDot(rgb) {
 
 function showToast(msg, ms = 2800) {
   const t = $('toast'), now = document.body.classList;
-  if (['first-walk', 'locked', 'reading', 'ending'].some(k => now.contains(k))) return; // nothing speaks over a gift
+  if (!$('story-modal').classList.contains('on') && ['first-walk', 'locked', 'reading', 'ending'].some(k => now.contains(k))) return; // nothing speaks over a gift
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(t._tm);
@@ -3744,14 +3750,14 @@ function veilPicture(vp) {
 function writeWords(card) {
   const idx = +card.dataset.idx, kind = card.dataset.kind, { title, desc, date } = wordsOf(idx), film = Boolean(media[idx]) && media[idx].type === 'video';
   const say = (tag, cls, text) => (text ? `<${tag} class="${cls}">${escapeHTML(text)}</${tag}>` : '');
-  const day = say('p', 'placard-date', date), name = say('h3', 'placard-title', title), paper = kind === 'print', first = kind === 'words' ? desc : kind === 'said' ? desc || title : '';
+  const day = say('p', 'placard-date', date), name = say('h3', 'placard-title', title), paper = kind === 'print' || kind === 'duo', brief = !title && desc && letters(desc) <= 28 && kind !== 'words' && kind !== 'said', first = kind === 'words' ? desc : kind === 'said' ? desc || title : '';
   card.querySelectorAll('.big-words, .paper-words, .placard').forEach(el => el.remove());
   if (first) card.insertAdjacentHTML('afterbegin', say('p', 'placard-words big-words' + (letters(first) > 160 ? ' long much' : ''), first));
-  if (paper) card.querySelector('.mount').insertAdjacentHTML('beforeend', `<div class="paper-words">${name}${day}</div>`);
-  const under = (paper ? '' : day) + (paper || first === title ? '' : name) + (first ? '' : say('p', 'placard-words' + (letters(desc) > 160 ? ' long' : ''), desc));
+  if (paper) card.querySelector('.mount').insertAdjacentHTML('beforeend', `<div class="paper-words">${brief ? say('p', 'hand', desc) : name}${day}</div>`);
+  const under = (paper ? '' : day) + (paper || first === title ? '' : name) + (first || (brief && paper) ? '' : say('p', 'placard-words' + (letters(desc) > 160 ? ' long' : ''), desc));
   card.insertAdjacentHTML('beforeend', `<div class="placard${under || film ? '' : ' mute'}">${under}<div class="placard-row${film ? ' sound' : ''}">
-    <button type="button" class="card-heart" title="Зүрх дарах" aria-label="Зүрх дарах"></button>${film ? '<button type="button" class="card-sound">Дуутай үзэх</button>' : ''}${EXHIBITS.length > 2 && EXHIBITS[0].idx === idx ? '<button type="button" class="card-film">Кино шиг үзэх</button>' : ''}</div></div>`);
-  card.classList.toggle('no-title', !title); card.classList.toggle('no-words', !desc);
+    <button type="button" class="card-heart" title="Зүрх дарах" aria-label="Зүрх дарах"></button>${film ? '<button type="button" class="card-sound">Дуутай үзэх</button>' : ''}${EXHIBITS.length > 2 && EXHIBITS[0].idx === idx ? '<button type="button" class="card-film">Кино шиг үзэх</button>' : ''}${media[idx] ? '<button type="button" class="card-story">Стори хийх</button>' : ''}</div></div>`);
+  card.classList.toggle('no-title', !title); card.classList.toggle('no-words', !desc); card.classList.toggle('brief', Boolean(brief));
   const open = card.querySelector('.card-open'), el = card.querySelector('.frame-viewport > :is(img, video)'), what = title || (film ? 'Бичлэг' : 'Зураг');
   if (open) open.setAttribute('aria-label', what + ': томруулж үзэх');
   if (el) { if (film) el.setAttribute('aria-label', what); else el.alt = what; }
@@ -3784,6 +3790,7 @@ function makeCard({ idx, kind }, kept, secret) {
   card.addEventListener('click', ev => {
     if (ev.target.closest('.card-heart')) { toggleHeart(idx); return; }
     if (ev.target.closest('.card-film')) { startStoryTour(); return; }
+    if (ev.target.closest('.card-story')) { Story.open(idx); return; }
     const veil = card.querySelector('.star-veil:not(.cleared)');
     if (SAMPLE_ART) wakeSound(); // the demo may have lit itself, before any finger allowed a sound
     lightCard(card);
@@ -3818,16 +3825,15 @@ function writeRooms() {
     if (SAMPLE_ART && !head.querySelector('.try-own')) h2.insertAdjacentHTML('afterend', '<a class="try-own" href="/try?tier=1d" target="_top">Өөрсдийнхөө музейг хийх →</a>');
   });
 }
-/* The rooms that have something to show, their tabs, and what waits until the letter has been read. */
+/* The rooms that have something to show and their tabs. Nothing is held back until the letter: many never get that far, and would leave thinking the album is empty. */
 function updateRooms() {
   let open = 0;
   const walk = RECIPIENT && !marks.has(hasLetter() ? 'letter' : 'ended');
   document.body.classList.toggle('first-walk', walk);
-  $('btn-to-letter').hidden = !(walk && hasLetter()); // whoever walks past the sealed letter finds the way back: everything else waits behind it
+  $('btn-to-letter').hidden = !(walk && hasLetter()); // whoever walks past the sealed letter finds the way back
   ROOMS.forEach((room, r) => {
     const sec = $('room-' + room), has = EXHIBITS.some(e => e.room === room);
     sec.classList.toggle('bare', !has);
-    sec.hidden = walk && !has && !(sculptShown(r) && sculptOwn(r));
     document.querySelector(`.r-tab[data-target="room-${room}"]`).hidden = !has;
     if (has) open++;
   });
