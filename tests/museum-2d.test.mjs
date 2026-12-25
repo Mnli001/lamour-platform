@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -55,4 +56,13 @@ test("2D: in a gift the arrows go from memory to memory, never to a flower witho
   const gift = leafed(true), own = leafed(false);
   assert.deepEqual([gift({ kind: "frame", i: 0 }), gift({ kind: "frame", i: 1 }), gift({ kind: "sculpt", i: 0 }), gift({ kind: "sculpt", i: 1 })], [true, false, false, true]);
   assert.equal(own({ kind: "sculpt", i: 0 }), true);
+});
+
+test('whoever leaves the story in a 2D gift gets hearts, chimes and fireworks before the letter is read', () => {
+    const page = readFileSync(new URL('../public/templates/2d.html', import.meta.url), 'utf8'), line = page.match(/const early = \(\) => (.*);/)[1];
+    const early = (shown, playing, ended) => Function('SHOWN', 'playing', 'seen', `return ${line}`)(shown, () => playing, () => ({ has: () => ended }));
+    assert.equal(early(true, true, false), false, 'walking freely');
+    assert.equal(early(true, false, false), true, 'the opening stays quiet');
+    assert.equal(early(true, false, true), false); assert.equal(early(false, false, false), false);
+    assert.match(page, /const hushed = \(\) => Tour\.on \|\| Letter\.on/, 'the story itself stays quiet');
 });

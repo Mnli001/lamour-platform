@@ -2147,8 +2147,8 @@ const seen = (() => {
     return () => GIFT && new URLSearchParams(location.search).get('preview') !== '1' ? kept ||= giftMarks(data.slug || data.id) : here;
 })();
 const people = () => giftPeople(data, seen().has('flip'));
-/** Before the last light nothing celebrates by itself: no hearts, no fireworks, no chimes. */
-const early = () => SHOWN && !seen().has('ended');
+/** While the gift is being told nothing celebrates by itself. Whoever walks on their own gets every heart, chime and firework at once: they need not have read the letter first. */
+const early = () => SHOWN && !playing() && !seen().has('ended');
 /* Only what somebody wrote. Ready-made titles and texts stay unsaid in a gift. */
 const STOCK = [...DEFAULT_FRAMES, ...DEFAULT_SCULPT].flatMap(f => [f.title, f.desc, f.date || '']).filter(Boolean)
     .concat('Бид хоёрын амлалт', 'Ямар ч үед гараа тавихгүй, үргэлж хамт байна аа.', 'Сарны доорх бүжиг', 'Гэрэлт сарны доор хоёулхнаа бүжиглэх мөрөөдөл.', 'Одтой шөнө хоёулхнаа эргэлдээд бүжиглэсэн тэр үдэш.');

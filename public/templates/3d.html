@@ -294,10 +294,11 @@ body.insp:not(.all-memories) #story-card.show.ask{opacity:1!important;transform:
 
 /* ===== PHASE 8: LOVE METER, MISSIONS, RANDOM EVENTS, PHOTO ALBUM ===== */
 
-#rand-ev-bar{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 52px);transform:translate(-50%,-10px);z-index:46;display:flex;align-items:center;gap:10px;padding:9px 15px;border-radius:999px;background:linear-gradient(135deg,rgba(22,16,38,.88),rgba(48,16,32,.86));border:1px solid rgba(246,220,174,.48);backdrop-filter:blur(12px);color:#fff4dc;font-size:12.5px;box-shadow:0 14px 36px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;max-width:92vw}
+#rand-ev-bar{position:fixed;left:50%;width:max-content;max-width:min(440px,calc(100vw - 28px));box-sizing:border-box;top:calc(max(14px,env(safe-area-inset-top)) + 52px);transform:translate(-50%,-10px);z-index:46;display:flex;align-items:center;gap:10px;padding:9px 15px;border-radius:999px;background:linear-gradient(135deg,rgba(22,16,38,.88),rgba(48,16,32,.86));border:1px solid rgba(246,220,174,.48);backdrop-filter:blur(12px);color:#fff4dc;font-size:12.5px;box-shadow:0 14px 36px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
+#rand-ev-act{flex:none;white-space:nowrap}
 #rand-ev-bar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 body.lett #toast,body.insp #toast{opacity:0!important;pointer-events:none!important}
-body.insp #rand-ev-bar,body.lett #rand-ev-bar,body.ending #rand-ev-bar,body.touring #rand-ev-bar,body.story-letter #rand-ev-bar,body.story-ending #rand-ev-bar,body.cine #rand-ev-bar,body.gift-mode #rand-ev-bar{opacity:0!important;pointer-events:none!important}
+body.insp #rand-ev-bar,body.lett #rand-ev-bar,body.ending #rand-ev-bar,body.touring #rand-ev-bar,body.story-letter #rand-ev-bar,body.story-ending #rand-ev-bar,body.cine #rand-ev-bar{opacity:0!important;pointer-events:none!important}
 #p8-modal,#album-modal{position:fixed;inset:0;z-index:76;display:flex;align-items:center;justify-content:center;background:rgba(8,8,18,.68);backdrop-filter:blur(10px);padding:16px}
 #p8-modal.hidden,#album-modal.hidden{display:none!important}
 .p8-card{width:min(540px,95vw);max-height:86vh;display:flex;flex-direction:column;border-radius:22px;background:linear-gradient(160deg,rgba(18,16,32,.95),rgba(32,14,24,.94));border:1px solid rgba(246,220,174,.34);box-shadow:0 24px 64px rgba(0,0,0,.62);color:#fff4dc;overflow:hidden}
@@ -13137,7 +13138,6 @@ function refreshNameTextures() {
 /** what a given museum never shows: the maker's tools, points and tasks. The sample shows exactly what is given. */
 function dressMode() {
     host.lock(data.giftMode);
-    document.body.classList.toggle('gift-mode', Boolean(data.giftMode) || host.sample());
 }
 function showTitle() {
     dressMode();
@@ -30888,7 +30888,7 @@ const Phase8 = (() => {
         tab: 'love',
         albumFrame: 'gold',
         albumSel: 0,
-        randTimer: 82,
+        randTimer: 45,
         randBarT: 0,
         auroraT: 0,
         petalRainT: 0,
@@ -31050,7 +31050,7 @@ const Phase8 = (() => {
 
     function showRandBar(text, btnLabel, btnFn) {
         if (ROOM_CODE) return; // the couple's surprises have no words among friends
-        if (Tour.on || Insp.on || Letter.on || document.body.classList.contains('ending') || document.body.classList.contains('story-ending') || document.body.classList.contains('story-letter') || document.body.classList.contains('gift-mode')) return;
+        if (Tour.on || Insp.on || Letter.on || document.body.classList.contains('ending') || document.body.classList.contains('story-ending') || document.body.classList.contains('story-letter')) return;
         const bar = $('rand-ev-bar'), txt = $('rand-ev-txt'), act = $('rand-ev-act');
         if (!bar || !txt || !act) return;
         txt.textContent = text;
@@ -31334,7 +31334,7 @@ const Phase8 = (() => {
         dyn.dreamHemi = state.dreamLight ? 0.56 : 0;
         if (state.dreamLight && dyn.hemi && (!Tour.on || Tour.stage !== 'waltz')) dyn.hemi.color.setHex(0xffdfa8);
         if (state.randBarT > 0) {
-            if (Tour.on || Insp.on || Letter.on || document.body.classList.contains('story-ending') || document.body.classList.contains('story-letter') || document.body.classList.contains('gift-mode')) {
+            if (Tour.on || Insp.on || Letter.on || document.body.classList.contains('story-ending') || document.body.classList.contains('story-letter')) {
                 state.randBarT = 0; if ($('rand-ev-bar')) $('rand-ev-bar').classList.remove('show');
             } else {
                 state.randBarT -= dt;

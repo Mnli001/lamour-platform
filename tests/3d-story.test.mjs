@@ -1200,3 +1200,9 @@ test('on a weak machine a still thing is placed once, and again when it or its h
   rose.scale.setScalar(3); at(); assert.equal(+Math.hypot(...Array.from(rose.matrixWorld.elements).slice(0, 3)).toFixed(3), 3);
   top.attach(rose); assert.deepEqual(at(), [0, 6, 0]);
 });
+
+test('a gift offers its surprises to whoever walks on their own', () => {
+    const css = html.match(/body\.insp #rand-ev-bar,[^{]*\{/)[0], show = html.match(/function showRandBar\([\s\S]*?const bar = /)[0];
+    for (const part of [css, show]) assert.doesNotMatch(part, /gift/, 'a rose or a dance is never offered in silence');
+    assert.match(show, /Tour\.on \|\| Insp\.on \|\| Letter\.on/, 'and never over the story, a photo or the letter');
+});
