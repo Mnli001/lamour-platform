@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { CARDS, type CardId } from "@/lib/gift-card-designs";
 import { readCardPhoto, renderGiftCardDataUrl } from "@/lib/gift-card-render";
 import type { Tier } from "@/lib/schema";
+import CardStrip from "./CardStrip";
 
 /** The small cards are drawn like the large one, with the same names on them. */
 const SMALL = 0.16;
@@ -174,23 +175,7 @@ export default function QRGiftCard({ slug, tier, him, her, start }: {
       )}
       {photoFailed && <p role="status" className="text-sm text-blush">Энэ зургийг нээж чадсангүй. Өөр зураг сонгоод үзээрэй.</p>}
 
-      <div className="-mx-6 mt-2 flex snap-x gap-2.5 overflow-x-auto px-6 pb-2 pt-1.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-x-3 sm:gap-y-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Картны загвар">
-        {CARDS.map((c) => {
-          const active = c.id === cardId;
-          return (
-            <button key={c.id} type="button" role="radio" aria-checked={active} onClick={() => setCardId(c.id)} className="group w-[6.75rem] shrink-0 cursor-pointer snap-center text-center sm:w-auto">
-              <span
-                aria-hidden="true"
-                className={`block aspect-[3/2] w-full overflow-hidden rounded-lg bg-black/30 transition-shadow duration-300 ${active ? "shadow-[0_0_0_2px_#120509,0_0_0_4px_#f2dca6]" : "shadow-[0_0_0_1px_rgba(242,220,166,0.3)] group-hover:shadow-[0_0_0_1px_rgba(242,220,166,0.8)]"}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {small[c.id] && <img src={small[c.id]} alt="" className="h-full w-full object-cover" />}
-              </span>
-              <span className={`mt-2 block text-sm ${active ? "text-gilt-hi" : "text-blush"}`}>{c.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <CardStrip cards={CARDS} small={small} value={cardId} onPick={setCardId} className="-mx-6 mt-2 px-6 sm:mx-0 sm:grid-cols-5 sm:px-0" />
 
       <button type="button" onClick={saveCard} disabled={!dataUrl} className="btn btn-gilt mt-5 min-h-14 w-full max-w-sm px-6 text-base">
         Картаа хадгалах

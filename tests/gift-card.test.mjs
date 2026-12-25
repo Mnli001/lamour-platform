@@ -17,3 +17,11 @@ test("every gift card has its own name, and every picture it is drawn from is th
   ];
   for (const p of pictures) await access(new URL(`public/hero/${p}`, root));
 });
+
+test("the home page shows every gift card under the name it is chosen by", async () => {
+  const home = await readFile(new URL("src/components/landing/GiftCards.tsx", root), "utf8");
+  const list = designs.slice(designs.indexOf("export const CARDS"));
+  const chosen = [...list.matchAll(/\{ id: "(\w+)", label: "([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`);
+  const shown = [...home.matchAll(/^ {2}(\w+): \{ label: "([^"]+)"/gm)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(shown.sort(), chosen.sort());
+});

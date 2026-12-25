@@ -8,6 +8,7 @@ import LamourLogo from "../LamourLogo";
 import { SkyNames } from "../NightPalace";
 import { Price, usePromo } from "../Promo";
 import { Air, AIR } from "./Air";
+import GiftCards, { CARD_COUNT } from "./GiftCards";
 import { EXHIBITS, FAQS, FAQS_IN_VIEW, NAV, STEPS, TERMS } from "./content";
 import { useOnScreen, WorldWindow } from "./Trailers";
 import { LiveWorld } from "./Worlds";
@@ -226,35 +227,14 @@ export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boole
   );
 }
 
-/** The card that is given, and the three steps to it, as one scene. The names come from the first screen. */
+/** The cards it is given on, and the three steps to it, as one scene. The names come from the first screen. */
 export function GiftSection({ him, her, onTry }: { him: string; her: string; onTry: () => void }) {
-  const [cardUrl, setCardUrl] = useState("");
-  const [section, near] = useOnScreen<HTMLElement>(0, false, "700px");
   const typed = him.trim() || her.trim();
   const left = typed ? him.trim() : "Бат";
   const right = typed ? her.trim() : "Сараа";
 
-  // drawing the card is heavy: only near the screen, and once the typing pauses
-  useEffect(() => {
-    if (!near) return;
-    let active = true;
-    const origin = window.location.origin;
-    const t = setTimeout(() => {
-      import("@/lib/gift-card-render")
-        .then((m) => m.renderGiftCardDataUrl({ qrUrl: `${origin}/templates/3d.html?demo=1`, displayUrl: `${origin}/s/ta-hoyor`, him: left, her: right, tier: "3d", card: "window" }))
-        .then((url) => {
-          if (active && url) setCardUrl(url);
-        })
-        .catch(() => {});
-    }, 180);
-    return () => {
-      active = false;
-      clearTimeout(t);
-    };
-  }, [near, left, right]);
-
   return (
-    <section ref={section} id="gift" className="scene chapter-1d isolate">
+    <section id="gift" className="scene chapter-1d isolate">
       <div className="chapter-world chapter-table" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/hero/live-1d-air.webp?v=2" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -265,17 +245,15 @@ export function GiftSection({ him, her, onTry }: { him: string; her: string; onT
         </h2>
       </Reveal>
 
-      <Reveal className="relative mx-auto mt-10 max-w-[760px] lg:mt-14">
-        <div className="warm-pool left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:scale-x-150" aria-hidden="true" />
+      <Reveal className="relative mx-auto mt-12 max-w-[60rem] lg:mt-16">
+        <div className="warm-pool left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2 lg:scale-x-150" aria-hidden="true" />
         <Air kind="spark" count={18} />
-        <div className="gift-card relative -mx-2 aspect-[3/2] sm:mx-0">
-          {cardUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cardUrl} alt="QR-тай бэлгийн карт. Дээрх QR нь жишээ музейг нээнэ." width={1800} height={1200} className="rise-in block h-full w-full rounded-xl shadow-[0_40px_80px_-28px_rgba(0,0,0,0.9)] lg:rounded-2xl" />
-          )}
-        </div>
+        <GiftCards him={left} her={right} start={typed ? undefined : "2023-02-14"} />
       </Reveal>
-      <p className="relative mt-9 text-center text-sm text-mute lg:mt-14">Дээрх QR нь жишээ музейг нээнэ.</p>
+      <p className="relative mx-auto mt-6 max-w-[34rem] text-center text-[0.9375rem] leading-relaxed text-blush lg:mt-9">
+        Та хоёрын нэртэй {CARD_COUNT} загвар. Зарим дээр нь өөрсдийн зургаа тавьж болно.
+        <span className="mt-1 block text-sm text-mute">Дээрх QR нь жишээ музейг нээнэ.</span>
+      </p>
 
       <div id="how" className="scroll-mt-24 pt-9 lg:pt-14">
         <Reveal>

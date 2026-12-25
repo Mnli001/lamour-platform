@@ -471,6 +471,21 @@ html {
 /* the card lies in the light and breathes a little */
 @keyframes giftCard { 0%, 100% { transform: perspective(1400px) rotate(-3deg) rotateX(3deg) rotateY(-5deg); } 50% { transform: perspective(1400px) translateY(-10px) rotate(-2deg) rotateX(1deg) rotateY(5deg); } }
 .gift-card { transform: rotate(-3deg); animation: giftCard 9s ease-in-out infinite; }
+/* The gift cards fanned out: one in front, one behind each shoulder */
+.card-deck { --fan: 13%; position: relative; width: 86%; max-width: 42rem; aspect-ratio: 3 / 2; margin-inline: auto; touch-action: pan-y; }
+.card-deck img {
+  position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0.75rem; opacity: 0; visibility: hidden; pointer-events: none;
+  box-shadow: 0 34px 70px -26px rgba(0, 0, 0, 0.9);
+  transition: transform 0.9s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.6s ease, filter 0.6s ease, visibility 0s 0.6s;
+}
+.card-deck [data-place="0"] { z-index: 3; }
+.card-deck [data-place="1"], .card-deck [data-place="-1"] { z-index: 2; filter: brightness(0.74); cursor: pointer; pointer-events: auto; }
+.card-deck [data-place="0"], .card-deck [data-place="1"], .card-deck [data-place="-1"] { opacity: 1; visibility: visible; transition-delay: 0s; }
+.card-deck [data-place="1"] { transform: translate(var(--fan), -5%) rotate(8deg) scale(0.88); }
+.card-deck [data-place="-1"] { transform: translate(calc(var(--fan) * -1), -5%) rotate(-8deg) scale(0.88); }
+.card-deck [data-place="2"] { transform: translate(6%, -4%) rotate(4deg) scale(0.8); }
+.card-deck [data-place="-2"] { transform: translate(-6%, -4%) rotate(-4deg) scale(0.8); }
+@media (min-width: 640px) { .card-deck { --fan: 25%; width: 70%; } .card-deck img { border-radius: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .air { display: none; } .gift-card, .world-in, .hero-becomes, .hero-swipe svg { animation: none; } }
 
 /* ---------- Home: a phone lights up, someone is receiving the gift ----------
