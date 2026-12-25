@@ -264,7 +264,7 @@ export function HeroSection({
               }}
               className="btn btn-gilt hero-cta !rounded-full px-3 sm:px-6 py-3.5 text-base whitespace-nowrap"
             >
-              <span>{resume ? "Музейгээ үргэлжлүүлэх" : "Үнэгүй турших"}</span>
+              <span>{resume ? "Үргэлжлүүлэх" : "Үнэгүй турших"}</span>
               <span aria-hidden="true">→</span>
             </Link>
             <button
