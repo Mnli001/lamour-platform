@@ -74,6 +74,41 @@ test("a dropped line keeps the seat; saying goodbye frees it at once", async () 
   assert.equal((await friend("AAAABBBB", 3)).ready.n, 2, "the free seat is given on");
 });
 
+test("whoever sends the link from another app is still there: the others hear of it, a game goes on, and the trial waits", async t => {
+  const now = Date.now(); t.mock.timers.enable({ apis: ["Date"], now });
+  const a = await friend("AAAABBBB", 1); a.drop(); await wait();
+  t.mock.timers.setTime(now + 100_000);
+  const b = await friend("AAAABBBB", 2);
+  assert.deepEqual(b.ready.people.map(p => [p.who.name, p.away]), [["Найз 1", true]], "the palace is not empty for the friend who was invited");
+  assert.deepEqual(b.all("trial"), [], "nobody plays yet, so no free minute is lost");
+  const back = await connect("AAAABBBB", a.cid); assert.equal(back.ready.n, 1);
+  assert.deepEqual(b.all("away"), [{ n: 1, away: false }]);
+  await say(back, { t: "who", name: "Найз 1", sex: "m", look: LOOK }); assert.equal(b.all("trial").length, 1);
+  const c = await friend("AAAABBBB", 3);
+  assert.equal(await say(b, { t: "game", id: "snow" }), 200);
+  c.drop(); await wait();
+  t.mock.timers.setTime(now + 109_000); await wait(260);
+  assert.deepEqual(b.all("away").at(-1), { n: 3, away: true }); assert.deepEqual(b.all("game").at(-1).in, [1, 2, 3]);
+  t.mock.timers.setTime(now + 141_000); await wait(260);
+  assert.deepEqual(b.all("game").at(-1).in, [1, 2]); assert.deepEqual(b.all("left"), [], "out of the game, not out of the room");
+});
+
+test("a full room gives the seat of a closed phone to whoever comes; the same friend does not stand there twice", async t => {
+  const now = Date.now(); t.mock.timers.enable({ apis: ["Date"], now });
+  const all = []; for (let i = 1; i <= 5; i++) all.push(await friend("AAAABBBB", i));
+  all[1].drop(); all[3].drop(); await wait();
+  t.mock.timers.setTime(now + 5_000);
+  assert.equal((await connect("AAAABBBB", "friendnumber6")).err, "room-full", "a tunnel costs nobody the seat");
+  assert.equal((await about("AAAABBBB")).full, true, "the page at the door waits");
+  t.mock.timers.setTime(now + 11_000);
+  assert.equal((await about("AAAABBBB")).full, undefined, "and hears that there is a seat");
+  const again = await connect("AAAABBBB", "friendnumber7");
+  assert.equal(again.ready.n, 2); assert.deepEqual(all[0].all("left"), [{ n: 2 }]);
+  await say(again, { t: "who", name: "Найз 4", sex: "f", look: LOOK });
+  assert.deepEqual(all[0].all("left"), [{ n: 2 }, { n: 4 }]);
+  assert.equal(rooms.get("AAAABBBB").seats.length, 4);
+});
+
 test("names and words are one clean line; looks and gestures come from the lists", async () => {
   const a = await friend("AAAABBBB", 1), b = await connect("AAAABBBB", "friendnumber2");
   assert.equal(await say(b, { t: "chat", text: "эхлээд нэр" }), 400);
@@ -197,8 +232,9 @@ test("photographs: only a JPEG, a few of them, only in the room, never on the di
 
 test("an empty room goes with its photographs; a kept seat is freed in time", async t => {
   const a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
+  rooms.get("AAAABBBB").ends = 0; // as in the room of a gift: no trial that ends first
   b.drop(); await wait();
-  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 41_000 });
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 4 * 60_000 + 1_000 });
   await wait(260);
   assert.deepEqual(a.all("left"), [{ n: 2 }]);
   await say(a, { t: "bye" });
@@ -235,6 +271,7 @@ test("the palace asks only for gestures the room knows, and a gesture without an
 test("friends walk the whole palace, read only the room's own messages, and hear a line that is alive", async () => {
   const { readFileSync } = await import("node:fs");
   const page = readFileSync(new URL("../public/templates/3d.html", import.meta.url), "utf8"), route = readFileSync(new URL("../src/app/api/room/route.ts", import.meta.url), "utf8");
+  assert.match(page, /Promise\.race\(\[renderer\.compileAsync\(scene, camera\), sleep\(\d+\)\]\)/, "the opening never waits for ever");
   assert.match(page, /const TRIAL_LOCKED = [^\n]*return !ROOM_CODE && /);
   assert.match(page, /ROOM_CODE && !roomSpeaks\)\) return;/);
   const party = page.slice(page.indexOf("\nconst Party = {"), page.indexOf("\nasync function boot()"));

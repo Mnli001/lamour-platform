@@ -19447,7 +19447,7 @@ body.pt-open :is(#joy,.pt-acts,.pt-chat){display:none!important}
 .pt-tags{position:absolute;inset:0;overflow:hidden}
 .pt-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:5px;transform-origin:50% 100%;will-change:transform}
 .pt-tag b{padding:3px 9px 4px;background:rgba(8,3,6,.62);border-radius:4px;font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap;color:#fff}
-.pt-tag.me b{color:var(--gold2)}
+.pt-tag.me b{color:var(--gold2)}.pt-tag.away b{font-weight:400;color:#d9ccd0}
 .pt-tag p{max-width:min(230px,56vw);width:max-content;margin:0;padding:8px 12px;border-radius:14px;background:#fbf4e8;color:#2a141a;font-size:15px;line-height:1.35;overflow-wrap:anywhere;opacity:0;transition:opacity .25s}
 .pt-tag p.on{opacity:1}
 .pt-top{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -19533,7 +19533,7 @@ body.pt-sled #toast{bottom:84px!important}body.pt-who .pt-game{left:max(12px,env
 .pt-steer{width:84px;height:84px;bottom:18px}.pt-boost{bottom:20px;height:50px}
 body.pt-gaming #toast{bottom:max(16px,env(safe-area-inset-bottom))!important;max-width:calc(100vw - 330px)!important}
 body.party.pt-open #toast{top:auto!important;bottom:14px!important;left:12px!important;transform:none!important;max-width:190px!important;white-space:normal}}
-body.pt-shooting .pt-acts,body.pt-shooting .pt-top,body.pt-shooting .pt-chat,body.pt-shooting #joy{display:none!important}
+body.pt-shooting #toast,body.pt-shooting .pt-tag p,body.pt-shooting .pt-acts,body.pt-shooting .pt-top,body.pt-shooting .pt-chat,body.pt-shooting #joy{display:none!important}
 @media (max-width:899px) and (min-height:481px){
 .pt-join{left:10px;right:10px;top:auto;bottom:max(10px,env(safe-area-inset-bottom));transform:none;width:auto;max-height:62dvh;padding:16px;gap:11px;border-radius:22px}
 .pt-join h2{font-size:25px}}
@@ -19561,7 +19561,7 @@ const Party = {
             this.paint();
         });
         on('who', p => this.meet(p)); on('trial', d => { this.until(d.left); this.paint(); });
-        on('left', d => this.goodbye(d.n));
+        on('left', d => this.goodbye(d.n)); on('away', d => this.away(d));
         on('game', d => PartyGame.news(d)); on('over', d => PartyGame.over(d)); on('throw', d => PartyGame.fly(d.n, d.at)); on('hit', d => PartyGame.hit(d)); on('found', d => PartyGame.found(d)); on('sled', d => PartySled.hear(d));
         on('act', d => { const p = this.people.get(d.n); if (p) this.play(p.A, d.id); });
         on('chat', d => { const p = this.people.get(d.n); if (!p) return; this.words(p, d.text); if (!p.tag.seen && this.stage === 'in') this.tell(`${p.who.name}: ${d.text}`, 5200); });
@@ -19569,7 +19569,7 @@ const Party = {
         on('photo', d => { this.hang(d.id); if (d.n !== this.n) this.tell(`${this.people.get(d.n)?.who.name || 'Найз'} ханан дээр зураг өлгөлөө`); });
         on('photo-x', d => this.takeDown(d.id));
         on('moved', () => this.close('Энэ өрөө өөр цонхонд нээгдсэн байна.', 'Энд үргэлжлүүлэх'));
-        on('err', d => d.type === 'trial-over' ? this.trialOver() : this.close({ 'room-full': 'Өрөөнд аль хэдийн 5 хүн байна. Нэг нь гарвал та орж болно.', busy: 'Яг одоо өрөө олон нээлттэй байна. Хэдэн минутын дараа дахин оролдоорой.', 'too-many': 'Хэт олон удаа орох гэж оролдлоо. Хэдэн минут хүлээгээрэй.' }[d.type] || 'Өрөөнд холбогдож чадсангүй.', 'Дахин оролдох'));
+        on('err', d => d.type === 'trial-over' ? this.trialOver() : this.close({ 'room-full': 'Өрөөнд аль хэдийн 5 хүн байна. Энэ цонхоо нээлттэй үлдээгээрэй: нэг нь гармагц та өөрөө орно.', busy: 'Яг одоо өрөө олон нээлттэй байна. Хэдэн минутын дараа дахин оролдоорой.', 'too-many': 'Хэт олон удаа орох гэж оролдлоо. Хэдэн минут хүлээгээрэй.' }[d.type] || 'Өрөөнд холбогдож чадсангүй.', 'Дахин оролдох', d.type === 'room-full'));
         es.onopen = () => { this.heard = performance.now(); };
         es.onmessage = e => { if (this.es !== es) return; this.heard = performance.now(); try { for (const [n, x, z, h, s] of JSON.parse(e.data)) { const p = this.people.get(n); if (p) p.at = { x, z, h, s }; } } catch { } };
         es.onerror = () => {
@@ -19603,9 +19603,16 @@ const Party = {
     leaveRoom() {
         PartyGame.clear(); this.es?.close(); this.es = null; this.stage = 'closed'; document.body.classList.remove('playing'); this.root.querySelectorAll('.pt-top,.pt-acts,.pt-chat,.pt-join').forEach(e => e.remove());
     },
-    /** the room is over for this page */
-    close(text, again) {
+    /** the room is over for this page @param wait a full room: go in as soon as somebody leaves */
+    close(text, again, wait) {
         this.leaveRoom();
+        if (wait) {
+            let asked = 0; const ask = setInterval(async () => {
+                if (document.hidden) return;
+                if (++asked > 40) return clearInterval(ask);
+                try { const r = await fetch(`/api/room?room=${ROOM_CODE}&about=1`, { signal: AbortSignal.timeout?.(8000) }); if (r.ok && !(await r.json()).full) { clearInterval(ask); location.reload(); } } catch { }
+            }, 12000);
+        }
         const card = this.sheet('Найзуудын өрөө', text), b = this.el('button', 'pt-go', again); b.onclick = () => location.reload(); card.append(b);
     },
     /* ---------- people ---------- */
@@ -19633,7 +19640,7 @@ const Party = {
     },
     show(A, on) { A.root.visible = on; for (const o of A.extra || []) o.visible = on; if (A.head) A.head.visible = on; },
     spot(n) { const a = (n - 3) * .34; return { x: Math.sin(a) * 3.1, z: 3.4 + Math.cos(a) * 3.1, h: Math.PI + a, s: 0 }; },
-    meet({ n, who, at }, quiet) {
+    meet({ n, who, at, away }, quiet) {
         if (n === this.n || !who) return;
         let p = this.people.get(n); const fresh = !p;
         if (p && p.who.sex !== who.sex) { this.put(p); p = null; }
@@ -19642,10 +19649,17 @@ const Party = {
             const A = p.A; A.root.position.set(p.at.x, groundY(p.at.x, p.at.z), p.at.z); A.heading = A.prevHeading = p.at.h; A.speed = A.mb = 0; A.pact = null; setExpr(A, null);
             this.people.set(n, p);
         }
-        p.who = who; if (at) p.at = at; p.tag.name.textContent = who.name;
+        p.who = who; p.away = Boolean(away); if (at) p.at = at; this.sign(p);
         this.dress(p.A, who); this.show(p.A, true);
         if (fresh && !quiet && this.stage === 'in') { if (this.inviting) this.closeSheet(); this.tell(`${who.name} орж ирлээ`); Audio.chime?.(); }
         this.paint();
+    },
+    /** a friend who looks at another app stays where they stood, and their name says so */
+    sign(p) { p.tag.name.textContent = this.called(p); p.tag.box.classList.toggle('away', Boolean(p.away)); },
+    called: p => p.who.name + (p.away ? ' (түр гарсан)' : ''),
+    away({ n, away }) {
+        const p = this.people.get(n); if (!p || Boolean(p.away) === away) return;
+        p.away = away; this.sign(p); if (this.stage === 'in') this.tell(away ? `${p.who.name} түр гарлаа` : `${p.who.name} буцаад ирлээ`); this.paint();
     },
     put(p) { PartySled.drop(p.n, p.A); this.show(p.A, false); this.spare[p.who.sex].push(p.A); p.tag.box.remove(); this.people.delete(p.n); },
     goodbye(n, quiet) {
@@ -19910,19 +19924,19 @@ const Party = {
     closer(card) { const b = this.el('button', 'pt-plain', 'Хаах'); b.onclick = () => this.closeSheet(); card.append(b); },
     paint() {
         if (this.stage === 'join') {
-            const names = [...this.people.values()].map(p => p.who.name);
+            const names = [...this.people.values()].map(this.called);
             this.hint.textContent = this.lost ? 'Холболт сэргээж байна…' : names.length ? `Одоо өрөөнд: ${names.join(', ')}` : `Та хамгийн түрүүнд ирлээ. Ороод найзууддаа холбоосоо илгээгээрэй.${roomMinutes ? ` Найз чинь ирснээс хойш ${roomMinutes} минут үнэгүй.` : ''}`;
             return;
         }
         if (this.stage !== 'in') return;
         this.pill.firstChild.textContent = this.lost ? 'Холболт сэргээж байна…' : `${this.minutes ? '' : 'Өрөөнд '}${this.everyone().length}/${this.seats}${this.minutes ? ` · ${this.minutes} мин үлдсэн` : ''}`;
-        this.pill.lastChild.textContent = this.everyone().map(o => o.who.name).join(', ');
+        this.pill.lastChild.textContent = this.everyone().sort((a, b) => Boolean(a.away) - Boolean(b.away)).map(this.called).join(', '); // the line is short: first those who are here
         this.danceBtn.classList.toggle('on', me.pact?.id === 'dance' && me.pact.end === Infinity);
     },
     friends() {
         const card = this.sheet('Өрөөнд байгаа хүмүүс', this.people.size ? '' : 'Одоохондоо та ганцаараа байна. Найзуудаа уриарай.');
         for (const o of this.everyone()) {
-            const r = this.el('div', 'pt-friend'); r.append(this.el('span', '', o.who.name + (o.A === me ? ' (та)' : '')));
+            const r = this.el('div', 'pt-friend'); r.append(this.el('span', '', this.called(o) + (o.A === me ? ' (та)' : '')));
             const b = this.el('button', '', o.A === me ? 'Дүрээ солих' : 'Хажууд нь очих'); b.onclick = () => { if (o.A === me) location.reload(); else { this.closeSheet(); this.visit(o.n); } }; r.append(b); card.append(r);
         }
         this.closer(card);
@@ -20491,7 +20505,8 @@ async function boot() {
     onResize();
     setLoad(94, 'Лаагаа асааж байна...'); await nextFrame();
     try {
-        if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
+        // the machine may be slow to say that it is ready, or never say it: what is missing is then made with the first picture
+        if (typeof renderer.compileAsync === 'function') await Promise.race([renderer.compileAsync(scene, camera), sleep(9000)]);
         else renderer.compile(scene, camera);
     } catch (e) { }
     Gauge.run();
