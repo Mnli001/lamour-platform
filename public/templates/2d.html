@@ -5386,13 +5386,14 @@ function personParts(P, out) {
     out.push({ z: z - 0.2, P, fn: () => drawLeg(P, false, C) }); out.push({ z: z - 0.1, P, fn: () => drawLeg(P, true, C) });
     if (P.sex === 'm') out.push({ z, P, fn: () => drawTorsoM(P, C) });
     else out.push({ z, P, fn: () => drawTorsoF(P, C) });
-    out.push({ z: z + 0.05, P, fn: () => drawHead(P, C) });
+    out.push({ z: P.zHead ?? z + 0.05, P, fn: () => drawHead(P, C) });
     out.push({ z: P.zArmN !== null ? P.zArmN : z + 0.1, P, fn: () => drawArm(P, true, C) });
 }
 const _parts = [];
 function drawPeople(list, reflect) {
     _parts.length = 0;
     list.forEach(P => personParts(P, _parts));
+    if (PhotoBooth2D.busy && PhotoBooth2D.poseIdx === 2 && !pals()) _parts.push({ z: 0.7, P: HIM, fn: () => PhotoBooth2D.heartHeld() });
     _parts.sort((a, b) => a.z - b.z);
     if (reflect) {
         ctx.save(); ctx.beginPath(); ctx.rect(view.L, WALK_Y, view.R - view.L, 74); ctx.clip(); ctx.globalAlpha = 0.13;
@@ -5495,23 +5496,23 @@ function updateCompanion(dt) {
 }
 /* At every photo of the walk something small happens between the two of them. First they look up at it together; then this. */
 const DUET = ['flower', 'cheek', 'backhug', 'twirl', 'star', 'brow', 'hug', 'sway', 'backhug', 'flower', 'brow', 'hug'];
-const NEAR = { flower: 80, cheek: 72, backhug: 62, twirl: 80, star: 78, brow: 73, hug: 64, sway: 76 };
+const NEAR = { flower: 80, cheek: 72, backhug: 64, twirl: 80, star: 78, brow: 73, hug: 73, sway: 76 };
 const Duet = { kind: '', w: 0, t: 0, i: -1 };
 function updateDuet(dt) {
     const f = Tour.focus, i = f && f.kind === 'frame' ? f.i : -1, ok = i >= 0 && playing() && !MP.open && me.mode === 'loco' && partner.mode === 'loco' && Math.abs(me.vx) < 15;
     if (!ok || i !== Duet.i) { Duet.w = damp(Duet.w, 0, 7, dt); if (Duet.w < 0.03) { Duet.w = 0; Duet.kind = ''; Duet.t = 0; Duet.i = ok ? i : -1; HIM.eyesClosed = HER.eyesClosed = 0; if (ok) { const list = pals() ? PAL_DUET : DUET; Duet.kind = list[i % list.length]; } } return; }
     Duet.t += dt; Duet.w = damp(Duet.w, Duet.t > (CALM ? 0.2 : 2.2) ? 1 : 0, 2.6, dt);
-    if (Duet.t > 2 && (Duet.kind === 'backhug' || Duet.kind === 'star' || Duet.kind === 'buddy')) { const d = sgn(HIM.x - HER.x); HIM.face = HER.face = d; }
+    if (Duet.t > 2 && (Duet.kind === 'backhug' || Duet.kind === 'star' || Duet.kind === 'buddy')) { const d = sgn(HIM.x - HER.x) * (Duet.kind === 'backhug' ? -1 : 1); HIM.face = HER.face = d; } // from behind it is he who holds her
 }
 const duetGap = () => Duet.kind && Duet.t > 1.4 ? NEAR[Duet.kind] * BIG : 0;
 function duetBody() {
     const w = ease(clamp(Duet.w, 0, 1)); if (w < 0.02) return; const k = Duet.kind, t = Duet.t - 2.2, r = CALM ? 0 : Math.sin(T_NOW * 1.25), add = (P, torso, head, up = 0) => { P.torsoA += torso * w; P.headA += (head - P.bondA) * w; P.hip.y -= up * w; };
     let him = 0, her = 0;
-    if (k === 'hug') { add(HIM, 0.07 + r * 0.012, 0.26); add(HER, 0.09 + r * 0.012, 0.02); him = her = 1; }
+    if (k === 'hug') { add(HIM, 0.1 + r * 0.012, 0.08); add(HER, 0.13 + r * 0.012, 0.1); HER.hip.y += 5 * w; him = her = 1; }
     else if (k === 'brow') { add(HIM, 0.09, 0.17 + r * 0.02); add(HER, 0.05, -0.12 + r * 0.02, 3); him = her = 1; }
     else if (k === 'cheek') { const q = 0.5 + 0.5 * smooth(0.4, 1.4, t); add(HIM, -0.01, 0.05); add(HER, 0.13 * q, -0.1 * q, 9 * q); her = t > 0.8 ? 1 : 0; HIM.gzy = 0.4; }
     else if (k === 'flower') { add(HIM, 0.05, 0.1); add(HER, 0.09, 0.26); her = t > 0.7 ? 1 : 0; }
-    else if (k === 'backhug') { add(HER, 0.13 + r * 0.012, 0.16); add(HIM, 0.01 + r * 0.012, 0.12); her = 1; }
+    else if (k === 'backhug') { add(HIM, 0.1 + r * 0.012, 0.02); add(HER, -0.02 + r * 0.012, 0.03); him = 1; HIM.z = Math.min(HIM.z, HER.z - 0.6); HIM.zHead = HER.z + 0.12; }
     else if (k === 'star') { add(HIM, -0.03, -0.34); add(HER, -0.02, -0.36); for (const P of [HIM, HER]) { P.gzx = 0.8; P.gzy = -1; } }
     else if (k === 'sway') { const s = CALM ? 0 : Math.sin(T_NOW * 1.5); add(HIM, 0.03 + s * 0.035, 0.2); add(HER, 0.05 - s * 0.035, 0.04); for (const P of [HIM, HER]) P.hip.x += s * 5 * w; HER.flareT = 0.12; her = 1; }
     else if (k === 'twirl') { const u = CALM ? 1 : clamp((t - 0.2) / 3, 0, 1), a = u * u * (3 - 2 * u) * TAU * 2, c = Math.cos(a), base = HER.face; if (u > 0 && u < 1) { HER.sx = base * (Math.abs(c) < 0.12 ? 0.12 * (c < 0 ? -1 : 1) : c); HER.flareT = 0.75 * Math.sin(u * Math.PI); } add(HIM, 0.02, 0.02); add(HER, 0, u < 1 ? 0 : -0.02); }
@@ -5520,10 +5521,10 @@ function duetBody() {
 }
 function duetArms() {
     const w = ease(clamp(Duet.w, 0, 1)); if (w < 0.02) return; const k = Duet.kind, s = sgn(HIM.x - HER.x), K = HIM.k, to = (P, h, x, y, q = 1) => { P[h].x = lerp(P[h].x, x, w * q); P[h].y = lerp(P[h].y, y, w * q); }, top = Math.max(HIM.z, HER.z), low = Math.min(HIM.z, HER.z);
-    if (k === 'hug') { to(HIM, 'hN', HER.sh.x - s * 8 * K, HER.sh.y + 20 * K); to(HIM, 'hF', HER.hip.x - s * 7 * K, HER.hip.y - 14 * K); to(HER, 'hN', HIM.sh.x + s * 9 * K, HIM.sh.y + 15 * K); to(HER, 'hF', HIM.sh.x + s * 6 * K, HIM.sh.y + 30 * K); HIM.zArmN = top + 0.3; HIM.zArmF = low - 0.5; HER.zArmN = top + 0.25; HER.zArmF = low - 0.5; }
+    if (k === 'hug') { to(HIM, 'hN', HER.sh.x - s * 3 * K, HER.sh.y + 23 * K); to(HIM, 'hF', HER.hip.x - s * 5 * K, HER.hip.y - 14 * K); to(HER, 'hN', HIM.sh.x + s * 9 * K, HIM.sh.y + 15 * K); to(HER, 'hF', HIM.sh.x + s * 6 * K, HIM.sh.y + 30 * K); HIM.zArmN = top + 0.3; HIM.zArmF = low - 0.5; HER.zArmN = top + 0.25; HER.zArmF = low - 0.5; }
     else if (k === 'cheek') { to(HER, 'hN', HIM.sh.x - s * 8 * K, HIM.sh.y + 12 * K); HER.zArmN = top + 0.3; to(HIM, 'hN', HER.hip.x + s * 2, HER.hip.y - 14 * K); HIM.zArmN = top + 0.25; }
     else if (k === 'flower') { const x = lerp(HIM.sh.x, HER.sh.x, 0.52), y = HER.headC.y + 40 * K; to(HIM, 'hN', x + s * 4, y + 6); to(HER, 'hN', x - s * 3, y + 16); to(HER, 'hF', x - s * 1, y + 12); HIM.zArmN = top + 0.3; HER.zArmN = top + 0.28; }
-    else if (k === 'backhug') { to(HER, 'hN', HIM.sh.x + s * 7 * K, HIM.sh.y + 26 * K); to(HER, 'hF', HIM.sh.x + s * 8 * K, HIM.sh.y + 30 * K); HER.zArmN = top + 0.3; to(HIM, 'hN', HIM.sh.x + s * 6 * K, HIM.sh.y + 28 * K); to(HIM, 'hF', HIM.sh.x + s * 7 * K, HIM.sh.y + 32 * K); HIM.zArmN = top + 0.32; }
+    else if (k === 'backhug') { to(HIM, 'hN', HER.hip.x - s * 7 * K, HER.hip.y - 17 * K); to(HIM, 'hF', HER.hip.x, HER.hip.y - 16 * K); to(HER, 'hN', HER.hip.x - s * 3 * K, HER.hip.y - 20 * K); to(HER, 'hF', HER.hip.x - s * 5 * K, HER.hip.y - 18 * K); HIM.zArmN = top + 0.3; HIM.zArmF = low - 0.1; HER.zArmN = top + 0.32; HER.zArmF = low - 0.1; }
     else if (k === 'star') { const q = smooth(0.1, 1, Duet.t - 2.2); to(HIM, 'hN', HIM.sh.x + s * 38 * K, HIM.sh.y - 26 * K, q); HIM.zArmN = top + 0.3; }
     else if (k === 'sway') { const x = lerp(HIM.sh.x, HER.sh.x, 0.5), y = HER.sh.y + 12 * K; to(HIM, 'hN', x, y); to(HER, 'hN', x - s * 2, y); to(HIM, 'hF', HER.hip.x - s * 7 * K, HER.hip.y - 15 * K); to(HER, 'hF', HIM.sh.x + s * 4, HIM.sh.y + 4); HIM.zArmN = top + 0.3; HER.zArmN = top + 0.32; HER.zArmF = top + 0.2; }
     else if (k === 'twirl') { const u = CALM ? 1 : clamp((Duet.t - 2.4) / 3, 0, 1), up = CALM ? 0 : smooth(0, 0.14, u) * (1 - smooth(0.86, 1, u)), x = lerp(HIM.sh.x, HER.sh.x, 0.52), y = HER.sh.y + 9 * K; to(HIM, 'hN', x, y, up); to(HER, 'hN', x, y + 3, up); HIM.zArmN = top + 0.3; }
@@ -5702,7 +5703,7 @@ function startPhoto() {
     if (Skill.on) stopSkill();
     if (Dance.on) stopDance(); if (Sit.on) return;
     Photo.on = true; Photo.phase = 'walk'; Photo.t = 0; Photo.shot = false;
-    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = ROSE_ARCH_X + (P === HIM ? -43 : 43); P.gy = WALK_Y; });
+    [HIM, HER].forEach(P => { setMode(P, 'goto'); P.gx = ROSE_ARCH_X + (P === HIM ? -1 : 1) * (pals() ? 43 : 46); P.gy = WALK_Y; });
     document.body.classList.add('cine');
 }
 function updatePhoto(dt) {
@@ -5730,8 +5731,8 @@ function posePhoto(P, dt) {
     const her = P.sex === 'f'; P.face = her ? -1 : 1; P.vx = 0; P.y = WALK_Y; P.k = BIG;
     poseLoco(P, dt, false);
     if (pals()) { P.torsoA = -0.03; P.headA = -0.05; P.eyesClosed = 0; return; }
-    P.torsoA = her ? 0.1 : 0.05; P.headA = her ? 0.24 : 0.04;
-    if (her) P.hip.x += P.face * 3; else P.hip.x += 2;
+    P.torsoA = her ? 0.08 : 0.03; P.headA = her ? 0.13 : -0.04; // her head on his shoulder, his face free above it
+    if (her) P.hip.y += 9;
     P.eyesClosed = her && Photo.t > 0.6 ? 1 : 0;
 }
 function armsPhoto() {
@@ -6900,7 +6901,7 @@ function mpAttach(conn) {
         if (!mpValid(d)) return;
         if ((hushed() || PhotoBooth2D.busy) && (d.t === 'sit' || d.t === 'cafe-sit' || d.t === 'skill' || d.t === 'dance' && d.on)) return; // nobody is pulled away from the letter or the walk
         if (d.t === 'hello') { if (MP.hello) return; MP.hello = true; MP.near = true; const mine = me === HIM ? 'him' : 'her'; if (d.role === mine && !MP.host) { [me, partner] = [partner, me]; me.y = WALK_Y; partner.y = BACK_Y; Cam.snap = true; refreshSkillBtn(); showToast(`Чиний дүр: ${me === HIM ? data.him : data.her}`); } }
-        else if (d.t === 'st') MP.state = d;
+        else if (d.t === 'st') { d.at = performance.now(); MP.state = d; }
         else if (d.t === 'chat') bubble(1, String(d.text).slice(0, 60));
         else if (d.t === 'dance') { if (d.on) beginDance(d.c0, true); else stopDance(true); }
         else if (d.t === 'sit') { const b = BENCHES[d.b]; if (b && !Sit.on) sitDown(b, true); }
@@ -7320,7 +7321,10 @@ function updateRemote(dt) {
         MP.near = false;
         if (!MP.host && me.mode === 'loco' && Math.abs(me.x - s.x) < 50) Input.auto = { x: clamp(s.x + 72, WORLD_L, WORLD_R), then: () => { me.face = -1; } };
     }
-    partner.x = damp(partner.x, s.x, 10, dt); partner.vx = s.v || 0; partner.face = s.f || 1;
+    // Places come about 15 times a second. Between two of them the partner goes on at the last speed, so the walk stays even; after a
+    // quarter of a second without news they wait, and somebody who stands is exactly where they said.
+    const age = (performance.now() - (s.at || 0)) / 1000, v = s.v || 0, aim = clamp(s.x + v * Math.min(age, 0.25), WORLD_L, WORLD_R), going = age < 0.25 && Math.abs(v) > 20;
+    partner.x = going ? damp(clamp(partner.x + v * dt, WORLD_L, WORLD_R), aim, 5, dt) : damp(partner.x, aim, 10, dt); partner.vx = s.v || 0; partner.face = s.f || 1;
 }
 
 /* ---------- camera ---------- */
@@ -7874,24 +7878,32 @@ const Cafe2D = {
 };
 
 /* --- 11.5 REAL 6-Pose Live Photo Booth (Captures Actual Couple In-Booth) --- */
+/* The heads are as wide as the shoulders of two, so every pose is measured from the faces: whoever stands where, both of them can be seen whole.
+   him, her: [steps from the middle, which way they look, the back, the head, up on the toes (or down), eyes: 0 open, 1 closed] */
+function heartAt(g, x, y, r) {
+    g.save(); g.translate(x, y); g.scale(r, r); const path = () => { g.beginPath(); g.moveTo(0, 0.86); g.bezierCurveTo(-0.5, 0.52, -1.06, 0.12, -1, -0.36); g.bezierCurveTo(-0.93, -0.86, -0.28, -0.98, 0, -0.48); g.bezierCurveTo(0.28, -0.98, 0.93, -0.86, 1, -0.36); g.bezierCurveTo(1.06, 0.12, 0.5, 0.52, 0, 0.86); g.closePath(); };
+    const c = g.createRadialGradient(-0.3, -0.5, 0.05, 0, 0, 1.2); c.addColorStop(0, '#ff9db4'); c.addColorStop(0.45, '#f0476f'); c.addColorStop(1, '#b81f49');
+    g.shadowColor = 'rgba(255,110,150,0.55)'; g.shadowBlur = 14; path(); g.fillStyle = c; g.fill(); g.shadowBlur = 0;
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(-0.52, -0.46, 0.2, 0.12, -0.7, 0, TAU); g.fill(); g.restore();
+}
 const COUPLE_POSES = [
-    { label: 'Мишээл', spread: 40, hearts: false },
-    { label: 'Үнсэлт', spread: 38, hearts: true },
-    { label: 'Зүрх', spread: 44, hearts: true },
-    { label: 'Хоёр хуруу', spread: 40, hearts: false },
-    { label: 'Мөр түших', spread: 38, hearts: false },
-    { label: 'Инээд', spread: 42, hearts: true },
-    { label: 'Харц', spread: 38, hearts: false },
-    { label: 'Тэврэлт', spread: 34, hearts: true }
+    { label: 'Мишээл', hearts: false, him: [-46, 1, 0.02, 0.05, 0, 0], her: [45, -1, 0.02, 0.07, 0, 0] },
+    { label: 'Үнсэлт', hearts: true, him: [-47, 1, 0.07, 0.03, 0, 1], her: [46, -1, 0.08, -0.08, 9, 1] },
+    { label: 'Зүрх', hearts: true, him: [-47, 1, 0, 0.03, 0, 0], her: [46, -1, 0, 0.04, 0, 0] },
+    { label: 'Хоёр хуруу', hearts: false, him: [-43, 1, -0.02, -0.02, 0, 0], her: [43, -1, -0.02, -0.03, 0, 0] },
+    { label: 'Мөр түших', hearts: false, him: [-43, 1, 0, -0.06, 0, 0], her: [44, -1, 0.1, 0.13, -17, 1] },
+    { label: 'Инээд', hearts: true, him: [-41, 1, -0.07, -0.13, 0, 1], her: [41, -1, -0.07, -0.12, 0, 1] },
+    { label: 'Харц', hearts: false, him: [-46, 1, 0.04, 0.04, 0, 0], her: [46, -1, 0.05, -0.04, 4, 0] },
+    { label: 'Араас тэврэх', hearts: true, him: [-41, 1, 0.09, -0.03, 0, 1], her: [26, 1, 0.01, 0.05, 0, 0] }
 ];
 const PAL_POSES = [
-    { label: 'Мишээл', spread: 40, hearts: false },
+    { label: 'Мишээл', spread: 46, hearts: false },
     { label: 'Алга цохих', spread: 47, hearts: true },
-    { label: 'Баяр', spread: 52, hearts: true },
-    { label: 'Хоёр хуруу', spread: 40, hearts: false },
-    { label: 'Мөрөөр тэврэх', spread: 41, hearts: false },
+    { label: 'Баяр', spread: 47, hearts: true },
+    { label: 'Хоёр хуруу', spread: 45, hearts: false },
+    { label: 'Мөрөөр тэврэх', spread: 46, hearts: false },
     { label: 'Инээд', spread: 42, hearts: true },
-    { label: 'Туулайн чих', spread: 41, hearts: false },
+    { label: 'Туулайн чих', spread: 47, hearts: false },
     { label: 'Даллах', spread: 46, hearts: false }
 ];
 const PhotoBooth2D = {
@@ -8015,32 +8027,22 @@ const PhotoBooth2D = {
         const p = this.poseIdx;
         const sa = 1; poseLoco(P, dt, false); P.sitAmt = sa;
         const f = her ? -1 : 1; P.face = f;
-        const hipS = P2(P.x + f * 2, SEAT_Y - 12), fN = P2(P.x + f * 24, P.y), fF = P2(P.x + f * 14, P.y - 3);
-        P.hip.x = hipS.x; P.hip.y = hipS.y; P.fN.x = fN.x; P.fN.y = fN.y; P.fF.x = fF.x; P.fF.y = fF.y; P.thLen = 0.58;
         const sw = Math.sin(T_NOW * 2.2) * 0.012;
-        // 8 anatomically calibrated poses (zero face/body clipping)
         let tA = 0, hA = 0, ec = 0;
-        if (p === 0) { // Мишээл — relaxed cozy portrait
-            tA = (her ? 0.04 : 0.04) + sw; hA = her ? 0.02 : 0.02; ec = 0;
-        } else if (p === 1) { // Үнсэлт — he leans in gently for a cheek/forehead kiss, she closes eyes smiling
-            tA = her ? -0.04 : 0.14; hA = her ? -0.06 : 0.14; ec = 1;
-        } else if (p === 2) { // Зүрх — wide heart arch above heads
-            tA = -0.02 + sw; hA = -0.08; ec = 0;
-        } else if (p === 3) { // Ялалт — cheerful upbeat V-sign tilt
-            tA = -0.06 + sw; hA = her ? 0.06 : -0.06; ec = 0;
-        } else if (p === 4) { // Мөр түших — her head rests warmly against his shoulder
-            tA = her ? 0.21 : 0.02; hA = her ? 0.14 : 0.10; ec = her ? 1 : 0;
-        } else if (p === 5) { // Инээд — leaning back laughing together
-            tA = -0.10 + Math.sin(T_NOW * 7) * 0.015; hA = -0.18; ec = 1;
-        } else if (p === 6) { // Харц — deep eye-to-eye gaze holding both hands
-            tA = 0.08 + sw; hA = her ? -0.06 : 0.06; ec = 0;
-        } else { // Тэврэлт — cozy embrace with both faces clearly visible
-            tA = her ? 0.08 : 0.06; hA = her ? 0.08 : 0.12; ec = 1;
+        if (pals()) {
+            const hipS = P2(P.x + f * 2, SEAT_Y - 12), fN = P2(P.x + f * 24, P.y), fF = P2(P.x + f * 14, P.y - 3);
+            P.hip.x = hipS.x; P.hip.y = hipS.y; P.fN.x = fN.x; P.fN.y = fN.y; P.fF.x = fF.x; P.fF.y = fF.y; P.thLen = 0.58;
+            tA = [0, 0.03, -0.03, -0.06, 0.03, -0.1, 0.02, -0.06][p] + (p === 5 ? Math.sin(T_NOW * 9) * 0.02 : sw); hA = [0.02, -0.04, -0.12, her ? 0.06 : -0.06, 0.03, -0.18, her ? -0.05 : 0.09, -0.06][p]; ec = p === 2 || p === 5 ? 1 : 0;
+        } else { // a couple stands: the hips stay over the feet, and she rises on her toes for the kiss
+            const o = COUPLE_POSES[p][her ? 'her' : 'him']; P.face = o[1]; P.sitAmt = 0;
+            P.rise = damp(P.rise || 0, o[4], 10, dt); P.hip.y -= P.rise;
+            tA = o[2] + sw + (p === 5 && !CALM ? Math.sin(T_NOW * 8 + (her ? 1 : 0)) * 0.014 : 0); hA = o[3]; ec = o[5];
+            P.gzx = p === 7 || p === 3 ? 0.35 : 1; P.gzy = p === 4 ? 0.8 : her ? -0.3 : 0.3;
+            if (p === 7) HIM.zHead = 0.62; // his cheek beside her hair, not behind it
         }
-        if (pals()) { tA = [0, 0.03, -0.03, -0.06, 0.03, -0.1, 0.02, -0.06][p] + (p === 5 ? Math.sin(T_NOW * 9) * 0.02 : sw); hA = [0.02, -0.04, -0.12, her ? 0.06 : -0.06, 0.03, -0.18, her ? -0.05 : 0.09, -0.06][p]; ec = p === 2 || p === 5 ? 1 : 0; }
         P.torsoA = damp(prevT, tA, 12, dt);
         P.headA = damp(prevH, hA, 12, dt);
-        P.eyesClosed = ec;
+        P.eyesClosed = ec; P.blink = 0; P.blinkT = Math.max(P.blinkT, 0.5); // nobody blinks in a photo
     },
     armsBooth() {
         const p = this.poseIdx;
@@ -8053,7 +8055,7 @@ const PhotoBooth2D = {
                 lap('hN'); lap('hF');
                 if (p === 1) at('hN', BOOTH_X - f * 2, P.shN.y - 15);
                 else if (p === 2) { at('hN', P.shN.x + f * 45, P.shN.y - 30); at('hF', P.shF.x - f * 45, P.shF.y - 28); P.zArmN = P.zArmF = HIM.z - 0.3; }
-                else if (p === 3) at('hN', P.shN.x - f * 40, P.shN.y - 15);
+                else if (p === 3) { at('hN', P.headC.x - f * 27 * P.k, P.headC.y + 25 * P.k); P.zArmN = 0.8; }
                 else if (p === 4) { at('hF', O.shF.x + f * 4, O.shF.y + 2); P.zArmF = HIM.z - (P === HIM ? 0.25 : 0.28); }
                 else if (p === 5) at('hN', P === HER ? P.headC.x + f * 14 : P.shN.x + f * 16, P === HER ? P.headC.y + 36 : P.shN.y + 34);
                 else if (p === 6 && P === HER) { at('hF', O.headC.x + 14, O.headC.y - 26); P.zArmF = HIM.z - 0.3; }
@@ -8062,47 +8064,25 @@ const PhotoBooth2D = {
             }
             return;
         }
-        if (p === 0) { // Мишээл — holding hands in center, far hands neatly on lap
-            HIM.hN.x = BOOTH_X - 3; HIM.hN.y = 550; HIM.zArmN = HER.z + 0.10;
-            HER.hN.x = BOOTH_X + 3; HER.hN.y = 550; HER.zArmN = HER.z + 0.14;
-            HIM.hF.x = HIM.hip.x + 12; HIM.hF.y = HIM.hip.y - 12;
-            HER.hF.x = HER.hip.x - 12; HER.hF.y = HER.hip.y - 12;
-        } else if (p === 1) { // Үнсэлт — he holds her shoulder softly, she rests hand on his chest
-            HIM.hN.x = HER.shN.x + 2; HIM.hN.y = HER.shN.y + 20; HIM.zArmN = HER.z + 0.08;
-            HIM.hF.x = HER.shF.x - 8; HIM.hF.y = HER.shF.y + 18; HIM.zArmF = HIM.z - 0.22;
-            HER.hN.x = HIM.shN.x + 16; HER.hN.y = HIM.shN.y + 24; HER.zArmN = HER.z + 0.14;
-            HER.hF.x = HER.hip.x - 12; HER.hF.y = HER.hip.y - 14; HER.zArmF = HER.z - 0.22;
-        } else if (p === 2) { // Зүрх — raised curved arms meet above, lower arms form heart base
-            HIM.hN.x = BOOTH_X - 5; HIM.hN.y = 528; HIM.zArmN = HER.z + 0.10;
-            HER.hN.x = BOOTH_X + 5; HER.hN.y = 528; HER.zArmN = HER.z + 0.12;
-            HIM.hF.x = BOOTH_X - 4; HIM.hF.y = 538; HIM.zArmF = HIM.z - 0.18;
-            HER.hF.x = BOOTH_X + 4; HER.hF.y = 538; HER.zArmF = HER.z - 0.18;
-        } else if (p === 3) { // Ялалт — outer arms raised high in V-sign, inner hands together
-            HIM.hN.x = HIM.shN.x - 40; HIM.hN.y = HIM.shN.y - 16; HIM.zArmN = HIM.z + 0.12;
-            HER.hN.x = HER.shN.x + 40; HER.hN.y = HER.shN.y - 14; HER.zArmN = HER.z + 0.14;
-            HIM.hF.x = BOOTH_X - 3; HIM.hF.y = 544; HIM.zArmF = HIM.z - 0.15;
-            HER.hF.x = BOOTH_X + 3; HER.hF.y = 544; HER.zArmF = HER.z - 0.15;
-        } else if (p === 4) { // Мөр түших — her head on his shoulder, holding hands warmly
-            HIM.hF.x = HER.hip.x - 2; HIM.hF.y = HER.hip.y - 28; HIM.zArmF = HIM.z - 0.25;
-            HIM.hN.x = BOOTH_X - 4; HIM.hN.y = 550; HIM.zArmN = HER.z + 0.12;
-            HER.hN.x = BOOTH_X + 2; HER.hN.y = 550; HER.zArmN = HER.z + 0.14;
-            HER.hF.x = HIM.shN.x + 14; HER.hF.y = HIM.shN.y + 24; HER.zArmF = HER.z - 0.18;
-        } else if (p === 5) { // Инээд — she giggles with hand near chin, he laughs holding belly
-            HIM.hN.x = HIM.shN.x + 18; HIM.hN.y = HIM.shN.y + 34; HIM.zArmN = HIM.z + 0.12;
-            HER.hN.x = HER.headC.x - 12; HER.hN.y = HER.headC.y + 38; HER.zArmN = HER.z + 0.14;
-            HIM.hF.x = HIM.hip.x + 10; HIM.hF.y = HIM.hip.y - 10;
-            HER.hF.x = HER.hip.x - 10; HER.hF.y = HER.hip.y - 10;
-        } else if (p === 6) { // Харц — both hands clasped warmly between them
-            HIM.hN.x = BOOTH_X - 2; HIM.hN.y = 534; HIM.zArmN = HER.z + 0.10;
-            HER.hN.x = BOOTH_X + 2; HER.hN.y = 534; HER.zArmN = HER.z + 0.14;
-            HIM.hF.x = BOOTH_X - 5; HIM.hF.y = 542; HIM.zArmF = HIM.z - 0.15;
-            HER.hF.x = BOOTH_X + 5; HER.hF.y = 542; HER.zArmF = HER.z - 0.15;
-        } else { // Тэврэлт — natural embrace around back & shoulders
-            HIM.hN.x = HER.shN.x + 10; HIM.hN.y = HER.shN.y + 24; HIM.zArmN = HER.z + 0.12;
-            HIM.hF.x = HER.shF.x - 4; HIM.hF.y = HER.shF.y + 26; HIM.zArmF = HIM.z - 0.25;
-            HER.hN.x = HIM.shN.x - 2; HER.hN.y = HIM.shN.y + 14; HER.zArmN = HER.z + 0.16;
-            HER.hF.x = HIM.hip.x + 8; HER.hF.y = HIM.hip.y - 34; HER.zArmF = HIM.z - 0.28;
-        }
+        // both arms of both: [hand, x, y, in front of]
+        const K = HIM.k, set = (P, h, x, y, z) => { P[h].x = x; P[h].y = y; P[h === 'hN' ? 'zArmN' : 'zArmF'] = z; }, mx = (HIM.sh.x + HER.sh.x) / 2, front = 0.8;
+        if (p === 0) { set(HIM, 'hN', mx - 1, HER.hip.y - 14 * K, front); set(HER, 'hN', mx + 1, HER.hip.y - 13 * K, front + 0.02); }
+        else if (p === 1) { set(HIM, 'hN', HER.hip.x - 9 * K, HER.hip.y - 15 * K, front); set(HER, 'hN', HIM.sh.x + 9 * K, HIM.sh.y + 14 * K, front + 0.02); }
+        else if (p === 2) { const y = HER.sh.y + 17 * K; set(HIM, 'hN', mx - 21 * K, y, front); set(HER, 'hN', mx + 21 * K, y, front); set(HIM, 'hF', mx - 12 * K, y + 12 * K, 0.3); set(HER, 'hF', mx + 12 * K, y + 12 * K, 0.3); }
+        else if (p === 3) for (const P of [HIM, HER]) { const f = P === HIM ? 1 : -1; set(P, 'hN', P.headC.x - f * 27 * K, P.headC.y + 25 * K, front); }
+        else if (p === 4) { set(HER, 'hN', HIM.sh.x + 10 * K, HIM.sh.y + 25 * K, front + 0.02); set(HIM, 'hN', HER.sh.x - 4 * K, HER.sh.y + 21 * K, front); }
+        else if (p === 5) { set(HIM, 'hN', HIM.hip.x + 13 * K, HIM.hip.y - 18 * K, front); set(HER, 'hN', HER.headC.x - 17 * K, HER.headC.y + 29 * K, front); }
+        else if (p === 6) { const y = HER.sh.y + 14 * K; set(HIM, 'hN', mx - 2, y, front); set(HER, 'hN', mx + 2, y - 2, front + 0.02); set(HIM, 'hF', mx - 2, y + 5, 0.3); set(HER, 'hF', mx + 2, y + 5, 0.3); }
+        else { set(HIM, 'hN', HER.hip.x + 7 * K, HER.hip.y - 17 * K, front); set(HIM, 'hF', HER.hip.x, HER.hip.y - 16 * K, 0.1); set(HER, 'hN', HER.hip.x + 3 * K, HER.hip.y - 20 * K, front + 0.02); set(HER, 'hF', HER.hip.x + 5 * K, HER.hip.y - 18 * K, 0.1); }
+    },
+    /** The heart they hold between them. It lies under their hands, so it is drawn with the two of them. */
+    heartHeld() {
+        const x = (HIM.sh.x + HER.sh.x) / 2, y = HER.sh.y + 16 * HIM.k, u = 1 + Math.sin(T_NOW * 3) * 0.025; heartAt(ctx, x, y, 27 * HIM.k * u);
+    },
+    twoFingers(P) {
+        const f = P === HIM ? 1 : -1, k = P.k, skin = shade(colorsOf(P).skin, 0.02); ctx.save(); ctx.translate(P.wN.x, P.wN.y - 2 * k); ctx.lineCap = 'round';
+        for (const a of [-0.3 * f, 0.26 * f]) for (const [c, w] of [[shade(skin, -0.3), 5.6], [skin, 4.4]]) { ctx.strokeStyle = c; ctx.lineWidth = w * k; ctx.beginPath(); ctx.moveTo(Math.sin(a) * 2 * k, -2 * k); ctx.lineTo(Math.sin(a) * 13 * k, -Math.cos(a) * 13 * k); ctx.stroke(); }
+        ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, 0, 5 * k, 0, TAU); ctx.fill(); ctx.restore();
     },
     drawPoseProps() {
         if (!this.busy) return;
@@ -8112,28 +8092,10 @@ const PhotoBooth2D = {
         if (pals() && (p === 1 || p === 2)) { // golden stars: round the two hands, or raining over both
             ctx.fillStyle = '#ffe29c'; ctx.shadowColor = 'rgba(255,220,130,0.7)'; ctx.shadowBlur = 9; const y = p === 1 ? HIM.shN.y - 20 : 432;
             for (let i = 0; i < 7; i++) { const a = -Math.PI * (0.08 + i * 0.14), r = (p === 1 ? 25 : 74) * pulse; drawStarPath(ctx, BOOTH_X + Math.cos(a) * r, y + Math.sin(a) * r * (p === 1 ? 1 : 0.3), i % 2 ? 3 : 4.6, T_NOW * 2 + i); ctx.fill(); }
-        } else if (p === 1) { // Tiny floating kiss heart between his lips & her cheek
-            const kx = (HIM.headC.x + HER.headC.x) / 2 + 2, ky = Math.min(HIM.headC.y, HER.headC.y) - 40;
-            ctx.translate(kx, ky + Math.sin(T_NOW * 3.5) * 2.5); ctx.scale(pulse, pulse);
-            ctx.fillStyle = '#ff6b98'; ctx.shadowColor = 'rgba(255,107,152,0.6)'; ctx.shadowBlur = 10;
-            ctx.beginPath(); ctx.moveTo(0, 5); ctx.bezierCurveTo(-10, -2, -10, -10, 0, -4); ctx.bezierCurveTo(10, -10, 10, -2, 0, 5); ctx.fill();
-        } else if (p === 2) { // Glowing heart right inside their raised arm arch
-            const hx = BOOTH_X + 1, hy = 512 + Math.sin(T_NOW * 3.2) * 2;
-            ctx.translate(hx, hy); ctx.scale(pulse * 1.15, pulse * 1.15);
-            ctx.fillStyle = 'rgba(255,120,158,0.88)'; ctx.shadowColor = 'rgba(255,140,175,0.7)'; ctx.shadowBlur = 14;
-            ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-15, -2, -15, -14, 0, -5); ctx.bezierCurveTo(15, -14, 15, -2, 0, 9); ctx.fill();
-            ctx.strokeStyle = '#ffe5b8'; ctx.lineWidth = 1.2; ctx.stroke();
-        } else if (p === 3) { // Crisp V-sign fingers on both raised hands
-            const drawV = (wx, wy, skin, tilt) => {
-                ctx.save(); ctx.translate(wx, wy); ctx.rotate(tilt);
-                ctx.strokeStyle = skin; ctx.lineCap = 'round'; ctx.lineWidth = 2.6;
-                ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(-4.5, -10.5); ctx.moveTo(1, 0); ctx.lineTo(4.5, -10.5); ctx.stroke();
-                ctx.strokeStyle = 'rgba(80,40,35,0.35)'; ctx.lineWidth = 0.7;
-                ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(-4.5, -10.5); ctx.moveTo(1, 0); ctx.lineTo(4.5, -10.5); ctx.stroke();
-                ctx.restore();
-            };
-            if (HIM.wN) drawV(HIM.wN.x, HIM.wN.y, colorsOf(HIM).skin, -0.22);
-            if (HER.wN) drawV(HER.wN.x, HER.wN.y, colorsOf(HER).skin, 0.22);
+        } else if (p === 1) { // a heart over the kiss
+            heartAt(ctx, (HIM.headC.x + HER.headC.x) / 2, Math.min(HIM.headC.y, HER.headC.y) - 50 + Math.sin(T_NOW * 3.5) * 2.5, 13 * pulse);
+        } else if (p === 3) { // two fingers beside each cheek
+            for (const P of [HIM, HER]) this.twoFingers(P);
         } else if (p === 6 && pals()) { // two ears behind his head
             ctx.strokeStyle = colorsOf(HER).skin; ctx.lineCap = 'round'; ctx.lineWidth = 5; const x = HIM.headC.x - 4, y = HIM.headC.y - HIM.D.head * HIM.k * 0.98, w = Math.sin(T_NOW * 5) * 1.6;
             ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x - 8 + w, y - 16); ctx.moveTo(x + 3, y); ctx.lineTo(x + 8 + w, y - 16); ctx.stroke();
@@ -8154,9 +8116,8 @@ const PhotoBooth2D = {
         if (!this.busy) return;
         this.timer += dt;
         const curPose = this.poses[this.poseIdx] || this.poses[0];
-        const spread = curPose.spread || 36;
-        HIM.x = damp(HIM.x, BOOTH_X - spread, 10, dt);
-        HER.x = damp(HER.x, BOOTH_X + spread, 10, dt);
+        HIM.x = damp(HIM.x, BOOTH_X + (curPose.him ? curPose.him[0] : -curPose.spread), 10, dt);
+        HER.x = damp(HER.x, BOOTH_X + (curPose.her ? curPose.her[0] : curPose.spread), 10, dt);
         if (this.phase === 'snap') {
             const cd = $('countdown');
             const wait = this.autoMode ? 0.68 : 0.36;
@@ -8178,8 +8139,8 @@ const PhotoBooth2D = {
         const cw = canvas.width, ch = canvas.height;
         const z = S * Cam.z;
         const cxPx = (CW / 2 + (BOOTH_X - Cam.x) * z) * DPR;
-        const cyPx = (CH / 2 + (494 - Cam.y) * z) * DPR;
-        const cropW = Math.min(cw * 0.7, ch * 0.74), cropH = cropW * 1.0;
+        const cyPx = (CH / 2 + (503 - Cam.y) * z) * DPR;
+        const cropW = Math.min(cw * 0.76, ch * 0.74), cropH = cropW * 1.0;
         const sx = clamp(cxPx - cropW / 2, 0, Math.max(0, cw - cropW));
         const sy = clamp(cyPx - cropH / 2, 0, Math.max(0, ch - cropH));
         const snap = mkCanvas(420, 420);
@@ -8317,7 +8278,7 @@ const PhotoBooth2D = {
         // Plush tufted booth bench seat behind the couple
         ctx.fillStyle = '#691b33'; rr(ctx, BOOTH_X - 135, SEAT_Y - 22, 270, 56, 12); ctx.fill();
         ctx.strokeStyle = 'rgba(232,195,142,0.45)'; ctx.lineWidth = 1.8; rr(ctx, BOOTH_X - 135, SEAT_Y - 22, 270, 56, 12); ctx.stroke();
-        drawPeople(people, false); if (pals()) this.drawPoseProps();
+        drawPeople(people, false); this.drawPoseProps();
         drawParticles();
         // 3. Screen-space heavy velvet curtains framing far left & right edges
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -8468,7 +8429,7 @@ function update(dt) {
     updateBond(dt); updateDuet(dt); updateMood(dt); updateRoomName(dt); updateInspect(dt);
     updateSit(dt); updatePhoto(dt); updateSkill(dt);
     for (const P of [HIM, HER]) {
-        P.zArmF = P.zArmN = null;
+        P.zArmF = P.zArmN = P.zHead = null;
         if (P.mode === 'loco' || P.mode === 'goto') {
             if (P.mode === 'loco' && !Studio.on) { const lane = P === me ? WALK_Y : BACK_Y; P.y = damp(P.y, lane, 5, dt); P.k = damp(P.k, P === me ? BIG : BIG * 0.965, 5, dt); }
             P.z = Studio.on ? (P === HIM ? 1 : 0.4) : (P.mode === 'goto' ? (P === HER ? 0.5 : 0) : (P === me ? 1 : 0));

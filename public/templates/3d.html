@@ -13074,7 +13074,11 @@ function updateRemote(dt) {
     const p = A.root.position, ox = p.x, oz = p.z;
     // Do not sweep a remote avatar through the local player after fast travel.
     if (Math.hypot(S.x-p.x,S.z-p.z)>4) p.set(S.x,groundY(S.x,S.z),S.z);
-    p.x = damp(p.x, S.x, 10, dt); p.z = damp(p.z, S.z, 10, dt); p.y = damp(p.y, groundY(p.x, p.z), 12, dt);
+    // Between two messages the partner goes on at the last speed, so the walk stays even; for a quarter of a second at most, never into a wall.
+    const age = (performance.now() - (S.at || 0)) / 1000, vx = S.u || 0, vz = S.w || 0, on = Math.min(age, 0.25), free = walkable(S.x + vx * on, S.z + vz * on);
+    const going = free && age < 0.25 && Math.hypot(vx, vz) > 0.1, pull = going ? 5 : 10;
+    if (going) { p.x += vx * dt; p.z += vz * dt; }
+    p.x = damp(p.x, free ? S.x + vx * on : S.x, pull, dt); p.z = damp(p.z, free ? S.z + vz * on : S.z, pull, dt); p.y = damp(p.y, groundY(p.x, p.z), 12, dt);
     A.vel.set((p.x - ox) / Math.max(dt, 1e-4), 0, (p.z - oz) / Math.max(dt, 1e-4)).clampLength(0,8);
     A.speed = damp(A.speed, S.s || 0, 8, dt);
     A.heading = dampA(A.heading, S.h, 10, dt);
@@ -14907,7 +14911,7 @@ function mpAttach(conn) {
         if (!mpValid(d)) return;
         if (d.t === 'hello') { if (MP.hello) return; MP.hello = true; const mine = me === HIM ? 'him' : 'her'; if (d.role === mine && !MP.host) { [me, partner] = [partner, me]; Cam.yaw = me.heading + Math.PI; refreshSkillBtn(); const n = me === HIM ? data.him : data.her; if (n) showToast(`Энэ утсан дээр ${n} алхана.`); } }
         else if (d.t === 'skill') { if (d.on) beginSkill(d.kind, d.cx, d.cz, d.yaw, true); else stopSkill(true); }
-        else if (d.t === 'st') MP.state = d;
+        else if (d.t === 'st') { d.at = performance.now(); MP.state = d; }
         else if (d.t === 'chat') bubble(1, String(d.text).slice(0, 60));
         else if (d.t === 'dance') { if (d.on) { Dance.remote = true; beginDance(new V3(d.dx, 0, d.dz), d.a0, true, Number.isFinite(d.t0) ? d.t0 - MP.off / 1000 : undefined); } else stopDance(true); }
         else if (d.t === 'sit') { const b = benches[d.b]; if (b) sitOne(partner, b); }
@@ -15132,7 +15136,7 @@ function mpTick() {
 
     if (now - MP.last < 66) return; MP.last = now;
     const p = me.root.position;
-    MP.send({ t: 'st', x: +p.x.toFixed(3), z: +p.z.toFixed(3), h: +me.heading.toFixed(3), s: +me.speed.toFixed(2), m: me.mode === 'sit' ? 1 : 0 });
+    MP.send({ t: 'st', x: +p.x.toFixed(3), z: +p.z.toFixed(3), h: +me.heading.toFixed(3), s: +me.speed.toFixed(2), m: me.mode === 'sit' ? 1 : 0, u: me.mode === 'loco' ? +me.vel.x.toFixed(2) : 0, w: me.mode === 'loco' ? +me.vel.z.toFixed(2) : 0 });
 }
 
 /* ---------- dinner at «Ле Кёр» ----------
