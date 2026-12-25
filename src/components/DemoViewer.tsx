@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { clearTry, loadCheck, openPaymentKey, saveCheck } from "@/lib/demo-storage";
+import { trackStep } from "@/lib/analytics";
 import { nameLabels } from "@/lib/couple-names";
 import { arePals, giftMarks, giftPeople } from "@/lib/feel.mjs";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
@@ -60,6 +61,14 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
 
+  // only the one who made it is on the way to buying it; a friend shown the link is not
+  const [entered, setEntered] = useState<"in" | "slow" | "closed" | null>(null);
+  useEffect(() => {
+    if (!token || !entered) return;
+    if (entered === "in") trackStep("demo", { t: tier });
+    else trackStep("hitch", { d: `demo_${entered}`, t: tier });
+  }, [token, entered, tier]);
+
   const latest = useRef(shown);
   latest.current = shown;
 
@@ -87,8 +96,12 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
     }
     function onMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
-      if (event.data?.type === "lamour-moment" && event.data.name === "opened") raise();
+      if (event.data?.type === "lamour-moment" && event.data.name === "opened") {
+        setEntered("in");
+        raise();
+      }
       if (event.data?.type !== "lamour-ready") return;
+      came = true;
       sendDraft();
       clearTimeout(lift);
       lift = setTimeout(() => setReady(true), 500);
@@ -96,11 +109,14 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
     window.addEventListener("message", onMessage);
     // never keep a museum behind the curtain because one message was missed
     const latestLift = setTimeout(() => setReady(true), 9000);
+    // still not in after this long: the museum has not come, or it waits for a press nobody made
+    let came = false;
+    const slow = setTimeout(() => setEntered((e) => e ?? (came ? "closed" : "slow")), BAR_LATEST_MS);
     const latestBar = setTimeout(raise, BAR_LATEST_MS);
     if (seenBefore) raise();
     return () => {
       window.removeEventListener("message", onMessage);
-      [lift, calmEnd, latestLift, latestBar].forEach(clearTimeout);
+      [lift, calmEnd, latestLift, latestBar, slow].forEach(clearTimeout);
     };
   }, [id]);
 
@@ -149,7 +165,10 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
         return;
       }
       if (!res.ok || !data.draft) throw new Error(data.error || LOST);
-      if (data.published?.slug) setPublishedSlug(data.published.slug);
+      if (data.published?.slug) {
+        trackStep("owner");
+        setPublishedSlug(data.published.slug);
+      }
       setDraft(data.draft);
       setSlug((cur) => cur || data.draft.slug || "");
     } catch (err) {
@@ -175,6 +194,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
   }, [token]);
 
   function openCheckout() {
+    trackStep("buy", { t: tier });
     if (!dialog.current?.open) dialog.current?.showModal();
     if (!draft) void loadDraft();
   }
@@ -268,7 +288,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
                 </div>
               )}
               {!calmLine && (
-                <Link href={editLink("", id, token)} onClick={() => clearTry(id)} aria-label="Захидал, дүр төрх, зургаа засах" className="btn btn-line min-h-11 shrink-0 whitespace-nowrap px-4 text-[0.9375rem]">
+                <Link href={editLink("", id, token)} onClick={() => { clearTry(id); trackStep("edit", { t: tier }); }} aria-label="Захидал, дүр төрх, зургаа засах" className="btn btn-line min-h-11 shrink-0 whitespace-nowrap px-4 text-[0.9375rem]">
                   Засах
                 </Link>
               )}
@@ -372,9 +392,13 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
     // said here in our own words: the browser says it in the language of the phone
     const wrong = !next.him || !next.her ? "name" : !start ? "date" : today && start > today ? "future" : null;
     setMissing(wrong);
+    if (wrong) trackStep("hitch", { d: `check_${wrong}`, t: draft.tier });
     if (wrong) return void form.current?.querySelector<HTMLInputElement>(wrong !== "name" ? "input[type=date]" : next.him ? "[name=her]" : "[name=him]")?.focus();
     // a gift can go without a letter, but never by accident
-    if (!next.letter && !noLetter) return setNoLetter(true);
+    if (!next.letter && !noLetter) {
+      trackStep("hitch", { d: "check_letter", t: draft.tier });
+      return setNoLetter(true);
+    }
     // the address follows the names, unless it was chosen by hand
     const old = autoSlug(draft.him, draft.her);
     if (old && (next.him !== draft.him || next.her !== draft.her) && draft.slug.startsWith(old)) next.slug = autoSlug(next.him, next.her) || draft.slug;
@@ -383,7 +407,10 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
     // saved under the address it already has; the next step checks whether the new one is free
     const res = await saveDraftToServer({ draft: { ...next, slug: draft.slug }, editToken: token, phone: "", email: "" });
     setSaving(false);
-    if (res.error) return setError(res.error);
+    if (res.error) {
+      trackStep("hitch", { d: "save_failed", t: draft.tier });
+      return setError(res.error);
+    }
     saveCheck(draft.id, draft.letter, null);
     updateStoredStudio(draft.id, { draft: { ...next, slug: draft.slug } });
     onDone(next);

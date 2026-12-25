@@ -1,7 +1,9 @@
 import { getDetailedSalesStats, ubDateKey, type TierBreakdown } from "./db/admin";
 import { errorWords, type ErrorAbout, type ErrorWords } from "./error-words";
 import { diskSpace, recentErrors } from "./ops";
+import { FAQS } from "@/components/landing/content";
 import { recentFeedback, wishOf, type Feedback } from "./feedback";
+import { FEW_PEOPLE, getJourney, HITCH_WORDS, howLong, PART_WORDS, WAY_WORDS, type Journey, type Person, type Split } from "./journey";
 import type { Tier } from "./schema";
 
 export interface TelegramUpdate {
@@ -61,6 +63,7 @@ function formatBreakdown(b: TierBreakdown): string {
 
 const MENU_MARKUP = {
   inline_keyboard: [
+    [{ text: "🔎 Хүмүүс хаана больж байна?", callback_data: "/where" }],
     [
       { text: "📊 Өнөөдөр", callback_data: "/today" },
       { text: "💰 Нийт статистик", callback_data: "/stats" },
@@ -137,6 +140,7 @@ export async function setupTelegramWebhook(
     commands: [
       { command: "today", description: "Өнөөдрийн борлуулалт ба тойм" },
       { command: "stats", description: "Нийт орлого ба хувилбаруудын задаргаа" },
+      { command: "where", description: "Хүмүүс юу үзээд, хаана больж байна" },
       { command: "recent", description: "Сүүлийн 10 худалдан авалт" },
       { command: "feedback", description: "Сүүлийн 10 санал, хүсэлт" },
       { command: "errors", description: "Сүүлийн серверийн алдаанууд" },
@@ -148,7 +152,7 @@ export async function setupTelegramWebhook(
 }
 
 export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн тайлан"): Promise<string> {
-  const [stats, errs] = await Promise.all([getDetailedSalesStats(), recentErrors(50)]);
+  const [stats, errs, way] = await Promise.all([getDetailedSalesStats(), recentErrors(50), getJourney(1).catch(() => null)]);
   const todayErrs = errs.filter((e) => ubDateKey(e.at) === stats.todayDateUb);
   const openCount = stats.published.filter((p) => !p.closed).length;
   const closedCount = stats.published.length - openCount;
@@ -162,10 +166,11 @@ export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн т
     `• Орлого: <b>${mnt(stats.todayRevenueMnt)}</b>`,
     formatBreakdown(stats.todayByTier),
     "",
+    ...(way ? todayWay(way) : []),
     `<b>💰 Бүх цаг үеийн нийт:</b>`,
     `• Нийт захиалга: <b>${stats.paidCount}</b> | Нийт орлого: <b>${mnt(stats.revenueMnt)}</b>`,
     `• Музей: <b>${openCount}</b> нээлттэй / <b>${closedCount}</b> хаалттай / <b>${stats.drafts}</b> ноорог`,
-    `• Гацсан төлбөр (&gt;15м): <b>${stats.stuck.length}</b>`,
+    ...unpaidLines(stats.stuck),
     `• Өнөөдрийн алдаа: <b>${todayErrs.length}</b>`,
   ];
 
@@ -176,6 +181,78 @@ export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн т
     }
   }
   return lines.join("\n");
+}
+
+/** Somebody opened a payment and did not pay it: whose gift, which version, when. Nothing is wrong with the site. */
+function unpaidLines(stuck: { slug: string; tier: Tier; createdAt: string }[]): string[] {
+  if (!stuck.length) return [`• Төлөөгүй орхисон захиалга: <b>0</b>`];
+  return [
+    `• Төлөөгүй орхисон захиалга: <b>${stuck.length}</b>`,
+    ...stuck.slice(0, 3).map((o) => `   – ${escapeHtml(o.slug)}, ${o.tier.toUpperCase()}, ${dayAndHour(o.createdAt, o.createdAt)}`),
+    ...(stuck.length > 3 ? [`   – бас ${stuck.length - 3}`] : []),
+  ];
+}
+
+/** The day's visitors in two lines; the rest is one press away. */
+function todayWay(j: Journey): string[] {
+  if (!j.people) return [];
+  const top = j.stops[0];
+  return [
+    `<b>👥 Өнөөдөр сайтаар орсон хүн:</b> ${j.people}`,
+    `• Хийж эхэлсэн: <b>${j.way[1].people}</b> | Музейгээ үзсэн: <b>${j.way[5].people}</b> | Төлбөр хүртэл явсан: <b>${j.way[7].people}</b>`,
+    ...(top !== undefined ? [`• Олонх нь: ${WAY_WORDS[top].stopped} (${j.way[top].stopped})`] : []),
+    `• Дэлгэрэнгүй: /where`,
+    "",
+  ];
+}
+
+const SOURCES: Record<string, string> = { direct: "Шууд", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", google: "Google", youtube: "YouTube", telegram: "Telegram", messenger: "Messenger" };
+const sourceName = (s: string) => SOURCES[s] ?? s;
+
+/** "Өнөөдөр 14:20 · утас · Instagram / нэр → зураг → больсон (3 мин)" */
+function personLine(p: Person): string {
+  const at = p.reached === WAY_WORDS.length - 1 ? "✅ төлсөн" : p.here ? `одоо энд: ${WAY_WORDS[p.reached].step}` : WAY_WORDS[p.reached].stopped;
+  return `• ${dayAndHour(p.last, p.last)}, ${p.phone ? "утас" : "компьютер"}, ${escapeHtml(sourceName(p.source))}${p.tier ? `, ${p.tier.toUpperCase()}` : ""}\n   ${at}${p.seconds ? ` (${howLong(p.seconds)})` : ""}`;
+}
+
+/** What people went into, how far they came, where they stopped and what the site had to tell them there. */
+export async function buildWhereReport(asked = 7): Promise<string> {
+  const days = asked === 1 || asked === 30 ? asked : 7;
+  const j = await getJourney(days);
+  const period = days === 1 ? "өнөөдөр" : `сүүлийн ${days} хоног`;
+  const head = `<b>🔎 Хүмүүс хаана больж байна?</b> (${period})`;
+  if (!j.people) return `${head}\n\nОдоогоор тоологдсон хүн алга.${j.since ? "" : " Алхмуудыг дөнгөж тоолж эхэлсэн тул хүн ормогц энд гарна."}`;
+
+  const splits = (title: string, all: Split[], name: (s: Split) => string) =>
+    all.length ? [`<b>${title}</b>`, ...all.slice(0, 5).map((s) => `• ${name(s)}: ${s.people} хүн, ${s.made} хийсэн, ${s.paid} төлсөн`)].join("\n") : "";
+  const parts = [
+    [
+      head,
+      ...(j.since > "" && days > 1 ? [`Тоолж эхэлсэн өдөр: ${j.since}`] : []),
+      `👥 <b>${j.people}</b> хүн: ${j.phones} утсаар, ${j.people - j.phones} компьютероор${j.here ? `. Одоо ${j.here} хүн үзэж байна` : ""}`,
+      ...(j.receivers ? [`🎁 Бас ${j.receivers} хүн бэлэг нээж үзсэн`] : []),
+      ...(j.people < FEW_PEOPLE ? ["⚠️ Хүн цөөхөн байгаа тул эрт дүгнэж болохгүй."] : []),
+    ].join("\n"),
+    ["<b>👣 Хэд нь хаана хүрсэн бэ</b>", ...j.way.map((w, i) => `${i + 1}. ${WAY_WORDS[i].step}: <b>${w.people}</b>`)].join("\n"),
+    j.stops.length
+      ? ["<b>⛔ Хамгийн олон хүн больсон газар</b>", ...j.stops.slice(0, 3).map((i) => `<b>${j.way[i].stopped} хүн:</b> ${WAY_WORDS[i].stopped}${j.way[i].seconds ? ` (ихэвчлэн ${howLong(j.way[i].seconds)} үзсэн)` : ""}\n   💭 Магадгүй: ${WAY_WORDS[i].maybe}`)].join("\n")
+      : "",
+    j.hitches.length
+      ? ["<b>😕 Хаана гацаж байна</b>", ...j.hitches.slice(0, 5).map((h) => `• ${HITCH_WORDS[h.key]}: ${h.people} хүн${h.gone ? `, үүнээс <b>${h.gone}</b> нь цааш яваагүй` : ", бүгд цааш явсан"}`)].join("\n")
+      : "",
+    j.homeEnds.length ? ["<b>🏠 Нүүр хуудаснаас гарсан хүмүүс хаана хүртэл үзсэн</b>", ...j.homeEnds.slice(0, 4).map((e) => `• ${PART_WORDS[e.part]}: ${e.people}`)].join("\n") : "",
+    j.faq.length ? ["<b>❓ Хамгийн их уншсан асуулт</b>", ...j.faq.slice(0, 3).map((q) => `• ${escapeHtml(FAQS[q.index]?.q ?? "")}: ${q.people}`)].join("\n") : "",
+    j.examples.length ? `<b>👀 Жишээ үзсэн:</b> ${j.examples.map((e) => `${e.tier.toUpperCase()} ${e.people}`).join(", ")}` : "",
+    splits("🎨 Аль хувилбар", j.tiers, (s) => s.key.toUpperCase()),
+    splits("📣 Хаанаас орсон", j.sources, (s) => escapeHtml(sourceName(s.key))),
+    ["<b>🚶 Сүүлийн хүмүүс</b>", ...j.latest.slice(0, 5).map(personLine)].join("\n"),
+  ].filter(Boolean);
+  let text = "";
+  for (const p of parts) {
+    if (text.length + p.length > 3900) break; // a message cut in the middle of a tag is refused
+    text += (text ? "\n\n" : "") + p;
+  }
+  return text;
 }
 
 export async function buildFullStatsReport(): Promise<string> {
@@ -193,7 +270,7 @@ export async function buildFullStatsReport(): Promise<string> {
     "",
     `<b>Өнөөдөр (${stats.todayDateUb}):</b> ${stats.todayPaidCount} ш — <b>${mnt(stats.todayRevenueMnt)}</b>`,
     `<b>Музейн тоо:</b> ${openCount} нээлттэй, ${closedCount} хаалттай, ${stats.drafts} ноорог`,
-    `<b>Гацсан төлбөр:</b> ${stats.stuck.length}`,
+    ...unpaidLines(stats.stuck),
   ].join("\n");
 }
 
@@ -295,7 +372,7 @@ export async function buildStatusReport(): Promise<string> {
     `• Админ нууц үг: <b>${adminOk ? "Идэвхтэй ✅" : "Тохируулаагүй ⚠️"}</b>`,
     `• Дискний сул зай: <b>${freeGb} GB / ${totalGb} GB</b>`,
     `• Ажилласан хугацаа: <b>${Math.floor(uptimeMin / 60)}ц ${uptimeMin % 60}м</b>`,
-    `• Гацсан төлбөр: <b>${stats.stuck.length}</b> | Өнөөдрийн алдаа: <b>${todayErrs}</b>`,
+    `• Төлөөгүй орхисон захиалга: <b>${stats.stuck.length}</b> | Өнөөдрийн алдаа: <b>${todayErrs}</b>`,
   ].join("\n");
 }
 
@@ -305,6 +382,8 @@ export function buildHelpReport(): string {
     "",
     `/today — Өнөөдрийн борлуулалт, хувилбар ба орлого`,
     `/stats — Бүх цаг үеийн нийт орлого ба задаргаа`,
+    `/where — Хүмүүс юу үзээд, хаана больж байна (7 хоног)`,
+    `/where 1 — Зөвхөн өнөөдөр · /where 30 — Сүүлийн 30 хоног`,
     `/recent — Сүүлийн 10 худалдан авалт`,
     `/feedback — Сүүлийн 10 санал, хүсэлт`,
     `/errors — Өмнө гарсан алдаанууд, хэдэн удаа, хэзээ`,
@@ -459,6 +538,7 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
   let reply: string;
   if (cmd === "/today" || cmd === "/start") reply = await buildTodayReport();
   else if (cmd === "/stats") reply = await buildFullStatsReport();
+  else if (cmd === "/where") reply = await buildWhereReport(Number(rawText.trim().split(/\s+/)[1]));
   else if (cmd === "/recent") reply = await buildRecentOrdersReport();
   else if (cmd === "/feedback") reply = await buildFeedbackReport();
   else if (cmd === "/errors") reply = await buildErrorsReport();

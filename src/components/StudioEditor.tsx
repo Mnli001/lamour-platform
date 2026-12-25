@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { trackStep } from "@/lib/analytics";
 import { arePals } from "@/lib/feel.mjs";
 import type { Bond, MuseumData, Tier } from "@/lib/schema";
 import { clearStoredStudio, loadStoredStudio } from "@/lib/studio-storage";
@@ -69,6 +70,16 @@ export default function StudioEditor({
   const shown = useMemo(() => (step < 4 ? { ...draft, him: draft.him.trim() || "Бат", her: draft.her.trim() || "Сараа", start: draft.start || STUDIO_START } : draft), [draft, step]);
   const iframeRef = usePreviewBridge({ draft: shown, step, previewZoom, setPreviewZoom });
   const media = useMediaUpload({ draft, setDraft, editToken, notify });
+
+  // how far they come; the last look at step 4 shows the museum itself, like the demo does
+  const named = Boolean(draft.him.trim() && draft.her.trim()), hasPhoto = draft.frames.some((f) => f.mediaUrl);
+  useEffect(() => {
+    if (isPublished) return trackStep("owner");
+    if (step < 2) return;
+    if (named) trackStep("names", { t: draft.tier });
+    if (hasPhoto) trackStep("photo", { t: draft.tier });
+    if (step === 4 && named && hasPhoto) trackStep("demo", { t: draft.tier });
+  }, [step, named, hasPhoto, isPublished, draft.tier]);
 
   useEffect(() => {
     if (!previewFull) return;
@@ -162,10 +173,12 @@ export default function StudioEditor({
   function go(target: number) {
     const next = Math.min(STEP_COUNT, Math.max(1, target));
     if (next === 5 && !isPublished && !readyToPublish) {
+      if (!uploading) trackStep("hitch", { d: "unfinished", t: draft.tier });
       notify("error", uploading ? "Файл орж дуусахыг хүлээгээрэй." : "Эхлээд дутуугаа нөхөөрэй.");
       setStep(4);
       return;
     }
+    if (next === 5 && !isPublished) trackStep("buy", { t: draft.tier });
     if (next === 4 && uploading) {
       notify("ok", "Зарим зураг орж байна. Дуусахаараа өөрөө гарч ирнэ.");
     }

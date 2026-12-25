@@ -35,7 +35,7 @@ test("the cause is told apart: the database left behind, a short silence, our ow
   const no = errorWords("QPay / Wire API error:", "Энэ хямдралын кодын хугацаа дууссан байна.", { doing: "create_invoice" });
   assert.equal(no.weight, "yellow"); assert.match(no.cause, /хугацаа дууссан/);
   const money = errorWords("Wire webhook error:", "Төлсөн дүн багцын үнэтэй таарахгүй байна.");
-  assert.equal(money.weight, "red"); assert.match(money.todo, /гацсан төлбөр/);
+  assert.equal(money.weight, "red"); assert.match(money.todo, /төлөөгүй орхисон захиалга/);
   assert.notEqual(errorWords("QPay / Wire API error:", "x", { doing: "constructor", page: "toString" }).title, undefined);
 });
 

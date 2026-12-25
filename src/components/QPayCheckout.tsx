@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackStep } from "@/lib/analytics";
 import { forgetPayments, openPaymentKey } from "@/lib/demo-storage";
 import { fmtMnt, PROMO, shownPrice } from "@/lib/promo";
 import { PRICES_MNT, type Tier } from "@/lib/schema";
@@ -99,9 +99,27 @@ export default function QPayCheckout({
 
   useEffect(() => setHost(window.location.host), []);
 
+  function done(data: { slug: string; museumId: string; tier: Tier }) {
+    trackStep("paid", { t: data.tier });
+    onSuccessRef.current(data);
+  }
+
+  // how far they come, and what stands in their way here
+  useEffect(() => trackStep("checkout", { t: tier }), [tier]);
+  useEffect(() => {
+    if (slugStatus === "taken") trackStep("hitch", { d: "slug_taken", t: tier });
+    else if (slugStatus === "invalid") trackStep("hitch", { d: "slug_bad", t: tier });
+  }, [slugStatus, tier]);
+  useEffect(() => {
+    if (couponError) trackStep("hitch", { d: "coupon_bad", t: tier });
+  }, [couponError, tier]);
+
   // While the sale runs its code is filled in, so the price here is the one shown on every page. If the server
   // refuses it the buyer is told before paying; without the sale nothing is filled in.
   const [saleRefused, setSaleRefused] = useState(false);
+  useEffect(() => {
+    if (saleRefused) trackStep("hitch", { d: "sale_refused", t: tier });
+  }, [saleRefused, tier]);
   useEffect(() => {
     if (!saleCode || autoAppliedRef.current) return;
     autoAppliedRef.current = true;
@@ -167,10 +185,12 @@ export default function QPayCheckout({
         currency: "MNT",
       });
     }
-    onSuccessRef.current({ slug: r.slug, museumId, tier: (r.tier as Tier) || tier });
+    done({ slug: r.slug, museumId, tier: (r.tier as Tier) || tier });
   });
   useEffect(() => {
+    if (poll.status === "slow") trackStep("hitch", { d: "pay_slow", t: tier });
     if (poll.status !== "cancelled") return;
+    trackStep("hitch", { d: "pay_expired", t: tier });
     letGo();
     setError("Төлбөрийн хугацаа дуусчихлаа. Доорх товчоор дахин төлөөрэй.");
   }, [poll.status]);
@@ -239,14 +259,15 @@ export default function QPayCheckout({
       });
       const data = await res.json();
       if (res.status === 409 && data.published && data.slug) {
-        return onSuccess({ slug: data.slug, museumId, tier });
+        return done({ slug: data.slug, museumId, tier });
       }
       if (!res.ok || !data.ok) {
         // the code may have ended since it was checked: ask again, so the price here is the one the next press pays
         if (res.status === 400 && appliedCoupon) void applyCoupon(appliedCoupon.code, appliedCoupon.code === PROMO.code);
         throw new Error(data.error || "Нэхэмжлэх үүсгэж чадсангүй.");
       }
-      if (data.alreadyPaid) return onSuccess({ slug: data.slug, museumId, tier: data.tier });
+      if (data.alreadyPaid) return done({ slug: data.slug, museumId, tier: data.tier });
+      trackStep("qr", { t: tier });
       trackEvent("begin_checkout", {
         tier,
         value: typeof data.amountMnt === "number" ? data.amountMnt : (appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier]),
@@ -263,6 +284,7 @@ export default function QPayCheckout({
         coupon: appliedCoupon,
       });
     } catch (err) {
+      trackStep("hitch", { d: "invoice_failed", t: tier });
       setError(ourWords(err, "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоорой."));
     } finally {
       setLoading(false);
@@ -281,7 +303,7 @@ export default function QPayCheckout({
         body: JSON.stringify({ action: "simulate_paid", providerInvoiceId: invoice.providerInvoiceId }),
       });
       const data = await res.json();
-      if (data.ok && data.paid) { forgetPayments(museumId, tier); onSuccess({ slug: data.slug, museumId, tier: data.tier }); }
+      if (data.ok && data.paid) { forgetPayments(museumId, tier); done({ slug: data.slug, museumId, tier: data.tier }); }
       else setError(data.error || "Туршилтын төлбөр амжилтгүй.");
     } catch {
       setError("Сүлжээний алдаа.");

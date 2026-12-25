@@ -124,7 +124,7 @@ export function errorWords(where: string, msg: string, about: ErrorAbout = {}): 
   if (ours) { cause = msg.slice(0, 200); todo = "Сайт эвдрээгүй, дүрмээрээ татгалзсан. Олон удаа ирвэл Claude-д явуулаарай."; }
 
   if (MONEY_MAY_BE_IN.has(name) || about.doing === "check_payment") {
-    todo = `Админ хуудасны «Музей & Захиалга» хэсгээс гацсан төлбөр байгаа эсэхийг шалгаарай. ${ours ? "Байвал Claude-д явуулаарай." : todo}`;
+    todo = `Админ хуудасны «Музей & Захиалга» хэсгээс төлөөгүй орхисон захиалга байгаа эсэхийг шалгаарай. ${ours ? "Байвал Claude-д явуулаарай." : todo}`;
   } else if (ours && weight === "red") weight = "yellow";
 
   const page = about.page && Object.hasOwn(PAGES, about.page) ? PAGES[about.page] : "";

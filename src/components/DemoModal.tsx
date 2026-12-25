@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Tier } from "../lib/schema";
-import { trackEvent } from "../lib/analytics";
+import { trackEvent, trackStep } from "../lib/analytics";
 
 type WebkitFullscreenDocument = Document & {
   webkitFullscreenElement?: Element | null;
@@ -143,7 +143,7 @@ export default function DemoModal({ tier, onTry, onClose }: { tier: Tier; onTry:
               type="button"
               aria-pressed={activeTier === t}
               aria-label={TIER_LABELS[t]}
-              onClick={() => setActiveTier(t)}
+              onClick={() => { setActiveTier(t); trackStep("example", { t }); }}
               className={`h-11 min-w-11 cursor-pointer px-1.5 text-[0.9375rem] transition-colors sm:px-2.5 ${activeTier === t ? "text-gilt-hi" : "text-mute hover:text-ivory"}`}
             >
               {t.toUpperCase()}

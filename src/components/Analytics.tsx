@@ -3,52 +3,11 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
-import { captureAttribution, getAttribution } from "@/lib/analytics";
+import { captureAttribution, detectDevice, detectSource, getVisitorId, isOwnBrowser, markOwnBrowser, sendSteps, trackStep } from "@/lib/analytics";
+import { pageName } from "@/lib/steps";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "";
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || "";
-const VISITOR_ID_KEY = "lamour:vid";
-
-function getOrCreateVisitorId(): string {
-  try {
-    let id = localStorage.getItem(VISITOR_ID_KEY);
-    if (!id) {
-      id =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-      localStorage.setItem(VISITOR_ID_KEY, id);
-    }
-    return id;
-  } catch {
-    return `sess-${Date.now().toString(36)}`;
-  }
-}
-
-function detectSource(): string {
-  const attr = getAttribution();
-  if (attr.utm_source) return attr.utm_source;
-  if (attr.ref) return attr.ref;
-
-  // Instagram & Facebook in-app browsers often omit document.referrer
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
-  if (/Instagram/i.test(ua)) return "instagram";
-  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "facebook";
-  if (/BytedanceWebview|TikTok/i.test(ua)) return "tiktok";
-
-  try {
-    if (document.referrer) {
-      const refHost = new URL(document.referrer).hostname.replace(/^www\./, "");
-      if (refHost && refHost !== window.location.hostname.replace(/^www\./, "")) {
-        return refHost;
-      }
-    }
-  } catch {
-    // ignore invalid referrer
-  }
-  return "direct";
-}
-
 /**
  * First-party visit logger (powers /admin traffic stats) + optional GA4 & Meta Pixel loader.
  */
@@ -61,20 +20,47 @@ export default function Analytics() {
   }, []);
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/admin") || pathname.startsWith("/api")) return;
+    if (!pathname || pathname.startsWith("/api")) return;
+    if (pathname.startsWith("/admin")) return markOwnBrowser();
+    if (isOwnBrowser()) return;
     if (lastLoggedRef.current === pathname) return;
     lastLoggedRef.current = pathname;
-
-    const visitorId = getOrCreateVisitorId();
-    const source = detectSource();
-    const device = window.innerWidth < 900 ? "mobile" : "desktop";
 
     fetch("/api/analytics/visit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: pathname, visitorId, source, device }),
+      body: JSON.stringify({ path: pathname, visitorId: getVisitorId(), source: detectSource(), device: detectDevice() }),
       keepalive: true,
     }).catch(() => {});
+  }, [pathname]);
+
+  // how far they come, and how long each page is really looked at: a page behind the bank's app or another tab is not
+  useEffect(() => {
+    if (!pathname || pathname.startsWith("/admin") || pathname.startsWith("/api")) return;
+    const page = pageName(pathname);
+    trackStep("page", { d: page });
+    let since = document.visibilityState === "visible" ? Date.now() : 0;
+    const stop = () => {
+      const seconds = since ? Math.round((Date.now() - since) / 1000) : 0;
+      since = 0;
+      if (seconds > 0) trackStep("left", { d: page, n: seconds });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") return void (since ||= Date.now());
+      stop();
+      sendSteps();
+    };
+    const onHide = () => {
+      stop();
+      sendSteps();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pagehide", onHide);
+    };
   }, [pathname]);
 
   return (

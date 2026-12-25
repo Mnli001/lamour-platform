@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Bond, Tier } from "@/lib/schema";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackStep } from "@/lib/analytics";
+import type { HomePart } from "@/lib/steps";
 import { saveHeroChoice } from "@/lib/couple-names";
 import { loadStoredStudio } from "@/lib/studio-storage";
 import DemoModal from "./DemoModal";
@@ -21,6 +22,16 @@ import {
   type Resume,
 } from "./landing/sections";
 
+/** The parts of the page as they stand in it: how far somebody read before leaving is counted. */
+const PARTS: [HomePart, string][] = [
+  ["receiving", "#receiving"],
+  ["exhibits", "#exhibits"],
+  ["gift", "#gift"],
+  ["unfading", "#unfading-flower"],
+  ["faq", "#faq"],
+  ["closing", "[aria-labelledby=closing-words]"],
+];
+
 /** The public home page. Holds the hero's choices (tier, names) and the open demo; sections live in ./landing. */
 export default function Landing() {
   const [heroTier, setHeroTier] = useState<Tier>("3d");
@@ -34,6 +45,7 @@ export default function Landing() {
 
   const openDemo = (t: Tier) => {
     trackEvent("demo_open", { tier: t });
+    trackStep("example", { t });
     setDemoTier(t);
   };
 
@@ -49,6 +61,25 @@ export default function Landing() {
         published: Boolean(stored.publishedSlug),
       });
     }
+  }, []);
+
+  useEffect(() => {
+    const names = new Map<Element, HomePart>();
+    // a part counts once it reaches the middle of the screen
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        trackStep("saw", { d: names.get(e.target)! });
+        seen.unobserve(e.target);
+      }
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    for (const [name, where] of PARTS) {
+      const el = document.querySelector(where);
+      if (!el) continue;
+      names.set(el, name);
+      seen.observe(el);
+    }
+    return () => seen.disconnect();
   }, []);
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { trackStep } from "@/lib/analytics";
 import type { BankLink } from "@/lib/use-payment-poll";
 import ClosedRow from "./ClosedRow";
 
@@ -33,7 +34,7 @@ export default function QPayInvoice({ qrText, banks }: { qrText: string; banks: 
     <ul className="grid grid-cols-2 gap-2.5">
       {banks.map((b) => (
         <li key={b.link}>
-          <a href={b.link} className="choice min-h-14 w-full px-3 text-[0.9375rem] leading-tight">{b.name}</a>
+          <a href={b.link} onClick={() => trackStep("bank")} className="choice min-h-14 w-full px-3 text-[0.9375rem] leading-tight">{b.name}</a>
         </li>
       ))}
     </ul>

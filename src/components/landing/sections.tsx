@@ -1,5 +1,6 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { trackStep } from "@/lib/analytics";
 import type { Tier } from "@/lib/schema";
 import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
@@ -304,7 +305,7 @@ export const FaqSection = memo(function FaqSection() {
             return (
               <div key={item.q} className="faq-accordion" data-open={open}>
                 <h3>
-                  <button type="button" id={`faq-q-${idx}`} aria-expanded={open} aria-controls={`faq-a-${idx}`} onClick={() => setOpenFaq(open ? null : idx)} className={`${row} text-ivory`}>
+                  <button type="button" id={`faq-q-${idx}`} aria-expanded={open} aria-controls={`faq-a-${idx}`} onClick={() => { setOpenFaq(open ? null : idx); if (!open) trackStep("faq", { d: String(idx) }); }} className={`${row} text-ivory`}>
                     {item.q}
                     {mark}
                   </button>

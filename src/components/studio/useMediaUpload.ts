@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { trackStep } from "@/lib/analytics";
 import type { MuseumData } from "@/lib/schema";
 import { batchTargets, ourWords, patchFrame } from "./logic";
 import type { Notify } from "./useNotice";
@@ -280,17 +281,23 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
   const uploadSingleFile = useCallback(async (index: number, file: File) => {
     if (uploadingRef.current.has(index)) return;
     const { draft, setDraft, editToken, notify } = latest.current;
+    const hitch = (d: "file_empty" | "file_big" | "video_long" | "heic" | "upload_cut" | "upload_failed") => trackStep("hitch", { d, t: draft.tier });
     if (!file.size) {
+      hitch("file_empty");
       return notify("error", `Файл хоосон байна (iCloud дээр байгаа бол эхлээд Photos дотроо нээж утсан дээрээ татаад дахин оролдоорой).`);
     }
     const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
     const isHeic = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
     // photos are shrunk before upload, so only a video can be judged by its original size here
     const early = isVideo ? sizeError(file.size, true) : null;
-    if (early) return notify("error", early);
+    if (early) {
+      hitch("file_big");
+      return notify("error", early);
+    }
     if (isVideo) {
       const dur = await readVideoDuration(file);
       if (dur !== null && dur > MAX_VIDEO_SECONDS + 0.5) {
+        hitch("video_long");
         return notify(
           "error",
           `Бичлэг ${Math.round(dur)} секунд байна. ${MAX_VIDEO_SECONDS} секундээс богино болгож тайраад дахин оруулаарай.`
@@ -305,15 +312,20 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
       return { ...prev, [index]: { url: localUrl, type: isVideo ? "video" : "image" } };
     });
     setUploadingFrames((prev) => ({ ...prev, [index]: 8 }));
+    let why: "file_big" | "heic" | "upload_failed" = "upload_failed";
     try {
       const isGif = file.type === "image/gif" || /\.gif$/i.test(file.name);
       const isMov = file.type === "video/quicktime" || /\.mov$/i.test(file.name);
       const uploadFile = !isVideo && !(isGif && file.size <= MAX_IMAGE) && (file.type.startsWith("image/") || isHeic) ? await compressImageToWebP(file, 1280) : file;
       if (isHeic && (/image\/hei[cf]/i.test(uploadFile.type) || /\.hei[cf]$/i.test(uploadFile.name))) {
+        why = "heic";
         throw new Error("iPhone-ийн HEIC зураг энэ хөтөч дээр хөрвүүлэгдсэнгүй. Зургаа JPG болгох эсвэл скриншот авч оруулаарай.");
       }
       const tooBig = sizeError(uploadFile.size, isVideo);
-      if (tooBig) throw new Error(tooBig);
+      if (tooBig) {
+        why = "file_big";
+        throw new Error(tooBig);
+      }
       const data = await sendFile(uploadFile, draft.id, editToken, (pct) => setUploadingFrames((prev) => ({ ...prev, [index]: pct })));
       setDraft((prev) => patchFrame(prev, index, { mediaUrl: data.url, mediaType: data.mediaType }));
       if (isMov) {
@@ -321,6 +333,7 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
       }
     } catch (err) {
       console.error("Upload error for frame " + index, err);
+      hitch(err instanceof LineDropped ? "upload_cut" : why);
       if (err instanceof LineDropped) {
         setFailedFrames((prev) => ({ ...prev, [index]: file }));
       } else {
@@ -338,6 +351,7 @@ export function useMediaUpload(p: { draft: MuseumData; setDraft: Dispatch<SetSta
     const list = Array.from(files);
     const targets = batchTargets(latest.current.draft.frames, list.length, new Set([...uploadingRef.current, ...Object.keys(failedRef.current).map(Number)]));
     if (targets.length === 0) {
+      trackStep("hitch", { d: "photos_full", t: latest.current.draft.tier });
       latest.current.notify("error", "12 зураг бүгд дүүрсэн байна. Нэгийг нь дараад «Солих» эсвэл «Хасах»-ыг сонгоорой.");
       return;
     }

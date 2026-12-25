@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { adminKeySet, isAdmin } from "@/lib/admin";
 import { errorWords } from "@/lib/error-words";
+import { getJourney } from "@/lib/journey";
 import { diskSpace, listBackups, recentErrors } from "@/lib/ops";
 import { getAdminSnapshot, getVisitStats, listCoupons, listCustomerEmails } from "@/lib/supabase";
 import { getEmailConfig } from "@/lib/email";
@@ -8,6 +9,7 @@ import { getTelegramConfig } from "@/lib/telegram";
 import AdminCoupons from "@/components/AdminCoupons";
 import AdminEmail from "@/components/AdminEmail";
 import AdminTelegram from "@/components/AdminTelegram";
+import AdminJourney from "@/components/AdminJourney";
 import AdminDashboardTabs from "@/components/AdminDashboardTabs";
 
 export const dynamic = "force-dynamic";
@@ -70,8 +72,9 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="text-sm text-mute">{children}</p>;
 }
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
-  const { e } = await searchParams;
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ e?: string; d?: string }> }) {
+  const { e, d } = await searchParams;
+  const days = d === "1" || d === "30" ? Number(d) : 7;
 
   if (!adminKeySet()) {
     return (
@@ -107,7 +110,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [snap, visits, errors, backups, disk, coupons, customerEmails] = await Promise.all([
+  const [snap, visits, journey, errors, backups, disk, coupons, customerEmails] = await Promise.all([
     getAdminSnapshot(),
     getVisitStats().catch(() => ({
       available: false,
@@ -125,6 +128,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       topPages: [],
       topSources: [],
     })),
+    getJourney(days).catch(() => null),
     recentErrors(),
     listBackups(),
     diskSpace(),
@@ -137,7 +141,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const open = snap.published.filter((p) => !p.closed);
   const closed = snap.published.filter((p) => p.closed);
   const maxDailyViews = Math.max(1, ...visits.daily.map((d) => d.views));
-  const totalStarted = snap.drafts + snap.published.length;
 
   const kpis = [
     {
@@ -166,30 +169,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const overviewPanel = (
     <div className="space-y-6">
-      {/* Simple 3-step conversion summary */}
       <Card
-        title="Хэрэглэгчийн замнал (Нийт)"
-        note="Сайт руу орсон хүмүүсээс хэд нь музей бүтээж эхлээд, хэд нь төлбөрөө төлсөн бэ гэдгийг товч харуулна."
+        title="Хүмүүс хаана больж байна?"
+        note="Сайтад орсон хүн бүр бэлэг авах зам дээрээ хаана хүрч, хаана зогссоныг харуулна. Админ хуудас нээсэн төхөөрөмжийг тоолохгүй."
+        right={
+          <nav aria-label="Хугацаа" className="flex gap-1.5 text-sm">
+            {[[1, "Өнөөдөр"], [7, "7 хоног"], [30, "30 хоног"]].map(([n, label]) => (
+              <a key={n} href={`/admin?d=${n}`} aria-current={n === days ? "page" : undefined} className={`rounded-full border px-3 py-1.5 ${n === days ? "border-gilt-hi text-gilt-hi" : "border-gilt/25 text-mute hover:text-ivory"}`}>
+                {label}
+              </a>
+            ))}
+          </nav>
+        }
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3.5">
-            <div className="text-xs text-mute">1. Сайт руу орсон</div>
-            <div className="mt-1 font-display text-2xl text-gilt-hi tabular-nums">
-              {visits.available ? `${visits.totalVisitors} хүн` : "—"}
-            </div>
-            <div className="mt-0.5 text-xs text-mute">Давтагдаагүй нийт зочид</div>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3.5">
-            <div className="text-xs text-mute">2. Музей хийж эхэлсэн</div>
-            <div className="mt-1 font-display text-2xl text-gilt-hi tabular-nums">{totalStarted} музей</div>
-            <div className="mt-0.5 text-xs text-mute">{snap.drafts} ноорог + {snap.published.length} нийтлэгдсэн</div>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3.5">
-            <div className="text-xs text-mute">3. QPay төлж нийтэлсэн</div>
-            <div className="mt-1 font-display text-2xl text-gilt-hi tabular-nums">{snap.paidCount} захиалга</div>
-            <div className="mt-0.5 text-xs text-mute">Нийт орлого: {mnt(snap.revenueMnt)}</div>
-          </div>
-        </div>
+        {journey ? <AdminJourney j={journey} sources={SOURCE_LABELS} /> : <Empty>Мэдээлэл одоогоор ачаалагдсангүй.</Empty>}
       </Card>
 
       <Card
@@ -401,7 +394,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         note="Хэрэглэгч QPay QR код үүсгэсэн ч 15 минутаас дээш хугацаанд төлөөгүй захиалгууд. Хэрэв хэрэглэгч «мөнгө гарчихсан» гэж хэлбэл эндээс хараад Wire.mn дээрээ шалгаарай."
       >
         {snap.stuck.length === 0 ? (
-          <Empty>Одоогоор орхигдсон эсвэл гацсан төлбөр алга.</Empty>
+          <Empty>Төлөөгүй орхисон захиалга алга.</Empty>
         ) : (
           <ul className="text-sm divide-y divide-white/8">
             {snap.stuck.map((s, i) => (

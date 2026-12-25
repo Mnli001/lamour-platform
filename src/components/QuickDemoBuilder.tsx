@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackStep } from "@/lib/analytics";
 import { nameLabels, takeHeroChoice } from "@/lib/couple-names";
 import { loadTry, rememberDemoToken, saveTry } from "@/lib/demo-storage";
 import { arePals, ownFrame, palWords } from "@/lib/feel.mjs";
@@ -132,6 +132,13 @@ export default function QuickDemoBuilder() {
     [draft.frames, localPreviews, uploadingFrames, failedFrames]
   );
   const readyCount = useMemo(() => draft.frames.filter((f) => Boolean(f.mediaUrl)).length, [draft.frames]);
+  const bothNamed = Boolean(draft.him.trim() && draft.her.trim());
+  useEffect(() => {
+    if (bothNamed) trackStep("names", { t: draft.tier });
+  }, [bothNamed, draft.tier]);
+  useEffect(() => {
+    if (readyCount) trackStep("photo", { t: draft.tier });
+  }, [readyCount, draft.tier]);
   const setWords = useCallback((index: number, desc: string) => setDraft((d) => patchFrame(d, index, { desc })), []);
   const pick = useCallback(() => fileInputRef.current?.click(), []);
   const removePhoto = useCallback((index: number) => {
@@ -163,11 +170,13 @@ export default function QuickDemoBuilder() {
     const empty = !draft.him.trim() ? himInput.current : !draft.her.trim() ? herInput.current : null;
     if (empty && (draft.him.trim() || draft.her.trim())) {
       setOneName(true);
+      trackStep("hitch", { d: "one_name", t: draft.tier });
       empty.focus();
       return;
     }
     if (!giver) {
       setMissed(true);
+      trackStep("hitch", { d: "no_giver", t: draft.tier });
       requestAnimationFrame(() => {
         question.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         question.current?.querySelector<HTMLElement>("[role=radio]")?.focus({ preventScroll: true });
@@ -214,10 +223,12 @@ export default function QuickDemoBuilder() {
       }
 
       trackEvent("try_demo", { tier: payloadDraft.tier, mediaCount: readyCount });
+      trackStep("made", { t: payloadDraft.tier });
       // the address can be copied and sent, so it only shows the demo; the edit token stays in this browser
       const kept = rememberDemoToken(payloadDraft.id, editToken);
       router.push(`/demo/${encodeURIComponent(payloadDraft.id)}?v=${encodeURIComponent(data.viewKey)}${kept ? "" : `#t=${encodeURIComponent(editToken)}`}`);
     } catch (err) {
+      trackStep("hitch", { d: "save_failed", t: draft.tier });
       notify("error", ourWords(err, "Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоорой."));
       setSaving(false);
     }
