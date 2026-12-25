@@ -16551,11 +16551,13 @@ const WishSys = {
         const tex = canvasTex(isBig ? 1536 : 768, isBig ? 320 : 128, (c, w, h) => {
             c.clearRect(0, 0, w, h);
             if (isBig) {
-                const grd = c.createRadialGradient(w / 2, h / 2, 16, w / 2, h / 2, w * 0.44);
+                // an oval that ends inside the picture: a round glow was cut off above and below, and showed as a box in the sky
+                c.save(); c.translate(w / 2, h / 2); c.scale(1, h / w);
+                const grd = c.createRadialGradient(0, 0, 16, 0, 0, w * 0.5);
                 grd.addColorStop(0, 'rgba(255,140,185,0.28)');
                 grd.addColorStop(0.55, 'rgba(255,210,130,0.12)');
                 grd.addColorStop(1, 'rgba(255,140,185,0)');
-                c.fillStyle = grd; c.fillRect(0, 0, w, h);
+                c.fillStyle = grd; c.fillRect(-w / 2, -w / 2, w, w); c.restore();
                 c.textAlign = 'center'; c.textBaseline = 'middle';
                 c.font = 'italic 700 143px "Cormorant Garamond", Georgia, serif';
                 c.shadowColor = 'rgba(255,130,185,0.98)'; c.shadowBlur = 42;
@@ -27791,6 +27793,20 @@ const SnowBuild = {
     on: false, phase: 'roll', stacked: 0, deco: 0, t: 0, syncT: 0,
     balls: [], puffs: [], anims: [], ring: null, ringGlow: null, ballGeo: null,
     pushers: { him: null, her: null }, ai: { angle: 0, decoT: 0 },
+    /** how far the hands are on a ball, 0..1: contact comes and goes from frame to frame, a body does not */
+    grip: { him: { b: null, w: 0, keep: 0 }, her: { b: null, w: 0, keep: 0 } },
+    noGrip() { for (const k of ['him', 'her']) this.grip[k] = { b: null, w: 0, keep: 0 }; },
+    tickGrip(dt) {
+        for (const k of ['him', 'her']) {
+            const g = this.grip[k], A = k === 'him' ? HIM : HER;
+            let b = this.pushers[k];
+            // a ball beside or behind is only walked past: nobody reaches back for it
+            if (b && (b.x - A.root.position.x) * Math.sin(A.heading) + (b.z - A.root.position.z) * Math.cos(A.heading) < 0.35 * Math.hypot(b.x - A.root.position.x, b.z - A.root.position.z)) b = null;
+            if (b && (b === g.b || g.w < 0.05)) { g.b = b; g.keep = 0.25; } else g.keep -= dt;
+            g.w = damp(g.w, g.b && !g.b.stacked && g.keep > 0 ? 1 : 0, 8, dt);
+            if (g.w < 0.004) g.w = 0;
+        }
+    },
     SPECS: [
         { name: 'Суурь', r0: 0.17, rMax: 0.58, y: 0.50 },
         { name: 'Дунд хэсэг', r0: 0.15, rMax: 0.42, y: 1.28 },
@@ -27895,7 +27911,7 @@ const SnowBuild = {
         }
         Winter.setSm(0, false);
         this.on = true; this.phase = 'roll'; this.stacked = 0; this.deco = 0; this.t = 0; this.syncT = 0;
-        this.pushers = { him: null, her: null }; this.ai = { angle: 0.6, decoT: 0 };
+        this.pushers = { him: null, her: null }; this.noGrip(); this.ai = { angle: 0.6, decoT: 0 };
         // glowing pedestal ring at the snowman spot
         const rMat = new THREE.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
         this.ring = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.92, 40), rMat);
@@ -27920,7 +27936,7 @@ const SnowBuild = {
     stop(early, fromRemote) {
         if (!this.on) return;
         this.on = false;
-        this.pushers = { him: null, her: null };
+        this.pushers = { him: null, her: null }; this.noGrip();
         this.clearMeshes();
         $('sb-hud').classList.add('hidden');
         if (early && !fromRemote && MP.open) MP.send({ t: 'w-sb', act: 'stop' });
@@ -28065,7 +28081,9 @@ const SnowBuild = {
                     if (facing > -0.15 || movingInto > 0.04 || d < b.r + 0.42) {
                         const pushDist = Math.max(0, (b.r + 0.48) - d);
                         const weightK = 1 - clamp((b.r - 0.15) * 0.60, 0, 0.28);
-                        const baseSp = Math.max(movingInto, A.speed * 0.96, pushDist > 0.02 ? 0.55 : 0);
+                        // the companion walks round the ball to get behind it: a step to the side must not send the ball off
+                        const alongSp = A === me || MP.open ? A.speed * 0.96 : 0;
+                        const baseSp = Math.max(movingInto, alongSp, pushDist > 0.02 ? 0.55 : 0);
                         const sp = baseSp * weightK;
                         b.vx = damp(b.vx, ux * (sp + pushDist * 4.5), 12, dt);
                         b.vz = damp(b.vz, uz * (sp + pushDist * 4.5), 12, dt);
@@ -28132,6 +28150,7 @@ const SnowBuild = {
                 if (!MP.open || pushedBy === me || (!pushedBy && me === HIM)) this.stackBall(b, false);
             }
         }
+        this.tickGrip(dt);
         // sync ball pushed by me in multiplayer
         if (MP.open && this.phase === 'roll') {
             this.syncT += dt;
@@ -28164,9 +28183,8 @@ const SnowBuild = {
             const pushX = target.x - (gx / gd) * (target.r + 0.34);
             const pushZ = target.z - (gz / gd) * (target.r + 0.34);
             const dx = pushX - A.root.position.x, dz = pushZ - A.root.position.z, d = Math.hypot(dx, dz);
-            const sp = d > 0.35 ? 1.45 : 1.05;
-            const tvx = d > 0.05 ? (dx / d) * sp : (gx / gd) * 0.95;
-            const tvz = d > 0.05 ? (dz / d) * sp : (gz / gd) * 0.95;
+            // slower the nearer: a fixed speed ran past the point, lost the ball and came back, several times a second
+            const sp = Math.min(1.45, d * 9) / Math.max(d, 1e-4), tvx = dx * sp, tvz = dz * sp;
             A.vel.x = damp(A.vel.x, tvx, 7, dt); A.vel.z = damp(A.vel.z, tvz, 7, dt);
             stepMove(A, dt);
             A.heading = dampA(A.heading, Math.atan2(target.x - A.root.position.x, target.z - A.root.position.z), 8, dt);
@@ -28185,19 +28203,19 @@ const SnowBuild = {
     },
     pose() {
         [['him', HIM], ['her', HER]].forEach(([k, A]) => {
-            const b = this.pushers[k]; if (!b || b.stacked) return;
-            const lean = clamp(0.14 + (0.6 - b.r) * 0.35, 0.12, 0.32);
+            const { b, w } = this.grip[k]; if (!b || !w) return;
+            const lean = clamp(0.14 + (0.6 - b.r) * 0.35, 0.12, 0.32) * w;
             A.spine.rotation.x += lean; A.head.rotation.x -= lean * 0.45;
         });
     },
-    armsActive() { return this.on && !!(this.pushers.him || this.pushers.her); },
+    armsActive() { return this.on && this.grip.him.w + this.grip.her.w > 0; },
     arms() {
         [['him', HIM], ['her', HER]].forEach(([k, A]) => {
-            const b = this.pushers[k]; if (!b || b.stacked) return;
+            const { b, w } = this.grip[k]; if (!b || !w) return;
             const dx = b.x - A.root.position.x, dz = b.z - A.root.position.z, d = Math.hypot(dx, dz) || 1;
             const ux = dx / d, uz = dz / d, rx = -uz, rz = ux;
             const cy = clamp(b.r + 0.08, 0.42, 1.12), off = Math.min(b.r * 0.72, 0.24), back = b.r * 0.65;
-            A.ik.L.w = 0.88; A.ik.R.w = 0.88;
+            A.ik.L.w = A.ik.R.w = 0.88 * w;
             A.ik.L.t.set(b.x - ux * back + rx * off, cy, b.z - uz * back + rz * off);
             A.ik.R.t.set(b.x - ux * back - rx * off, cy, b.z - uz * back - rz * off);
             A.chest.localToWorld(A.ik.L.pole.set(0.55, -0.35, -0.25));
