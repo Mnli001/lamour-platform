@@ -41,7 +41,7 @@ export default async function FriendsRoomPage({ searchParams }: { searchParams: 
       text={
         <>
           Тав хүртэл найз нэг ордонд орж тоглоно. Найз чинь ирснээс хойш {FREE_ROOM_MINUTES} минут үнэгүй туршина.
-          <span className="mt-3 block text-[0.9375rem]">3D Ордон авбал өөрсдийн зурагтай өрөөндөө хэдэн ч удаа орно.</span>
+          <span className="mt-3 block text-[0.9375rem]">3D Ордон авбал өөрсдийн зурагтай өрөөндөө хэдэн ч удаа орно. 1D, 2D бэлэгтэй бол зөрүүг нь төлөөд 3D болгож болно.</span>
         </>
       }
     >

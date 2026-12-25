@@ -19401,7 +19401,7 @@ const Party = {
     },
     /** a phone that slept, or a network that changed, can leave a line which looks open and says nothing; the room speaks every 15 s */
     listen() {
-        if (this.stage === 'in' && this.ends) { this.paint(); if (!this.warned && this.ends - performance.now() < 120000) { this.warned = true; this.tell('Үнэгүй хугацаа 2 минутын дараа дуусна', 5200); } }
+        if (this.stage === 'in' && this.ends) { this.paint(); if (!this.warned && this.ends - performance.now() < 60000) { this.warned = true; this.tell('Үнэгүй хугацаа 1 минутын дараа дуусна', 5200); } }
         if (this.es && performance.now() - this.heard > 34000) { this.lost = true; this.paint(); this.connect(); }
     },
     async send(msg) {
@@ -19418,7 +19418,7 @@ const Party = {
     get minutes() { return this.ends ? Math.max(1, Math.ceil((this.ends - performance.now()) / 60000)) : 0; },
     trialOver() {
         this.leaveRoom();
-        const card = this.sheet('Үнэгүй хугацаа дууслаа', '3D Ордон бэлэг авбал ханан дээр нь та нарын зураг өлгөөтэй өрөөтэй болно. Бэлэг нээлттэй байх хугацаанд тавуулаа хэдэн ч удаа орно.'), b = this.el('button', 'pt-go', 'Өөрсдийн ордноо хийх'), c = this.el('button', 'pt-plain', 'Нүүр хуудас');
+        const card = this.sheet('Үнэгүй хугацаа дууслаа', '3D Ордон бэлэг авбал ханан дээр нь та нарын зураг өлгөөтэй өрөөтэй болно. Бэлэг нээлттэй байх хугацаанд тавуулаа хэдэн ч удаа орно. 1D, 2D бэлэгтэй бол засах холбоосоороо ороод зөрүүг нь төлж 3D болгоорой.'), b = this.el('button', 'pt-go', 'Өөрсдийн ордноо хийх'), c = this.el('button', 'pt-plain', 'Нүүр хуудас');
         b.onclick = () => leaveTo('/try?tier=3d&bond=friends'); c.onclick = () => leaveTo('/'); card.append(b, c);
     },
     leaveRoom() {

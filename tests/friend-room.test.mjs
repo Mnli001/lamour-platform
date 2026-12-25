@@ -161,7 +161,7 @@ test("the sled race: one course, nobody flies down it, and the first one down en
 });
 
 test("who is it: votes stay secret until everybody voted, and the end tells who it was", async t => {
-  const pass = clock(t), all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i)); const [a, b, c] = all, now = () => c.all("game").at(-1), vote = (x, to, round = now().round) => say(x, { t: "vote", to, round });
+  const pass = clock(t), all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i)); rooms.get("AAAABBBB").ends = 0; /* eight questions nobody answers outlast a free trial: this is a gift's room */ const [a, b, c] = all, now = () => c.all("game").at(-1), vote = (x, to, round = now().round) => say(x, { t: "vote", to, round });
   await say(a, { t: "game", id: "who" }); assert.deepEqual([now().phase, now().ask, now().of], ["ready", "", 8]); assert.equal(await vote(a, 1), 409);
   await pass(5100); assert.match(now().ask, /^Хэн .* вэ\?$/); assert.equal(await vote(a, 5), 400); assert.equal(await vote(a, 2, 2), 409, "the question before or after");
   await vote(a, 1); await vote(a, 2); assert.deepEqual([now().phase, now().voted, now().votes], ["play", [1], {}]);
@@ -248,15 +248,15 @@ test("a free room is a trial: the time runs from the second friend, everybody is
   const now = Date.now();
   t.mock.timers.enable({ apis: ["Date"], now });
   const a = await friend("AAAABBBB", 1);
-  assert.deepEqual(await about("AAAABBBB"), { gift: null, minutes: 15 });
+  assert.deepEqual(await about("AAAABBBB"), { gift: null, minutes: 3 });
   t.mock.timers.setTime(now + 30 * 60_000); // waiting for the others costs nothing
   await wait(220);
   assert.equal(a.err, null);
   const b = await friend("AAAABBBB", 2);
-  assert.deepEqual(a.all("trial"), [{ left: 15 * 60_000 }]);
-  t.mock.timers.setTime(now + 40 * 60_000);
-  assert.equal((await connect("AAAABBBB", "friendnumber3")).ready.left, 5 * 60_000, "whoever comes later sees what is left");
-  t.mock.timers.setTime(now + 45 * 60_000);
+  assert.deepEqual(a.all("trial"), [{ left: 3 * 60_000 }]);
+  t.mock.timers.setTime(now + 32 * 60_000);
+  assert.equal((await connect("AAAABBBB", "friendnumber3")).ready.left, 60_000, "whoever comes later sees what is left");
+  t.mock.timers.setTime(now + 33 * 60_000);
   await wait(260);
   assert.equal(a.err, "trial-over"); assert.equal(b.err, "trial-over"); assert.equal(rooms.size, 0);
   assert.equal((await connect("AAAABBBB", "friendnumber1")).err, "trial-over");

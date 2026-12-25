@@ -1,6 +1,7 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Tier } from "@/lib/schema";
+import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
 import { renderGiftCardDataUrl } from "@/lib/gift-card-render";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import { starLabel } from "@/lib/star-names.mjs";
@@ -219,7 +220,7 @@ export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boole
       <p className="px-5 pb-10 text-center text-[0.9375rem] text-blush">
         Олон найзаараа юу? 3D Ордонд тав хүртэл хүн орно.{" "}
         <Link href="/naiz" className="inline-flex min-h-11 items-center text-gilt-hi link-quiet hover:text-ivory">
-          Найзуудтайгаа 15 минут үнэгүй турших
+          Найзуудтайгаа {FREE_ROOM_MINUTES} минут үнэгүй турших
         </Link>
       </p>
     </section>

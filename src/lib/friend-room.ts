@@ -1,5 +1,5 @@
 /** How long friends can play together for free. It is counted from the second friend coming in, so waiting costs nothing. */
-export const FREE_ROOM_MINUTES = 15;
+export const FREE_ROOM_MINUTES = 3;
 
 /** The secret in the link of a friends' room. No 0/O and 1/I, so it can also be read out loud. */
 export const ROOM_CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
