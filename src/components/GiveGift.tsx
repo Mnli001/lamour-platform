@@ -89,7 +89,7 @@ export default function GiveGift({ slug, tier, him, her, start, email, editUrl, 
   const panels: Record<Way, ReactNode> = {
     send: <SendNow url={giftUrl} />,
     show: <ShowInPerson url={giftUrl} />,
-    card: <QRGiftCard slug={slug} him={him} her={her} start={start} />,
+    card: <QRGiftCard slug={slug} tier={tier} him={him} her={her} start={start} />,
   };
 
   return (
@@ -105,7 +105,7 @@ export default function GiveGift({ slug, tier, him, her, start, email, editUrl, 
 
       <div style={after(1)} className="rise-in mt-9">
         <h3 className="text-center text-[0.9375rem] text-ivory">Яаж өгөх вэ?</h3>
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {WAYS.map((w) => {
             const open = way === w.id;
             return [

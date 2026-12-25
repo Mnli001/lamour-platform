@@ -2,7 +2,6 @@ import { memo, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Tier } from "@/lib/schema";
 import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
-import { renderGiftCardDataUrl } from "@/lib/gift-card-render";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import { starLabel } from "@/lib/star-names.mjs";
 import LamourLogo from "../LamourLogo";
@@ -241,7 +240,8 @@ export function GiftSection({ him, her, onTry }: { him: string; her: string; onT
     let active = true;
     const origin = window.location.origin;
     const t = setTimeout(() => {
-      renderGiftCardDataUrl({ qrUrl: `${origin}/templates/3d.html?demo=1`, displayUrl: `${origin}/s/ta-hoyor`, him: left, her: right, themeId: "ivory" })
+      import("@/lib/gift-card-render")
+        .then((m) => m.renderGiftCardDataUrl({ qrUrl: `${origin}/templates/3d.html?demo=1`, displayUrl: `${origin}/s/ta-hoyor`, him: left, her: right, tier: "3d", card: "window" }))
         .then((url) => {
           if (active && url) setCardUrl(url);
         })
