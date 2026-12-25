@@ -1,4 +1,5 @@
 import { getDetailedSalesStats, ubDateKey, type TierBreakdown } from "./db/admin";
+import { errorWords, type ErrorAbout } from "./error-words";
 import { diskSpace, recentErrors } from "./ops";
 import { recentFeedback, wishOf, type Feedback } from "./feedback";
 import type { Tier } from "./schema";
@@ -171,7 +172,8 @@ export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн т
   if (todayErrs.length > 0) {
     lines.push("", "<b>🚨 Өнөөдрийн сүүлийн алдаанууд:</b>");
     for (const e of todayErrs.slice(0, 3)) {
-      lines.push(`• <code>${formatUbTime(e.at).slice(11)}</code> ${escapeHtml(e.where)}: ${escapeHtml(e.msg.slice(0, 120))}`);
+      const w = errorWords(e.where, e.msg, e.about);
+      lines.push(`${WEIGHT_MARK[w.weight]} <code>${formatUbTime(e.at).slice(11)}</code> ${escapeHtml(w.title)}`);
     }
   }
   return lines.join("\n");
@@ -219,7 +221,8 @@ export async function buildErrorsReport(): Promise<string> {
   }
   const lines = [`<b>🚨 Сүүлийн ${errs.length} алдаа</b>`, ""];
   for (const e of errs) {
-    lines.push(`• <code>${formatUbTime(e.at)}</code> <b>${escapeHtml(e.where)}</b>\n  ${escapeHtml(e.msg.slice(0, 180))}`);
+    const w = errorWords(e.where, e.msg, e.about);
+    lines.push(`${WEIGHT_MARK[w.weight]} <code>${formatUbTime(e.at)}</code> <b>${escapeHtml(w.title)}</b>\n${escapeHtml(w.place)}\n${escapeHtml(w.cause)}\n`);
   }
   return lines.join("\n");
 }
@@ -267,7 +270,7 @@ export function buildHelpReport(): string {
 }
 
 const notifiedSales = new Set<string>();
-const lastErrorAt = new Map<string, number>();
+const lastErrorAt = new Map<string, { at: number; more: number }>();
 
 export async function notifyTelegramSale(p: {
   dedupeKey: string;
@@ -351,20 +354,32 @@ export async function buildFeedbackReport(): Promise<string> {
   return parts.join("\n\n");
 }
 
-export async function notifyTelegramError(where: string, msg: string): Promise<void> {
+const WEIGHT_MARK = { red: "🔴", orange: "🟠", yellow: "🟡" } as const;
+
+/** Where, who was hurt, why, what to do; the technical line last. The same error is told once in five minutes, with how often it came meanwhile. */
+export async function notifyTelegramError(where: string, msg: string, about?: ErrorAbout): Promise<void> {
   if (!isTelegramConfigured()) return;
   const key = `${where}:${msg.slice(0, 80)}`;
   const now = Date.now();
-  const prev = lastErrorAt.get(key) || 0;
-  if (now - prev < 5 * 60_000) return;
-  lastErrorAt.set(key, now);
+  const prev = lastErrorAt.get(key);
+  if (prev && now - prev.at < 5 * 60_000) {
+    prev.more++;
+    return;
+  }
   if (lastErrorAt.size > 200) lastErrorAt.clear();
+  lastErrorAt.set(key, { at: now, more: 0 });
 
+  const w = errorWords(where, msg, about);
   const text = [
-    `🚨 <b>Серверийн алдаа гарлаа</b>`,
-    `• Хаана: <code>${escapeHtml(where)}</code>`,
-    `• Тайлбар: ${escapeHtml(msg.slice(0, 350))}`,
-    `• Цаг (УБ): <code>${formatUbTime(new Date().toISOString())}</code>`,
+    `${WEIGHT_MARK[w.weight]} <b>${escapeHtml(w.title)}</b>`,
+    "",
+    `📍 <b>Хаана:</b> ${escapeHtml(w.place)}`,
+    `👤 <b>Юу болсон:</b> ${escapeHtml(w.effect)}`,
+    `❓ <b>Яагаад:</b> ${escapeHtml(w.cause)}`,
+    `👉 <b>Та:</b> ${escapeHtml(w.todo)}`,
+    `🕐 ${formatUbTime(new Date().toISOString())}${prev?.more ? ` · өмнөх мэдэгдлээс хойш ${prev.more} удаа давтагдсан` : ""}`,
+    "",
+    `<code>${escapeHtml(`${where} ${msg.slice(0, 350)}`)}</code>`,
   ].join("\n");
   await sendTelegramMessage(text);
 }

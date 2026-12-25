@@ -6,6 +6,7 @@ import { imageSize, isMediaName, MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE, ownerCookieHe
 import { cancelMedia, getMuseumTokenHash, getOwnMedia, hashToken, isReadOnly, READ_ONLY, setMediaBytes } from "@/lib/supabase";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { bodyErrorResponse, readJson } from "@/lib/http";
+import { pageOf } from "@/lib/error-words";
 import { logError } from "@/lib/ops";
 
 const HEAD_BYTES = 64 * 1024; // enough for every image header we read
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const bad = bodyErrorResponse(err);
     if (bad) return bad;
-    await logError("Upload confirm error:", err);
+    await logError("Upload confirm error:", err, { page: pageOf(req) });
     return fail("Файл баталгаажуулахад алдаа гарлаа.", 500);
   }
 }

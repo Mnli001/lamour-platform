@@ -20,6 +20,7 @@ import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { BodyError, bodyErrorResponse, readJson } from "@/lib/http";
 import { promoActive, upgradePrice } from "@/lib/promo";
 import { RENEW_PRICES_MNT } from "@/lib/site";
+import { pageOf, type ErrorAbout } from "@/lib/error-words";
 import { logError } from "@/lib/ops";
 import { chargeMnt } from "@/lib/test-price";
 
@@ -34,9 +35,11 @@ function providerFailure(err: WireError) {
 export async function POST(req: Request) {
   const csrf = await refuseCrossSite(req);
   if (csrf) return csrf;
+  const about: ErrorAbout = { page: pageOf(req) };
   try {
     const body = (await readJson(req, 16 * 1024).catch(e => { if (e instanceof BodyError && e.status === 413) throw e; return {}; })) as Record<string, unknown>;
     const { action } = body as { action?: string };
+    if (typeof action === "string") about.doing = action.slice(0, 40);
 
     if ((action === "create_invoice" || action === "create_renewal") && isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
 
@@ -82,6 +85,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Музейг эхлээд хадгалж, холбоосоо сонгоорой." }, { status: 400 });
       }
       const { tier, slug } = draft;
+      about.tier = tier;
       // Already paid for this tier: a second payment would charge the customer twice and restart the
       // storage period. A tier below the paid one would take away what was bought. (A tier above it is paid normally;
       // the pages offer it for the difference, see create_upgrade.)
@@ -197,7 +201,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ error: "Тодорхойгүй үйлдэл." }, { status: 400 });
   } catch (err: unknown) {
-    await logError("QPay / Wire API error:", err);
+    await logError("QPay / Wire API error:", err, about);
     if (err instanceof WireError) return providerFailure(err);
     if (err instanceof PaymentRefusal) return NextResponse.json({ error: err.message }, { status: 400 });
     const bad = bodyErrorResponse(err);

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import type { ErrorAbout } from "./error-words";
 
 /** Everything the app keeps on disk lives here (a Railway volume in production). */
 export const DATA_DIR = path.join(process.env.LAMOUR_DATA_DIR || process.cwd(), ".lamour-data");
@@ -25,14 +26,17 @@ export function redact(text: string): string {
     .replace(/\b[0-9a-f]{64}\b/gi, "[hash]");
 }
 
-/** console.error plus a line in errors.log, so the admin page can show what went wrong (redacted). */
-export async function logError(where: string, err: unknown): Promise<void> {
+/**
+ * console.error plus a line in errors.log, so the admin page can show what went wrong (redacted), and a message
+ * to the owner. A new `where` gets its words in error-words.ts; `about` says on which page and in which version.
+ */
+export async function logError(where: string, err: unknown, about?: ErrorAbout): Promise<void> {
   const msg = redact(err instanceof Error ? err.message : String(err));
   const stack = err instanceof Error && err.stack ? redact(err.stack.split("\n").slice(1, 6).join("\n")) : "";
   console.error(where, msg, stack);
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.appendFile(ERROR_LOG, JSON.stringify({ at: new Date().toISOString(), where, msg: msg.slice(0, 400) }) + "\n");
+    await fs.appendFile(ERROR_LOG, JSON.stringify({ at: new Date().toISOString(), where, msg: msg.slice(0, 400), about }) + "\n");
     if ((await fs.stat(ERROR_LOG)).size > 256_000) {
       const lines = (await fs.readFile(ERROR_LOG, "utf8")).trim().split("\n").slice(-300);
       await fs.writeFile(ERROR_LOG, lines.join("\n") + "\n");
@@ -40,10 +44,10 @@ export async function logError(where: string, err: unknown): Promise<void> {
   } catch {
     // the log must never break the request that failed
   }
-  void import("./telegram").then((m) => m.notifyTelegramError(where, msg)).catch(() => {});
+  void import("./telegram").then((m) => m.notifyTelegramError(where, msg, about)).catch(() => {});
 }
 
-export async function recentErrors(limit = 40): Promise<{ at: string; where: string; msg: string }[]> {
+export async function recentErrors(limit = 40): Promise<{ at: string; where: string; msg: string; about?: ErrorAbout }[]> {
   try {
     const lines = (await fs.readFile(ERROR_LOG, "utf8")).trim().split("\n").filter(Boolean);
     return lines.slice(-limit).reverse().flatMap((l) => {

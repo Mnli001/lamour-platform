@@ -1,3 +1,4 @@
+import type { Instrumentation } from "next";
 import { productionConfigProblems } from "./lib/config-check";
 
 /** At server start: list what production is missing (names only, never values). The server still starts;
@@ -14,3 +15,14 @@ export async function register() {
     scheduleDailyTelegramReport();
   }
 }
+
+/** A page that failed while it was being made: the visitor sees error.tsx, and the owner is told. The routes under /api report their own. */
+export const onRequestError: Instrumentation.onRequestError = async (err, _request, context) => {
+  if (process.env.NEXT_RUNTIME !== "nodejs" || context.routeType !== "render") return;
+  const digest = err && typeof err === "object" && "digest" in err ? String(err.digest) : "";
+  if (digest.startsWith("NEXT_")) return; // "not found" and redirects are answers, not failures
+  if (err instanceof Error && /^(ResponseAborted|AbortError)$/.test(err.name)) return; // the visitor left
+  const [{ logError }, { knownPage }] = await Promise.all([import("./lib/ops"), import("./lib/error-words")]);
+  // the route's own shape ("/s/[slug]"), never the address that was asked for
+  await logError("Page failed:", err, { page: knownPage(context.routePath) });
+};

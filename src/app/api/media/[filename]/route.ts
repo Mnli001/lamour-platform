@@ -4,6 +4,7 @@ import path from "node:path";
 import { localPath, localSize, MIME_BY_EXT, presignedGetUrl, storageMode } from "@/lib/r2";
 import { isMediaName, ownerCookieName, ownerCookieValid, signatureValid } from "@/lib/media-guard";
 import { getMediaAccess, isMediaOpen } from "@/lib/supabase";
+import { pageOf } from "@/lib/error-words";
 import { logError } from "@/lib/ops";
 
 /*
@@ -96,7 +97,7 @@ export async function GET(req: Request, context: { params: Promise<{ filename: s
     }
     return new NextResponse(streamNodeFile(localPath(filename)), { status: 200, headers: { ...headers, "Content-Length": String(size) } });
   } catch (err) {
-    await logError("Media route error:", err);
+    await logError("Media route error:", err, { page: pageOf(req) });
     return NextResponse.json({ error: "Server error" }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }

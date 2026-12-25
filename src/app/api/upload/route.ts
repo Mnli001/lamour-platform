@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { pageOf } from "@/lib/error-words";
 import { refuseCrossSite } from "@/lib/csrf";
 import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream, promises as fs } from "node:fs";
@@ -123,7 +124,7 @@ export async function POST(req: Request) {
     res.headers.append("Set-Cookie", ownerCookieHeader(museumId));
     return res;
   } catch (err: unknown) {
-    await logError("Upload route error:", err);
+    await logError("Upload route error:", err, { page: pageOf(req) });
     return fail("Файл хуулахад алдаа гарлаа. Дахин оролдоорой.", 500);
   } finally {
     if (tmp) await fs.rm(tmp, { force: true }).catch(() => {});

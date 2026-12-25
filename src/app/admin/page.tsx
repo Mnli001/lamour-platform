@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { adminKeySet, isAdmin } from "@/lib/admin";
+import { errorWords } from "@/lib/error-words";
 import { diskSpace, listBackups, recentErrors } from "@/lib/ops";
 import { getAdminSnapshot, getVisitStats, listCoupons, listCustomerEmails } from "@/lib/supabase";
 import { getEmailConfig } from "@/lib/email";
@@ -456,14 +457,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <Empty>Сүүлийн үед ямар ч алдаа гараагүй байна.</Empty>
           ) : (
             <ul className="text-sm space-y-2.5 max-h-80 overflow-y-auto pr-1">
-              {errors.map((er, i) => (
-                <li key={i} className="border-l-2 border-rose-400/60 pl-3">
-                  <div className="text-xs text-mute tabular-nums">
-                    {when(er.at)} · {er.where}
-                  </div>
-                  <div className="text-blush break-words">{er.msg}</div>
-                </li>
-              ))}
+              {errors.map((er, i) => {
+                const w = errorWords(er.where, er.msg, er.about);
+                return (
+                  <li key={i} className={`border-l-2 pl-3 ${w.weight === "red" ? "border-rose-400" : w.weight === "orange" ? "border-amber-300/70" : "border-gilt/25"}`}>
+                    <div className="text-xs text-mute tabular-nums">
+                      {when(er.at)} · {w.place}
+                    </div>
+                    <div className="text-ivory">{w.title}</div>
+                    <div className="text-blush">{w.cause}</div>
+                    <div className="mt-0.5 break-words text-xs text-mute">{er.where} {er.msg}</div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>

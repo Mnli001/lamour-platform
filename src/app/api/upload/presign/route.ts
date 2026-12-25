@@ -7,6 +7,7 @@ import { newMediaName } from "@/lib/media-guard";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { getMuseumTokenHash, hashToken, isReadOnly, READ_ONLY, reserveMedia } from "@/lib/supabase";
 import { bodyErrorResponse, readJson } from "@/lib/http";
+import { pageOf } from "@/lib/error-words";
 import { logError } from "@/lib/ops";
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const bad = bodyErrorResponse(err);
     if (bad) return bad;
-    await logError("Upload presign error:", err);
+    await logError("Upload presign error:", err, { page: pageOf(req) });
     return NextResponse.json({ direct: false });
   }
 }

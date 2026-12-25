@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readFeedback, saveFeedback } from "@/lib/feedback";
 import { bodyErrorResponse, readJson } from "@/lib/http";
+import { pageOf } from "@/lib/error-words";
 import { logError } from "@/lib/ops";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { notifyTelegramFeedback } from "@/lib/telegram";
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   } catch (err) {
     const known = bodyErrorResponse(err);
     if (known) return known;
-    await logError("Feedback failed:", err);
+    await logError("Feedback failed:", err, { page: pageOf(req) });
     return NextResponse.json({ error: "Илгээж чадсангүй. Дахиад оролдоорой." }, { status: 500 });
   }
 }

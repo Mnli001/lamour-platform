@@ -1,6 +1,7 @@
 import { getEmailConfig } from "@/lib/email";
 import { NextResponse } from "next/server";
 import { refuseCrossSite } from "@/lib/csrf";
+import { pageOf, type ErrorAbout } from "@/lib/error-words";
 import { logError } from "@/lib/ops";
 import { appearanceKey, isMuseumData } from "@/lib/schema";
 import {
@@ -94,7 +95,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ error: "Хайх параметр дутуу байна." }, { status: 400 });
   } catch (err: unknown) {
-    await logError("Museum API GET error:", err);
+    await logError("Museum API GET error:", err, { page: pageOf(req) });
     return NextResponse.json({ error: "Серверийн алдаа." }, { status: 500 });
   }
 }
@@ -103,6 +104,7 @@ export async function POST(req: Request) {
   const csrf = await refuseCrossSite(req);
   if (csrf) return csrf;
   if (isReadOnly()) return NextResponse.json(READ_ONLY, { status: 503 });
+  const about: ErrorAbout = { page: pageOf(req) };
   try {
     if (await isRateLimited(req, "museum-save", 120, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
 
@@ -112,6 +114,9 @@ export async function POST(req: Request) {
     if (!draft || !isMuseumData(draft)) {
       return NextResponse.json({ error: "Музейн мэдээлэл шаардлага хангахгүй байна." }, { status: 400 });
     }
+
+    about.tier = draft.tier;
+    about.bond = draft.bond ?? "couple";
 
     if (!editToken || typeof editToken !== "string" || editToken.trim().length < 6) {
       return NextResponse.json({ error: "Нууц засварлах код шаардлагатай." }, { status: 400 });
@@ -159,7 +164,7 @@ export async function POST(req: Request) {
     if (err instanceof SlugTakenError) return NextResponse.json({ error: err.message }, { status: 409 });
     const bad = bodyErrorResponse(err);
     if (bad) return bad;
-    await logError("Museum API POST error:", err);
+    await logError("Museum API POST error:", err, about);
     return NextResponse.json({ error: "Хадгалахад алдаа гарлаа." }, { status: 500 });
   }
 }
