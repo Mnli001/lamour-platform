@@ -1,12 +1,17 @@
 import ClosedRow from "../ClosedRow";
 import type { Dispatch, SetStateAction } from "react";
-import type { Look, MuseumData } from "@/lib/schema";
+import { personOf, type Look, type MuseumData, type Role } from "@/lib/schema";
 import {
   BROW_OPTIONS, DRESS_SWATCHES, EYE_SWATCHES, HAIR_STYLE_HER, HAIR_STYLE_HIM, HAIR_SWATCHES, LIP_SWATCHES, SKIN_SWATCHES, SUIT_SWATCHES,
   type PreviewZoom,
 } from "./constants";
 import { ColorSwatchPicker, StyleOptionPicker } from "./Pickers";
 import CharacterCreator, { withLook } from "../CharacterCreator";
+
+const FIELDS = {
+  him: { skin: "skinHim", hair: "hairHim", hairStyle: "hairStyleHim", eye: "eyeHim", brow: "browHim", wear: "suit" },
+  her: { skin: "skinHer", hair: "hairHer", hairStyle: "hairStyleHer", eye: "eyeHer", brow: "browHer", wear: "dress" },
+} as const;
 
 /** Skin, hair, eyes, brows, lips and outfit of the couple; each choice turns the preview to where it shows. */
 export default function CharacterCustomizer({
@@ -29,6 +34,10 @@ export default function CharacterCustomizer({
   locked: boolean;
 }) {
   const look = draft.look;
+  // the 2D pair is always a man and a woman; in 3D two friends may both be either
+  const person = (role: Role) => personOf(draft.tier === "3d" ? draft : { look }, role);
+  const clothes = (role: Role) => { const p = person(role), all = p.fem ? DRESS_SWATCHES : SUIT_SWATCHES; return p.wardrobe.map((i) => all[i]); };
+  const now = person(avatarTab), of = FIELDS[avatarTab], lips = now.fem && avatarTab === "her";
   /** sets one look field and moves the preview: "keep" leaves it unless it shows the museum */
   const pick = (key: keyof Look, zoom: "face" | "body" | "keep") => (idx: number) => {
     if (locked) return;
@@ -88,7 +97,7 @@ export default function CharacterCustomizer({
         >
           <span
             className="w-3 h-3 rounded-full border border-white/40 shrink-0"
-            style={{ backgroundColor: SUIT_SWATCHES[look.suit]?.hex ?? SUIT_SWATCHES[0].hex }}
+            style={{ backgroundColor: clothes("him")[look.suit % clothes("him").length].hex }}
           />
           <span className="truncate">{draft.him || "Залуу"}</span>
         </button>
@@ -101,44 +110,28 @@ export default function CharacterCustomizer({
         >
           <span
             className="w-3 h-3 rounded-full border border-white/40 shrink-0"
-            style={{ backgroundColor: DRESS_SWATCHES[look.dress]?.hex ?? DRESS_SWATCHES[0].hex }}
+            style={{ backgroundColor: clothes("her")[look.dress % clothes("her").length].hex }}
           />
           <span className="truncate">{draft.her || "Бүсгүй"}</span>
         </button>
       </div>
 
-      {avatarTab === "him" ? (
-        <div className="space-y-4 pt-1">
-          <ColorSwatchPicker label="Арьсны өнгө" swatches={SKIN_SWATCHES} value={look.skinHim} onChange={pick("skinHim", "keep")} disabled={locked} />
-          <StyleOptionPicker label="Үсний засалт" options={HAIR_STYLE_HIM} value={look.hairStyleHim ?? 0} onChange={pick("hairStyleHim", "face")} disabled={locked} />
-          <ColorSwatchPicker label="Үсний өнгө" swatches={HAIR_SWATCHES} value={look.hairHim} onChange={pick("hairHim", "face")} disabled={locked} />
-          <ColorSwatchPicker label="Костюмны өнгө" swatches={SUIT_SWATCHES} value={look.suit} onChange={pick("suit", "body")} disabled={locked} />
-          <ClosedRow label="Нүд, хөмсөг">
+      <div key={avatarTab} className="space-y-4 pt-1">
+        <ColorSwatchPicker label="Арьсны өнгө" swatches={SKIN_SWATCHES} value={look[of.skin]} onChange={pick(of.skin, "keep")} disabled={locked} />
+        <StyleOptionPicker label="Үсний засалт" options={now.fem ? HAIR_STYLE_HER : HAIR_STYLE_HIM} value={look[of.hairStyle] ?? 0} onChange={pick(of.hairStyle, "face")} disabled={locked} />
+        <ColorSwatchPicker label="Үсний өнгө" swatches={HAIR_SWATCHES} value={look[of.hair]} onChange={pick(of.hair, "face")} disabled={locked} />
+        <ColorSwatchPicker label={now.fem ? "Даашинзны өнгө" : "Костюмны өнгө"} swatches={clothes(avatarTab)} value={look[of.wear] % now.wardrobe.length} onChange={pick(of.wear, "body")} disabled={locked} />
+        <ClosedRow label={lips ? "Нүд, уруул, хөмсөг" : "Нүд, хөмсөг"}>
+          <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <ColorSwatchPicker label="Нүдний өнгө" swatches={EYE_SWATCHES} value={look.eyeHim ?? 0} onChange={pick("eyeHim", "face")} disabled={locked} />
-              <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHim ?? 0} variant="brow" onChange={pick("browHim", "face")} disabled={locked} />
+              <ColorSwatchPicker label="Нүдний өнгө" swatches={EYE_SWATCHES} value={look[of.eye] ?? 0} onChange={pick(of.eye, "face")} disabled={locked} />
+              {lips && <ColorSwatchPicker label="Уруулын өнгө" swatches={LIP_SWATCHES} value={look.lipHer ?? 0} onChange={pick("lipHer", "face")} disabled={locked} />}
             </div>
-          </ClosedRow>
-          <CharacterCreator role="him" draft={draft} setDraft={setDraft} locked={locked} onFocus={setPreviewZoom} />
-        </div>
-      ) : (
-        <div className="space-y-4 pt-1">
-          <ColorSwatchPicker label="Арьсны өнгө" swatches={SKIN_SWATCHES} value={look.skinHer} onChange={pick("skinHer", "keep")} disabled={locked} />
-          <StyleOptionPicker label="Үсний засалт" options={HAIR_STYLE_HER} value={look.hairStyleHer ?? 0} onChange={pick("hairStyleHer", "face")} disabled={locked} />
-          <ColorSwatchPicker label="Үсний өнгө" swatches={HAIR_SWATCHES} value={look.hairHer} onChange={pick("hairHer", "face")} disabled={locked} />
-          <ColorSwatchPicker label="Даашинзны өнгө" swatches={DRESS_SWATCHES} value={look.dress} onChange={pick("dress", "body")} disabled={locked} />
-          <ClosedRow label="Нүд, уруул, хөмсөг">
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <ColorSwatchPicker label="Нүдний өнгө" swatches={EYE_SWATCHES} value={look.eyeHer ?? 0} onChange={pick("eyeHer", "face")} disabled={locked} />
-                <ColorSwatchPicker label="Уруулын өнгө" swatches={LIP_SWATCHES} value={look.lipHer ?? 0} onChange={pick("lipHer", "face")} disabled={locked} />
-              </div>
-              <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look.browHer ?? 0} variant="brow" onChange={pick("browHer", "face")} disabled={locked} />
-            </div>
-          </ClosedRow>
-          <CharacterCreator role="her" draft={draft} setDraft={setDraft} locked={locked} onFocus={setPreviewZoom} />
-        </div>
-      )}
+            <StyleOptionPicker label="Хөмсөгний хэлбэр" options={BROW_OPTIONS} value={look[of.brow] ?? 0} variant="brow" onChange={pick(of.brow, "face")} disabled={locked} />
+          </div>
+        </ClosedRow>
+        <CharacterCreator role={avatarTab} draft={draft} setDraft={setDraft} locked={locked} onFocus={setPreviewZoom} />
+      </div>
     </div>
   );
 }

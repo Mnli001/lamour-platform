@@ -284,6 +284,11 @@ html {
   transition: transform 0.42s var(--ease-curtain);
 }
 .bond[data-bond="friends"]::before { transform: translateX(100%); }
+.bond-three { grid-template-columns: repeat(3, 1fr); }
+.bond-three::before { right: auto; width: calc((100% - 8px) / 3); }
+.bond-three[data-at="1"]::before { transform: translateX(100%); }
+.bond-three[data-at="2"]::before { transform: translateX(200%); }
+.bond-three button { padding-inline: 0.25rem; font-size: clamp(0.8125rem, 3.6vw, 0.9375rem); white-space: nowrap; }
 .bond button {
   min-height: 2.75rem;
   border-radius: 9999px;

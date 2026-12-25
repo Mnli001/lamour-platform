@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { trackEvent, trackStep } from "@/lib/analytics";
-import { nameLabels, takeHeroChoice } from "@/lib/couple-names";
+import { anyTwo, nameLabels, takeHeroChoice } from "@/lib/couple-names";
 import { loadTry, rememberDemoToken, saveTry } from "@/lib/demo-storage";
 import { arePals, ownFrame, palWords } from "@/lib/feel.mjs";
 import type { MuseumData, Role, Tier } from "@/lib/schema";
 import { starLabel } from "@/lib/star-names.mjs";
 import { EXHIBITS, TERMS, TIERS } from "./landing/content";
 import { warmWorlds } from "./landing/Worlds";
-import BondChoice from "./BondChoice";
+import BondChoice, { CastChoice } from "./BondChoice";
 import GiverQuestion from "./GiverQuestion";
 import { SkyNames, WorldNight } from "./NightPalace";
 import { Price } from "./Promo";
@@ -265,7 +265,7 @@ export default function QuickDemoBuilder() {
   const asks = both || missed || photos.length > 0;
   const glow = saving ? 1 : glowFor(both, readyCount);
   const pals = arePals(draft);
-  const label = nameLabels(draft.bond, draft.tier);
+  const label = nameLabels(draft);
   const name = "field field-night h-13 !rounded-2xl !py-0";
 
   return (
@@ -325,6 +325,7 @@ export default function QuickDemoBuilder() {
             </p>
 
             <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-2.5 lg:mt-4 ${photos.length ? "max-lg:hidden" : ""}`} />
+            <CastChoice gift={draft} onChange={(cast) => setDraft((d) => ({ ...d, cast }))} className={`rise-in mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />
 
             <div className="mt-2.5 grid grid-cols-2 gap-2.5">
               <input
@@ -363,7 +364,7 @@ export default function QuickDemoBuilder() {
 
             {asks && (
               <div ref={question} className="rise-in mt-3.5 scroll-mt-6 lg:mt-6">
-                <GiverQuestion anyone={pals && draft.tier === "1d"} him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
+                <GiverQuestion anyone={anyTwo(draft)} him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
               </div>
             )}
 

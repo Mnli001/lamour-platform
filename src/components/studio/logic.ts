@@ -99,7 +99,7 @@ export const PAL_SAMPLE_LETTER =
 /** Couple or friends. Our own sample letter changes with the answer; a letter somebody wrote never does. */
 export function withBond(d: MuseumData, bond: Bond, coupleLetter: string): MuseumData {
   const letter = isSampleLetter(d.letter, coupleLetter) ? (bond === "friends" ? PAL_SAMPLE_LETTER : coupleLetter) : d.letter;
-  return { ...d, bond, letter };
+  return { ...d, bond, letter, cast: bond === "friends" ? d.cast : undefined };
 }
 
 /** True for our own sample letter, as it reads now or as it read in earlier drafts. */

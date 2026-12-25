@@ -1,9 +1,10 @@
 import { matchesMuseumContract } from "./museum-contract.mjs";
-export { PRICES_MNT, isGiftSlug, LOOK_LIMITS, OPTIONAL_LOOK_LIMITS, AVATAR_LIMITS, OUTFIT_LIMITS, AVATAR_MORPHS, avatarWithLook, appearanceKey } from "./museum-contract.mjs";
+export { PRICES_MNT, isGiftSlug, LOOK_LIMITS, OPTIONAL_LOOK_LIMITS, AVATAR_LIMITS, OUTFIT_LIMITS, AVATAR_MORPHS, avatarWithLook, appearanceKey, personOf } from "./museum-contract.mjs";
 
 export type Tier = "1d" | "2d" | "3d";
 export type Role = "him" | "her";
 export type Bond = "couple" | "friends";
+export type Cast = "mm" | "ff";
 export type Look = Record<"skinHim" | "skinHer" | "hairHim" | "hairHer" | "dress" | "suit", number> &
   Partial<Record<"eyeHim" | "eyeHer" | "browHim" | "browHer" | "hairStyleHim" | "hairStyleHer" | "lipHer", number>>;
 export type Morph = "height" | "build" | "head" | "faceWidth" | "jaw" | "cheek" | "eyeSize" | "eyeTilt" | "eyeGap" |
@@ -30,6 +31,8 @@ export interface MuseumData {
   creatorRole: Role;
   /** Who the two are to each other. Gifts made before friends existed have no bond and stay a couple's. */
   bond?: Bond;
+  /** Two friends who are both men or both women. Without it: a man and a woman. */
+  cast?: Cast;
   giftMode: boolean;
   look: Look;
   avatar?: Avatar;

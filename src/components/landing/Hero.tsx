@@ -66,7 +66,7 @@ export function HeroSection({
   const [naming, setNaming] = useState(false);
   const running = onScreen && !demoOpen;
   const onSale = usePromo() !== null;
-  const names = nameLabels(bond, heroTier);
+  const names = nameLabels({ bond, tier: heroTier, cast: "mm" });
 
   useEffect(() => {
     latest.current = label;

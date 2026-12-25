@@ -671,6 +671,20 @@ function avatarWithLook(look, avatar) {
   return out;
 }
 
+/** Two friends may both be men or both be women; without an answer the first is a man and the second a woman, as in every gift before. */
+const CASTS = ["mm", "ff"];
+// the clothes of the one who is not a man in the first place or a woman in the second: the same number, another wardrobe,
+// ordered so that two friends who chose nothing do not wear the same
+const OTHER_WEAR = { him: [5, 6, 7, 2, 3, 4], her: [3, 4, 2, 5, 0, 1] };
+const OWN_WEAR = { him: [0, 1, 2, 3, 4, 5], her: [0, 1, 2, 3, 4, 5, 6, 7] };
+/** Who stands in one of the two places: a woman or not, the dresses or suits to choose from (places in that palette), and the one worn.
+ * @param {{ bond?: string, cast?: string, look: Record<string, number> }} data @param {"him" | "her"} role @returns {{ fem: boolean, wardrobe: number[], wear: number }} */
+function personOf(data, role) {
+  const same = data.bond === "friends" ? data.cast : undefined, chosen = data.look[role === "him" ? "suit" : "dress"];
+  const fem = same ? same === "ff" : role === "her", wardrobe = (fem === (role === "her") ? OWN_WEAR : OTHER_WEAR)[role];
+  return { fem, wardrobe, wear: wardrobe[chosen % wardrobe.length] };
+}
+
 /** Everything that decides how the two characters look, in a fixed key order: equal strings mean equal appearance. */
 function appearanceKey(data) {
   const av = data.avatar ?? avatarWithLook(data.look);
@@ -756,6 +770,7 @@ function matchesMuseumContract(data) {
   if (data.v !== 2 || !/^[\w-]{1,64}$/.test(data.id) || ["__proto__", "constructor", "prototype"].includes(data.id) || !TIERS.includes(data.tier)) return false;
   if (data.slug !== "" && !isGiftSlug(data.slug)) return false;
   if (data.bond !== undefined && !["couple", "friends"].includes(data.bond)) return false; // no bond: a couple, as in every gift before friends
+  if (data.cast !== undefined && !CASTS.includes(data.cast)) return false;
   if (!["him", "her"].includes(data.creatorRole) || typeof data.giftMode !== "boolean") return false;
   if (!record(data.look) || !Object.entries(LOOK_LIMITS).every(([key, limit]) =>
     Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit)) return false;

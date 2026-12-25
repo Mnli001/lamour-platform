@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { clearTry, loadCheck, openPaymentKey, saveCheck } from "@/lib/demo-storage";
 import { trackStep } from "@/lib/analytics";
-import { nameLabels } from "@/lib/couple-names";
+import { anyTwo, nameLabels } from "@/lib/couple-names";
 import { arePals, giftMarks, giftPeople } from "@/lib/feel.mjs";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 import type { MuseumData, Role } from "@/lib/schema";
 import { editLink, loadStoredStudio, updateStoredStudio } from "@/lib/studio-storage";
 import GiftReady from "./GiftReady";
+import { CastChoice } from "./BondChoice";
 import GiverQuestion from "./GiverQuestion";
 import { NightCurtain, worldPlate } from "./NightPalace";
 import { usePrice } from "./Promo";
@@ -357,7 +358,8 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
 function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string; onDone: (d: MuseumData) => void }) {
   const [written] = useState(() => loadCheck(draft.id, draft.letter));
   const pals = arePals(draft);
-  const label = nameLabels(draft.bond, draft.tier);
+  const [cast, setCast] = useState(draft.cast);
+  const label = nameLabels({ ...draft, cast });
   const sample = draft.him === DEFAULTS.him && draft.her === DEFAULTS.her;
   const [him, setHim] = useState(written?.him ?? (sample ? "" : draft.him));
   const [her, setHer] = useState(written?.her ?? (sample ? "" : draft.her));
@@ -388,7 +390,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (saving) return;
-    const next: MuseumData = { ...draft, him: him.trim(), her: her.trim(), creatorRole: giver, start, letter: letter.trim() };
+    const next: MuseumData = { ...draft, him: him.trim(), her: her.trim(), creatorRole: giver, start, letter: letter.trim(), cast };
     // said here in our own words: the browser says it in the language of the phone
     const wrong = !next.him || !next.her ? "name" : !start ? "date" : today && start > today ? "future" : null;
     setMissing(wrong);
@@ -418,6 +420,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
 
   return (
     <form ref={form} onSubmit={submit} noValidate className="space-y-5">
+      <CastChoice gift={{ ...draft, cast }} onChange={setCast} />
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm text-blush">
           {label.him}
@@ -429,7 +432,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
         </label>
       </div>
       {missing === "name" && <p role="alert" className="!mt-2 text-sm text-gilt-hi">Хоёр нэрээ бичээрэй.</p>}
-      <GiverQuestion anyone={pals && draft.tier === "1d"} him={him} her={her} value={giver} onChange={setGiver} />
+      <GiverQuestion anyone={anyTwo({ ...draft, cast })} him={him} her={her} value={giver} onChange={setGiver} />
       <label className="block text-sm text-blush">
         {pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}
         <input type="date" value={start} max={today || undefined} onChange={(e) => { setStart(e.target.value); setMissing(null); }} aria-invalid={missing === "date" || missing === "future"} className="field mt-1.5" />

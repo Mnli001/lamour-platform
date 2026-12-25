@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { MuseumData } from "@/lib/schema";
-import BondChoice from "../BondChoice";
+import BondChoice, { CastChoice } from "../BondChoice";
 import ClosedRow from "../ClosedRow";
 import { EXHIBITS, TERMS } from "../landing/content";
 import FeedbackForm from "../FeedbackForm";
@@ -11,7 +11,7 @@ import { isSampleLetter, renameCouple, withBond, type CheckItem } from "./logic"
 import LetterField from "./LetterField";
 import { TEXT_LIMITS } from "@/lib/museum-contract.mjs";
 import Upgrade3D from "../Upgrade3D";
-import { nameLabels } from "@/lib/couple-names";
+import { anyTwo, nameLabels } from "@/lib/couple-names";
 import { arePals, palWords } from "@/lib/feel.mjs";
 
 type SetDraft = Dispatch<SetStateAction<MuseumData>>;
@@ -282,9 +282,10 @@ export function SongFields({ draft, setDraft, uploadSong, songProgress }: { draf
 
 /** Names (the gift link follows them), who gives the gift, and the day it all began. */
 export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft: SetDraft }) {
-  const label = nameLabels(draft.bond, draft.tier);
+  const label = nameLabels(draft);
   return (
     <>
+      <CastChoice gift={draft} onChange={(cast) => setDraft((p) => ({ ...p, cast }))} />
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className={fieldLabel} htmlFor="studio-him">{label.him}</label>
@@ -298,7 +299,7 @@ export function CoupleFields({ draft, setDraft }: { draft: MuseumData; setDraft:
         </div>
       </div>
 
-      <GiverQuestion anyone={arePals(draft) && draft.tier === "1d"} him={draft.him} her={draft.her} value={draft.creatorRole} onChange={(role) => setDraft((p) => ({ ...p, creatorRole: role }))} />
+      <GiverQuestion anyone={anyTwo(draft)} him={draft.him} her={draft.her} value={draft.creatorRole} onChange={(role) => setDraft((p) => ({ ...p, creatorRole: role }))} />
 
       <div>
         <label className={fieldLabel} htmlFor="studio-start">Танилцсан өдөр</label>

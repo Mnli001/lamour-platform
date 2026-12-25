@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { AVATAR_MORPHS, avatarWithLook } from "@/lib/schema";
+import { AVATAR_MORPHS, avatarWithLook, personOf } from "@/lib/schema";
 import ClosedRow from "./ClosedRow";
 import { Segmented } from "./studio/Pickers";
 import type { Avatar, Character, Look, MuseumData, Morph } from "@/lib/schema";
@@ -95,6 +95,8 @@ export default function CharacterCreator({ role, draft, setDraft, locked, onFocu
   const [past, setPast] = useState<MuseumData[]>([]);
   const [future, setFuture] = useState<MuseumData[]>([]);
   const gesture = useRef<MuseumData | null>(null); // the draft before a slider drag or key press
+  const sex: Role = personOf(draft.tier === "3d" ? draft : { look: draft.look }, role).fem ? "her" : "him";
+  const beard = role === "him" && sex === "him"; // the second place never has one
   const c = ((draft.avatar ?? avatarWithLook(draft.look)) as Avatar)[role];
 
   if (locked) {
@@ -122,11 +124,11 @@ export default function CharacterCreator({ role, draft, setDraft, locked, onFocu
     setPast((h) => [...h, draft]);
     setDraft(() => nxt);
   };
-  const preset = (i: number) => apply({ beard: 0, blush: 0, lid: 1, ...PRESETS[role][i].c, preset: i, morph: { ...neutral(), ...PRESETS[role][i].c.morph } });
+  const preset = (i: number) => apply({ beard: 0, blush: 0, lid: 1, ...PRESETS[sex][i].c, ...(beard ? {} : { beard: 0 }), preset: i, morph: { ...neutral(), ...PRESETS[sex][i].c.morph } });
   const randomize = () => {
     const i = Math.floor(Math.random() * 12);
-    const base = PRESETS[role][i].c;
-    apply({ beard: 0, blush: 0, lid: 1, ...base, preset: i,
+    const base = PRESETS[sex][i].c;
+    apply({ beard: 0, blush: 0, lid: 1, ...base, ...(beard ? {} : { beard: 0 }), preset: i,
       morph: Object.fromEntries((AVATAR_MORPHS as Morph[]).map((k) => [k, r2(Math.max(-1, Math.min(1, (base.morph?.[k] ?? 0) + (Math.random() - 0.5) * 0.6)))])) });
   };
   const reset = () => apply({ morph: neutral(), lid: 1, beard: 0, blush: 0, preset: 0 }, "body");
@@ -161,7 +163,7 @@ export default function CharacterCreator({ role, draft, setDraft, locked, onFocu
 
       {mode === "quick" ? (
         <div className="grid grid-cols-4 gap-1.5">
-          {PRESETS[role].map((p, i) => (
+          {PRESETS[sex].map((p, i) => (
             <button key={p.name} type="button" aria-pressed={c.preset === i} onClick={() => preset(i)}
               className={`${btn} !px-1 ${c.preset === i ? on : off}`}>{p.name}</button>
           ))}
@@ -175,7 +177,7 @@ export default function CharacterCreator({ role, draft, setDraft, locked, onFocu
             ))}
           </div>
           {cat === "eyes" && choice("Зовхи", LIDS, c.lid, (i) => apply({ lid: i }))}
-          {cat === "facial" && role === "him" && choice("Сахал", BEARDS, c.beard, (i) => apply({ beard: i }))}
+          {cat === "facial" && beard && choice("Сахал", BEARDS, c.beard, (i) => apply({ beard: i }))}
           {cat === "facial" && choice("Хацрын ягаан", BLUSH, c.blush, (i) => apply({ blush: i }))}
           {CATEGORIES.find((k) => k.id === cat)!.morphs.map((k) => (
             <label key={k} className="block">

@@ -1,5 +1,5 @@
 import { giftPeople } from "./feel.mjs";
-import type { Bond, Role, Tier } from "./schema";
+import type { Bond, Cast, Role, Tier } from "./schema";
 
 /* Names typed on the home page, handed to /try. Kept in this browser tab only, so they never land in a URL or a visit log. */
 const KEY = "lamour-hero-choice";
@@ -39,9 +39,14 @@ export function giftPreview(gift: { him: string; her: string; creatorRole: Role 
   };
 }
 
-/** How the two are asked for their names. The album draws nobody, so any two friends fit; 2D and 3D walk as a man and a woman. */
-export function nameLabels(bond: Bond | undefined, tier: Tier): { him: string; her: string } {
-  return bond === "friends" && tier === "1d" ? { him: "Нэг найзын нэр", her: "Нөгөө найзын нэр" } : { him: "Залуугийн нэр", her: "Бүсгүйн нэр" };
+/** Two friends who need not be a man and a woman: the album draws nobody, and 3D knows who they are. 2D still walks as a man and a woman. */
+export function anyTwo(gift: { bond?: Bond; tier: Tier; cast?: Cast }): boolean {
+  return gift.bond === "friends" && (gift.tier === "1d" || (gift.tier === "3d" && Boolean(gift.cast)));
+}
+
+/** How the two are asked for their names. */
+export function nameLabels(gift: { bond?: Bond; tier: Tier; cast?: Cast }): { him: string; her: string } {
+  return anyTwo(gift) ? { him: "Нэг найзын нэр", her: "Нөгөө найзын нэр" } : { him: "Залуугийн нэр", her: "Бүсгүйн нэр" };
 }
 
 /** "12-р сарын 27-нд", by the clock of Ulaanbaatar; "" when the date is missing or wrong. */

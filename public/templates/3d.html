@@ -2229,6 +2229,20 @@ function avatarWithLook(look, avatar) {
   return out;
 }
 
+/** Two friends may both be men or both be women; without an answer the first is a man and the second a woman, as in every gift before. */
+const CASTS = ["mm", "ff"];
+// the clothes of the one who is not a man in the first place or a woman in the second: the same number, another wardrobe,
+// ordered so that two friends who chose nothing do not wear the same
+const OTHER_WEAR = { him: [5, 6, 7, 2, 3, 4], her: [3, 4, 2, 5, 0, 1] };
+const OWN_WEAR = { him: [0, 1, 2, 3, 4, 5], her: [0, 1, 2, 3, 4, 5, 6, 7] };
+/** Who stands in one of the two places: a woman or not, the dresses or suits to choose from (places in that palette), and the one worn.
+ * @param {{ bond?: string, cast?: string, look: Record<string, number> }} data @param {"him" | "her"} role @returns {{ fem: boolean, wardrobe: number[], wear: number }} */
+function personOf(data, role) {
+  const same = data.bond === "friends" ? data.cast : undefined, chosen = data.look[role === "him" ? "suit" : "dress"];
+  const fem = same ? same === "ff" : role === "her", wardrobe = (fem === (role === "her") ? OWN_WEAR : OTHER_WEAR)[role];
+  return { fem, wardrobe, wear: wardrobe[chosen % wardrobe.length] };
+}
+
 /** Everything that decides how the two characters look, in a fixed key order: equal strings mean equal appearance. */
 function appearanceKey(data) {
   const av = data.avatar ?? avatarWithLook(data.look);
@@ -2314,6 +2328,7 @@ function matchesMuseumContract(data) {
   if (data.v !== 2 || !/^[\w-]{1,64}$/.test(data.id) || ["__proto__", "constructor", "prototype"].includes(data.id) || !TIERS.includes(data.tier)) return false;
   if (data.slug !== "" && !isGiftSlug(data.slug)) return false;
   if (data.bond !== undefined && !["couple", "friends"].includes(data.bond)) return false; // no bond: a couple, as in every gift before friends
+  if (data.cast !== undefined && !CASTS.includes(data.cast)) return false;
   if (!["him", "her"].includes(data.creatorRole) || typeof data.giftMode !== "boolean") return false;
   if (!record(data.look) || !Object.entries(LOOK_LIMITS).every(([key, limit]) =>
     Number.isInteger(data.look[key]) && data.look[key] >= 0 && data.look[key] < limit)) return false;
@@ -3726,6 +3741,8 @@ let data = defaultData();
 const media = [];               // per frame: {type, blob, url, el, w, h, dur}
 /* Two friends or a couple: our own sentences go through tongue(); what the two of them wrote never does. */
 const pals = () => arePals(data);
+/** who stands in his place and in hers; the friends' room dresses everybody by itself */
+const person = role => personOf(ROOM_CODE ? { look: data.look } : data, role), sexOf = role => person(role).fem ? 'f' : 'm', sameCast = (a, b) => ['him', 'her'].every(r => personOf(a, r).fem === personOf(b, r).fem);
 const tongue = words => pals() ? palWords(words) : words;
 const palPage = createPalPage(document.documentElement);
 const mediaLoadQueue = [];
@@ -8500,9 +8517,9 @@ function addM(parent, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, cas
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = cast; parent.add(m); return m;
 }
 
-function buildAvatar(sex) {
+function buildAvatar(sex, role = sex === 'f' ? 'her' : 'him') {
     const D = DIM[sex], fem = sex === 'f';
-    const A = { sex, D, fem, arms: {}, legs: {}, mats: {}, eyes: [] };
+    const A = { sex, role, D, fem, arms: {}, legs: {}, mats: {}, eyes: [] };
     const M = A.mats;
     M.skin = std({ color: 0xf0d0b8, roughness: 0.48, metalness: 0.02, envMapIntensity: 0.42 });
     M.hair = std({ color: 0x1b1412, roughness: 0.30, metalness: 0.16, envMapIntensity: 1.05 });
@@ -8620,6 +8637,8 @@ function buildAvatar(sex) {
     return A;
 }
 
+/** the dress or the suit this one wears */
+function wearOf(A) { const cols = A.fem ? DRESS_COLS : SUIT_COLS, i = (person(A.role).fem === A.fem ? person(A.role).wear : 0) % cols.length; return { col: cols[i], ivory: !A.fem && i === cols.length - 1 }; }
 function applyLook() {
     const L = data.look, AV = data.avatar ?? avatarWithLook(L);
     const set = (A, c) => {
@@ -8644,12 +8663,10 @@ function applyLook() {
     };
     set(HIM, AV.him);
     set(HER, AV.her);
-    HER.mats.main.color.set(DRESS_COLS[L.dress % DRESS_COLS.length]);
-    const suit = SUIT_COLS[L.suit % SUIT_COLS.length];
-    HIM.mats.main.color.set(suit);
-    HIM.mats.trouser.color.set(suit).multiplyScalar(0.85);
-    const ivory = L.suit % SUIT_COLS.length === SUIT_COLS.length - 1;
-    HIM.mats.satin.color.set(ivory ? 0x101014 : 0x0b0c10);
+    for (const A of [HIM, HER]) {
+        const w = wearOf(A); A.mats.main.color.set(w.col);
+        if (!A.fem) { A.mats.trouser.color.set(w.col).multiplyScalar(0.85); A.mats.satin.color.set(w.ivory ? 0x101014 : 0x0b0c10); }
+    }
 }
 
 /* ---------- two-bone IK ---------- */
@@ -9516,9 +9533,9 @@ function setHairStyle(A, style = 0) {
     A.hairPivot = A.hairCache[style].userData.pivot || null;
 }
 function buildHead(A, head, R, fem, M) {
-    const L = data.look, skin = SKIN_TONES[(fem ? L.skinHer : L.skinHim) % SKIN_TONES.length], hair = HAIR_COLS[(fem ? L.hairHer : L.hairHim) % HAIR_COLS.length];
-    const eyeI = fem ? (L.eyeHer ?? 0) : (L.eyeHim ?? 0), browStyle = fem ? (L.browHer ?? 0) : (L.browHim ?? 0), lipI = fem ? (L.lipHer ?? 0) : 0;
-    const hairStyle = fem ? (L.hairStyleHer ?? 0) : (L.hairStyleHim ?? 0);
+    const L = data.look, her = A.role === 'her', skin = SKIN_TONES[(her ? L.skinHer : L.skinHim) % SKIN_TONES.length], hair = HAIR_COLS[(her ? L.hairHer : L.hairHim) % HAIR_COLS.length];
+    const eyeI = her ? (L.eyeHer ?? 0) : (L.eyeHim ?? 0), browStyle = her ? (L.browHer ?? 0) : (L.browHim ?? 0), lipI = her ? (L.lipHer ?? 0) : 0;
+    const hairStyle = her ? (L.hairStyleHer ?? 0) : (L.hairStyleHim ?? 0);
     const faceOpts = { eye: eyeI, browStyle, lip: lipI };
     const cO = mkCanvas(FACE_W, FACE_H), cC = mkCanvas(FACE_W, FACE_H), cT1 = mkCanvas(FACE_W, FACE_H), cT2 = mkCanvas(FACE_W, FACE_H), cH = mkCanvas(FACE_W, FACE_H), cS = mkCanvas(FACE_W, FACE_H);
     paintFace(cO, skin, hair, fem, false, faceOpts); paintFace(cC, skin, hair, fem, true, faceOpts);
@@ -9719,7 +9736,7 @@ function paintBodice(c, dress, skin) {
     for (let i = 0; i < 56; i++) { const a = ((i*.61803399)%1 - 0.5) * 1.65, h = 0.14 + ((i*.41421356)%1) * 0.14; if (h > neck(a) - 0.01) continue; g.fillStyle = `rgba(255,245,220,${0.3 + Math.random() * 0.5})`; g.beginPath(); g.arc(oX(a), Y(h), 1 + Math.random() * 1.4, 0, TAU); g.fill(); }
 }
 function buildTuxTorso(A, spine, M) {
-    const c = mkCanvas(OUT_W, OUT_H), L = data.look, suit = SUIT_COLS[L.suit % SUIT_COLS.length], ivory = L.suit % SUIT_COLS.length === SUIT_COLS.length - 1;
+    const c = mkCanvas(OUT_W, OUT_H), { col: suit, ivory } = wearOf(A);
     paintTux(c, suit, ivory);
     const t = new THREE.CanvasTexture(c); t.anisotropy = ANISO;
     M.tux = std({ map: t, roughness: 0.62, envMapIntensity: 0.4 });
@@ -9727,7 +9744,7 @@ function buildTuxTorso(A, spine, M) {
     A.outfit = { c, t, key: suit + ivory };
 }
 function buildBodice(A, spine, M) {
-    const c = mkCanvas(OUT_W, OUT_H), L = data.look, dress = DRESS_COLS[L.dress % DRESS_COLS.length], skin = SKIN_TONES[L.skinHer % SKIN_TONES.length];
+    const c = mkCanvas(OUT_W, OUT_H), dress = wearOf(A).col, skin = skinOf(A);
     paintBodice(c, dress, skin);
     const t = new THREE.CanvasTexture(c); t.anisotropy = ANISO;
     const rc = mkCanvas(OUT_W, OUT_H), ec = mkCanvas(OUT_W, OUT_H), rt = new THREE.CanvasTexture(rc), et = new THREE.CanvasTexture(ec);
@@ -9736,15 +9753,15 @@ function buildBodice(A, spine, M) {
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; M.bodice.skinning = true;
     A.outfit = { c, t, rc, ec, rt, et, key: dress + skin }; paintBodiceMaps(A, skin);
 }
+const skinOf = A => SKIN_TONES[(A.role === 'her' ? data.look.skinHer : data.look.skinHim) % SKIN_TONES.length];
 function repaintOutfit(A) {
     if (!A.outfit) return;
-    const L = data.look;
     if (A.fem) {
-        const dress = DRESS_COLS[L.dress % DRESS_COLS.length], skin = SKIN_TONES[L.skinHer % SKIN_TONES.length];
+        const dress = wearOf(A).col, skin = skinOf(A);
         if (A.outfit.key === dress + skin) return;
         A.outfit.key = dress + skin; paintBodice(A.outfit.c, dress, skin); paintBodiceMaps(A, skin);
     } else {
-        const suit = SUIT_COLS[L.suit % SUIT_COLS.length], ivory = L.suit % SUIT_COLS.length === SUIT_COLS.length - 1;
+        const { col: suit, ivory } = wearOf(A);
         if (A.outfit.key === suit + ivory) return;
         A.outfit.key = suit + ivory; paintTux(A.outfit.c, suit, ivory);
     }
@@ -14624,11 +14641,12 @@ function closeEditor() {
 }
 const swatches = (cols, cur, key) => `<div class="sw">${cols.map((c, i) => `<button data-look="${key}" data-i="${i}" class="${i === cur ? 'sel' : ''}" style="background:${c}"></button>`).join('')}</div>`;
 function buildEditor() {
-    const L = data.look, b = $('ed-body');
+    const L = data.look, b = $('ed-body'), anyTwo = pals() && Boolean(data.cast);
+    const clothes = (role, key) => { const p = person(role), all = p.fem ? DRESS_COLS : SUIT_COLS; return `<label class="fld">${p.fem ? 'Даашинз' : 'Хослол'}</label>${swatches(p.wardrobe.map(i => all[i]), L[key] % p.wardrobe.length, key)}`; };
     let h = `
     <div class="sec"><h3>${tongue('Хос — Дурсгалын самбар')}</h3>
-      <div class="row"><div><label class="fld">Залуугийн нэр</label><input class="in" data-k="him" value="${escapeHTML(data.him)}"></div>
-      <div><label class="fld">Бүсгүйн нэр</label><input class="in" data-k="her" value="${escapeHTML(data.her)}"></div></div>
+      <div class="row"><div><label class="fld">${anyTwo ? 'Нэг найзын нэр' : 'Залуугийн нэр'}</label><input class="in" data-k="him" value="${escapeHTML(data.him)}"></div>
+      <div><label class="fld">${anyTwo ? 'Нөгөө найзын нэр' : 'Бүсгүйн нэр'}</label><input class="in" data-k="her" value="${escapeHTML(data.her)}"></div></div>
       <label class="fld">Танилцсан / тэмдэглэлт огноо</label><input class="in" type="date" data-k="start" value="${escapeHTML(data.start)}">
       <label class="fld">Энэ бэлгийг хэн бэлдэж байна?</label>
       <div class="row"><button class="pbtn soft ${data.creatorRole === 'him' ? 'gold' : ''}" data-creator="him" style="margin:0">${escapeHTML(data.him)}</button><button class="pbtn soft ${data.creatorRole === 'her' ? 'gold' : ''}" data-creator="her" style="margin:0">${escapeHTML(data.her)}</button></div>
@@ -14647,10 +14665,10 @@ function buildEditor() {
     <div class="sec"><h3>${tongue('Хосын төрх')}</h3>
       <label class="fld">Арьсны өнгө</label>${swatches(SKIN_TONES, L.skinHim, 'skinHim')}
       <label class="fld">Үсний өнгө</label>${swatches(HAIR_COLS, L.hairHim, 'hairHim')}
-      <label class="fld">Хослол</label>${swatches(SUIT_COLS, L.suit, 'suit')}
+      ${clothes('him', 'suit')}
       <label class="fld">Арьсны өнгө</label>${swatches(SKIN_TONES, L.skinHer, 'skinHer')}
       <label class="fld">Үсний өнгө</label>${swatches(HAIR_COLS, L.hairHer, 'hairHer')}
-      <label class="fld">Даашинз</label>${swatches(DRESS_COLS, L.dress, 'dress')}
+      ${clothes('her', 'dress')}
     </div>
     <div class="sec"><h3>12 жааз — Зураг & Бичлэг (20 сек хүртэл)</h3><div class="small" style="margin:0 0 10px">Жааз бүр зураг эсвэл бичлэгийнхээ хэлбэрт (хэвтээ/босоо) автоматаар тохирно.</div>`;
     data.frames.forEach((f, i) => {
@@ -17494,7 +17512,7 @@ const Selfie = {
             const S = HER.arms.L.sh.getWorldPosition(_v4);
             const R = _v6.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
             const tall = this.poseHer === 'bunny' || this.poseHim === 'strong' ? 0.05 : 0;
-            cp.copy(M).addScaledVector(F, 1.22 + tall * 1.1).addScaledVector(R, 0.01); cp.y += 0.05 + tall * 0.5;
+            cp.copy(M).addScaledVector(F, (pals() ? 1.42 : 1.22) + tall * 1.1).addScaledVector(R, 0.01); cp.y += 0.05 + tall * 0.5;
             this.handT.copy(S).addScaledVector(R, 0.14).addScaledVector(F, 0.28);
             this.handT.y -= 0.36;
             cl.copy(M); cl.y += tall - 0.05;
@@ -18187,7 +18205,7 @@ const VoiceSys = {
     },
     renderPanel() {
         this.tab = me === HER ? 'her' : 'him';
-        const nm = this.tab === 'her' ? (data.her || 'Бүсгүй') : (data.him || 'Залуу');
+        const nm = this.tab === 'her' ? (data.her || (pals() ? 'Нөгөө найз' : 'Бүсгүй')) : (data.him || (pals() ? 'Нэг найз' : 'Залуу'));
         $('vp-role-badge').textContent = `Хэлэх үг · ${nm}`;
         const g = $('vp-grid');
         g.innerHTML = '';
@@ -19057,6 +19075,7 @@ function syncFrameMedia(previous) {
 
 function refreshPreview(next) {
     if (data === next) return;
+    if (!sameCast(data, next)) return location.reload(); // another body has to be built; the studio sends the draft again
     const previous = data;
     data = next;
     host.lock(data.giftMode);
@@ -19090,9 +19109,9 @@ window.__classicChars = (() => {
     const sa = new THREE.Vector3(), sb = new THREE.Vector3(), sfP = new THREE.Vector3(), sfL = new THREE.Vector3();
     const ready = () => { if (!scene) { scene = new THREE.Scene(); buildMaterials(); } };
     // buildAvatar puts the skinned body (and the root) straight into the scene: remember everything it added
-    const made = sex => { const before = new Set(scene.children), A = buildAvatar(sex); A.extra = scene.children.filter(o => !before.has(o) && o !== A.root); return A; };
+    const made = (sex, role) => { const before = new Set(scene.children), A = buildAvatar(sex, role); A.extra = scene.children.filter(o => !before.has(o) && o !== A.root); return A; };
     return {
-        couple() { ready(); HIM = made('m'); HER = made('f'); applyLook(); return { him: HIM, her: HER }; },
+        couple() { ready(); HIM = made(sexOf('him'), 'him'); HER = made(sexOf('her'), 'her'); applyLook(); return { him: HIM, her: HER }; },
         waiter() {
             ready(); const W = made('m');
             repaintFace(W, SKIN_TONES[1], HAIR_COLS[2], { eye: 1, browStyle: 1, lip: 0 });
@@ -19365,7 +19384,7 @@ async function startEngineMode() {
     // the creator's live preview: names and looks repaint in place; new photos or text reload the palace
     host.listen(next => { if (next === data) return; const prev = data; data = next;
         try { refreshNames(); if (appearanceKey(next) !== appearanceKey(prev)) applyLook(); } catch (e) { console.warn('preview', e); }
-        if (JSON.stringify(next.frames) !== JSON.stringify(prev.frames) || next.letter !== prev.letter || next.him !== prev.him || next.her !== prev.her) location.reload(); });
+        if (JSON.stringify(next.frames) !== JSON.stringify(prev.frames) || next.letter !== prev.letter || next.him !== prev.him || next.her !== prev.her || !sameCast(next, prev)) location.reload(); });
     let wasDancing = false;
     setInterval(() => { const d = api.s.st.state === 'DANCING'; if (d !== wasDancing) { wasDancing = d; try { Music.duck(d, 'mpdance'); } catch (e) { } } }, 300);
     const panel = document.createElement('div');
@@ -20426,7 +20445,7 @@ async function boot() {
     for (let i = 0; i < 12; i++) createFrame(i);
     await nextFrame(); buildInstances(); batchStatics();
     setLoad(76, 'Хоёулаа хувцаслаж байна...'); await nextFrame();
-    HIM = buildAvatar('m'); HER = buildAvatar('f'); applyLook();
+    HIM = buildAvatar(sexOf('him'), 'him'); HER = buildAvatar(sexOf('her'), 'her'); applyLook();
     for (const A of [HIM, HER]) for (const part of [A.root, A.bodyMesh, A.head]) part?.traverse(o => { o.userData.couple = true; });
     HIM.root.position.set(-0.32, 0, 8.6); HER.root.position.set(0.3, 0, 8.6);
     HIM.heading = HER.heading = Math.PI; HIM.prevHeading = HER.prevHeading = Math.PI;
@@ -22477,7 +22496,7 @@ const Winter = {
             const o = new Set([f.title.trim()]); shuf(titles.slice()).forEach(t => { if (o.size < 4) o.add(t); });
             const d = f.desc.trim(); if (o.size >= 2) Q.push({ q: `«${d.length > 90 ? d.slice(0, 88) + '…' : d}» — энэ аль дурсамж вэ?`, a: f.title.trim(), o: shuf([...o]) });
         });
-        const him = data.him || 'Залуу', her = data.her || 'Бүсгүй';
+        const him = data.him || (pals() ? 'Нэг найз' : 'Залуу'), her = data.her || (pals() ? 'Нөгөө найз' : 'Бүсгүй');
         Q.push({ q: tongue('Энэ музейн хайрын захидал хаана байдаг вэ?'), a: 'Сарны дэнж дээрх хөшөөнд', o: shuf(['Сарны дэнж дээрх хөшөөнд', 'Ресторанд', 'Мөсөн нуурын дэргэд', 'Төв танхимд']) });
         Q.push({ q: `${him} ба ${her} — та хоёрын хамгийн гоё дурсамжийн өрөө аль нь вэ?`, a: '*', o: shuf(['Анхны Мөчүүд', 'Хамтын Аялал', 'Сарны Дэнж', 'Мөсөн нуур']) });
         return shuf(Q.slice(0, -1)).slice(0, 5).concat(Q.slice(-1));
