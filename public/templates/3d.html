@@ -4810,7 +4810,46 @@ function detectTier() {
 }
 let QUALITY = detectTier();
 const IS_IGPU = !!window.__IS_IGPU;
+/* Every lamp of the palace is asked at every dot of the picture, also the ones that are switched off or too far away to reach it.
+   The library already knows which those are; here it is told to pass them by. The picture stays the same, a quarter of the work is gone. */
+{
+    const C = THREE.ShaderChunk, ask = 'RE_Direct( directLight,', lamps = C.lights_fragment_begin;
+    if (lamps.includes(ask)) C.lights_fragment_begin = lamps.split(ask).join('if ( directLight.visible ) ' + ask);
+}
 try { const q = localStorage.getItem('lamour-q'); if (['high','medium','low'].includes(q)) QUALITY = q; } catch (e) { }
+/* A thousand things that stand still were placed anew for every picture. On a weak machine a thing is placed again only when it has moved,
+   turned, grown or been handed to somebody else. */
+if (QUALITY === 'low') {
+    const O = THREE.Object3D.prototype, place = O.updateMatrix;
+    O.updateMatrix = function () {
+        const p = this.position, q = this.quaternion, k = this.scale, w = this._placed, h = this.parent ? this.parent.matrixWorld.elements : null;
+        // where its holder is now: it may have gone on while this one was put away for a moment
+        const held = h ? h[0] + h[1] * 1.7 + h[2] * 2.9 + h[4] * 4.3 + h[5] * 5.9 + h[6] * 7.1 + h[12] * 8.3 + h[13] * 9.7 + h[14] * 11.3 : 0;
+        if (this._held !== held) { this._held = held; this.matrixWorldNeedsUpdate = true; }
+        if (w && w[0] === p.x && w[1] === p.y && w[2] === p.z && w[3] === q._x && w[4] === q._y && w[5] === q._z && w[6] === q._w && w[7] === k.x && w[8] === k.y && w[9] === k.z && this._holder === this.parent) return;
+        const v = w || (this._placed = new Float64Array(10));
+        v[0] = p.x; v[1] = p.y; v[2] = p.z; v[3] = q._x; v[4] = q._y; v[5] = q._z; v[6] = q._w; v[7] = k.x; v[8] = k.y; v[9] = k.z; this._holder = this.parent;
+        place.call(this);
+    };
+}
+/* What a weak machine leaves out, in this order: first what is only a few dots wide on the screen, then the soft glow, and the sharpness of the picture last.
+   level 0 draws everything. */
+const Lite = {
+    level: 0, falls: 0, k: 0, eye: new THREE.Vector3(), body: false,
+    /** how far away the finely made flowers and trees are still drawn finely */
+    get near() { return [1, .75, .55, .4][this.level]; },
+    set(n) { this.level = Math.max(0, Math.min(3, n)); },
+    /** only while the couple's own view is drawn: photographs and mirrors keep everything */
+    look(cam) { this.k = cam ? [0, .0045, .008, .013][this.level] * Math.tan(cam.fov * Math.PI / 360) / .6 : 0; if (cam) cam.getWorldPosition(this.eye); }
+};
+{
+    const F = THREE.Frustum.prototype, whole = F.intersectsSphere, object = F.intersectsObject;
+    F.intersectsObject = function (o) { Lite.body = o.userData.couple === true; const seen = object.call(this, o); Lite.body = false; return seen; };
+    F.intersectsSphere = function (ball) { // what the two of them wear is never missed out where one could see it
+        if (Lite.k && ball.radius < ball.center.distanceTo(Lite.eye) * (Lite.body ? Lite.k * .1 : Lite.k)) return false;
+        return whole.call(this, ball);
+    };
+}
 
 const std = (o) => new THREE.MeshStandardMaterial(o);
 function mesh(geo, mat, x = 0, y = 0, z = 0, parent = S) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
@@ -4896,13 +4935,71 @@ function mergeGeos(geos) {
     out.computeBoundingSphere(); out.computeBoundingBox();
     return out;
 }
+/* On a weak machine the still palace is one painted model. Its six hundred plain colours were six hundred separate orders for every picture;
+   here colour, glow, roughness and metal are laid on the shapes themselves, and one paint draws them all. It looks the same: only the orders are gone. */
+const Paint = {
+    on: QUALITY === 'low', coats: new Map(), used: [], at: 0,
+    /** what a colour is made of, or null when it needs a paint of its own (pictures, glass, moving water) */
+    of(m) {
+        if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.vertexColors || m.flatShading || m.wireframe || m.alphaTest || m.polygonOffset || !m.fog || !m.depthWrite || !m.depthTest || !m.visible || !m.toneMapped) return null;
+        if (m === MAT.water || m.map || m.bumpMap || m.normalMap || m.roughnessMap || m.metalnessMap || m.emissiveMap || m.alphaMap || m.aoMap || m.lightMap || m.envMap || m.blending !== THREE.NormalBlending || Object.hasOwn(m, 'onBeforeCompile')) return null;
+        const c = m.color, e = m.emissive, k = m.emissiveIntensity, mix = [c.r, c.g, c.b, m.roughness, e.r * k / 4, e.g * k / 4, e.b * k / 4, m.metalness];
+        return mix.every(v => v >= 0 && v <= 1) ? mix : null;
+    },
+    coat(side) {
+        let m = this.coats.get(side); if (m) return m;
+        m = std({ side }); this.coats.set(side, m);
+        m.onBeforeCompile = sh => {
+            sh.vertexShader = 'attribute vec4 paintA, paintB; varying vec4 vPaintA, vPaintB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintA = paintA; vPaintB = paintB;');
+            sh.fragmentShader = 'varying vec4 vPaintA, vPaintB;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vPaintA.rgb * vPaintA.rgb, opacity );')
+                .replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = vPaintB.rgb * vPaintB.rgb * 4.0;')
+                .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vPaintA.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vPaintB.a;');
+        };
+        m.customProgramCacheKey = () => 'lamour-paint'; return m;
+    },
+    /** colours are kept as square roots, so eight bits are as fine as on any screen */
+    lay(geo, from, count, mix) {
+        const byte = (v, root) => Math.round((root ? Math.sqrt(v) : v) * 255), a = mix.slice(0, 4).map((v, i) => byte(v, i < 3)), b = mix.slice(4).map((v, i) => byte(v, i < 3));
+        const A = geo.attributes.paintA.array, B = geo.attributes.paintB.array;
+        for (let i = from * 4, end = (from + count) * 4; i < end; i += 4) for (let k = 0; k < 4; k++) { A[i + k] = a[k]; B[i + k] = b[k]; }
+    },
+    /** things that hide each other stay apart: what is tall, what stands in the rooms and what stands outside */
+    place(geo) {
+        geo.computeBoundingBox(); const b = geo.boundingBox, c = b.getCenter(_v1);
+        const where = b.max.y > 7.5 ? 'tall' : b.min.x > -26 && b.max.x < 26 && b.min.z > -8 && b.max.z < 23 ? 'in' : 'out';
+        return where + Math.round(c.x / 22) + ',' + Math.round(c.z / 22);
+    },
+    merge(parts, side) {
+        const cells = new Map(); for (const p of parts) { const k = this.place(p.geo); (cells.get(k) ?? cells.set(k, []).get(k)).push(p); }
+        for (const cell of cells.values()) {
+            const geo = mergeGeos(cell.map(p => p.geo)), n = geo.attributes.position.count; let from = 0;
+            geo.deleteAttribute('uv'); for (const k of ['paintA', 'paintB']) geo.setAttribute(k, new THREE.BufferAttribute(new Uint8Array(n * 4), 4, true));
+            for (const p of cell) { const count = p.geo.attributes.position.count; this.lay(geo, from, count, p.mix); this.used.push({ m: p.mat, mix: p.mix.join(), geo, from, count }); from += count; }
+            const mesh = new THREE.Mesh(geo, this.coat(side)); mesh.matrixAutoUpdate = false; mesh.updateMatrix(); scene.add(mesh); registerZoneMesh(mesh);
+        }
+        parts.forEach(p => p.geo.dispose());
+    },
+    /** should something change a colour later after all, it is laid on again: a few are looked at with every picture */
+    watch() {
+        for (let i = 0; i < 12 && this.used.length; i++) {
+            const u = this.used[this.at = (this.at + 1) % this.used.length], mix = this.of(u.m); if (!mix || mix.join() === u.mix) continue;
+            u.mix = mix.join(); this.lay(u.geo, u.from, u.count, mix);
+            for (const k of ['paintA', 'paintB']) { const a = u.geo.attributes[k]; a.addUpdateRange(u.from * 4, u.count * 4); a.needsUpdate = true; }
+        }
+    }
+};
 function batchStatics() {
     S.updateMatrixWorld(true);
-    const groups = new Map();
+    const groups = new Map(), painted = new Map();
     const keepInstanced = [];
     S.traverse(o => {
         if (o.isInstancedMesh) { keepInstanced.push(o); return; }
         if (!o.isMesh) return;
+        const mix = Paint.on && Paint.of(o.material);
+        if (mix) {
+            const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), side = o.material.side;
+            (painted.get(side) ?? painted.set(side, []).get(side)).push({ geo, mix, mat: o.material }); return;
+        }
         const castOK = false;
         const key = o.material.uuid + '|' + (castOK ? 1 : 0) + (o.receiveShadow ? 1 : 0);
         let g = groups.get(key);
@@ -4913,6 +5010,7 @@ function batchStatics() {
     });
     keepInstanced.forEach(im => scene.attach(im));
     scene.remove(S);
+    painted.forEach((parts, side) => Paint.merge(parts, side));
     groups.forEach(g => {
         // Partition substantial opaque material batches into 22m spatial cells for frustum + zone culling.
         const chunks=new Map();
@@ -5085,7 +5183,7 @@ function updateZoneCulling(eye) {
 function updateDetailCells(eye) {
     for (const {mesh,near,far,limit} of detailCells) {
         const bound=mesh.boundingSphere;
-        const cutoff=limit+bound.radius+(mesh.geometry===near?2:0);
+        const cutoff=limit*Lite.near+bound.radius+(mesh.geometry===near?2:0);
         mesh.geometry=eye.distanceToSquared(bound.center)>cutoff*cutoff ? far : near;
     }
 }
@@ -9733,8 +9831,18 @@ function rigidGeo(prims, k, cell) {
 }
 /* a real hand: palm from four metacarpals, jointed gently-curled fingers and a thumb */
 const _handCache = {};
+/** The right hand is the left one in a mirror, and hers is his, smaller: every shape is worked out once and turned into the other three. */
+function handLike(base, s, sc) {
+    const g = new THREE.BufferGeometry(), turn = (a, x, yz) => { const c = a.clone(), v = c.array; for (let i = 0; i < v.length; i += 3) { v[i] *= x; v[i + 1] *= yz; v[i + 2] *= yz; } return c; };
+    g.setAttribute('position', turn(base.attributes.position, s * sc, sc)); g.setAttribute('normal', turn(base.attributes.normal, s, 1));
+    const ix = base.index.clone(); if (s < 0) for (let i = 0, v = ix.array; i < v.length; i += 3) { const t = v[i + 1]; v[i + 1] = v[i + 2]; v[i + 2] = t; }
+    g.setIndex(ix);
+    if (base.morphAttributes.position) { g.morphAttributes.position = [turn(base.morphAttributes.position[0], s * sc, sc)]; g.morphAttributes.normal = [turn(base.morphAttributes.normal[0], s, 1)]; }
+    return g;
+}
 function handGeo(s, sc) {
     const key = s + '|' + sc; if (_handCache[key]) return _handCache[key];
+    if (s !== 1 || sc !== 1) return _handCache[key] = handLike(handGeo(1, 1), s, sc);
     const P = [], c = (a, b, r1, r2) => P.push(mkPrim(a.map(v => v * sc), b.map(v => v * sc), r1 * sc, r2 * sc));
     c([0, 0.02, 0], [0, -0.02, 0], 0.027, 0.026);
     const fz = [0.03, 0.0105, -0.009, -0.028], fl = [0.07, 0.078, 0.072, 0.056], ky = [-0.094, -0.098, -0.095, -0.088];
@@ -9766,6 +9874,7 @@ function handGeo(s, sc) {
 const _peaceCache = {};
 function peaceHandGeo(s, sc) {
     const key = s + '|' + sc; if (_peaceCache[key]) return _peaceCache[key];
+    if (s !== 1 || sc !== 1) return _peaceCache[key] = handLike(peaceHandGeo(1, 1), s, sc);
     const P = [], c = (a, b, r1, r2) => P.push(mkPrim(a.map(v => v * sc), b.map(v => v * sc), r1 * sc, r2 * sc));
     c([0, 0.02, 0], [0, -0.02, 0], 0.027, 0.026);
     const fz = [0.03, 0.0105, -0.009, -0.028], fl = [0.074, 0.082, 0.072, 0.056], ky = [-0.094, -0.098, -0.095, -0.088];
@@ -9789,6 +9898,7 @@ const _shapeCache = {};
 /* kind 'point': index straight, others folded. 'fist': all folded. 'cup': every finger and the thumb curved into a C (half a heart). */
 function shapeHandGeo(s, sc, kind) {
     const key = kind + '|' + s + '|' + sc; if (_shapeCache[key]) return _shapeCache[key];
+    if (s !== 1 || sc !== 1) return _shapeCache[key] = handLike(shapeHandGeo(1, 1, kind), s, sc);
     const P = [], c = (a, b, r1, r2) => P.push(mkPrim(a.map(v => v * sc), b.map(v => v * sc), r1 * sc, r2 * sc));
     c([0, 0.02, 0], [0, -0.02, 0], 0.027, 0.026);
     const fz = [0.03, 0.0105, -0.009, -0.028], fl = [0.074, 0.082, 0.072, 0.056], ky = [-0.094, -0.098, -0.095, -0.088];
@@ -18273,7 +18383,7 @@ function setupUI() {
     if ($('btn-snow')) $('btn-snow').onclick = () => SnowballSys.throwBall();
     if ($('btn-snow-m')) $('btn-snow-m').onclick = () => SnowballSys.throwBall();
     if ($('pn-close')) $('pn-close').onclick = () => PianoSys.close();
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:' || /[?&]audit=1\b/.test(location.search)) window.__AUDIT = { get WinterDate(){return WinterDate;}, get W_SPOT(){return W_SPOT;}, camCollide, pickInteractable, stepSurface, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, Ending, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:' || /[?&]audit=1\b/.test(location.search)) window.__AUDIT = { Paint, Lite, Gauge, Cinema, PERF, handGeo, peaceHandGeo, shapeHandGeo, get WinterDate(){return WinterDate;}, get W_SPOT(){return W_SPOT;}, camCollide, pickInteractable, stepSurface, get PianoSys(){return PianoSys;}, get Music(){return Music;}, doInteract, goBack, get curInter(){return curInter;}, set curInter(v){curInter=v;}, get renderer(){return renderer;}, get scene(){return scene;}, walkable, roomAt, groundY, ceilingAt, get QUALITY(){return QUALITY;}, get Guide(){return Guide;}, Ending, get media(){return media;}, get Audio(){return Audio;}, INTER, obstacles, W_PLACES, REST, dyn, FRAMES, ROOM_NAMES, CapsuleSys, WishSys, MoodSys, SnowballSys, PianoSys, get HIM(){return HIM;}, get HER(){return HER;}, get me(){return me;}, get partner(){return partner;}, get Cam(){return Cam;}, get camera(){return camera;}, get EmoteSys(){return EmoteSys;}, get Selfie(){return Selfie;}, get Dine(){return Dine;}, get GazeboScene(){return typeof GazeboScene!=='undefined'?GazeboScene:null;}, get Dance(){return Dance;}, get Skill(){return Skill;}, get IntroCine(){return IntroCine;}, get Film(){return typeof Film!=='undefined'?Film:null;}, get Photo(){return Photo;}, get Letter(){return Letter;}, get Insp(){return Insp;}, get SledRide(){return typeof SledRide!=='undefined'?SledRide:null;}, get LanternSky(){return typeof LanternSky!=='undefined'?LanternSky:null;}, get ScopeView(){return typeof ScopeView!=='undefined'?ScopeView:null;}, get IceRhythm(){return typeof IceRhythm!=='undefined'?IceRhythm:null;}, get CountSky(){return typeof CountSky!=='undefined'?CountSky:null;}, get CoupleQuiz(){return typeof CoupleQuiz!=='undefined'?CoupleQuiz:null;}, get Cocoa3D(){return typeof Cocoa3D!=='undefined'?Cocoa3D:null;}, get RomSys(){return typeof RomSys!=='undefined'?RomSys:null;}, get Phase6FX(){return typeof Phase6FX!=='undefined'?Phase6FX:null;}, get Phase8(){return typeof Phase8!=='undefined'?Phase8:null;}, get Phase10(){return typeof Phase10!=='undefined'?Phase10:null;}, get Phase11(){return typeof Phase11!=='undefined'?Phase11:null;}, get Phase12Opt(){return typeof Phase12Opt!=='undefined'?Phase12Opt:null;}, get Tour(){return Tour;}, get WorldMap(){return WorldMap;}, get V3Menu(){return typeof V3Menu!=='undefined'?V3Menu:null;}, startTour, stopTour, tourRun, toggleTourPause, openJourney, beginSkill, stopSkill, startDance, stopDance, startPhoto, endPhoto, openLetter, closeLetter, openInspect, closeInspect, teleport: (x, z, h) => { const _tb = $('toast'); if (_tb) _tb.innerHTML = ''; if (typeof me !== 'undefined' && me) { const yw = h !== undefined ? h : me.heading; me.root.position.set(x, 0, z); me.heading = yw; if (typeof partner !== 'undefined' && partner) { partner.root.position.set(x - Math.sin(yw) * 1.45 + Math.cos(yw) * 0.9, 0, z - Math.cos(yw) * 1.45 - Math.sin(yw) * 0.9); partner.heading = yw; } Cam.yaw = yw; Cam.snap = true; } } };
     document.querySelectorAll('#emote-panel .em-row, #selfie .sf-row').forEach(row => {
         row.addEventListener('wheel', e => {
             if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -18738,7 +18848,7 @@ function setLoad(p, msg) {
 
 // Limit the 3D drawing buffer independently of CSS and full-resolution photo exports.
 function scenePixelRatio(w,h) {
-    const maxRatio = QUALITY==='low' ? 1 : IS_MOBILE ? (QUALITY==='high'?1.5:1.2) : (QUALITY==='high'?2:1.5);
+    const maxRatio = IS_MOBILE ? (QUALITY==='medium'?1.2:1.5) : (QUALITY==='high'?2:1.5); // a weak machine may be as sharp as it can carry: Gauge tries it
     const budget = IS_MOBILE ? 1450000 : 2200000;
     return Math.min(devicePixelRatio || 1, maxRatio, Math.max(1, Math.sqrt(budget/Math.max(1,w*h))));
 }
@@ -18811,6 +18921,44 @@ const Cinema = {
     },
     off() { if (!this.on) return; this.on = false; this.shot.dispose(); this.small.flat().forEach(t => t.dispose()); }
 };
+/* ---------- the machine is tried before the doors open ---------- */
+/* Names of phones say little, so the great hall is really drawn a few times behind the loading picture, coarse and sharp. From the two times
+   follows what one picture costs by itself and what every dot adds, and from that how sharp and how full the palace may be to run evenly. */
+const Gauge = {
+    told: null, dots: null,
+    /** Would a coarser picture be drawn sooner? When the processor is what holds the palace up, it would only be blurred for nothing. */
+    helps(from, to) { return this.dots === null || this.dots * (from * from - to * to) > 1.2; },
+    /** @param a,b [milliseconds, dots] of a coarse and a sharp picture. @returns {level, ratio} for a picture that has to be ready in `budget` ms */
+    plan(a, b, area, min, cap, budget) {
+        const dot = Math.max(1e-9, (b[0] - a[0]) / Math.max(1, b[1] - a[1])), base = Math.max(0, a[0] - dot * a[1]);
+        const level = base < budget * .5 ? 0 : base < budget * .72 ? 1 : base < budget ? 2 : 3;
+        const left = Math.max(budget * .25, budget - base * [1, .82, .7, .6][level]); // what the level takes away is not counted
+        return { level, ratio: Math.min(cap, Math.max(min, Math.sqrt(left / dot / area))) };
+    },
+    run() {
+        let chosen = null; try { chosen = localStorage.getItem('lamour-q'); } catch { }
+        if (window.__NOADAPT || chosen || (!IS_MOBILE && QUALITY === 'high') || PERF.cap <= PERF.min + .04) return;
+        const gl = renderer.getContext(), dot = new Uint8Array(4), hall = camera.clone(), mine = camera, hidden = [], area = innerWidth * innerHeight;
+        hall.position.set(0, 2.2, 9); hall.lookAt(0, 1.6, -6); hall.updateMatrixWorld(true);
+        const draw = ratio => { // [ms, dots]
+            if (renderer.getPixelRatio() !== ratio) { renderer.setPixelRatio(ratio); Cinema.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); }
+            const from = performance.now(); let n = 0;
+            do { Cinema.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); n++; } while (n < 2 || (n < 6 && performance.now() - from < 60));
+            return [(performance.now() - from) / n, area * ratio * ratio];
+        };
+        try {
+            for (const c of zoneChunks) if (c.farOutdoor && c.mesh.visible) { c.mesh.visible = false; hidden.push(c.mesh); }
+            camera = hall; renderer.setPixelRatio(PERF.min); Cinema.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); // everything reaches the machine once
+            const budget = IS_MOBILE ? 24 : 20, first = draw(PERF.min), b = draw(PERF.cap), again = draw(PERF.min), a = first[0] < again[0] ? first : again; // the very first pictures are always slower
+            let p = this.plan(a, b, area, PERF.min, PERF.cap, budget);
+            this.dots = Math.max(0, b[0] - a[0]) / Math.max(.01, PERF.cap ** 2 - PERF.min ** 2);
+            if (p.ratio < Math.min(1.3, PERF.cap) && Cinema.on) { Cinema.off(); p = this.plan(draw(PERF.min), draw(PERF.cap), area, PERF.min, PERF.cap, budget); }
+            Lite.set(p.level); renderer.setPixelRatio(+p.ratio.toFixed(2));
+            this.told = { coarse: +a[0].toFixed(1), sharp: +b[0].toFixed(1), level: p.level, ratio: +p.ratio.toFixed(2), glow: Cinema.on };
+        } catch (e) { console.warn(e); renderer.setPixelRatio(PERF.min); }
+        camera = mine; hidden.forEach(m => { m.visible = true; }); syncRenderScale(_lastRW, _lastRH);
+    }
+};
 function initRenderer() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x120d14);
@@ -18818,8 +18966,12 @@ function initRenderer() {
     camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.35, 650);
     camera.position.set(0, 4, 12);
     renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE && !IS_IGPU && QUALITY === 'high', powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+    if (QUALITY === 'low') { // things painted in the same way are drawn after one another, so all the lamps are not explained anew for each of them
+        const way = o => renderer.properties.get(o.material).currentProgram?.id ?? 0;
+        renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || way(a) - way(b) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
+    }
     PERF.cap = scenePixelRatio(innerWidth,innerHeight);
-    PERF.min = Math.min(PERF.cap, IS_MOBILE ? 1.15 : 1.25);
+    PERF.min = Math.min(PERF.cap, QUALITY === 'low' ? 1 : IS_MOBILE ? 1.15 : 1.25);
     renderer.setPixelRatio(PERF.cap);
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = QUALITY === 'high' && !IS_MOBILE && !IS_IGPU; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -20269,6 +20421,7 @@ async function boot() {
     await nextFrame(); buildInstances(); batchStatics();
     setLoad(76, 'Хоёулаа хувцаслаж байна...'); await nextFrame();
     HIM = buildAvatar('m'); HER = buildAvatar('f'); applyLook();
+    for (const A of [HIM, HER]) for (const part of [A.root, A.bodyMesh, A.head]) part?.traverse(o => { o.userData.couple = true; });
     HIM.root.position.set(-0.32, 0, 8.6); HER.root.position.set(0.3, 0, 8.6);
     HIM.heading = HER.heading = Math.PI; HIM.prevHeading = HER.prevHeading = Math.PI;
     me = HIM; partner = HER;
@@ -20316,6 +20469,7 @@ async function boot() {
         if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
         else renderer.compile(scene, camera);
     } catch (e) { }
+    Gauge.run();
     setLoad(100, 'Бэлэн боллоо');
     requestAnimationFrame(loop);
     // the last lights come on in the picture while the same view starts to live underneath it
@@ -30548,14 +30702,19 @@ function loop(frameTime) {
                 renderer.setPixelRatio(Math.max(PERF.min, pr * .92));
                 PERF.cooldownUntil = now + 2500;
                 syncRenderScale(_lastRW, _lastRH);
+            } else if (IS_MOBILE && avg > 1 / 34 && avg <= 1 / 27 && Lite.level < 2) { // not smooth yet: what is too small to be missed goes before anything stutters
+                PERF.good = 0; Lite.set(Lite.level + 1); Lite.falls++; PERF.cooldownUntil = now + 1200;
             } else if (avg > (IS_MOBILE ? 1 / 27 : 1 / 24)) {
                 PERF.good = 0;
                 document.body.classList.add('low-q');
-                if (pr <= PERF.min + .04 && Cinema.on && ++PERF.short >= 2) { Cinema.off(); PERF.cooldownUntil = now + 2500; }
                 // shortcut: slow frames refresh shadows when the camera moves >0.15m or every 20th frame instead of toggling shadowMap.enabled.
                 if (!PERF.shadowsOff) { PERF.shadowsOff = true; renderer.shadowMap.autoUpdate = false; }
                 const nextPr = Math.max(PERF.min, +(pr * 0.90).toFixed(2));
-                if (pr - nextPr > 0.04) { renderer.setPixelRatio(nextPr); PERF.cooldownUntil = now + 4000; syncRenderScale(_lastRW, _lastRH); }
+                // small far things go first, then the glow; the picture gets coarser only after that
+                if (Lite.level < 2) { Lite.set(Lite.level + 1); Lite.falls++; PERF.cooldownUntil = now + 1200; }
+                else if (Cinema.on) { if (++PERF.short >= 2) Cinema.off(); PERF.cooldownUntil = now + 1200; }
+                else if (pr - nextPr <= 0.04 || !Gauge.helps(pr, nextPr)) { Lite.set(3); PERF.cooldownUntil = now + 4000; }
+                else { renderer.setPixelRatio(nextPr); PERF.cooldownUntil = now + 4000; syncRenderScale(_lastRW, _lastRH); }
             } else if (avg < (IS_MOBILE ? 1 / 38 : 1 / 48)) {
                 PERF.good++;
                 if (PERF.good>=10 && PERF.shadowsOff && !IS_MOBILE && QUALITY==='high') {
@@ -30567,7 +30726,7 @@ function loop(frameTime) {
                     renderer.setPixelRatio(Math.min(PERF.cap, +(pr + 0.10).toFixed(2)));
                     PERF.cooldownUntil = now + 4000;
                     syncRenderScale(_lastRW, _lastRH);
-                }
+                } else if (PERF.good >= 8 && Lite.level && Lite.falls < 3 && avg < 1/50) { PERF.good = 0; Lite.set(Lite.level - 1); PERF.cooldownUntil = now + 4000; }
             } else PERF.good = 0;
         }
         if (PERF.shadowsOff && renderer.shadowMap.enabled && camera) {
@@ -30608,7 +30767,7 @@ function loop(frameTime) {
         fill.intensity = power;
     }
     // The capture pass renders the scene itself. Avoid a second full draw on this frame.
-    if (!Selfie.captureNext || shotRequested || Photo.capture) Cinema.draw(dt);
+    if (!Selfie.captureNext || shotRequested || Photo.capture) { Paint.watch(); Lite.look(shotRequested || Photo.capture ? null : camera); Cinema.draw(dt); Lite.look(null); }
     if (Tour.stage==='embrace' && Tour.age>7.5 && !Tour.pictured) { // the picture on the keepsake card: the two of them, holding each other
         Tour.pictured=true; Tour.picture=document.createElement('canvas');
         const src=renderer.domElement, k=Math.min(1,1700/Math.max(src.width,src.height));
@@ -31706,7 +31865,8 @@ const Phase10 = (() => {
 
 /* ==================== PHASE 12: OPTIMIZATION & ADAPTIVE QUALITY ==================== */
 const Phase12Opt = (() => {
-    const TEX_MAX = QUALITY === 'low' ? 512 : (QUALITY === 'medium' ? 1024 : 2048);
+    const TEX_MAX = QUALITY === 'low' ? (navigator.deviceMemory <= 2 ? 640 : 1024) : // their photographs are what they came for
+        (QUALITY === 'medium' ? 1024 : 2048);
     let frames = 0, lastSampleMs = 0, lowStrikes = 0, lastFps = 60;
 
     function init() {

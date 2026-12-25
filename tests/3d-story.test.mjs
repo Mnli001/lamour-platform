@@ -125,6 +125,7 @@ test('GEMINI-3D-FIX-01: Phase12Opt measures real 10 FPS on 100ms frames and scal
     const ctx = {
       QUALITY: quality,
       IS_MOBILE: false,
+      navigator: { deviceMemory: 4 },
       renderer: { shadowMap: {} },
       PERF: { cap: 1 },
       THREE: { PCFSoftShadowMap: 1, BasicShadowMap: 2 },
@@ -149,9 +150,9 @@ test('GEMINI-3D-FIX-01: Phase12Opt measures real 10 FPS on 100ms frames and scal
   }
   assert.ok(Math.abs(optHigh.getFps() - 10) <= 1, `expected ~10 FPS, got ${optHigh.getFps()}`);
 
-  // 4096x2048 scaling across Low (512), Medium (1024), High (2048) without mutating original image
+  // 4096x2048 scaling across Low (1024), Medium (1024), High (2048) without mutating original image
   const origImg = { naturalWidth: 4096, naturalHeight: 2048 };
-  for (const [q, expW, expH] of [['low', 512, 256], ['medium', 1024, 512], ['high', 2048, 1024]]) {
+  for (const [q, expW, expH] of [['low', 1024, 512], ['medium', 1024, 512], ['high', 2048, 1024]]) {
     const optQ = makeCtx(q);
     const scaled = optQ.scaleImageForTex(origImg);
     assert.equal(scaled.width, expW);
@@ -683,7 +684,7 @@ test('follow camera holds its radius through a reversal while respecting walls',
 test('garden detail has a stable transition band and uses the active camera', () => {
   const near={},far={},mesh={geometry:near,boundingSphere:{radius:2,center:{}}};
   const update=runInNewContext(section('function updateDetailCells(', 'function addSpatialInstances(')+'\nupdateDetailCells',
-    {detailCells:[{mesh,near,far,limit:10}]});
+    {detailCells:[{mesh,near,far,limit:10}],Lite:{near:1}});
   for (const [distance,expected] of [[13,near],[15,far],[13,far],[11,near]]) {
     update({distanceToSquared:()=>distance**2});
     assert.equal(mesh.geometry,expected);
@@ -1171,4 +1172,31 @@ test('a frame whose photograph never came holds their own words, never a sample'
   const long = 'Хамгийн анх хамтдаа Хөвсгөл нуур руу явсан зуны нэг мартагдашгүй өдөр', out = run(long);
   assert.equal(out[1], long); assert.ok(out[2] <= 3);
   assert.deepEqual(run(''), [0, '', 0]); assert.deepEqual(run('Зураг', true), [0, '', 0]);
+});
+
+test('the palace tries the machine first: sharpness goes only when dots cost the time, and never below what is allowed', () => {
+  const Gauge = runInNewContext(section('const Gauge = {', '\n};') + '\n};\nGauge', { window: {} });
+  const area = 360 * 720, at = (base, dot, ratio) => [base + dot * area * ratio * ratio, area * ratio * ratio];
+  const plan = (base, dot) => Gauge.plan(at(base, dot, 1), at(base, dot, 1.5), area, 1, 1.5, 24);
+  assert.deepEqual({ ...plan(5, 1e-6) }, { level: 0, ratio: 1.5 });               // a good phone keeps everything
+  assert.equal(plan(40, 1e-7).ratio, 1.5); assert.equal(plan(40, 1e-7).level, 3); // a slow processor: small things go, the picture stays sharp
+  const chip = plan(4, 4e-5); assert.equal(chip.level, 0); assert.ok(chip.ratio >= 1 && chip.ratio < 1.5); // a weak chip: fewer dots
+  assert.equal(plan(4, 4e-4).ratio, 1);
+  Gauge.dots = .1; assert.equal(Gauge.helps(1.5, 1.35), false);
+  Gauge.dots = 20; assert.equal(Gauge.helps(1.5, 1.35), true);
+  Gauge.dots = null; assert.equal(Gauge.helps(1.5, 1.35), true);
+});
+
+test('on a weak machine a still thing is placed once, and again when it or its holder has moved', () => {
+  const lib = readFileSync(new URL('../public/assets/three.r170.lamour.js', import.meta.url), 'utf8');
+  const context = { QUALITY: 'low', console }; context.window = context.self = context.globalThis = context;
+  runInNewContext(lib + ';globalThis.T = typeof THREE === "undefined" ? globalThis.THREE : THREE;' + '{const THREE = globalThis.T;' + section("if (QUALITY === 'low') {\n    const O = THREE.Object3D.prototype", '/* What a weak machine leaves out') + '}', context);
+  const { Object3D } = context.T, top = new Object3D(), hand = new Object3D(), rose = new Object3D(); top.add(hand); hand.add(rose); rose.position.set(1, 0, 0);
+  const at = () => { top.updateMatrixWorld(); return Array.from(rose.matrixWorld.elements).slice(12, 15).map(v => +v.toFixed(3)); };
+  assert.deepEqual(at(), [1, 0, 0]);
+  hand.position.y = 2; assert.deepEqual(at(), [1, 2, 0]);
+  hand.rotation.z = Math.PI / 2; assert.deepEqual(at(), [0, 3, 0]);
+  hand.remove(rose); hand.position.y = 5; top.updateMatrixWorld(); hand.add(rose); assert.deepEqual(at(), [0, 6, 0]); // put away while its holder went on
+  rose.scale.setScalar(3); at(); assert.equal(+Math.hypot(...Array.from(rose.matrixWorld.elements).slice(0, 3)).toFixed(3), 3);
+  top.attach(rose); assert.deepEqual(at(), [0, 6, 0]);
 });
