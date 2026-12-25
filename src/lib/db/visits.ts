@@ -182,10 +182,12 @@ function summarizeVisits(rows: SiteVisitRow[]): VisitStats {
       dBucket.visitors.add(r.visitor_id);
     }
 
-    let pBucket = pageMap.get(r.path);
+    // every trial museum has an address of its own; together they say how many people looked at theirs
+    const page = r.path.startsWith("/demo/") ? "/demo" : r.path;
+    let pBucket = pageMap.get(page);
     if (!pBucket) {
       pBucket = { views: 0, visitors: new Set() };
-      pageMap.set(r.path, pBucket);
+      pageMap.set(page, pBucket);
     }
     pBucket.views += 1;
     pBucket.visitors.add(r.visitor_id);

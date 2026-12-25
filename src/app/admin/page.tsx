@@ -38,10 +38,13 @@ const TIER_LABELS: Record<string, string> = {
 
 function friendlyPageName(path: string): { title: string; sub?: string } {
   if (path === "/") return { title: "Нүүр хуудас", sub: "/" };
-  if (path === "/create") return { title: "Музей бүтээх хуудас", sub: "/create" };
-  if (path === "/demo") return { title: "Жишээ үзэх (Demo)", sub: "/demo" };
+  if (path === "/try") return { title: "Үнэгүй турших хуудас", sub: "Нэр, зургаа оруулдаг" };
+  if (path === "/demo") return { title: "Өөрийн хийсэн туршилтын музей", sub: "Төлөхөөс өмнө үзэж байгаа" };
+  if (path === "/create") return { title: "Музей бүтээх, засах хуудас", sub: "/create" };
+  if (path === "/naiz") return { title: "Найзуудын өрөө", sub: "/naiz" };
+  if (path === "/renew") return { title: "Хугацаа сунгах хуудас", sub: "/renew" };
   if (path === "/terms") return { title: "Нөхцөл ба нууцлал", sub: "/terms" };
-  if (path.startsWith("/s/")) return { title: `Музей: ${path.slice(3)}`, sub: path };
+  if (path.startsWith("/s/")) return { title: `Бэлэг: ${path.slice(3)}`, sub: path };
   return { title: path };
 }
 
