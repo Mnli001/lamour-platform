@@ -26,7 +26,7 @@ writeFileSync(path.join(data, "db.json"), JSON.stringify({
 }));
 const failed = when => JSON.stringify({ at: at(when), where: "Museum API POST error", msg: 'violates check constraint "museums_draft_check"' }) + "\n";
 const errors = (...whens) => writeFileSync(path.join(data, "errors.log"), whens.map(failed).join(""));
-const { buildTodayReport, buildFullStatsReport, buildStatusReport } = await appModule("src/lib/telegram.ts");
+const { buildTodayReport, buildFullStatsReport, buildStatusReport, buildErrorsReport } = await appModule("src/lib/telegram.ts");
 const report = async () => (await buildTodayReport()).replace(/<\/?\w+>/g, "");
 test.after(() => { test.mock.timers.reset(); rmSync(dir, { recursive: true, force: true }); });
 
@@ -47,6 +47,17 @@ test("/stats and /status tell the same numbers", async () => {
   errors("2026-12-25T12:11:00", "2026-12-25T12:12:00");
   assert.match(await buildFullStatsReport(), /үнэгүй кодоор: 1\)[\s\S]*орхисон захиалга: <b>2</);
   assert.match(await buildStatusReport(), /орхисон захиалга: <b>2<\/b>\n• Өнөөдрийн алдаа: <b>2<\/b> \(сүүлд 12:12 цагт, 8 цагийн өмнө\)/);
+  rmSync(path.join(data, "errors.log"));
+});
+
+test("/errors marks what is over, and only the last time of a trouble is called its last", async () => {
+  errors("2026-12-24T12:00:00", "2026-12-25T12:11:00", "2026-12-25T12:12:00");
+  const over = await buildErrorsReport();
+  assert.doesNotMatch(over, /🔴/); assert.equal(over.split("түүнээс хойш гараагүй").length, 2);
+  assert.match(over, /12:11–12:12 \(8 цагийн өмнө\), түүнээс хойш гараагүй/);
+  errors("2026-12-25T20:50:00");
+  const fresh = await buildErrorsReport();
+  assert.match(fresh, /🔴/); assert.doesNotMatch(fresh, /түүнээс хойш/);
   rmSync(path.join(data, "errors.log"));
 });
 

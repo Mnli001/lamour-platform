@@ -180,8 +180,7 @@ export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн т
     const groups = groupErrors(todayErrs);
     lines.push("", "<b>Өнөөдөр гарсан алдаа:</b>");
     for (const g of groups.slice(0, 3)) {
-      // an old error must not pass for one that is happening now
-      const quiet = Date.now() - Date.parse(g.last) > 3_600_000;
+      const quiet = isOver(g.last);
       lines.push(`${quiet ? "⚪" : WEIGHT_MARK[g.w.weight]} ${escapeHtml(g.w.title)}${timesOf(g.times)}\n   сүүлд <b>${formatUbTime(g.last).slice(11)}</b> цагт (${howLongAgo(g.last)})${quiet ? ", түүнээс хойш гараагүй" : ""}`);
     }
     lines.push(`${groups.length > 3 ? `Бас ${groups.length - 3} төрөл. ` : ""}Дэлгэрэнгүй: /errors`);
@@ -344,6 +343,9 @@ function dayAndHour(first: string, last: string): string {
   return `${month} сарын ${date}, ${hours}`;
 }
 
+/** Nothing of the kind for an hour: it is over, and must not look like one that is happening now. */
+const isOver = (last: string): boolean => Date.now() - Date.parse(last) > 3_600_000;
+
 const timesOf = (n: number) => (n > 1 ? ` · ${n} удаа` : "");
 
 export async function buildErrorsReport(): Promise<string> {
@@ -353,10 +355,14 @@ export async function buildErrorsReport(): Promise<string> {
   }
   const parts = [`<b>🚨 Өмнө гарсан алдаанууд</b>\nХамгийн сүүлийнх нь ${howLongAgo(errs[0].at)} гарсан.`];
   let size = 0;
+  const told = new Set<string>();
   for (const g of groupErrors(errs).slice(0, 10)) {
+    // newest first: the same trouble on an earlier day did come again
+    const again = told.has(g.w.title), quiet = isOver(g.last);
+    told.add(g.w.title);
     const part = [
-      `${WEIGHT_MARK[g.w.weight]} <b>${escapeHtml(g.w.title)}</b>${timesOf(g.times)}`,
-      `🕐 ${dayAndHour(g.first, g.last)} (${howLongAgo(g.last)})`,
+      `${quiet ? "⚪" : WEIGHT_MARK[g.w.weight]} <b>${escapeHtml(g.w.title)}</b>${timesOf(g.times)}`,
+      `🕐 ${dayAndHour(g.first, g.last)} (${howLongAgo(g.last)})${quiet && !again ? ", түүнээс хойш гараагүй" : ""}`,
       `📍 ${escapeHtml(g.w.place)}`,
       `❓ ${escapeHtml(g.w.cause)}`,
     ].join("\n");
