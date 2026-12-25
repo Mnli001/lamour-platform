@@ -96,9 +96,10 @@ export function StudioHeader({
   );
 }
 
-export function NoticeToast({ notice }: { notice: Notice | null }) {
+/** `high`: on a phone the last step keeps the button to pay at the foot, so the notice comes at the top. */
+export function NoticeToast({ notice, high = false }: { notice: Notice | null; high?: boolean }) {
   return (
-    <div aria-live="polite" className="pointer-events-none fixed bottom-24 left-1/2 z-50 w-[min(92vw,30rem)] -translate-x-1/2 lg:bottom-6">
+    <div aria-live="polite" className={`pointer-events-none fixed left-1/2 z-50 w-[min(92vw,30rem)] -translate-x-1/2 lg:bottom-6 ${high ? "max-lg:top-[4.25rem]" : "bottom-24"}`}>
       {notice && (
         <div
           role={notice.kind === "error" ? "alert" : "status"}

@@ -70,6 +70,7 @@ export default function QuickDemoBuilder() {
   const [dateFocus, setDateFocus] = useState(false);
   const [today, setToday] = useState("");
   const [skySize, setSkySize] = useState<number>();
+  const [pairSize, setPairSize] = useState<number>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const himInput = useRef<HTMLInputElement>(null);
   const herInput = useRef<HTMLInputElement>(null);
@@ -80,6 +81,8 @@ export default function QuickDemoBuilder() {
     setToday(new Date().toLocaleDateString("en-CA"));
     // on a phone the names stay between the page's name and the palace flags, on a desktop inside the lit part of the sky
     setSkySize(window.innerWidth < 1024 ? Math.min(64, window.innerWidth * 0.155, window.innerHeight * 0.075) : Math.min(100, window.innerWidth * 0.062));
+    // two names stand on one line, or on two small ones, under the page's name and over the palace
+    if (window.innerWidth < 1024) setPairSize(Math.min(40, window.innerHeight * 0.055));
     const kept = loadTry();
     const chosen = takeHeroChoice();
     const asked = new URLSearchParams(window.location.search).get("tier");
@@ -264,8 +267,8 @@ export default function QuickDemoBuilder() {
         <div className="try-plate">
           <WorldNight tier={draft.tier} glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
         </div>
-        {draft.tier !== "3d" && <div className="try-names names-dusk" aria-hidden="true" />}
-        <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} star={pals} className="try-names" />
+        <div className="try-names names-dusk" data-low={draft.tier === "3d" || undefined} aria-hidden="true" />
+        <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} pairSize={pairSize} star={pals} className="try-names" />
         {dragActive && (
           <p className="absolute inset-x-0 bottom-[12%] hidden text-center font-display text-3xl text-ivory lg:block [text-shadow:0_2px_24px_rgba(10,3,6,0.9)]">
             Энд тавиарай

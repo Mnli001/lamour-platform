@@ -81,11 +81,15 @@ export function TierStep({ draft, setDraft, editToken, isPublished, onNext, onSt
               role="radio"
               aria-checked={selected}
               disabled={isPublished && !selected}
-              onClick={() => setDraft((p) => ({ ...p, tier: tc.id }))}
+              onClick={(e) => {
+                setDraft((p) => ({ ...p, tier: tc.id }));
+                // the chosen one is never left half under the button
+                if (matchMedia("(min-width: 1024px)").matches) e.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" });
+              }}
               className="world-choice"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/hero/world-${tc.id}-card.webp?v=4`} alt="" className={`absolute inset-0 h-full w-full object-cover ${tc.id === "2d" ? "object-[50%_30%]" : "object-[50%_70%]"}`} />
+              <img src={`/hero/world-${tc.id}-card.webp?v=4`} alt="" className={`absolute inset-0 h-full w-full object-cover ${tc.id === "2d" ? "object-[50%_30%]" : "object-[50%_70%]"} ${tc.id === "1d" ? "lg:object-[50%_50%]" : "lg:object-[50%_22%]"}`} />
               <span className="world-dark" />
               <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-gradient-to-t from-[rgba(10,3,6,0.92)] via-[rgba(10,3,6,0.6)] to-transparent px-5 pb-4 pt-16 text-left">
                 <span className="min-w-0">

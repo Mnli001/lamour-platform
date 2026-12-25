@@ -10,7 +10,15 @@ const SILENT = /^\/(s|admin|naiz\/[^/]+)(\/|$)/;
 /** A page for paying has only that on it. The studio and the free demo have bars of their own at the edges, the way to pay among them: they open the window from a menu. */
 const OWN_WAY = /^\/(create|demo|renew)(\/|$)/;
 
+/** Long pages for reading: on a phone the button would lie on the words, so there it is a line at the foot of the page (FeedbackLink). */
+const READING = /^\/(terms)?$/;
+
 export const openFeedback = () => window.dispatchEvent(new Event("lamour-feedback"));
+
+/** The same window from a line of text. */
+export function FeedbackLink({ className = "", onOpen }: { className?: string; onOpen?: () => void }) {
+  return <button type="button" onClick={() => { onOpen?.(); openFeedback(); }} className={`cursor-pointer ${className}`}>Санал хүсэлт</button>;
+}
 
 /** A small button in the corner of every page of the site, and the little window it opens. */
 export default function Feedback() {
@@ -61,8 +69,8 @@ export default function Feedback() {
         onClick={() => setOpen(true)}
         aria-label="Санал хүсэлт бичих"
         data-feedback
-        data-up={path === "/try" || undefined}
-        className={`feedback-spot fixed z-40 flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-gilt/35 bg-wall/85 text-blush backdrop-blur-sm transition-[opacity,color] duration-300 hover:text-gilt-hi lg:px-4 ${shown ? "" : "pointer-events-none invisible opacity-0"}`}
+        data-up={!READING.test(path) || undefined}
+        className={`feedback-spot fixed z-40 flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-gilt/35 bg-wall/85 text-blush backdrop-blur-sm transition-[opacity,color] duration-300 hover:text-gilt-hi lg:px-4 ${READING.test(path) ? "max-lg:hidden" : ""} ${shown ? "" : "pointer-events-none invisible opacity-0"}`}
       >
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 4.5h13v9h-7l-3.6 3v-3H3.5z" /></svg>
         <span className="hidden text-sm lg:inline">Санал хүсэлт</span>

@@ -178,7 +178,7 @@ export function saveDraftToServer(p: Parameters<typeof postDraft>[0]): ReturnTyp
 }
 
 /** Saves the draft to the server. For a paid museum whose tier is unchanged, this also updates the live gift. */
-async function postDraft(p: { draft: MuseumData; editToken: string; phone: string; email: string }): Promise<{ error: string | null; live: boolean }> {
+async function postDraft(p: { draft: MuseumData; editToken: string; phone: string; email: string }): Promise<{ error: string | null; live: boolean; /** saved, but the address belongs to another gift */ taken?: boolean }> {
   try {
     const body = JSON.stringify({ draft: p.draft, editToken: p.editToken, recoveryPhone: p.phone, recoveryEmail: p.email });
     const res = await fetch("/api/museum", {
@@ -191,7 +191,7 @@ async function postDraft(p: { draft: MuseumData; editToken: string; phone: strin
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return { error: null, live: Boolean(data.live) };
-    return { error: data.error || "Хадгалахад алдаа гарлаа.", live: false };
+    return { error: data.error || "Хадгалахад алдаа гарлаа.", live: false, taken: typeof data.suggestion === "string" };
   } catch {
     return { error: "Сүлжээний алдаа. Интернэт холболтоо шалгаарай.", live: false };
   }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
+import { FeedbackLink } from "@/components/Feedback";
 import LamourLogo from "@/components/LamourLogo";
 import { CONTACT_INSTAGRAM, DELETE_AFTER_CLOSED_DAYS, STORAGE_DAYS } from "@/lib/site";
 
@@ -146,6 +147,7 @@ export default function TermsPage() {
           ) : (
             <p>Холбоо барих хаяг удахгүй нэмэгдэнэ.</p>
           )}
+          <FeedbackLink className="inline-flex min-h-11 items-center text-gilt-hi underline lg:hidden" />
         </Section>
       </main>
     </div>

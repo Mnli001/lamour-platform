@@ -169,8 +169,9 @@ export default function StudioEditor({
     if (next === 4 && uploading) {
       notify("ok", "Зарим зураг орж байна. Дуусахаараа өөрөө гарч ирнэ.");
     }
-    // background save on the way to checkout (checkout itself awaits a fresh save); a failure still reaches the user
-    if (next === 5) void saveDraft().then(({ error }) => { if (error) notify("error", error); });
+    // background save on the way to checkout (checkout itself awaits a fresh save); a failure still reaches the user;
+    // that an address is taken is written under the address itself
+    if (next === 5) void saveDraft().then(({ error, taken }) => { if (error && !taken) notify("error", error); });
     setStep(next);
   }
 
@@ -197,7 +198,7 @@ export default function StudioEditor({
         publishDisabled={saving || uploading}
         saving={saving}
       />
-      <NoticeToast notice={notice} />
+      <NoticeToast notice={notice} high={step === 5} />
       {step === 4 && <MobileReviewTabs tab={mobileTab} setTab={setMobileTab} />}
 
       <main className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-x-clip lg:overflow-hidden relative">

@@ -4,6 +4,7 @@ import type { Tier } from "@/lib/schema";
 import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import { starLabel } from "@/lib/star-names.mjs";
+import { FeedbackLink } from "../Feedback";
 import LamourLogo from "../LamourLogo";
 import { SkyNames } from "../NightPalace";
 import { Price, usePromo } from "../Promo";
@@ -125,6 +126,7 @@ export function SiteHeader({ resume, onTry }: { resume: Resume; onTry: () => voi
               {label}
             </a>
           ))}
+          <FeedbackLink onOpen={() => setMenuOpen(false)} className="flex min-h-12 items-center text-ivory/85 hover:text-ivory" />
         </nav>
       )}
     </header>
@@ -214,8 +216,9 @@ export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boole
       <Chapter tier="2d" className="grid items-center lg:grid-cols-12 lg:gap-x-14">
         <World tier="2d" shape="lg:col-span-7" words="lg:col-span-5 lg:mt-0" {...ways} />
       </Chapter>
-      <Chapter tier="1d" className="grid items-center lg:grid-cols-12 lg:gap-x-14">
-        <World tier="1d" shape="lg:col-span-5 lg:col-start-8 lg:row-start-1" words="lg:col-span-5 lg:col-start-2 lg:row-start-1 lg:mt-0" {...ways} />
+      <Chapter tier="1d" className="grid items-center md:grid-cols-12 md:gap-x-10 lg:gap-x-14">
+        {/* the album is a tall picture: across a whole tablet it would be higher than the screen */}
+        <World tier="1d" shape="sm:max-md:w-full sm:max-md:max-w-sm sm:max-md:justify-self-center md:col-span-6 md:col-start-7 md:row-start-1 lg:col-span-5 lg:col-start-8" words="md:col-span-6 md:col-start-1 md:row-start-1 md:!mt-0 lg:col-span-5 lg:col-start-2" {...ways} />
       </Chapter>
 
       <p className="px-5 pb-10 text-center text-[0.9375rem] text-blush">
@@ -251,7 +254,7 @@ export function GiftSection({ him, her, onTry }: { him: string; her: string; onT
         <Air kind="spark" count={18} />
         <GiftCards him={left} her={right} start={typed ? undefined : "2023-02-14"} />
       </Reveal>
-      <p className="relative mx-auto mt-6 max-w-[34rem] text-center text-[0.9375rem] leading-relaxed text-blush lg:mt-9">
+      <p className="relative mx-auto mt-6 max-w-[34rem] text-balance text-center text-[0.9375rem] leading-relaxed text-blush lg:mt-9">
         Та хоёрын нэртэй {CARD_COUNT} загвар. Зарим дээр нь өөрсдийн зургаа тавьж болно.
         <span className="mt-1 block text-sm text-mute">Дээрх QR нь жишээ музейг нээнэ.</span>
       </p>
@@ -383,7 +386,7 @@ export function ClosingSection({ tier, him, her, friends, demoOpen, resume, onTr
 const SiteFooter = memo(function SiteFooter() {
   const link = "inline-flex min-h-11 items-center transition-colors hover:text-ivory";
   return (
-    <footer className="mt-auto px-5 pt-10 pb-16 lg:pb-5 text-sm text-mute sm:px-8">
+    <footer className="mt-auto px-5 pt-10 pb-8 lg:pb-5 text-sm text-mute sm:px-8">
       {/* the corner belongs to the button of Feedback */}
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-x-8 lg:flex-row lg:pr-36 min-[1600px]:pr-0">
         <LamourLogo size="sm" />
@@ -401,6 +404,7 @@ const SiteFooter = memo(function SiteFooter() {
               Instagram
             </a>
           )}
+          <FeedbackLink className={`${link} lg:hidden`} />
         </nav>
         <span>© 2026 L&apos;AMOUR</span>
       </div>

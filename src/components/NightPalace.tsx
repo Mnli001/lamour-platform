@@ -61,11 +61,13 @@ export function WorldNight({ tier, glow, position }: { tier: Tier; glow: number;
  * One line written in stars over the night behind it. Works only while it is on screen.
  * `salute` is what follows when the line is written: two small hearts, one large one, or nothing.
  */
-export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute = "two", star = false, className = "" }: {
+export function SkyNames({ label, active = true, centerY = 0.5, maxSize, pairSize, salute = "two", star = false, className = "" }: {
   label: string;
   active?: boolean;
   centerY?: number;
   maxSize?: number;
+  /** the largest letters when two names are written; read anew at every writing, so the stars never start over */
+  pairSize?: number;
   salute?: "two" | "one" | "none";
   /** two friends: stars go up instead of hearts */
   star?: boolean;
@@ -80,6 +82,8 @@ export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute 
   hearts.current = salute;
   const friends = useRef(star);
   friends.current = star;
+  const largest = useRef<number | undefined>(undefined);
+  largest.current = pairSize && label.includes(" & ") ? pairSize : maxSize;
 
   useEffect(() => {
     const el = canvas.current;
@@ -95,7 +99,7 @@ export function SkyNames({ label, active = true, centerY = 0.5, maxSize, salute 
           font,
           star: () => friends.current,
           centerY,
-          maxSize: maxSize ?? Math.min(130, el.clientWidth * 0.17),
+          get maxSize() { return largest.current ?? Math.min(130, el.clientWidth * 0.17); },
           onFormed: () => {
             const s = el.clientWidth < 640 ? 0.6 : 1;
             if (hearts.current === "one") sky.current?.launch(0.5, centerY * 0.86, { delay: 0.5, scale: s * 1.7 });
@@ -172,8 +176,8 @@ export function NightMessage({ title, text, glow = 0.35, plain = false, children
           <div className="night-dusk absolute inset-0" aria-hidden="true" />
         </>
       )}
-      <div className="relative mx-auto mt-auto w-full max-w-lg px-6 pb-14 pt-24 text-center sm:pb-20">
-        {/* the lit windows behind the words are held back, however tall the words are */}
+      <div className="relative isolate mx-auto mt-auto w-full max-w-lg px-6 pb-14 pt-24 text-center sm:pb-20">
+        {/* the lit windows behind the words are held back, however tall the words are; `isolate` above keeps this over the palace, not behind it */}
         {!plain && <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-gradient-to-b from-transparent via-[rgba(10,3,6,0.7)] via-40% to-[rgba(10,3,6,0.85)]" />}
         <h1 className="font-display text-[2.125rem] font-medium leading-[1.1] text-balance text-ivory [text-shadow:0_2px_30px_rgba(10,3,6,0.9)] sm:text-[2.75rem]">{title}</h1>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-balance text-blush">{text}</p>
