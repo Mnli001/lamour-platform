@@ -3354,7 +3354,7 @@ const Piano = {
     if (v && !this.on) { Music.level = 1; [this.bed, this.air].forEach(g => { if (g) { g.gain.cancelScheduledValues(0); g.gain.value = 1; } }); }
     this.on = !!v;
     if (this.ctx) {
-      if (this.on && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.on && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
       if (this.on) this.ambNext = Math.max(this.ambNext, this.ctx.currentTime + 0.15);
     }
     Music.setOn(this.on);
@@ -3382,8 +3382,10 @@ let soundOff = false, handOff = false; // handOff: the visitor's own hand did it
 function wakeSound() {
   if (soundOff) return;
   if (!Piano.on) Piano.setOn(true);
-  else if (Piano.ctx && Piano.ctx.state === 'suspended') Piano.ctx.resume();
+  else if (Piano.ctx && Piano.ctx.state !== 'running') Piano.ctx.resume().catch(() => {});
 }
+// a phone stops the sound for a call or a locked screen («interrupted» on an iPhone): the next touch brings it back
+addEventListener('pointerup', () => { if (Piano.on && Piano.ctx && Piano.ctx.state !== 'running') wakeSound(); });
 /* The moments every gift shares: the first touch, the letter, the last light, the answer. */
 const STAR_FONT = '"Cormorant Garamond", Georgia, serif';
 const feel = createFeel({

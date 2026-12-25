@@ -4477,7 +4477,7 @@ const Audio = {
         this.init();
         if (!this.ctx) return;
         this.enabled = on;
-        if (on && this.ctx.state === 'suspended') this.ctx.resume();
+        if (on && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
         const now = this.ctx.currentTime;
         this.master.gain.cancelScheduledValues(now);
         this.master.gain.setTargetAtTime(on ? 0.9 : 0.0001, now, 0.25);
@@ -18747,6 +18747,8 @@ function setupUI() {
     $('ph-close').onclick = () => { $('photo-modal').classList.add('hidden'); if (Photo.on) endPhoto(); };
     ['mp-modal', 'set-modal', 'photo-modal'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id) { $(id).classList.add('hidden'); if (id === 'photo-modal' && Photo.on) endPhoto(); } }));
     setupMP();
+    // a phone stops the sound for a call or a locked screen («interrupted» on an iPhone): the next touch brings it back
+    addEventListener('pointerup', () => { if (Audio.enabled && Audio.ctx && Audio.ctx.state !== 'running') Audio.ctx.resume().catch(() => {}); });
     document.addEventListener('visibilitychange', () => {
         Quiet.set(document.hidden);
         if (document.hidden) {
@@ -31086,12 +31088,13 @@ const Phase8 = (() => {
             },
             () => { state.snowBoostT = 14; showRandBar('Зөөлөн цас улам ширүүсч, үлгэрийн шөнө боллоо.', null, null); },
             () => {
-                showRandBar(tongue('Хайрт чинь чамд улаан сарнай бэлэглэхийг хүсэж байна.'), 'Хүлээж авах', () => {
+                // with two phones the other one is a real person: nothing is said in their name, it is the reader who may invite
+                showRandBar(tongue(MP.open ? 'Сарнай бэлэглэх мөчид хайртаа урих уу?' : 'Хайрт чинь чамд улаан сарнай бэлэглэхийг хүсэж байна.'), MP.open ? 'Урих' : 'Хүлээж авах', () => {
                     if (typeof RomSys !== 'undefined') RomSys.request('rose');
                 });
             },
             () => {
-                showRandBar(tongue('Хайрт чинь чамайг романтик бүжигт урьж байна.'), 'Хамт бүжиглэх', () => {
+                showRandBar(tongue(MP.open ? 'Хайртаа бүжигт урих уу?' : 'Хайрт чинь чамайг романтик бүжигт урьж байна.'), MP.open ? 'Урих' : 'Хамт бүжиглэх', () => {
                     if (typeof RomSys !== 'undefined') RomSys.request('dance');
                 });
             },

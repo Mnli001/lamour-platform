@@ -2533,7 +2533,7 @@ const Audio = {
         this.init();
         if (!this.ctx) return;
         this.enabled = on;
-        if (on && this.ctx.state === 'suspended') this.ctx.resume();
+        if (on && this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
         const now = this.ctx.currentTime;
         this.master.gain.cancelScheduledValues(now);
         this.master.gain.setTargetAtTime(on ? 0.9 : 0.0001, now, 0.25);
@@ -7109,7 +7109,8 @@ function setupUI() {
     $('w-free').onclick = walkAlone; $('w-sound').onclick = walkSound;
     ['w-words', 'w-film', 'w-song', 'w-next'].forEach(id => $(id).classList.add('w-fade', 'w-off')); document.querySelector('.w-shade').classList.add('w-fade', 'w-off');
     // the demo opens by itself and has no touch to wake the sound with: the first one does it
-    addEventListener('pointerup', () => { if (Audio.ready && Audio.ctx.state === 'suspended') feel.unlock(); });
+    // and so does the first one after a call or a locked screen: a phone stops the sound then («interrupted» on an iPhone)
+    addEventListener('pointerup', () => { if (Audio.ready && Audio.ctx.state !== 'running') wakeSound(); });
     $('prompt-btn').onclick = () => doInteract(curInter);
     $('btn-action').onclick = () => { if (Insp.on) closeInspect(); else if (Letter.on) leaveLetter(); else doInteract(curInter); };
     const _stopDance2d = $('btn-dance-stop');
@@ -9139,15 +9140,16 @@ const Night = (() => {
 
 /* ---------- the shared moments, given this museum's piano and its music ---------- */
 const ownSong = () => Jukebox2D.playing || Boolean(Music.mine && Music.el && !Music.el.paused);
+function wakeSound() { // inside the lifting finger; a sound the visitor has switched off stays off
+    if (!soundWanted) return;
+    Audio.init();
+    if (!Audio.enabled || Audio.ctx && Audio.ctx.state !== 'running' || (Hush.level && !Music.ducked && !Music.fallback && Music.el?.paused)) setSound(true);
+}
 const feel = createFeel({
     calm: CALM, serif: '"Cormorant Garamond", Georgia, serif', pals, busy: ownSong,
     palace: '/hero/tree-tall-lit.webp?v=1', hint: 'Модыг нь чи цэцэглүүлээрэй.', touch: 'Модыг цэцэглүүлэх',
     audio: () => Audio.ready && Audio.enabled ? { ctx: Audio.ctx, out: Audio.music, gain: 0.7, shift: Music.fallback || !Music.el || Music.el.paused ? -2 : [1, 0, 2][Music.i], note: (m, when, dur, vel) => Audio.piano(m, when, dur, vel, Audio.music) } : null,
-    unlock() { // inside the lifting finger; a sound the visitor has switched off stays off
-        if (!soundWanted) return;
-        Audio.init();
-        if (!Audio.enabled || Audio.ctx?.state === 'suspended' || (Hush.level && !Music.ducked && !Music.fallback && Music.el?.paused)) setSound(true);
-    },
+    unlock: wakeSound,
     hush: (level, ms) => Hush.set(level, ms)
 });
 

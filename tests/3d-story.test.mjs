@@ -1206,3 +1206,12 @@ test('a gift offers its surprises to whoever walks on their own', () => {
     for (const part of [css, show]) assert.doesNotMatch(part, /gift/, 'a rose or a dance is never offered in silence');
     assert.match(show, /Tour\.on \|\| Insp\.on \|\| Letter\.on/, 'and never over the story, a photo or the letter');
 });
+
+test('while two phones are together no surprise speaks for the other person', () => {
+    const events = html.slice(html.indexOf('function triggerRandomEvent('), html.indexOf('function activateReward('));
+    const said = [...events.matchAll(/showRandBar\(tongue\(MP\.open \? '([^']+)' : '([^']+)'\), MP\.open \? 'Урих'/g)];
+    assert.equal(said.length, 2);
+    for (const [, together, alone] of said) { assert.match(together, /урих уу\?$/); assert.doesNotMatch(together, /[Хх]айрт чинь/); assert.match(alone, /^Хайрт чинь/); }
+    assert.equal(events.match(/Хайрт чинь/g).length, 2, 'nobody else is quoted');
+    for (const [, together] of said) assert.doesNotMatch(palWords(together), /хайрт/i, 'friends are called friends');
+});
