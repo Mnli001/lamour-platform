@@ -29,6 +29,8 @@ const AWAY_MS = 8_000;
 const GAME_HOLD_MS = 40_000;
 /** In a full room the seat of somebody gone this long is given to whoever stands at the door. */
 const SEAT_GIVE_MS = 10_000;
+/** ...or this long, when the page is only behind another one and its line still holds */
+const HIDDEN_GIVE_MS = 60_000;
 /** The photographs of an empty room wait this long for somebody to come back. */
 const EMPTY_ROOM_MS = 10 * 60_000;
 /** A room where nobody walks, waves or writes for this long is closed. */
@@ -78,6 +80,8 @@ interface Seat {
   moved: boolean;
   /** null while the page is away and its seat is being kept */
   line: { send: (chunk: string) => void; close: () => void } | null;
+  /** the page said that it is behind another app; its line may still look open */
+  hidden: boolean;
   /** since when the page is away */
   gone: number;
   /** the others know about it */
@@ -237,14 +241,31 @@ function gameTime(room: Room, now: number) {
   tell(room, event("game", gameState(game)));
 }
 
+const looking = (s: Seat) => Boolean(s.line && !s.hidden);
+
+/** the free minutes run from the moment two friends are really there */
+function startTrial(room: Room, now: number) {
+  if (!room.free || room.ends || room.seats.filter((s) => s.who && looking(s)).length < 2) return;
+  room.ends = now + FREE_ROOM_MS;
+  tell(room, event("trial", trialLeft(room)));
+}
+
+/** a seat is taken from a page whose line may still be open: it hears why */
+function sendOff(room: Room, seat: Seat, why: string) {
+  const line = seat.line;
+  leave(room, seat);
+  line?.send(event("err", { type: why }));
+  line?.close();
+}
+
 const apart = (a: Seat, b: Seat) => (a.at && b.at ? Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) : Infinity);
 
 /** Those whose page is away: first the others hear of it, then the game goes on, at last the seat is free. */
 function lookAway(room: Room, now: number) {
   for (const s of [...room.seats]) {
-    if (s.line) continue;
+    if (looking(s)) continue;
     const gone = now - s.gone;
-    if (gone > SEAT_HOLD_MS) { leave(room, s); continue; }
+    if (gone > SEAT_HOLD_MS) { sendOff(room, s, "asleep"); continue; }
     if (gone > AWAY_MS && s.who && !s.away) { s.away = true; tell(room, event("away", { n: s.n, away: true })); }
     if (gone > GAME_HOLD_MS) quitGame(room, s);
   }
@@ -252,7 +273,7 @@ function lookAway(room: Room, now: number) {
 
 /** the seat a full room can give to whoever stands at the door */
 const spare = (room: Room, now: number) =>
-  room.seats.filter((s) => !s.line && (!s.who || now - s.gone > SEAT_GIVE_MS)).sort((a, b) => Number(!!a.who) - Number(!!b.who) || a.gone - b.gone).at(0);
+  room.seats.filter((s) => (s.line ? s.hidden && now - s.gone > HIDDEN_GIVE_MS : !s.who || now - s.gone > SEAT_GIVE_MS)).sort((a, b) => Number(!!a.who) - Number(!!b.who) || a.gone - b.gone).at(0);
 
 function prune(now = Date.now()) {
   for (const [code, at] of trialsOver) if (now - at > TRIAL_OVER_MS) trialsOver.delete(code);
@@ -325,10 +346,10 @@ export async function GET(req: Request) {
     if (room.seats.length >= SEATS) {
       const away = spare(room, now);
       if (!away) return refusal("room-full");
-      leave(room, away);
+      sendOff(room, away, "room-full");
     }
     const n = [1, 2, 3, 4, 5].find((k) => !room.seats.some((s) => s.n === k))!;
-    seat = { n, cid, who: null, at: null, moved: false, line: null, gone: now, away: false, second: 0, sent: 0 };
+    seat = { n, cid, who: null, at: null, moved: false, line: null, hidden: false, gone: now, away: false, second: 0, sent: 0 };
     room.seats.push(seat);
   }
   const here = room, mine = seat;
@@ -346,7 +367,7 @@ export async function GET(req: Request) {
         closed = true;
         clearInterval(ping);
         try { controller.close(); } catch {}
-        if (mine.line === line) { mine.line = null; mine.gone = Date.now(); here.touchedAt = Date.now(); }
+        if (mine.line === line) { mine.line = null; if (!mine.hidden) mine.gone = Date.now(); here.touchedAt = Date.now(); }
       };
       const send = (text: string) => {
         if (closed) return;
@@ -356,6 +377,7 @@ export async function GET(req: Request) {
       line = { send, close };
       const before = mine.line;
       mine.line = line;
+      mine.hidden = false;
       before?.send(event("moved", {})); // the same page opened twice: the older one stops instead of taking the seat back
       before?.close();
       if (mine.away) { mine.away = false; tell(here, event("away", { n: mine.n, away: false }), mine); }
@@ -417,16 +439,22 @@ export async function POST(req: Request) {
     seat.who = who;
     room.activeAt = now;
     tell(room, event("who", present(seat)), seat);
-    if (room.free && !room.ends && room.seats.filter((s) => s.who && s.line).length > 1) {
-      room.ends = now + FREE_ROOM_MS;
-      tell(room, event("trial", trialLeft(room)));
-    }
+    startTrial(room, now);
     const game = room.game;
     if (game && game.id !== "year" && !game.in.includes(seat.n)) { // whoever comes in the middle plays along: with snow, on a sled, with a vote, or helping to seek
       game.in.push(seat.n);
       game.score[seat.n] ??= 0;
       if (game.id === "hide") game.seek.push(seat.n);
       tell(room, event("game", gameState(game)));
+    }
+    return Response.json({ ok: true });
+  }
+  if (m.t === "hide" || m.t === "show") {
+    if (m.t === "hide" && looking(seat)) { seat.hidden = true; seat.gone = now; }
+    if (m.t === "show") {
+      seat.hidden = false;
+      if (seat.away && seat.line) { seat.away = false; tell(room, event("away", { n: seat.n, away: false }), seat); }
+      startTrial(room, now);
     }
     return Response.json({ ok: true });
   }

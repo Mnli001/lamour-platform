@@ -19557,7 +19557,7 @@ const Party = {
             for (const p of [...this.wall]) if (!kept.has(p.id)) this.takeDown(p.id);
             for (const p of d.photos) this.hang(p.id);
             PartyGame.news(d.game);
-            if (this.stage === 'in') { this.send({ t: 'who', ...this.who }); this.sent = ''; } // the line was away for a while
+            if (this.stage === 'in') { this.send({ t: 'who', ...this.who }).then(() => { if (document.hidden) this.beacon('hide'); }); this.sent = ''; } // the line was away for a while
             this.paint();
         });
         on('who', p => this.meet(p)); on('trial', d => { this.until(d.left); this.paint(); });
@@ -19569,7 +19569,7 @@ const Party = {
         on('photo', d => { this.hang(d.id); if (d.n !== this.n) this.tell(`${this.people.get(d.n)?.who.name || 'Найз'} ханан дээр зураг өлгөлөө`); });
         on('photo-x', d => this.takeDown(d.id));
         on('moved', () => this.close('Энэ өрөө өөр цонхонд нээгдсэн байна.', 'Энд үргэлжлүүлэх'));
-        on('err', d => d.type === 'trial-over' ? this.trialOver() : this.close({ 'room-full': 'Өрөөнд аль хэдийн 5 хүн байна. Энэ цонхоо нээлттэй үлдээгээрэй: нэг нь гармагц та өөрөө орно.', busy: 'Яг одоо өрөө олон нээлттэй байна. Хэдэн минутын дараа дахин оролдоорой.', 'too-many': 'Хэт олон удаа орох гэж оролдлоо. Хэдэн минут хүлээгээрэй.' }[d.type] || 'Өрөөнд холбогдож чадсангүй.', 'Дахин оролдох', d.type === 'room-full'));
+        on('err', d => d.type === 'trial-over' ? this.trialOver() : d.type === 'asleep' ? (es.close(), this.es = null, this.lost = true, this.paint()) : this.close({ 'room-full': 'Өрөөнд аль хэдийн 5 хүн байна. Энэ цонхоо нээлттэй үлдээгээрэй: нэг нь гармагц та өөрөө орно.', busy: 'Яг одоо өрөө олон нээлттэй байна. Хэдэн минутын дараа дахин оролдоорой.', 'too-many': 'Хэт олон удаа орох гэж оролдлоо. Хэдэн минут хүлээгээрэй.' }[d.type] || 'Өрөөнд холбогдож чадсангүй.', 'Дахин оролдох', d.type === 'room-full'));
         es.onopen = () => { this.heard = performance.now(); };
         es.onmessage = e => { if (this.es !== es) return; this.heard = performance.now(); try { for (const [n, x, z, h, s] of JSON.parse(e.data)) { const p = this.people.get(n); if (p) p.at = { x, z, h, s }; } } catch { } };
         es.onerror = () => {
@@ -19583,6 +19583,8 @@ const Party = {
         if (this.stage === 'in' && this.ends) { this.paint(); if (!this.warned && this.ends - performance.now() < 60000) { this.warned = true; this.tell('Үнэгүй хугацаа 1 минутын дараа дуусна', 5200); } }
         if (this.es && performance.now() - this.heard > 34000) { this.lost = true; this.paint(); this.connect(); }
     },
+    /** a word that still leaves while the page is going away */
+    beacon(t) { try { navigator.sendBeacon('/api/room', new Blob([JSON.stringify({ room: ROOM_CODE, cid: this.cid, msg: { t } })], { type: 'application/json' })); } catch { } },
     async send(msg) {
         try {
             const r = await fetch('/api/room', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: ROOM_CODE, cid: this.cid, msg }), signal: AbortSignal.timeout?.(msg.t === 'photo' ? 40000 : 8000) });
@@ -19999,10 +20001,14 @@ const Party = {
         };
         card.append(name, rows, go); card.onsubmit = e => { e.preventDefault(); this.enter(name.value.trim(), go); };
         this.root.append(card); draw(); this.connect(); this.paint(); Cam.snap = true;
-        addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/room', new Blob([JSON.stringify({ room: ROOM_CODE, cid: this.cid, msg: { t: 'bye' } })], { type: 'application/json' })); } catch { } });
+        addEventListener('pagehide', () => this.beacon('bye'));
         addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
         renderer.domElement.addEventListener('pointerdown', () => { if (this.stage !== 'in') return; if (this._sheet) this.closeSheet(); if (!this.chat.hidden && !this.chat.firstChild.value) { this.chat.hidden = true; this.chat.firstChild.blur(); } }, true); // a touch beside the card closes it
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) this.listen(); });
+        // a phone in another app often keeps a line that looks open: the others would wave at nobody
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) return void this.beacon('hide');
+            if (!this.es && this.stage === 'in') this.connect(); else { if (this.es) this.send({ t: 'show' }); this.listen(); }
+        });
         setInterval(() => this.listen(), 4000);
     },
     /** the chosen one steps forward, the other half of the couple waits far away */
@@ -20014,7 +20020,10 @@ const Party = {
     async enter(name, go) {
         if (!name || this.stage !== 'join') return;
         beginSound(); go.disabled = true; go.textContent = 'Орж байна…'; this.who.name = name;
-        const r = await this.send({ t: 'who', ...this.who });
+        for (let i = 0; !this.n && i < 40 && this.stage === 'join'; i++) await sleep(200); // on a slow line the room has not given the seat yet
+        let r = await this.send({ t: 'who', ...this.who });
+        // the site was changing to a new version, or the seat was given up: take one again before saying that it failed
+        for (let i = 0; i < 3 && r === 'not-connected' && this.stage === 'join'; i++) { this.connect(); await sleep(1500 + i * 1500); r = await this.send({ t: 'who', ...this.who }); }
         if (this.stage !== 'join') return;
         if (r !== 'ok') { go.disabled = false; go.textContent = 'Өрөөнд орох'; this.hint.textContent = 'Холбогдож чадсангүй. Дахин дараарай.'; return; }
         try { localStorage.setItem('lamour-room-me', JSON.stringify(this.who)); } catch { }

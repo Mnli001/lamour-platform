@@ -109,6 +109,32 @@ test("a full room gives the seat of a closed phone to whoever comes; the same fr
   assert.equal(rooms.get("AAAABBBB").seats.length, 4);
 });
 
+test("a page behind another app is away although its line looks open, and it comes back with a word", async t => {
+  const now = Date.now(); t.mock.timers.enable({ apis: ["Date"], now });
+  const a = await friend("AAAABBBB", 1); assert.equal(await say(a, { t: "hide" }), 200);
+  const b = await friend("AAAABBBB", 2);
+  assert.deepEqual(b.all("trial"), [], "nobody to play with yet"); assert.deepEqual(b.all("away"), []);
+  t.mock.timers.setTime(now + 9_000); await wait(260);
+  assert.deepEqual(b.all("away"), [{ n: 1, away: true }]);
+  await say(a, { t: "show" });
+  assert.deepEqual(b.all("away").at(-1), { n: 1, away: false }); assert.equal(b.all("trial").length, 1);
+  rooms.get("AAAABBBB").ends = 0; rooms.get("AAAABBBB").free = false;
+  await say(a, { t: "hide" });
+  t.mock.timers.setTime(now + 9_000 + 4 * 60_000 + 1_000); await wait(260);
+  assert.equal(a.err, "asleep"); assert.deepEqual(b.all("left"), [{ n: 1 }]);
+  assert.equal((await connect("AAAABBBB", a.cid)).err, null, "and may come back");
+});
+
+test("a full room: a page only behind another one keeps its seat a minute, then hears that it was given on", async t => {
+  const now = Date.now(); t.mock.timers.enable({ apis: ["Date"], now });
+  const all = []; for (let i = 1; i <= 5; i++) all.push(await friend("AAAABBBB", i));
+  await say(all[2], { t: "hide" });
+  t.mock.timers.setTime(now + 30_000);
+  assert.equal((await connect("AAAABBBB", "friendnumber6")).err, "room-full");
+  t.mock.timers.setTime(now + 61_000);
+  assert.equal((await connect("AAAABBBB", "friendnumber7")).ready.n, 3); assert.equal(all[2].err, "room-full");
+});
+
 test("names and words are one clean line; looks and gestures come from the lists", async () => {
   const a = await friend("AAAABBBB", 1), b = await connect("AAAABBBB", "friendnumber2");
   assert.equal(await say(b, { t: "chat", text: "эхлээд нэр" }), 400);
