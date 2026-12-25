@@ -1,7 +1,7 @@
 // An error reaches the owner in plain words: where, who was hurt, why, what to do. Nothing personal goes with it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { appModule, cleanEnv, ROOT } from "./helpers/app-modules.mjs";
@@ -85,4 +85,33 @@ test("a line written before this still reads, and marks in a message cannot brea
   assert.match(sent[0], /Бэлгийн хуудас нээгдсэнгүй/);
   assert.match(sent[0], /&lt;b&gt;oops &amp; co/);
   assert.equal(errorWords("Museum API GET error:", "x", undefined).title, "Бэлэг нээгдсэнгүй");
+});
+
+test("/errors: the same trouble is one line a day, with Ulaanbaatar's hour and how long ago it was", async t => {
+  // half past twelve on 25 December in Ulaanbaatar
+  t.mock.method(Date, "now", () => Date.parse("2026-12-25T04:30:00Z"));
+  const RealDate = Date;
+  t.mock.method(globalThis, "Date", class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now()])); } });
+  const refused = 'new row for relation "museums" violates check constraint "museums_draft_check"';
+  const line = (at, where, msg) => JSON.stringify({ at, where, msg });
+  mkdirSync(path.join(dir, ".lamour-data"), { recursive: true });
+  const log = path.join(dir, ".lamour-data", "errors.log");
+  writeFileSync(log, [
+    line("2026-12-10T11:49:00Z", "Upload route error:", "x"),
+    ...[1, 2, 3].map(() => line("2026-12-19T14:21:00Z", "Museum API POST error:", refused)),
+    line("2026-12-24T15:50:00Z", "Feedback failed:", "x"), // ten to midnight of the 24th there
+    line("2026-12-25T04:11:05Z", "Museum API POST error:", refused),
+    line("2026-12-25T04:11:40Z", "Museum API POST error:", refused),
+    line("2026-12-25T04:12:10Z", "Museum API POST error:", refused),
+  ].join("\n") + "\n");
+  const text = await tg.buildErrorsReport();
+  assert.match(text, /Хамгийн сүүлийнх нь 17 минутын өмнө/);
+  assert.match(text, /Бэлэг хадгалагдсангүй<\/b> · 3 удаа\n🕐 Өнөөдөр 12:11–12:12 \(17 минутын өмнө\)/);
+  assert.match(text, /🕐 Өчигдөр 23:50 \(12 цагийн өмнө\)/);
+  assert.match(text, /🕐 12 сарын 19, 22:21 \(5 өдрийн өмнө\)/);
+  assert.equal(text.match(/🕐/g).length, 4);
+  if (process.env.SHOW) console.log(text);
+
+  writeFileSync(log, Array.from({ length: 300 }, (_, i) => line(new RealDate(Date.now() - (300 - i) * 90_000_000).toISOString(), "Museum API POST error:", refused)).join("\n") + "\n");
+  assert.ok((await tg.buildErrorsReport()).length < 4000, "Telegram takes 4096 characters");
 });

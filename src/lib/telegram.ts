@@ -1,5 +1,5 @@
 import { getDetailedSalesStats, ubDateKey, type TierBreakdown } from "./db/admin";
-import { errorWords, type ErrorAbout } from "./error-words";
+import { errorWords, type ErrorAbout, type ErrorWords } from "./error-words";
 import { diskSpace, recentErrors } from "./ops";
 import { recentFeedback, wishOf, type Feedback } from "./feedback";
 import type { Tier } from "./schema";
@@ -171,9 +171,8 @@ export async function buildTodayReport(title = "📊 L'AMOUR — Өдрийн т
 
   if (todayErrs.length > 0) {
     lines.push("", "<b>🚨 Өнөөдрийн сүүлийн алдаанууд:</b>");
-    for (const e of todayErrs.slice(0, 3)) {
-      const w = errorWords(e.where, e.msg, e.about);
-      lines.push(`${WEIGHT_MARK[w.weight]} <code>${formatUbTime(e.at).slice(11)}</code> ${escapeHtml(w.title)}`);
+    for (const g of groupErrors(todayErrs).slice(0, 3)) {
+      lines.push(`${WEIGHT_MARK[g.w.weight]} <code>${formatUbTime(g.last).slice(11)}</code> ${escapeHtml(g.w.title)}${timesOf(g.times)}`);
     }
   }
   return lines.join("\n");
@@ -214,17 +213,62 @@ export async function buildRecentOrdersReport(): Promise<string> {
   return lines.join("\n");
 }
 
+type Told = Awaited<ReturnType<typeof recentErrors>>[number];
+
+/** The same trouble on the same day is one line, however many times it came. Newest first, as recentErrors gives them. */
+function groupErrors(errs: Told[]): { w: ErrorWords; first: string; last: string; times: number }[] {
+  const groups = new Map<string, { w: ErrorWords; first: string; last: string; times: number }>();
+  for (const e of errs) {
+    const w = errorWords(e.where, e.msg, e.about);
+    const key = [ubDateKey(e.at), w.title, w.place, w.cause].join("|");
+    const g = groups.get(key);
+    if (g) {
+      g.first = e.at;
+      g.times++;
+    } else groups.set(key, { w, first: e.at, last: e.at, times: 1 });
+  }
+  return [...groups.values()];
+}
+
+/** "18 минутын өмнө": an old error must not pass for one that is happening now. */
+function howLongAgo(iso: string, now = Date.now()): string {
+  const min = Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
+  if (min < 1) return "дөнгөж сая";
+  if (min < 60) return `${min} минутын өмнө`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)} цагийн өмнө`;
+  return `${Math.floor(min / (24 * 60))} өдрийн өмнө`;
+}
+
+/** "Өнөөдөр 12:11–12:12", "12 сарын 19, 22:21" */
+function dayAndHour(first: string, last: string): string {
+  const day = ubDateKey(last), at = formatUbTime(last).slice(11), from = formatUbTime(first).slice(11);
+  const hours = from === at ? at : `${from}–${at}`;
+  if (day === ubDateKey(new Date().toISOString())) return `Өнөөдөр ${hours}`;
+  if (day === ubDateKey(new Date(Date.now() - 86_400_000).toISOString())) return `Өчигдөр ${hours}`;
+  const [, month, date] = day.split("-").map(Number);
+  return `${month} сарын ${date}, ${hours}`;
+}
+
+const timesOf = (n: number) => (n > 1 ? ` · ${n} удаа` : "");
+
 export async function buildErrorsReport(): Promise<string> {
-  const errs = await recentErrors(10);
+  const errs = await recentErrors(300);
   if (errs.length === 0) {
     return "<b>✅ Алдааны лог цэвэр байна</b>\nСүүлийн үед бүртгэгдсэн алдаа алга.";
   }
-  const lines = [`<b>🚨 Сүүлийн ${errs.length} алдаа</b>`, ""];
-  for (const e of errs) {
-    const w = errorWords(e.where, e.msg, e.about);
-    lines.push(`${WEIGHT_MARK[w.weight]} <code>${formatUbTime(e.at)}</code> <b>${escapeHtml(w.title)}</b>\n${escapeHtml(w.place)}\n${escapeHtml(w.cause)}\n`);
+  const parts = [`<b>🚨 Өмнө гарсан алдаанууд</b>\nХамгийн сүүлийнх нь ${howLongAgo(errs[0].at)} гарсан.`];
+  let size = 0;
+  for (const g of groupErrors(errs).slice(0, 10)) {
+    const part = [
+      `${WEIGHT_MARK[g.w.weight]} <b>${escapeHtml(g.w.title)}</b>${timesOf(g.times)}`,
+      `🕐 ${dayAndHour(g.first, g.last)} (${howLongAgo(g.last)})`,
+      `📍 ${escapeHtml(g.w.place)}`,
+      `❓ ${escapeHtml(g.w.cause)}`,
+    ].join("\n");
+    if ((size += part.length) > 3500) break; // a message cut in the middle of a tag is refused
+    parts.push(part);
   }
-  return lines.join("\n");
+  return parts.join("\n\n");
 }
 
 export async function buildStatusReport(): Promise<string> {
@@ -263,7 +307,7 @@ export function buildHelpReport(): string {
     `/stats — Бүх цаг үеийн нийт орлого ба задаргаа`,
     `/recent — Сүүлийн 10 худалдан авалт`,
     `/feedback — Сүүлийн 10 санал, хүсэлт`,
-    `/errors — Сүүлийн 10 серверийн алдаа`,
+    `/errors — Өмнө гарсан алдаанууд, хэдэн удаа, хэзээ`,
     `/status — Сервер, DB, R2, Wire.mn, дискний төлөв`,
     `/help — Энэ тусламжийн цэс`,
   ].join("\n");
