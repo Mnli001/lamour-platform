@@ -81,12 +81,13 @@ export function SiteHeader({ resume, onTry }: { resume: Resume; onTry: () => voi
         away && !menuOpen ? "-translate-y-full" : ""
       } ${atTop && !menuOpen ? "" : "bg-wall/92"}`}
     >
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:h-[4.25rem]">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 max-[359px]:gap-2 max-[359px]:px-4 sm:px-8 lg:h-[4.25rem]">
         <a href="#top" aria-label="L'AMOUR нүүр хуудас" className="inline-flex min-h-11 shrink-0 items-center">
           <LamourLogo size="md" withSubtitle hideSubtitleOnMobile />
         </a>
 
-        <nav aria-label="Үндсэн цэс" className="hidden items-center gap-4 whitespace-nowrap text-[0.9375rem] text-blush md:flex lg:gap-9">
+        {/* on a tablet held upright the links do not fit beside the name and the button: they wait in the menu */}
+        <nav aria-label="Үндсэн цэс" className="hidden items-center gap-9 whitespace-nowrap text-[0.9375rem] text-blush lg:flex">
           {NAV.map(([href, label]) => (
             <a key={href} href={href} className="inline-flex min-h-11 items-center transition-colors hover:text-ivory">
               {label}
@@ -94,12 +95,12 @@ export function SiteHeader({ resume, onTry }: { resume: Resume; onTry: () => voi
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-[359px]:gap-1">
           <Link
             href={resume ? "/create" : "/try"}
             onClick={() => onTry()}
             inert={!alone}
-            className={`btn btn-gilt min-h-11 whitespace-nowrap px-4 text-sm sm:px-5 ${alone ? "" : "opacity-0"}`}
+            className={`btn btn-gilt min-h-11 whitespace-nowrap px-4 text-sm max-[359px]:px-3 max-[359px]:text-[0.8125rem] sm:px-5 ${alone ? "" : "opacity-0"}`}
           >
             {resume ? "Үргэлжлүүлэх" : "Үнэгүй турших"}
           </Link>
@@ -109,7 +110,7 @@ export function SiteHeader({ resume, onTry }: { resume: Resume; onTry: () => voi
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label="Цэс"
-            className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center text-ivory/85 hover:text-ivory md:hidden"
+            className="-mr-2 flex h-11 w-11 cursor-pointer items-center justify-center text-ivory/85 hover:text-ivory lg:hidden"
           >
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
               <path d={menuOpen ? "M5 5L17 17M17 5L5 17" : "M3 7H19M3 15H19"} stroke="currentColor" strokeWidth="1.5" />
@@ -118,7 +119,7 @@ export function SiteHeader({ resume, onTry }: { resume: Resume; onTry: () => voi
         </div>
       </div>
       {menuOpen && (
-        <nav id="mobile-menu" aria-label="Гар утасны цэс" className="absolute inset-x-0 top-full flex flex-col bg-wall/92 px-6 pb-5 text-[1.0625rem] md:hidden">
+        <nav id="mobile-menu" aria-label="Гар утасны цэс" className="absolute inset-x-0 top-full flex flex-col bg-wall/92 px-6 pb-5 text-[1.0625rem] sm:px-8 lg:hidden">
           {NAV.map(([href, label]) => (
             <a key={href} href={href} onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center text-ivory/85 hover:text-ivory">
               {label}
