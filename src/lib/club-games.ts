@@ -24,9 +24,20 @@ export const CLUB_OUT: readonly string[] = ["fall", "color", "repeat", "chairs",
 export const CLUB_READY_MS = 6_500;
 /** no game may hold the evening longer than this, whatever happens in it */
 export const CLUB_LIMIT_MS = 5 * 60_000;
+/** here people jump and push each other, and whoever is out throws snow from the side; where the DJ looks, nobody does */
+export const CLUB_RUN: readonly string[] = ["fall", "color", "paint", "chairs", "crown", "gift"];
+/**
+ * ms: how long a jump is in the air, from one jump, push or snowball to the next, how long a snowball flies, and how long
+ * whoever was pushed is left alone; metres: how far a hand reaches, and how near a snowball has to come. club.js has the same.
+ */
+export const MOVE = { air: 640, jump: 1_250, push: 1_500, snow: 1_900, fly: 640, safe: 1_700, reach: 1.45, near: 0.75 } as const;
 
 type By<T> = Record<number, T>;
 type Spot = { x: number; z: number };
+/** where somebody stands, and where to and how fast they run */
+/** q: in «still», which look of the DJ the page already knew of when it said this, 0 for none. An older page says nothing about it */
+type Place = Spot & { h?: number; s?: number; q?: number };
+type Stand = Spot & { vx: number; vz: number; q?: number };
 type News = [name: string, data: unknown];
 
 export interface Play {
@@ -43,6 +54,16 @@ export interface Play {
   last: number;
   /** what one game keeps for itself */
   k: Record<string, unknown>;
+  /** where everybody stood when the room looked last */
+  at: By<Stand | undefined>;
+  /** until when somebody is in the air, and until when nobody can push them */
+  air: By<number>;
+  safe: By<number>;
+  /** when they may jump, push or throw again */
+  wait: By<Partial<Record<"jump" | "push" | "snow", number>>>;
+  /** who pushed or hit them last, and when */
+  hand: By<[by: number, at: number]>;
+  balls: { n: number; x: number; z: number; at: number }[];
   news: News[];
   changed: boolean;
   done: boolean;
@@ -77,13 +98,17 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 function phase(p: Play, name: string, ms: number, now: number) { p.phase = name; p.ends = now + ms; p.changed = true; }
 const finish = (p: Play) => { p.done = true; };
 function out(p: Play, list: number[], why = "out") {
-  for (const n of list) { p.live = p.live.filter((k) => k !== n); p.news.push([why, n]); }
+  for (const n of list) {
+    const [by, at] = p.hand[n] ?? [0, 0];
+    if (why === "fell" && by && p.last - at < 1_900) p.news.push(["by", { n, by }]); // somebody helped a little
+    p.live = p.live.filter((k) => k !== n); p.news.push([why, n]);
+  }
   if (list.length) p.changed = true;
 }
 /** one is left (or, alone, nobody) */
 const settled = (p: Play) => p.live.length <= (p.alone ? 0 : 1);
 
-type Where = By<Spot | undefined>;
+type Where = By<Stand | undefined>;
 interface Rules {
   begin(p: Play, now: number): void;
   step(p: Play, now: number, at: Where, ms: number): void;
@@ -94,26 +119,79 @@ interface Rules {
   /** what only one may know */
   secret?(p: Play, n: number): object | null;
   gone?(p: Play, n: number, now: number): void;
+  /** n pushed `to` */
+  push?(p: Play, n: number, to: number, now: number): void;
   /** a finer order among equal scores */
   fine?(p: Play, n: number): number;
 }
 
+/* ---------- a jump, a push, a snowball ---------- */
+const RUNNING: Partial<Record<ClubId, readonly string[]>> = { fall: ["play"], color: ["run", "call"], paint: ["play"], chairs: ["music", "sit"], crown: ["play"], gift: ["pass"] };
+const running = (p: Play) => Boolean(RUNNING[p.id]?.includes(p.phase));
+const flying = (p: Play, n: number, now: number) => now < (p.air[n] ?? 0);
+const seated = (p: Play, n: number) => p.id === "chairs" && Object.values((p.k.by as By<number>) ?? {}).includes(n);
+/** the one nearest to a place who stands on the ground and may be touched */
+const reached = (p: Play, spot: Spot, within: number, now: number, but = 0) => p.live
+  .filter((k) => k !== but && p.at[k] && !flying(p, k, now) && !seated(p, k) && now >= (p.safe[k] ?? 0) && far(p.at[k]!, spot) < within)
+  .sort((a, b) => far(p.at[a]!, spot) - far(p.at[b]!, spot))[0] ?? 0;
+function away(from: Spot, to: Spot): Spot {
+  const d = far(from, to), turn = Math.random() * TAU;
+  return d < 0.05 ? { x: round2(Math.sin(turn)), z: round2(Math.cos(turn)) } : { x: round2((to.x - from.x) / d), z: round2((to.z - from.z) / d) };
+}
+/** @returns null when it is none of these three */
+function move(p: Play, n: number, m: Record<string, unknown>, now: number): boolean | null {
+  const what = m.jump ? "jump" : m.push ? "push" : m.snow !== undefined ? "snow" : null, live = p.live.includes(n), here = p.at[n];
+  if (!what) return null;
+  if (!CLUB_RUN.includes(p.id) || live === (what === "snow") || seated(p, n)) return false;
+  const wait = (p.wait[n] ??= {});
+  const next = wait[what] ?? 0;
+  if (now < next - 800) return false; // a line is not always equally quick; on the whole nobody is quicker than the others
+  if (what === "jump") { p.air[n] = now + MOVE.air; p.news.push(["jump", n]); }
+  else if (!here || !running(p)) return false;
+  else if (what === "push") {
+    const to = reached(p, here, MOVE.reach, now, n);
+    p.news.push(["push", { n, to, ...(to ? away(here, p.at[to]!) : { x: 0, z: 0 }) }]);
+    if (to) { p.safe[to] = now + MOVE.safe; p.hand[to] = [n, now]; RULES[p.id].push?.(p, n, to, now); }
+  } else {
+    const at = p.live.includes(m.snow as number) && p.at[m.snow as number]; if (!at) return false;
+    const ahead = MOVE.fly / 1_000 * 0.85, x = round2(at.x + at.vx * ahead), z = round2(at.z + at.vz * ahead); // to where they run: whoever turns or jumps is not hit
+    p.balls.push({ n, x, z, at: now + MOVE.fly }); p.news.push(["snow", { n, to: m.snow, x, z }]);
+  }
+  wait[what] = Math.max(now, next) + MOVE[what];
+  return true;
+}
+function land(p: Play, now: number) {
+  for (const b of p.balls) {
+    if (now < b.at || !running(p)) continue;
+    const to = reached(p, b, MOVE.near, now); if (!to) continue;
+    p.safe[to] = now + MOVE.safe; p.hand[to] = [b.n, now]; p.news.push(["hit", { n: b.n, to, ...away(p.at[b.n] ?? b, p.at[to]!) }]);
+  }
+  p.balls = p.balls.filter((b) => now < b.at);
+}
+
 /* ---------- on the floor of light ---------- */
-interface Fall { gone: By<number>; off: By<number>; next: number }
+/** at first a hole grows together again, slower and slower; after this it stays */
+const HEALS_MS = 32_000;
+interface Fall { gone: By<number>; back: By<number>; off: By<number>; over: By<number>; next: number }
 const fall: Rules = {
-  begin(p, now) { p.round++; p.live = [...p.in]; p.k = { gone: {}, off: {}, next: now + 22_000 } satisfies Fall; phase(p, "play", 70_000, now); p.began = now; },
+  begin(p, now) { p.round++; p.live = [...p.in]; p.k = { gone: {}, back: {}, off: {}, over: {}, next: now + HEALS_MS } satisfies Fall; phase(p, "play", 70_000, now); p.began = now; },
   step(p, now, at) {
     const k = p.k as unknown as Fall;
     if (p.phase === "rest") { if (now >= p.ends) { if (p.round < (p.alone ? 1 : 2)) this.begin(p, now); else finish(p); } return; }
     if (now - p.began < 1_300) return; // everybody finds their feet
-    const wait = Math.max(430, 1_000 - (now - p.began) / 55), drop = (t: number, ms: number) => { k.gone[t] = now + ms; p.news.push(["tile", [t, Math.round(ms)]]); };
+    const age = now - p.began, wait = Math.max(430, 1_000 - age / 55), whole = Object.keys(k.back).map(Number).filter((t) => now >= k.back[t]);
+    const drop = (t: number, ms: number) => { k.gone[t] = now + ms; if (age < HEALS_MS) k.back[t] = now + ms + 2_600 + age / 9; p.news.push(["tile", [t, Math.round(ms)]]); };
+    for (const t of whole) { delete k.back[t]; delete k.gone[t]; }
+    if (whole.length) p.news.push(["heal", whole]);
     const lost: number[] = [];
     for (const n of p.live) {
       const spot = at[n], t = spot ? tileAt(spot) : -1;
       if (t < 0) { k.off[n] ??= now; if (now - k.off[n] > 1_500) lost.push(n); continue; }
       delete k.off[n];
+      if (flying(p, n, now)) { delete k.over[n]; continue; } // over the hole
       if (k.gone[t] === undefined) drop(t, wait);
-      else if (now > k.gone[t] + 330) lost.push(n);
+      if (now < k.gone[t]) { delete k.over[n]; continue; }
+      k.over[n] ??= now; if (now - k.over[n] > 330) lost.push(n); // a slow line gets a moment to land
     }
     if (now > k.next) { k.next = now + 650; const left = TILE_AT.map((_, t) => t).filter((t) => k.gone[t] === undefined); if (left.length) drop(pick(left), 900); }
     if (lost.length) {
@@ -158,7 +236,7 @@ const paint: Rules = {
   step(p, now, at) {
     const k = p.k as unknown as Paint, fresh: [number, number][] = [], lay = (t: number, n: number) => { if (k.own[t] !== n) { k.own[t] = n; fresh.push([t, n]); } };
     for (const n of p.live) {
-      const t = at[n] ? tileAt(at[n]!) : -1; if (t < 0) continue;
+      const t = at[n] && !flying(p, n, now) ? tileAt(at[n]!) : -1; if (t < 0) continue;
       lay(t, n);
       if (t === k.star) { k.star = -1; k.next = now + 7_000; TILE_AT.forEach((s, i) => { if (far(s, TILE_AT[t]) < 1.75) lay(i, n); }); p.news.push(["star", { t: -1, n }]); }
     }
@@ -178,12 +256,10 @@ const still: Rules = {
     const k = p.k as unknown as Still & { until: number };
     for (const n of p.live) {
       const s = at[n]; if (!s) continue;
-      if (k.back[n]) { if (s.z > STILL.from - 1.3) delete k.back[n]; continue; } // on the way back to the line
-      if (p.phase === "look") {
-        if (now < p.began + 380) continue;
+      if (k.back[n]) { if (s.z > STILL.from - 1.3) { delete k.back[n]; p.news.push(["line", n]); } continue; } // on the way back to the line
+      if (p.phase === "look" && (s.q === undefined ? now >= p.began + 380 : s.q === k.turn)) { // on a slow line steps from before arrive late: they do not count
         const pin = (k.pin[n] ??= s);
-        if (far(pin, s) > 0.24) { k.back[n] = true; delete k.best[n]; p.news.push(["back", n]); }
-        continue;
+        if (far(pin, s) > 0.24) { k.back[n] = true; delete k.best[n]; p.news.push(["back", n]); continue; }
       }
       k.best[n] = Math.max(k.best[n] ?? 0, round2((STILL.from - s.z) / (STILL.from - STILL.to)));
       if (s.z <= STILL.to) { p.score[n]++; k.back[n] = true; k.best[n] = 0; p.news.push(["lap", n]); p.changed = true; }
@@ -194,7 +270,7 @@ const still: Rules = {
     if (p.phase === "turn") { k.pin = {}; p.began = now; k.turn++; return phase(p, "look", between(1_500, 2_500), now); }
     phase(p, "go", between(0.6, 1.3) * easeTo(3_600, 1_500, k.turn, 220), now);
   },
-  view: () => ({}),
+  view: (p) => ({ back: Object.keys((p.k.back as object) ?? {}).map(Number), look: p.k.turn ?? 0 }),
   fine: (p, n) => (p.k.best as By<number>)?.[n] ?? 0,
 };
 
@@ -274,7 +350,7 @@ const chairs: Rules = {
     const k = p.k as unknown as Chairs;
     if (p.phase === "sit") {
       const sat = new Set(Object.values(k.by));
-      const near = p.live.filter((n) => !sat.has(n) && at[n]).flatMap((n) => k.list.map((c, i) => ({ n, i, d: far(c, at[n]!) }))).filter(({ i, d }) => d < 0.72 && k.by[i] === undefined).sort((a, b) => a.d - b.d);
+      const near = p.live.filter((n) => !sat.has(n) && at[n] && !flying(p, n, now)).flatMap((n) => k.list.map((c, i) => ({ n, i, d: far(c, at[n]!) }))).filter(({ i, d }) => d < 0.72 && k.by[i] === undefined).sort((a, b) => a.d - b.d);
       for (const { n, i } of near) if (k.by[i] === undefined && !sat.has(n)) { k.by[i] = n; sat.add(n); p.news.push(["sat", { n, i }]); p.changed = true; }
       if (sat.size < k.list.length && now < p.ends) return;
       const lost = p.live.filter((n) => !sat.has(n));
@@ -292,6 +368,7 @@ const chairs: Rules = {
 
 interface Crown { by: number; at: Spot; since: number; told: number; sum: By<number> }
 const TOUCH = 0.95;
+const CROWN_MS = 1_500;
 const crown: Rules = {
   begin(p, now) { p.k = { by: 0, at: { x: 0, z: 0 }, since: 0, told: now, sum: {} } satisfies Crown; phase(p, "play", 60_000, now); },
   step(p, now, at, ms) {
@@ -301,7 +378,7 @@ const crown: Rules = {
       k.sum[k.by] = (k.sum[k.by] ?? 0) + ms * (p.ends - now < 15_000 ? 2 : 1); // the end counts double
       p.score[k.by] = Math.round(k.sum[k.by] / 100) / 10;
     }
-    if (!own || now - k.since > 1_500) {
+    if (!own || (now - k.since > CROWN_MS && !flying(p, k.by, now))) { // whoever jumps cannot be reached
       const next = p.live.filter((n) => n !== k.by && at[n] && far(at[n]!, k.at) < TOUCH).sort((a, b) => far(at[a]!, k.at) - far(at[b]!, k.at))[0];
       if (next) take(next);
     }
@@ -309,6 +386,7 @@ const crown: Rules = {
     if (now >= p.ends) finish(p);
   },
   view: (p) => ({ by: p.k.by ?? 0, at: p.k.at ?? { x: 0, z: 0 } }),
+  push(p, n, to, now) { const k = p.k as unknown as Crown; if (k.by === to && now - k.since > CROWN_MS) { k.by = n; k.since = now; p.news.push(["crown", n]); p.changed = true; } },
   gone(p, n) { const k = p.k as unknown as Crown; if (k.by === n) { k.by = 0; p.news.push(["crown", 0]); } },
 };
 
@@ -325,10 +403,11 @@ const gift: Rules = {
     const heat = Math.min(3, Math.floor(((now - k.from) / (k.bursts - k.from)) * 4)); // it ticks faster, but nobody knows when
     if (heat !== k.heat) { k.heat = heat; p.news.push(["heat", heat]); }
     const mine = at[k.by]; if (!mine || now - k.since < 800) return;
-    const next = p.live.filter((n) => n !== k.by && at[n] && far(at[n]!, mine) < TOUCH).sort((a, b) => far(at[a]!, mine) - far(at[b]!, mine))[0];
+    const next = p.live.filter((n) => n !== k.by && at[n] && !flying(p, n, now) && far(at[n]!, mine) < TOUCH).sort((a, b) => far(at[a]!, mine) - far(at[b]!, mine))[0];
     if (next) { k.by = next; k.since = now; p.news.push(["give", next]); p.changed = true; }
   },
   view: (p) => ({ by: p.k.by ?? 0, heat: p.k.heat ?? 0 }), // when it bursts is told to nobody
+  push(p, n, to, now) { const k = p.k as unknown as Gift; if (k.by === n && now - k.since >= 800) { k.by = to; k.since = now; p.news.push(["give", to]); p.changed = true; } }, // into their hands, and away
   gone(p, n, now) { const k = p.k as unknown as Gift; if (k.by === n && p.live.length) { k.by = pick(p.live); k.since = now; p.news.push(["give", k.by]); } },
 };
 
@@ -432,14 +511,18 @@ const RULES: Record<ClubId, Rules> = { fall, color, paint, still, beat, repeat, 
 export const oneLine = (v: unknown, limit: number) => (typeof v === "string" ? [...v.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, limit).join("").trim() : "");
 
 /* ---------- what the room calls ---------- */
-export const newPlay = (id: ClubId, people: number[]): Play => ({ id, in: [...people], live: [...people], alone: people.length < 2, score: Object.fromEntries(people.map((n) => [n, 0])), round: 0, phase: "ready", ends: 0, began: 0, last: 0, k: {}, news: [], changed: false, done: false });
+export const newPlay = (id: ClubId, people: number[]): Play => ({ id, in: [...people], live: [...people], alone: people.length < 2, score: Object.fromEntries(people.map((n) => [n, 0])), round: 0, phase: "ready", ends: 0, began: 0, last: 0, k: {}, at: {}, air: {}, safe: {}, wait: {}, hand: {}, balls: [], news: [], changed: false, done: false });
 export function clubBegin(p: Play, now: number) { p.last = now; RULES[p.id].begin(p, now); }
-export function clubStep(p: Play, now: number, at: By<Spot | null>) {
+/** `h` is where somebody looks, `s` how fast they go there */
+const stand = (s: Place): Stand => ({ ...inClub(s), q: s.q, vx: Math.sin((s.h ?? 0) - CLUB.a) * (s.s ?? 0), vz: Math.cos((s.h ?? 0) - CLUB.a) * (s.s ?? 0) });
+export function clubStep(p: Play, now: number, at: By<Place | null>) {
   if (p.done) return;
   const ms = Math.min(1_000, Math.max(0, now - p.last)); p.last = now;
-  RULES[p.id].step(p, now, Object.fromEntries(Object.entries(at).map(([n, s]) => [n, s ? inClub(s) : undefined])), ms);
+  p.at = Object.fromEntries(Object.entries(at).map(([n, s]) => [n, s ? stand(s) : undefined]));
+  if (p.balls.length) land(p, now);
+  RULES[p.id].step(p, now, p.at, ms);
 }
-export const clubHear = (p: Play, n: number, m: Record<string, unknown>, now: number) => !p.done && p.phase !== "ready" && p.in.includes(n) && (RULES[p.id].hear?.(p, n, m, now) ?? false);
+export const clubHear = (p: Play, n: number, m: Record<string, unknown>, now: number) => !p.done && p.phase !== "ready" && p.in.includes(n) && (move(p, n, m, now) ?? RULES[p.id].hear?.(p, n, m, now) ?? false);
 export const clubView = (p: Play, now: number) => ({ phase: p.phase, left: Math.max(0, p.ends - now), round: p.round, live: p.live, score: p.score, ...(p.phase === "ready" ? {} : RULES[p.id].view(p)) });
 export const clubSecret = (p: Play, n: number) => (p.phase === "ready" ? null : RULES[p.id].secret?.(p, n) ?? null);
 export function clubJoin(p: Play, n: number) { if (p.in.includes(n)) return; p.in.push(n); p.live.push(n); p.alone = false; p.score[n] ??= 0; p.changed = true; }

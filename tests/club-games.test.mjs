@@ -131,6 +131,73 @@ test("two truths and a lie: the lie is told only after the vote, and the words a
   assert.equal(secret, 0); assert.equal(p.round, 2); assert.equal(p.score[3], 4); assert.equal(p.score[1], 1);
 });
 
+/** a game in the middle of it, with everybody exactly where the test wants them */
+function scene(id, spots) {
+  const people = Object.keys(spots).map(Number), p = C.newPlay(id, people), o = { p, now: 1_000_000, spots, news: [], run: {} };
+  o.step = (ms = 110) => { for (let t = 0; t < ms; t += 110) { o.now += 110; C.clubStep(p, o.now, Object.fromEntries(people.map(n => [n, { ...world(spots[n]), ...o.run[n] }]))); o.news.push(...p.news); p.news = []; } return o; };
+  o.hear = (n, m) => { const r = C.clubHear(p, n, m, o.now); o.news.push(...p.news); p.news = []; return r; };
+  o.last = k => o.news.filter(([q]) => q === k).at(-1)?.[1];
+  C.clubBegin(p, o.now); o.news = []; p.news = []; return o;
+}
+
+test("a jump carries over a hole; whoever stands above it falls, and who pushed them there is told", () => {
+  const o = scene("fall", { 1: TILE_AT[40], 2: TILE_AT[50], 3: TILE_AT[60] }); o.step(1_500);
+  const hole = t => { o.p.k.gone[t] = o.now - 500; delete o.p.k.back[t]; }, firm = t => { o.p.k.gone[t] = o.now + 60_000; delete o.p.k.back[t]; };
+  firm(50); firm(60); hole(40); assert.ok(o.hear(1, { jump: 1 })); assert.equal(o.last("jump"), 1); o.step(550); assert.ok(o.p.live.includes(1), "in the air");
+  o.spots[1] = TILE_AT[41]; firm(41); o.step(550); assert.ok(o.p.live.includes(1), "on the other side");
+  hole(50); o.step(220); assert.ok(o.p.live.includes(2), "a slow line gets a moment"); o.step(440); assert.ok(!o.p.live.includes(2)); assert.equal(o.last("by"), undefined);
+  o.spots[3] = { x: TILE_AT[41].x + .9, z: TILE_AT[41].z }; firm(C.tileAt(o.spots[3])); o.step(); assert.ok(o.hear(1, { push: 1 })); assert.equal(o.last("push").to, 3);
+  hole(C.tileAt(o.spots[3])); o.step(550); assert.deepEqual(o.last("by"), { n: 3, by: 1 }); assert.equal(o.last("fell"), 3);
+});
+
+test("in the beginning a hole in the floor grows together again, later it stays", () => {
+  const { news } = run("fall", [1, 2], (p, n, s, now) => { const a = now / 1100 + n * 3; return { x: Math.sin(a) * 3.6, z: Math.cos(a) * 3.6 }; }), healed = news.filter(x => x.k === "heal");
+  assert.ok(healed.length > 3); const begun = news[0].now; for (const h of healed) assert.ok(h.d.every(t => news.some(x => x.k === "tile" && x.d[0] === t && x.now < h.now)));
+  assert.ok(begun > 0);
+});
+
+test("a push reaches the nearest one, away from the one who pushes, and leaves them alone for a while", () => {
+  const o = scene("paint", { 1: { x: 0, z: 0 }, 2: { x: 1, z: 0 }, 3: { x: 0, z: 1.3 }, 4: { x: -3, z: 0 } }); o.step();
+  assert.ok(o.hear(1, { push: 1 })); assert.deepEqual(o.last("push"), { n: 1, to: 2, x: 1, z: 0 });
+  assert.equal(o.hear(1, { push: 1 }), false, "too soon"); assert.ok(o.hear(3, { push: 1 })); assert.equal(o.last("push").to, 1);
+  o.step(1_320); assert.ok(o.hear(1, { push: 1 })); assert.equal(o.last("push").to, 3, "the second was pushed a moment ago"); assert.ok(o.hear(4, { push: 1 })); assert.equal(o.last("push").to, 0, "nobody near");
+  { const q = scene("paint", { 1: { x: 0, z: 0 }, 2: { x: 4, z: 0 } }); let k = 0; for (let i = 0; i < 90; i++) { q.step(); if (q.hear(1, { push: 1 })) k++; } assert.ok(k >= 7 && k <= 8, `${k} pushes in ten seconds, however often one asks`); }
+  o.step(1_980); o.hear(2, { jump: 1 }); o.hear(3, { jump: 1 }); assert.ok(o.hear(1, { push: 1 })); assert.equal(o.last("push").to, 0, "whoever jumps cannot be pushed");
+});
+
+test("a push takes the crown, and gives the gift", () => {
+  const o = scene("crown", { 1: { x: 0, z: 0 }, 2: { x: 1.3, z: 0 }, 3: { x: -4, z: 0 } }); o.step(330); const has = o.p.k.by; assert.equal(has, 1); // it lies in the middle
+  assert.ok(o.hear(2, { push: 1 })); assert.equal(o.p.k.by, 1, "not in the first moment"); o.step(1_870); o.p.safe = {}; assert.ok(o.hear(2, { push: 1 })); assert.equal(o.p.k.by, 2); assert.equal(o.last("crown"), 2);
+  const g = scene("gift", { 1: { x: 0, z: 0 }, 2: { x: 1.3, z: 0 }, 3: { x: -4, z: 0 } }); g.p.k.by = 1; g.step(990); g.p.k.by = 1; g.p.k.since = g.now - 900; g.p.safe = {}; assert.ok(g.hear(1, { push: 1 })); assert.equal(g.p.k.by, 2); assert.equal(g.last("give"), 2);
+});
+
+test("only whoever is out throws snow; it hits the one who stands, and misses the one who runs or jumps", () => {
+  const o = scene("gift", { 1: { x: 5.3, z: 0 }, 2: { x: 0, z: 0 }, 3: { x: -3, z: 0 } }); o.step(); o.p.k.bursts = Infinity; assert.equal(o.hear(1, { snow: 2 }), false); o.p.live = [2, 3]; o.p.k.by = 3;
+  assert.equal(o.hear(1, { jump: 1 }), false); assert.equal(o.hear(1, { push: 1 }), false); assert.equal(o.hear(1, { snow: 9 }), false);
+  assert.ok(o.hear(1, { snow: 2 })); assert.deepEqual(o.last("snow"), { n: 1, to: 2, x: 0, z: 0 }); o.step(770); const hit = o.last("hit"); assert.deepEqual([hit.n, hit.to], [1, 2]); assert.ok(hit.x < -.9);
+  o.step(1_980); assert.ok(o.hear(1, { snow: 2 })); o.spots[2] = { x: 0, z: 1.6 }; o.step(770); assert.equal(o.news.filter(([k]) => k === "hit").length, 1, "ran away");
+  o.step(1_430); assert.ok(o.hear(1, { snow: 2 })); o.step(330); assert.ok(o.hear(2, { jump: 1 })); o.step(550); assert.equal(o.news.filter(([k]) => k === "hit").length, 1, "jumped over it");
+  o.step(1_430); o.run[2] = { h: CLUB.a + Math.PI / 2, s: 3 }; o.step(); assert.ok(o.hear(1, { snow: 2 })); assert.ok(Math.abs(o.last("snow").x - 1.63) < .02, "to where they run");
+});
+
+test("where the DJ looks, at the bar, on paper and before the start nobody jumps or pushes", () => {
+  for (const id of C.CLUB_IDS) {
+    const p = C.newPlay(id, [1, 2]), at = { 1: world({ x: 0, z: 0 }), 2: world({ x: 1, z: 0 }) }; assert.equal(C.clubHear(p, 1, { jump: 1 }, 10), false, id); C.clubBegin(p, 1_000); C.clubStep(p, 1_110, at);
+    assert.equal(C.clubHear(p, 1, { jump: 1 }, 1_200), C.CLUB_RUN.includes(id), id); if (!C.CLUB_RUN.includes(id)) assert.equal(C.clubHear(p, 1, { push: 1 }, 1_200), false, id); assert.equal(C.clubHear(p, 1, { snow: 2 }, 1_200), false, id);
+  }
+});
+
+test("do not move, on a slow line: steps from before the page knew that the DJ looks do not count, and nobody is forgotten", () => {
+  const o = scene("still", { 1: { x: -1, z: 5 }, 2: { x: 0, z: 5 }, 3: { x: 1, z: 5 } }), told = k => o.news.filter(([q]) => q === k).map(([, d]) => d);
+  while (o.p.phase !== "look") o.step(); o.news = []; // the third has an older page, which says nothing about it
+  const look = C.clubView(o.p, o.now).look; assert.equal(look, 1); o.run = { 1: { q: look - 1 }, 2: { q: look } }; o.step(330); o.spots[1] = { x: -1, z: 4 }; o.step(330); assert.deepEqual(told("back"), [], "an old step arrives late");
+  o.run[1] = { q: look }; o.spots[1] = { x: -1, z: 3.4 }; o.step(220); assert.deepEqual(told("back"), [], "here it stopped");
+  o.spots[2] = { x: 0, z: 4.6 }; o.spots[3] = { x: 1, z: 4.6 }; o.step(); assert.deepEqual(told("back"), [2, 3], "these walked on"); assert.deepEqual(C.clubView(o.p, o.now).back, [2, 3]);
+  o.spots[2] = { x: 0, z: 5.9 }; o.step(); assert.deepEqual(told("line"), [2]); assert.deepEqual(C.clubView(o.p, o.now).back, [3]);
+  while (o.p.phase !== "go") o.step(); o.spots[1] = { x: -1, z: STILL.to - .3 }; o.step(1_100); assert.equal(o.p.score[1], 1, "once, not every moment"); assert.deepEqual(told("lap"), [1]);
+  o.spots[1] = { x: -1, z: 5.9 }; o.step(); o.spots[1] = { x: -1, z: STILL.to - .3 }; o.step(); assert.equal(o.p.score[1], 2);
+});
+
 test("a friend who leaves takes nothing with them that the game needs", () => {
   for (const id of C.CLUB_IDS) {
     const p = C.newPlay(id, [1, 2, 3]), at = Object.fromEntries([1, 2, 3].map(n => [n, world({ x: 0, z: 0 })])); let now = 5_000; C.clubBegin(p, now);
@@ -153,13 +220,14 @@ const read = (from, name) => { const m = from.match(new RegExp(`\\b${name} = (\\
 test("what the friends see is what the room counts: the same hall, the same floor, the same beat", () => {
   const at = read(hall, "AT"); assert.deepEqual([at.x, at.z, at.a], [CLUB.x, CLUB.z, CLUB.a]);
   assert.deepEqual(read(hall, "RINGS"), CLUB.rings.map(r => [...r])); assert.equal(read(hall, "TURN"), CLUB.turn); assert.equal(read(hall, "BPM"), C.BEAT_BPM);
+  assert.deepEqual(read(hall, "MOVE"), { ...C.MOVE }); assert.deepEqual(read(hall, "ABOVE"), [...C.CLUB_RUN]);
 });
 
 test("the palace names every game of the club, and only the friends' room loads the hall", () => {
   const list = page.slice(page.indexOf("const CLUB_GAMES = {"), page.indexOf("const PartyGame = {"));
   for (const id of C.CLUB_IDS) assert.match(list, new RegExp(`\\b${id}: \\['[^']+', '[^']+'`), id);
   assert.deepEqual([...read(page, "CLUB_ALONE")].sort(), [...C.CLUB_ALONE].sort());
-  assert.equal(page.split("friends-club.js?v=").length - 1, 1); assert.doesNotMatch(page, /<script[^>]+friends-club/);
+  assert.equal(page.split("friends-club.js?v=").length - 1, 1); const icons = page.slice(page.indexOf("const PARTY_ICONS = {"), page.indexOf("const PARTY_CSS")); for (const id of C.CLUB_IDS) assert.match(icons, new RegExp(`\\b${id}: '<`), id); assert.doesNotMatch(page, /<script[^>]+friends-club/);
 });
 
 test("old telephones can read the hall", () => {

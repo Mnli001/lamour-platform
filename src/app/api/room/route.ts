@@ -79,7 +79,7 @@ const FIND_REACH = 4.5;
 
 interface Look { skin: number; hair: number; style: number; wear: number }
 interface Who { name: string; sex: "m" | "f"; look: Look }
-interface Place { x: number; z: number; h: number; s: number }
+interface Place { x: number; z: number; h: number; s: number; q?: number }
 interface Seat {
   n: number;
   cid: string;
@@ -575,9 +575,9 @@ export async function POST(req: Request) {
   if (!seat.who) return bad(); // first a name, then everything else
 
   if (m.t === "st") {
-    const x = within(m.x, 200), z = within(m.z, 200), h = within(m.h, 100), s = within(m.s, 20);
+    const x = within(m.x, 200), z = within(m.z, 200), h = within(m.h, 100), s = within(m.s, 20), q = within(m.q, 999);
     if (x === null || z === null || h === null || s === null) return bad();
-    seat.at = { x, z, h, s };
+    seat.at = { x, z, h, s, ...(q !== null && { q }) };
     seat.moved = true;
   } else if (m.t === "act") {
     if (!ACTS.includes(m.id as string)) return bad();
