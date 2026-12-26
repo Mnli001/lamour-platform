@@ -235,6 +235,43 @@ test("who is it: votes stay secret until everybody voted, and the end tells who 
   assert.equal(new Set(a.all("game").map(x => x.ask).filter(Boolean)).size, 8, "no question twice");
 });
 
+test("the club in a trial: one game of it, and no cup; the wheel chooses for everybody", async t => {
+  const pass = clock(t), a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
+  assert.equal(await say(a, { t: "cup" }), 409, "a cup belongs to a gift");
+  assert.equal(await say(a, { t: "wheel" }), 200); assert.equal(await say(b, { t: "wheel" }), 409); assert.equal(await say(b, { t: "game", id: "snow" }), 409, "the wheel is turning");
+  const [w] = b.all("wheel"); assert.ok(w.id && w.ms > 3000); await pass(5300); assert.equal(b.all("game").at(-1).id, w.id);
+  await say(a, { t: "game-x" }); assert.equal(await say(a, { t: "game", id: "paint" }), 409, "the taste was that one game"); assert.equal(await say(a, { t: "wheel" }), 409); assert.equal(await say(a, { t: "game", id: "snow" }), 200, "the games of the palace stay free");
+});
+
+test("a game of the club: the room moves it on, a secret reaches only its friend, and points stay for the evening", async t => {
+  const pass = clock(t), a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2), room = rooms.get("AAAABBBB"); room.free = false; room.ends = 0;
+  assert.equal(await say(a, { t: "c", pour: 1 }), 409, "no game"); assert.equal(await say(a, { t: "game", id: "bar" }), 200);
+  assert.equal(b.all("game").at(-1).club.orders, undefined, "the orders are not read before the start"); await pass(6600);
+  const [order] = b.all("game").at(-1).club.orders; for (const pour of order.seq) assert.equal(await say(b, { t: "c", pour }), 200);
+  assert.equal(await say(b, { t: "c", pour: 77 }), 409); assert.equal(a.all("club").at(-1).list[0][1].full, true);
+  assert.equal(await say(b, { t: "c", list: "no" }), 409); assert.equal(await say(b, { t: "c", list: [null, 7] }), 409, "a list of nothing is nothing");
+  await pass(55_200); const [over] = a.all("over"); assert.deepEqual([over.places, over.got, over.board], [[[2], [1]], { 2: 5 }, { 1: 0, 2: 5 }]);
+  const c = await friend("AAAABBBB", 3); assert.equal(c.ready.people.find(p => p.n === 2).points, 5);
+  await say(a, { t: "game", id: "draw" }); await pass(6600); const by = a.all("game").at(-1).club.by, all = [a, b, c];
+  assert.equal(all[by - 1].all("secret").at(-1).word.length > 0, true); for (const [i, x] of all.entries()) if (i !== by - 1) assert.ok(!x.text.includes('"word":"' + all[by - 1].all("secret").at(-1).word), "nobody else hears the word");
+});
+
+test("a slow line sends several moves of the club together, in their order", async t => {
+  const pass = clock(t), a = await friend("AAAACCCC", 1), b = await friend("AAAACCCC", 2), room = rooms.get("AAAACCCC"); room.free = false; room.ends = 0;
+  await say(a, { t: "game", id: "bar" }); await pass(6600); const [order] = b.all("game").at(-1).club.orders;
+  assert.equal(await say(b, { t: "c", list: [...order.seq.map(pour => ({ pour })), null] }), 200); assert.equal(a.all("club").at(-1).list.at(-1)[1].full, true, "one message fills the glass");
+});
+
+test("the evening's cup: five games by themselves, the last counts double, then the podium and the photograph", async t => {
+  const pass = clock(t), a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2), room = rooms.get("AAAABBBB"); room.free = false; room.ends = 0;
+  assert.equal(await say(a, { t: "cup" }), 200); assert.equal(await say(b, { t: "cup" }), 409); assert.equal(await say(b, { t: "game", id: "paint" }), 409, "the cup has its own games");
+  const played = [];
+  for (let i = 0; i < 5; i++) { for (let k = 0; k < 12 && !room.wheel; k++) await pass(1000); await pass(5300); played.push(room.game.id); room.game.score[1] = 1; if (room.game.club) { room.game.club.score = { 1: 9, 2: 1 }; } else room.game.score = room.game.id === "sled" ? { 1: 100, 2: 900 } : { 1: 9, 2: 1 }; const g = room.game; g.phase = "play"; if (g.club) g.club.done = true; else g.ends = 0; await pass(150); }
+  assert.deepEqual(played, a.all("cup")[0].list); const podium = a.all("cup").at(-1); assert.equal(podium.phase, "podium"); assert.deepEqual(podium.points, { 1: 30, 2: 18 }); assert.deepEqual(a.all("over").at(-1).board, podium.points, "the board and the podium say the same");
+  await pass(13_100); assert.equal(a.all("cup").at(-1), null); assert.equal(a.all("snap").length, 1);
+  await pass(6100); await say(a, { t: "cup" }); await say(b, { t: "cup-x" }); assert.equal(a.all("cup").at(-1), null, "anybody may end it");
+});
+
 test("the questions fit the sentence they end up in", async () => {
   const { WHO_QUESTIONS: Q } = await appModule("src/lib/who-questions.ts"); assert.ok(Q.length >= 24); assert.equal(new Set(Q).size, Q.length);
   for (const q of Q) { assert.match(q, /^Хэн .+ вэ\?$/); assert.ok(q.length <= 70, q); }

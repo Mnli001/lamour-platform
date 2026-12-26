@@ -171,7 +171,7 @@ test('Multi-agent audit: zero burstHearts typos, bounded garden instance cells, 
   assert.ok(html.includes("addSpatialInstances(scene,wLM,"));
   const walkSrc = section('function walkable(', 'const BODY_R =');
   const walkable = runInNewContext(walkSrc + '\nwalkable', {
-    TRIAL_LOCKED: false,
+    TRIAL_LOCKED: false, Club: null,
     fpZ: x => -24 + Math.sin((x - 44) * 0.14) * 3,
     LOOK: { x: 66.5, z: -24, r: 4.5 },
   });
@@ -300,7 +300,7 @@ test('GEMINI-01-PARK: Ferris wheel upright gondolas, unified ride sync/exit, fen
   // 2. Verify walkable() accepts both Ferris & Carousel safe exit points and stays inside fence (x < 41.4)
   const walkSrc = section('function walkable(', 'const BODY_R =');
   const walkable = runInNewContext(walkSrc + '\nwalkable', {
-    TRIAL_LOCKED: false,
+    TRIAL_LOCKED: false, Club: null,
     fpZ: x => -24 + Math.sin((x - 44) * 0.14) * 3,
     LOOK: { x: 66.5, z: -24, r: 4.5 },
   });
@@ -472,7 +472,7 @@ test('Romantic camera frames adjacent shoulders from the front and follows rotat
 
 test('winter promenade follows the same bend in both directions and leaves east routes alone', () => {
   const { walk, label } = runInNewContext(section('const ROSE_WALK =', 'function buildRoseWalk(') +
-    '\n({walk:ROSE_WALK, label:westGardenLabel})');
+    '\n({walk:ROSE_WALK, label:westGardenLabel})', { tongue: words => words });
   const guide = runInNewContext('({' + section('    find(sx, sz, tx, tz) {', '    gridPath(sx, sz, tx, tz) {') + '})', {
     ROSE_WALK: walk,
     V3: class { constructor(x, y, z) { Object.assign(this, {x, y, z}); } },
@@ -803,7 +803,7 @@ test('guided date separates the two guests and never fast-travels a remote partn
 
 test('date platform heights and deck boundaries match the rendered surfaces',()=>{
   const ground=runInNewContext(section('function groundY(', 'function updateLivingIdle(')+'\ngroundY',{
-    clamp:(x,lo,hi)=>Math.max(lo,Math.min(x,hi)),BRIDGE:{w:1.62,z0:37.9,z1:45.1},daisY:()=>.22
+    Club:null,clamp:(x,lo,hi)=>Math.max(lo,Math.min(x,hi)),BRIDGE:{w:1.62,z0:37.9,z1:45.1},daisY:()=>.22
   });
   assert.equal(ground(-36,-24),.165);
   assert.equal(ground(-36,-21.5),0);

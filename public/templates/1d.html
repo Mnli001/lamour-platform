@@ -348,6 +348,7 @@ main { position: relative; z-index: 2; }
 .heart-ico { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; transition: fill 0.26s ease; }
 .liked { color: #f0a3ad; }
 .liked .heart-ico { fill: #e0808f; stroke: #e0808f; }
+body.pals .liked .heart-ico { fill: #f2c766; stroke: #f2c766; }
 @keyframes heartPop { 40% { transform: scale(1.32); } }
 .popped .heart-ico { animation: heartPop 0.42s ease; }
 :is(.card-sound, .card-film, .card-story) { min-height: 44px; padding: 0 10px; white-space: nowrap; color: var(--gold2); font-size: 14px; transition: transform 0.26s ease; }
@@ -1422,7 +1423,10 @@ function palWords(text) {
     [/вальс бүжиглэ/gi, "бүжиглэ"], [/вальс эргэ/gi, "хамт бүжиглэ"], [/вальс/gi, "бүжиг"], [/романтик (?=цэцэрлэг)/gi, "гэрэлт "], [/романтик (?=оройн зоог|хөгжмийн)/gi, "хамтын "], [/романтик/gi, "хөгжилтэй"], [/улаан сарнай/gi, "шар сарнай"],
     [new RegExp("(?:өвдөг сөхрөн гар|өлмий дээр|гарыг (?:нь|минь)|өндийж|гар) үнсэх" + end, "gi"), "алга цохих"], [/тэврэх, хөтлөх, үнсэх/gi, "алга цохих, мөрөөр нь тэврэх, хамт инээх"], [new RegExp("үнсэх" + end, "gi"), "алга цохих"], [/үнсэлт/gi, "алга цохилт"],
     [/зүрх зур/gi, "од зур"], [/гэрлээр нэхсэн сарнайн баглаа/gi, "гэрлээр нэхсэн алтанзул цэцгийн баглаа"], [/гараас нь атгах/gi, "хамт алхах"], [/гар гараасаа хөтлөөд/gi, "зэрэгцээд"], [/гар хөтлөлцөн/gi, "гараа барилцан"], [/тэврэлтийн онцгой/gi, "хөгжилтэй онцгой"], [/тэврэлдэнэ/gi, "инээлдэнэ"],
-    [/хөтлөлцөөд|хөтлөлцөж/gi, "зэрэгцээд"], [/хөтлөлцөн[өэ]/gi, "зэрэгцэнэ"]
+    [/хөтлөлцөөд|хөтлөлцөж/gi, "зэрэгцээд"], [/хөтлөлцөн[өэ]/gi, "зэрэгцэнэ"],
+    [/хоёулхнаа/gi, "хоёулаа"], [/бид хоёрын хайр(?![а-яёөү])/gi, "бид хоёрын нөхөрлөл"], [/бие биедээ мөнхийн амлалтаа өгсөн/gi, "үүрд найзууд байна гэж амласан"], [/мөнхийн тэврэлт/gi, "мөнхийн нөхөрлөл"], [/дулаахан тэврэлт/gi, "дулаахан үдэш"], [/тэврэлдсэн/gi, "инээлдсэн"],
+    [/сэтгэлийн сүүдрэвч/gi, "найзуудын сүүдрэвч"], [/сарнайн/gi, "цэцгийн"], [/сарнайгаа/gi, "цэцгээ"], [/сарнайг/gi, "цэцгийг"], [new RegExp("сарнай" + end, "gi"), "цэцэг"],
+    [/хоёр зүрх (?=нэгэн)/gi, "хоёр найз "], [/зүрхэн (?=салют|шал)/gi, "одтой "], [/зүрхэн/gi, "одон"], [/зүрх(?= чинь мөсөн)/gi, "зураг"], [/зүрх(?= (?:минь|чинь)(?![а-яёөү]))/gi, "сэтгэл"], [/зүрх(?= рүү)/gi, "дэргэд"], [/зүрхний/gi, "одны"], [new RegExp("зүрх" + end, "gi"), "од"]
   ];
   let out = String(text ?? "");
   for (const [find, say] of rules) out = out.replace(find, (hit, ...rest) => {
@@ -2105,7 +2109,7 @@ function createFeel(adapter = {}) {
 
     const picture = () => palace ||= new Promise(done => {
       if (location.origin === "null") { done(null); return; } // an exported file may not draw it
-      const p = new Image(); p.onload = () => done(p); p.onerror = () => done(null); setTimeout(() => done(null), 4000); p.src = app.palace;
+      const p = new Image(); p.onload = () => done(p); p.onerror = () => done(null); setTimeout(() => done(null), 4000); p.src = typeof app.palace === "function" ? app.palace() : app.palace; // friends have a table of their own
     });
     async function draw(text) {
       const back = await picture(), c = tag("canvas"), W = c.width = 1080, H = c.height = 1350, x = c.getContext("2d"), pad = 100;
@@ -2538,6 +2542,12 @@ let data = defaultData();
 const media = new Array(12).fill(null); // { type:'image'|'video', blob?, url }
 /* Two friends or a couple: our own sentences go through tongue(); what the two of them wrote never does. */
 const pals = () => arePals(data);
+/** On the friends' table lie golden flowers instead of red roses, and there is no heart on the album. */
+const tablePic = path => pals() ? path.replace(/(album-(?:wide|tall)-(?:dark|lit))\.webp/, '$1-pals.webp') : path.replace('-pals.webp', '.webp');
+function palTable() {
+  document.body.classList.toggle('pals', pals());
+  document.querySelectorAll('img.plate, picture > source').forEach(el => { const at = el.tagName === 'IMG' ? 'src' : 'srcset', was = el.getAttribute(at), now = was && tablePic(was); if (now && now !== was) el.setAttribute(at, now); });
+}
 const tongue = words => pals() ? palWords(words) : words;
 const palPage = createPalPage(document.documentElement);
 const coupleNames = () => [data.him, data.her].map(n => (n || '').trim()).filter(Boolean).join(' & ');
@@ -2679,7 +2689,7 @@ function paintEmptyFrame(ctx, w, h) {
   ctx.strokeStyle = 'rgba(217,184,114,0.45)'; ctx.lineWidth = Math.max(2, w * 0.006);
   const m = w * 0.06; ctx.strokeRect(m, m, w - 2 * m, h - 2 * m);
   ctx.fillStyle = 'rgba(217,184,114,0.6)'; ctx.font = `${Math.round(h * 0.16)}px Georgia, serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', w / 2, h / 2);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pals() ? '★' : '♥', w / 2, h / 2);
 }
 function paintStaticTheme(ctx, theme, w, h) {
   if (!SAMPLE_ART) { paintEmptyFrame(ctx, w, h); return; }
@@ -2731,9 +2741,10 @@ function paintStaticTheme(ctx, theme, w, h) {
     ctx.fillStyle = lg([[0, '#070a1c'], [0.7, '#1d1a3c'], [1, '#3b2546']]); ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 200; i++) { ctx.fillStyle = `rgba(255,245,230,${Math.random()})`; ctx.fillRect(Math.random() * W, Math.random() * 300, 1.4, 1.4); }
     const pts = [];
-    for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; pts.push([256 + 16 * Math.pow(Math.sin(t), 3) * 7, 150 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 7]); }
-    ctx.strokeStyle = 'rgba(255,190,210,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
-    pts.forEach(p => { const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 9); g.addColorStop(0, '#fff'); g.addColorStop(0.3, 'rgba(255,210,225,0.9)'); g.addColorStop(1, 'rgba(255,150,180,0)'); ctx.fillStyle = g; ctx.fillRect(p[0] - 9, p[1] - 9, 18, 18); });
+    if (pals()) for (let i = 0; i < 20; i++) { const [x, y] = skyShape(i / 20 * TAU, true); pts.push([256 + x * 7, 150 + y * 7]); }
+    else for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; pts.push([256 + 16 * Math.pow(Math.sin(t), 3) * 7, 150 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 7]); }
+    ctx.strokeStyle = pals() ? 'rgba(255,226,160,0.55)' : 'rgba(255,190,210,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+    pts.forEach(p => { const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 9); g.addColorStop(0, '#fff'); g.addColorStop(0.3, pals() ? 'rgba(255,232,176,0.9)' : 'rgba(255,210,225,0.9)'); g.addColorStop(1, pals() ? 'rgba(255,200,90,0)' : 'rgba(255,150,180,0)'); ctx.fillStyle = g; ctx.fillRect(p[0] - 9, p[1] - 9, 18, 18); });
     ctx.fillStyle = '#120c16'; ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(256, 270, W, H); ctx.fill();
     drawCoupleSil(ctx, 256, 318, 0.8, '#08060b');
   } else if (theme === 'rain') {
@@ -3053,21 +3064,23 @@ function renderNewYearRituals() {
 }
 
 /* Three sculptures made of light: points in space that turn slowly, in the same gold as the names in the sky. */
-const SCULPT_SHAPES = (() => {
+let sculptShapes = null; // built when they are first drawn: by then it is known whether this is a couple's gift or friends'
+const SCULPT_SHAPES = () => sculptShapes ||= (() => {
   const heart = [], rings = [], moon = [], jit = a => rand(-a, a);
   for (let i = 0; i < 330; i++) { // a full heart, denser along its rim
     const t = rand(0, TAU), f = i % 3 ? Math.asin(rand(-1, 1)) : jit(0.25), c = Math.cos(f);
+    if (pals()) { const [x, y] = skyShape(t, true); heart.push([x * c / 18, -y * c / 18, Math.sin(f) * 0.42, i % 3 ? 1 : 0]); continue; }
     heart.push([16 * Math.sin(t) ** 3 * c / 21, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2) * c / 21, Math.sin(f) * 0.42, i % 3 ? 1 : 0]);
   }
   for (let i = 0; i < 380; i++) { // two linked rings, leaning towards each other
     const t = rand(0, TAU), k = i % 2, r = 0.56 + jit(0.03), x = Math.cos(t) * r, y = Math.sin(t) * r, lean = k ? 0.42 : -0.5;
     rings.push([x * Math.cos(lean) + (k ? 0.33 : -0.33), y * 0.98 + (k ? -0.1 : 0.12), x * Math.sin(lean) + jit(0.05), k ? 0 : 2]);
   }
-  for (let i = 0; i < 34; i++) rings.push([0.33 + jit(0.08), 0.55 + jit(0.08), jit(0.08), 1]); // the stone on one of them
+  if (!pals()) for (let i = 0; i < 34; i++) rings.push([0.33 + jit(0.08), 0.55 + jit(0.08), jit(0.08), 1]); // the stone on one of them
   for (let i = 0; i < 260; i++) { const a = i * 2.39996, y = 1 - 2 * (i + 0.5) / 260, r = Math.sqrt(1 - y * y); moon.push([Math.cos(a) * r * 0.5, y * 0.5 + 0.1, Math.sin(a) * r * 0.5, 0]); }
   return [heart, rings, moon];
 })();
-const LIGHT_DOTS = ['255,226,160', '255,150,176', '214,222,255'].map(c => softDot(c));
+const LIGHT_DOTS = ['255,226,160', '255,150,176', '214,222,255', '150,226,214'].map(c => softDot(c));
 function drawLightSculpture(ctx, kind, w, h, t, glow = 0) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
   const S = w * (kind === 1 ? 0.37 : 0.4) * (1 + glow * 0.1), cx = w / 2, cy = h * 0.45, a = kind === 1 ? Math.sin(t * 0.55) * 0.75 : t * 0.5, ca = Math.cos(a), sa = Math.sin(a);
@@ -3076,7 +3089,7 @@ function drawLightSculpture(ctx, kind, w, h, t, glow = 0) {
   ctx.save(); ctx.translate(cx, h * 0.87); ctx.scale(1, 0.24); // the pool of light it stands in
   put(LIGHT_DOTS[0], 0, 0, w * 0.52, 0.5 + glow * 0.4); ctx.restore();
   put(LIGHT_DOTS[kind === 2 ? 2 : kind === 0 ? 1 : 0], cx, cy, w * 0.62, 0.16 + glow * 0.2);
-  SCULPT_SHAPES[kind].forEach(([x, y, z, c], i) => {
+  SCULPT_SHAPES()[kind].forEach(([x, y, z, c], i) => {
     const px = x * ca + z * sa, pz = z * ca - x * sa, depth = 1 / (1.9 - pz * 0.7) * 1.9;
     const shade = kind === 2 ? 0.16 + 0.84 * Math.max(0, x * 0.9 - z * 0.2 + 0.32) * 1.5 : 0.62 + pz * 0.5; // the moon keeps one dark side
     const tw = 0.7 + 0.3 * Math.sin(t * 2.2 + i * 1.7);
@@ -3404,7 +3417,7 @@ addEventListener('pointerup', () => { if (Piano.on && Piano.ctx && Piano.ctx.sta
 /* The moments every gift shares: the first touch, the letter, the last light, the answer. */
 const STAR_FONT = '"Cormorant Garamond", Georgia, serif';
 const feel = createFeel({
-  calm: CALM, serif: STAR_FONT, unlock: wakeSound, palace: '/hero/album-tall-lit.webp?v=1', hint: 'Туузыг нь чи тайлаарай.', touch: 'Туузыг тайлах',
+  calm: CALM, serif: STAR_FONT, unlock: wakeSound, palace: () => tablePic('/hero/album-tall-lit.webp?v=1'), hint: 'Туузыг нь чи тайлаарай.', touch: 'Туузыг тайлах',
   audio: () => (Piano.on && Piano.ctx ? { ctx: Piano.ctx, out: Piano.master, shift: Music.fallback ? -2 : 0, gain: 1, note: (m, t, d, v) => Piano.piano(m, t, d, v) } : null),
   hush: (level, ms) => {
     Piano.hush(level, ms);
@@ -3624,7 +3637,7 @@ function resumeFilms() { if (albumOpen) document.querySelectorAll('.frame-viewpo
 const people = () => giftPeople(data, marks.has('flip'));
 const hasLetter = () => Boolean((data.letter || '').trim());
 function updateNamesAndCounter() {
-  host.lock(data.giftMode); palPage.set(pals());
+  host.lock(data.giftMode); palPage.set(pals()); palTable();
   const names = coupleNames(), { to, from } = people();
   $('cover-names').textContent = names;
   document.title = names ? `L'AMOUR — ${names}` : tongue("L'AMOUR — Хайрын дурсамжийн музей");
@@ -3773,7 +3786,7 @@ function writeWords(card) {
   if (paper) card.querySelector('.mount').insertAdjacentHTML('beforeend', `<div class="paper-words">${brief ? say('p', 'hand', desc) : name}${day}</div>`);
   const under = (paper ? '' : day) + (paper || first === title ? '' : name) + (first || (brief && paper) ? '' : say('p', 'placard-words' + (letters(desc) > 160 ? ' long' : ''), desc));
   card.insertAdjacentHTML('beforeend', `<div class="placard${under || film ? '' : ' mute'}">${under}<div class="placard-row${film ? ' sound' : ''}">
-    <button type="button" class="card-heart" title="Зүрх дарах" aria-label="Зүрх дарах"></button>${film ? '<button type="button" class="card-sound">Дуутай үзэх</button>' : ''}${EXHIBITS.length > 2 && EXHIBITS[0].idx === idx ? '<button type="button" class="card-film">Кино шиг үзэх</button>' : ''}${media[idx] ? '<button type="button" class="card-story">Стори хийх</button>' : ''}</div></div>`);
+    <button type="button" class="card-heart" title="${tongue('Зүрх дарах')}" aria-label="${tongue('Зүрх дарах')}"></button>${film ? '<button type="button" class="card-sound">Дуутай үзэх</button>' : ''}${EXHIBITS.length > 2 && EXHIBITS[0].idx === idx ? '<button type="button" class="card-film">Кино шиг үзэх</button>' : ''}${media[idx] ? '<button type="button" class="card-story">Стори хийх</button>' : ''}</div></div>`);
   card.classList.toggle('no-title', !title); card.classList.toggle('no-words', !desc); card.classList.toggle('brief', Boolean(brief));
   const open = card.querySelector('.card-open'), el = card.querySelector('.frame-viewport > :is(img, video)'), what = title || (film ? 'Бичлэг' : 'Зураг');
   if (open) open.setAttribute('aria-label', what + ': томруулж үзэх');
@@ -3916,7 +3929,7 @@ function hideModal(id) {
 
 function syncHeartUI(idx) {
   const liked = likedExhibits.has(idx);
-  const paint = b => { b.classList.toggle('liked', liked); b.innerHTML = HEART; b.setAttribute('aria-pressed', String(liked)); };
+  const paint = b => { b.classList.toggle('liked', liked); b.innerHTML = pals() ? HEART.replace(/<path d="[^"]*"/, '<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.300 1.100 6.100L12 17l-5.400 3 1.100-6.100-4.500-4.300 6.100-.8z"') : HEART; b.setAttribute('aria-pressed', String(liked)); };
   const cardBtn = document.querySelector(`.exhibit-card[data-idx="${idx}"] .card-heart`);
   if (cardBtn) paint(cardBtn);
   if (curInspect >= 0 && EXHIBITS[curInspect].idx === idx) paint($('i-heart'));
@@ -4256,7 +4269,7 @@ const Story = (() => {
     if (typed === null) $('story-words').value = words();
   }
   async function draw() {
-    const mine = ++turn, used = inUse(), pics = await Promise.all(used.map(still)); if (table === null) table = NO_PLATE() ? false : await loadImage('/hero/album-tall-lit.webp?v=1') || false;
+    const mine = ++turn, used = inUse(), pics = await Promise.all(used.map(still)); if (table === null) table = NO_PLATE() ? false : await loadImage(tablePic('/hero/album-tall-lit.webp?v=1')) || false;
     if (mine !== turn || !on) return;
     const shots = used.map((idx, i) => ({ idx, pic: pics[i] })).filter(s => s.pic), c = canvas(), g = c.getContext('2d');
     if (used.length && !shots.length) showToast('Энэ зургийг нээж чадсангүй. Өөр зураг сонгоод үзээрэй.');
@@ -4628,7 +4641,7 @@ function fillBook(view) {
 }
 
 let coverFilm = null;
-const theFilm = () => coverFilm ||= feel.film($('cover-film'), 'open-1d');
+const theFilm = () => coverFilm ||= feel.film($('cover-film'), pals() ? 'open-1d-pals' : 'open-1d');
 /** The film runs from wherever the hand has left it; the still picture of the open album settles over its last frame. */
 function openTheAlbum() {
   const cover = $('cover');

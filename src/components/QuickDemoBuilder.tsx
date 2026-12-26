@@ -276,7 +276,7 @@ export default function QuickDemoBuilder() {
     >
       <div className="try-sky -z-10">
         <div className="try-plate">
-          <WorldNight tier={draft.tier} glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
+          <WorldNight tier={draft.tier} pals={pals} glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
         </div>
         <div className="try-names names-dusk" data-low={draft.tier === "3d" || undefined} aria-hidden="true" />
         <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} pairSize={pairSize} star={pals} className="try-names" />

@@ -2584,7 +2584,10 @@ function palWords(text) {
     [/вальс бүжиглэ/gi, "бүжиглэ"], [/вальс эргэ/gi, "хамт бүжиглэ"], [/вальс/gi, "бүжиг"], [/романтик (?=цэцэрлэг)/gi, "гэрэлт "], [/романтик (?=оройн зоог|хөгжмийн)/gi, "хамтын "], [/романтик/gi, "хөгжилтэй"], [/улаан сарнай/gi, "шар сарнай"],
     [new RegExp("(?:өвдөг сөхрөн гар|өлмий дээр|гарыг (?:нь|минь)|өндийж|гар) үнсэх" + end, "gi"), "алга цохих"], [/тэврэх, хөтлөх, үнсэх/gi, "алга цохих, мөрөөр нь тэврэх, хамт инээх"], [new RegExp("үнсэх" + end, "gi"), "алга цохих"], [/үнсэлт/gi, "алга цохилт"],
     [/зүрх зур/gi, "од зур"], [/гэрлээр нэхсэн сарнайн баглаа/gi, "гэрлээр нэхсэн алтанзул цэцгийн баглаа"], [/гараас нь атгах/gi, "хамт алхах"], [/гар гараасаа хөтлөөд/gi, "зэрэгцээд"], [/гар хөтлөлцөн/gi, "гараа барилцан"], [/тэврэлтийн онцгой/gi, "хөгжилтэй онцгой"], [/тэврэлдэнэ/gi, "инээлдэнэ"],
-    [/хөтлөлцөөд|хөтлөлцөж/gi, "зэрэгцээд"], [/хөтлөлцөн[өэ]/gi, "зэрэгцэнэ"]
+    [/хөтлөлцөөд|хөтлөлцөж/gi, "зэрэгцээд"], [/хөтлөлцөн[өэ]/gi, "зэрэгцэнэ"],
+    [/хоёулхнаа/gi, "хоёулаа"], [/бид хоёрын хайр(?![а-яёөү])/gi, "бид хоёрын нөхөрлөл"], [/бие биедээ мөнхийн амлалтаа өгсөн/gi, "үүрд найзууд байна гэж амласан"], [/мөнхийн тэврэлт/gi, "мөнхийн нөхөрлөл"], [/дулаахан тэврэлт/gi, "дулаахан үдэш"], [/тэврэлдсэн/gi, "инээлдсэн"],
+    [/сэтгэлийн сүүдрэвч/gi, "найзуудын сүүдрэвч"], [/сарнайн/gi, "цэцгийн"], [/сарнайгаа/gi, "цэцгээ"], [/сарнайг/gi, "цэцгийг"], [new RegExp("сарнай" + end, "gi"), "цэцэг"],
+    [/хоёр зүрх (?=нэгэн)/gi, "хоёр найз "], [/зүрхэн (?=салют|шал)/gi, "одтой "], [/зүрхэн/gi, "одон"], [/зүрх(?= чинь мөсөн)/gi, "зураг"], [/зүрх(?= (?:минь|чинь)(?![а-яёөү]))/gi, "сэтгэл"], [/зүрх(?= рүү)/gi, "дэргэд"], [/зүрхний/gi, "одны"], [new RegExp("зүрх" + end, "gi"), "од"]
   ];
   let out = String(text ?? "");
   for (const [find, say] of rules) out = out.replace(find, (hit, ...rest) => {
@@ -3267,7 +3270,7 @@ function createFeel(adapter = {}) {
 
     const picture = () => palace ||= new Promise(done => {
       if (location.origin === "null") { done(null); return; } // an exported file may not draw it
-      const p = new Image(); p.onload = () => done(p); p.onerror = () => done(null); setTimeout(() => done(null), 4000); p.src = app.palace;
+      const p = new Image(); p.onload = () => done(p); p.onerror = () => done(null); setTimeout(() => done(null), 4000); p.src = typeof app.palace === "function" ? app.palace() : app.palace; // friends have a table of their own
     });
     async function draw(text) {
       const back = await picture(), c = tag("canvas"), W = c.width = 1080, H = c.height = 1350, x = c.getContext("2d"), pad = 100;
@@ -3567,6 +3570,8 @@ if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prot
 };
 const host = createMuseumHost('3d', EMBEDDED);
 /** a room of up to five friends: the letters and digits of its link, or '' */
+/** the club of the friends' room, once its own file has come (assets/friends-club.js) */
+let Club = null;
 const ROOM_CODE = /^[A-HJ-NP-Z2-9]{8}$/.exec(new URLSearchParams(location.search).get('room') || '')?.[0] || '';
 const THREE_URL = '../assets/three.r128.min.js';
 const THREE_LIB = '../assets/three.r170.lamour.js', THREE_LIB_TAG = '<script src="' + THREE_LIB + '"><\/script>';
@@ -3826,7 +3831,7 @@ const DEMO_MEDIA = [
 /** in a gift nothing can be saved to the museum: the season its visitor chose stays on this phone */
 const themeKey = () => 'lamour-theme-' + (new URLSearchParams(location.search).get('slug') || 'trial');
 async function loadData() {
-    if (ROOM_CODE) { Object.assign(data, { bond: 'friends', him: 'Найзуудын өрөө', her: '', letter: '' }); data.frames.forEach(f => Object.assign(f, { title: 'Найзуудын зураг', date: '', desc: '' })); document.body.classList.add('party'); // nothing is read from this device
+    if (ROOM_CODE) { Object.assign(data, { bond: 'friends', him: 'Найзуудын өрөө', her: '', letter: '', start: '' }); data.frames.forEach(f => Object.assign(f, { title: 'Найзуудын зураг', date: '', desc: '' })); document.body.classList.add('party'); // nothing is read from this device
         try { // the room of a gift has the gift's photographs on its walls
             const r = await fetch(`/api/room?room=${ROOM_CODE}&about=1`, { signal: AbortSignal.timeout?.(8000) }), about = r.ok ? await r.json() : null;
             roomMinutes = about?.minutes || 0;
@@ -4087,7 +4092,9 @@ function texHeart() {
     return t;
 }
 
+/** a heart; between friends a star of the same size. Both stand upright as they are */
 function heartShape(s = 1) {
+    if (pals()) return nyStarShape(s * 1.02, s * .46);
     const sh = new THREE.Shape();
     sh.moveTo(0, -0.9 * s);
     sh.bezierCurveTo(-1.6 * s, 0.2 * s, -0.9 * s, 1.35 * s, 0, 0.55 * s);
@@ -4096,6 +4103,7 @@ function heartShape(s = 1) {
 }
 
 function drawHeartPath(ctx, x, y, s) {
+    if (pals()) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = s * (i % 2 ? .52 : 1.2); ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); return; }
     ctx.beginPath(); ctx.moveTo(x, y + s * 0.9);
     ctx.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.9, y - s * 1.35, x, y - s * 0.55);
     ctx.bezierCurveTo(x + s * 0.9, y - s * 1.35, x + s * 1.6, y - s * 0.2, x, y + s * 0.9);
@@ -4190,9 +4198,10 @@ function paintTheme(ctx, theme, w, h) {
         ctx.fillStyle = lg([[0, '#070a1c'], [0.7, '#1d1a3c'], [1, '#3b2546']]); ctx.fillRect(0, 0, W, H);
         for (let i = 0; i < 260; i++) { ctx.fillStyle = `rgba(255,245,230,${Math.random()})`; ctx.fillRect(Math.random() * W, Math.random() * 300, 1.4, 1.4); }
         const pts = [];
-        for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; pts.push([256 + 16 * Math.pow(Math.sin(t), 3) * 7, 150 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 7]); }
-        ctx.strokeStyle = 'rgba(255,190,210,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
-        pts.forEach(p => { const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 9); g.addColorStop(0, '#fff'); g.addColorStop(0.3, 'rgba(255,210,225,0.9)'); g.addColorStop(1, 'rgba(255,150,180,0)'); ctx.fillStyle = g; ctx.fillRect(p[0] - 9, p[1] - 9, 18, 18); });
+        if (pals()) for (let i = 0; i < 20; i++) { const [x, y] = skyShape(i / 20 * TAU, true); pts.push([256 + x * 7, 150 + y * 7]); }
+    else for (let i = 0; i < 14; i++) { const t = i / 14 * TAU; pts.push([256 + 16 * Math.pow(Math.sin(t), 3) * 7, 150 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 7]); }
+        ctx.strokeStyle = pals() ? 'rgba(255,226,160,0.55)' : 'rgba(255,190,210,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
+        pts.forEach(p => { const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 9); g.addColorStop(0, '#fff'); g.addColorStop(0.3, pals() ? 'rgba(255,232,176,0.9)' : 'rgba(255,210,225,0.9)'); g.addColorStop(1, pals() ? 'rgba(255,200,90,0)' : 'rgba(255,150,180,0)'); ctx.fillStyle = g; ctx.fillRect(p[0] - 9, p[1] - 9, 18, 18); });
         ctx.fillStyle = '#120c16'; ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(256, 270, W, H); ctx.fill();
         couple(ctx, 256, 318, 0.8, '#08060b');
     } else if (theme === 'rain') {
@@ -4347,20 +4356,21 @@ function drawPlaque(ctx, w, h) {
     ctx.fillStyle = '#f2cfa0'; ctx.font = '500 40px "Golos Text", sans-serif';
     if (days) ctx.fillText(`Хамтдаа ${daysText()} өдөр`, w / 2, pile ? 304 : 282);
     // a small gold heart keeps the lower half when nobody stands there
-    const y = h * .74; ctx.beginPath(); ctx.moveTo(w / 2, y + 34);
-    ctx.bezierCurveTo(w / 2 - 62, y - 8, w / 2 - 34, y - 46, w / 2, y - 14); ctx.bezierCurveTo(w / 2 + 34, y - 46, w / 2 + 62, y - 8, w / 2, y + 34);
+    const y = h * .74;
+    if (pals()) drawHeartPath(ctx, w / 2, y, 28);
+    else { ctx.beginPath(); ctx.moveTo(w / 2, y + 34); ctx.bezierCurveTo(w / 2 - 62, y - 8, w / 2 - 34, y - 46, w / 2, y - 14); ctx.bezierCurveTo(w / 2 + 34, y - 46, w / 2 + 62, y - 8, w / 2, y + 34); }
     ctx.strokeStyle = 'rgba(229,190,130,0.75)'; ctx.lineWidth = 3; ctx.stroke();
 }
 
 function drawNeon(ctx, w, h) {
     ctx.clearRect(0, 0, w, h);
-    const txt = `${data.him || ''} ♥ ${data.her || ''}`;
+    const txt = ROOM_CODE ? 'Найзууд' : `${data.him || ''} ${forPals('♥', '★')} ${data.her || ''}`;
     let fs = 194; ctx.font = `700 ${fs}px 'Cormorant Garamond', Georgia, serif`;
     while (ctx.measureText(txt).width > w - 80 && fs > 62) { fs -= 6; ctx.font = `700 ${fs}px 'Cormorant Garamond', Georgia, serif`; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let i = 4; i >= 0; i--) {
-        ctx.shadowColor = '#ff4f8b'; ctx.shadowBlur = 14 + i * 14;
-        ctx.fillStyle = i === 0 ? '#fff0f5' : 'rgba(255,90,150,0.55)';
+        ctx.shadowColor = forPals('#ff4f8b', '#ffab2e'); ctx.shadowBlur = 14 + i * 14;
+        ctx.fillStyle = i === 0 ? forPals('#fff0f5', '#fffaf0') : forPals('rgba(255,90,150,0.55)', 'rgba(255,176,64,0.55)');
         ctx.fillText(txt, w / 2, h / 2 - 10);
     }
     ctx.shadowBlur = 0;
@@ -4371,15 +4381,16 @@ function drawNeon(ctx, w, h) {
 function drawBrandNeon(ctx, w, h) {
     ctx.clearRect(0, 0, w, h);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const word = pals() ? 'Найзууд' : "L'amour";
     ctx.font = '700 218px "Cormorant Garamond", Georgia, serif';
     for (let i = 4; i >= 0; i--) {
-        ctx.shadowColor = '#ff4f8b'; ctx.shadowBlur = 16 + i * 16;
-        ctx.fillStyle = i === 0 ? '#fff2f7' : 'rgba(255,95,155,0.58)';
-        ctx.fillText("L'amour", w / 2, h * 0.44);
+        ctx.shadowColor = forPals('#ff4f8b', '#ffab2e'); ctx.shadowBlur = 16 + i * 16;
+        ctx.fillStyle = i === 0 ? forPals('#fff2f7', '#fffaf0') : forPals('rgba(255,95,155,0.58)', 'rgba(255,176,64,0.58)');
+        ctx.fillText(word, w / 2, h * 0.44);
     }
-    ctx.shadowColor = '#ff6fa5'; ctx.shadowBlur = 14;
+    ctx.shadowColor = forPals('#ff6fa5', '#ffc266'); ctx.shadowBlur = 14;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,235,244,0.95)';
-    ctx.strokeText("L'amour", w / 2, h * 0.44);
+    ctx.strokeText(word, w / 2, h * 0.44);
     ctx.shadowBlur = 0;
 }
 
@@ -4399,10 +4410,10 @@ function drawDanceFloor(ctx, w) {
     ctx.lineWidth = w * 0.004; ctx.beginPath(); ctx.arc(c, c, R * 0.92, 0, TAU); ctx.stroke();
     ctx.beginPath(); ctx.arc(c, c, R * 0.36, 0, TAU); ctx.stroke();
     drawHeartPath(ctx, c, c + R * 0.02, R * 0.2);
-    ctx.fillStyle = '#9b2440'; ctx.fill(); ctx.strokeStyle = '#e5be82'; ctx.lineWidth = w * 0.006; ctx.stroke();
+    ctx.fillStyle = forPals('#9b2440', '#1f7a72'); ctx.fill(); ctx.strokeStyle = '#e5be82'; ctx.lineWidth = w * 0.006; ctx.stroke();
     ctx.fillStyle = '#fff3e6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `700 ${w * 0.106}px 'Cormorant Garamond', Georgia, serif`;
-    ctx.fillText(ROOM_CODE ? '★' : `${(data.him || ' ')[0]} & ${(data.her || ' ')[0]}`, c, c - R * 0.02);
+    ctx.fillText(ROOM_CODE ? '' : `${(data.him || ' ')[0]} & ${(data.her || ' ')[0]}`, c, c - R * 0.02);
 }
 
 /* =====================================================================
@@ -4915,7 +4926,7 @@ class GlowField {
         if (this.n >= this.cap) return -1;
         const i = this.n++;
         this.pos.set([x, y, z], i * 3);
-        const c = _glowCol.set(hex).multiplyScalar(intensity);
+        const c = _glowCol.set(palGlow(hex)).multiplyScalar(intensity);
         this.col.set([c.r, c.g, c.b], i * 3);
         this.size[i] = size; this.ph[i] = Math.random() * 100; this.fl[i] = flick;
         this.geo.setDrawRange(0, this.n);
@@ -5086,8 +5097,17 @@ function batchGroup(root, skipSet) {
 /* ---------- instanced roses, leaves, floor petals ---------- */
 const ROSES = [], LEAVES = [], PETALS = [];
 const FOUNTAIN_CRYSTAL_Y = 1.78;
+/** what is red or pink for a couple (a flower, a petal, a glow) is gold or turquoise for friends */
+const forPals = (love, friends) => pals() ? friends : love;
+const _palHue = {};
+function palGlow(hex) {
+    if (!pals()) return hex;
+    _glowCol.set(hex).getHSL(_palHue); const h = _palHue.h;
+    return _palHue.s > .3 && (h > .83 || h < .025) ? _glowCol.setHSL(.115, _palHue.s, _palHue.l).getHex() : hex;
+}
+const PAL_ROSES = [0xd98a12, 0xf2b01e, 0xffd45a, 0xffeab0, 0xfff8e6], PAL_PETALS = [0xf2b01e, 0xffd45a, 0x35b5a8, 0xff9a4a];
 const ROSE_COLS = [0x8e0f2c, 0xb5163b, 0xd63a5e, 0xf2a3b6, 0xfbe6ea];
-function addRose(x, y, z, s = 0.075, ci = -1) { ROSES.push([x, y, z, s, ci < 0 ? ROSE_COLS[(Math.random() * 3) | 0] : ROSE_COLS[ci]]); }
+function addRose(x, y, z, s = 0.075, ci = -1) { ROSES.push([x, y, z, s, forPals(ROSE_COLS, PAL_ROSES)[ci < 0 ? (Math.random() * 3) | 0 : ci]]); }
 function addLeaf(x, y, z, s = 0.07) { LEAVES.push([x, y, z, s]); }
 const detailCells = [];
 const zoneChunks = [];
@@ -5156,7 +5176,7 @@ const HiddenParts = {
     }
 };
 function updateZoneCulling(eye) {
-    if (!zoneChunks.length || !eye) return;
+    if (!zoneChunks.length || !eye || Club?.inside) return;
     // Seen from the street the rooms and the far gardens are behind the palace. The first frames still draw everything once,
     // under the loading picture, so nothing has to be prepared when the doors open.
     const street = frameN > 8 && !Studio.on && (Cam.mode === 'title' || (IntroCine.on && !IntroCine._door));
@@ -5175,6 +5195,7 @@ function updateZoneCulling(eye) {
     const ex = eye.x, ez = eye.z;
     const inPalace = (px, pz) => px > -28 && px < 28 && pz > -11.2 && pz < 26.6;
     const isEnclosedIndoor = inPalace(ref.x, ref.z) && inPalace(ex, ez);
+    Club?.hide(isEnclosedIndoor);
     const isForecourt = !isEnclosedIndoor && ref.z >= 26.6 && Math.abs(ref.x) < 32;
     const isFarOut = !isEnclosedIndoor && !isForecourt && !(Math.abs(ref.x) < 20 && ref.z > -24 && ref.z <= -11.2);
     HiddenParts.set(IntroCine.on && IntroCine._door ? 1 : 0, isEnclosedIndoor && !IntroCine.on ? eye : null);
@@ -5265,7 +5286,7 @@ function buildInstances() {
     const pm = new THREE.InstancedMesh(petalGeo(), std({ color: 0xffffff, roughness: 0.6, side: THREE.DoubleSide, vertexColors: true }), PETALS.length);
     PETALS.forEach((p, i) => {
         d.position.set(p[0], (p[2] ?? 0.014) + Math.random() * 0.004, p[1]); d.rotation.set(rand(-0.15, 0.15), rand(0, TAU), rand(-0.15, 0.15)); d.scale.setScalar(rand(0.045, 0.075)); d.updateMatrix();
-        pm.setMatrixAt(i, d.matrix); pm.setColorAt(i, col.setHex(PETAL_COLS[(Math.random() * 4) | 0]));
+        pm.setMatrixAt(i, d.matrix); pm.setColorAt(i, col.setHex(forPals(PETAL_COLS, PAL_PETALS)[(Math.random() * 4) | 0]));
     });
     pm.receiveShadow = true; scene.add(pm);
 }
@@ -5296,7 +5317,7 @@ function buildMaterials() {
     MAT.glass = std({ color: 0xfff2f6, roughness: 0.04, metalness: 0.18, transparent: true, opacity: 0.16, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false });
     MAT.leaf = std({ color: 0x2a4a34, roughness: 0.84, metalness: 0.0 });
     MAT.trunk = std({ color: 0x45302a, roughness: 0.92, metalness: 0.0 });
-    MAT.blossom = std({ color: 0xf6b6c6, roughness: 0.76, metalness: 0.0, emissive: 0x5a1f30, emissiveIntensity: 0.24 });
+    MAT.blossom = std({ color: forPals(0xf6b6c6, 0x9fe0d4), roughness: 0.76, metalness: 0.0, emissive: forPals(0x5a1f30, 0x1a4a42), emissiveIntensity: 0.24 });
     MAT.water = std({ color: 0x214c68, roughness: 0.03, metalness: 0.84, transparent: true, opacity: 0.92, envMapIntensity: 1.65 });
     MAT.lacquer = std({ color: 0x0a080a, roughness: 0.06, metalness: 0.26, envMapIntensity: 1.6 });
     MAT.keysW = std({ color: 0xf8f4ea, roughness: 0.3 });
@@ -5473,7 +5494,7 @@ function buildSkyAndLights() {
 /* A scene only says how dark it wants the room: [sky light, moon, reflections]. The loop walks there and nothing else touches
    these lamps, so no scene can leave the palace dark behind it. Under the open sky, on the title and on the street of the
    opening everything stays 1: those views have to join their painted picture. */
-const ROOM_LIGHT = { rotunda: [1.05, .85, 1], east: [1.05, .85, 1], west: [1.1, .9, 1.05], restaurant: [1.2, 1, 1.15], north: [1, .85, .95] };
+const ROOM_LIGHT = { club: [1.3, .55, 1.25], rotunda: [1.05, .85, 1], east: [1.05, .85, 1], west: [1.1, .9, 1.05], restaurant: [1.2, 1, 1.15], north: [1, .85, .95] };
 const SCENE_LIGHT = { waltz: [1, .9, 1.05], hold: [.8, .65, .85], photo: [.9, .75, .9], letter: [.85, .75, .9], dine: [.95, .8, 1] };
 const RoomLight = {
     k: [1, 1, 1], woke: 1, seen: false,
@@ -5758,7 +5779,7 @@ function buildRotunda() {
     // the crystal rose sculpture (dynamic)
     const fc = new THREE.Group(); fc.position.y = FOUNTAIN_CRYSTAL_Y; fc.scale.setScalar(0.66); scene.add(fc); dyn.crystal = fc;
     const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.78, 0.11, 96, 12, 2, 3), MAT.gold); knot.castShadow = true; fc.add(knot);
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 1), std({ color: 0xe8486b, roughness: 0.12, metalness: 0.3, emissive: 0x991836, emissiveIntensity: 0.82 }));
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 1), std({ color: forPals(0xe8486b, 0x5fd6c8), roughness: 0.12, metalness: 0.3, emissive: forPals(0x991836, 0x0d7a70), emissiveIntensity: 0.82 }));
     fc.add(core);
     const pick = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); fc.add(pick);
     glowS.add(0, FOUNTAIN_CRYSTAL_Y, 0, 2.2, 0xff7b9b, 0.16, 0.56);
@@ -6735,7 +6756,7 @@ function buildEastWing() {
     aoShadow(20.25, 4.75, 1.15, 0.014);
     topiary(13.1, -4.85, 'east'); topiary(13.1, 4.85, 'east'); if (!nyActive()) { topiary(28.2, -5.0, 'east'); topiary(28.2, 5.0, 'east'); }
     // P3 — Warm Rose-Gold Memory Salon identity: brass picture lights, floral console tables, low ottoman & floor candelabras
-    const walnutM = std({ color: 0x422016, roughness: 0.36, metalness: 0.08 }), albumM = std({ color: 0x7c1c30, roughness: 0.55 }), roseM = std({ color: 0xd6365c, roughness: 0.48 });
+    const walnutM = std({ color: 0x422016, roughness: 0.36, metalness: 0.08 }), albumM = std({ color: 0x7c1c30, roughness: 0.55 }), roseM = std({ color: forPals(0xd6365c, 0xf2b01e), roughness: 0.48 });
     // Brass gallery picture lights & warm golden wall-wash halos above all 4 East Wing memory frames
     [16.6, 23.8].forEach(fx => [-1, 1].forEach(sz => {
         const fz = sz * 6.02;
@@ -6794,8 +6815,8 @@ function buildEastWing() {
     });
     const hg = new THREE.ExtrudeGeometry(heartShape(0.16), { depth: 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3 });
     hg.center();
-    const heart = new THREE.Mesh(hg, std({ color: 0xd8304f, roughness: 0.18, metalness: 0.4, emissive: 0x5a0a1a, emissiveIntensity: 0.6 }));
-    heart.position.set(0, 2.95, 0); heart.rotation.z = Math.PI; sc.add(heart); dyn.ribbonHeart = heart;
+    const heart = new THREE.Mesh(hg, std({ color: forPals(0xd8304f, 0xf0b63a), roughness: 0.18, metalness: 0.4, emissive: forPals(0x5a0a1a, 0x6a3a04), emissiveIntensity: 0.6 }));
+    heart.position.set(0, 2.95, 0); sc.add(heart); dyn.ribbonHeart = heart;
     const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.6, 8), new THREE.MeshBasicMaterial({ visible: false })); pick.position.y = 1.9; sc.add(pick);
     glowS.add(26.6, 2.95, 0, 1.35, 0xff7b9b, 0.16, 0.58);
     aoShadow(26.6, 0, 1.65, 0.015);
@@ -6952,8 +6973,8 @@ function buildConservatory() {
             c.restore();
         }
     });
-    const cherryTex = mkBlossomSprigTex(['#ffdbe7', '#f7a8c4', '#fff2f7', '#ffe29a']);
-    const cherryMat = std({ map: cherryTex, alphaTest: 0.32, side: THREE.DoubleSide, roughness: 0.76, emissive: 0x381220, emissiveIntensity: 0.24 });
+    const cherryTex = mkBlossomSprigTex(forPals(['#ffdbe7', '#f7a8c4', '#fff2f7', '#ffe29a'], ['#e4fbf6', '#8fdccf', '#fffdf2', '#ffd45a']));
+    const cherryMat = std({ map: cherryTex, alphaTest: 0.32, side: THREE.DoubleSide, roughness: 0.76, emissive: forPals(0x381220, 0x0e2c28), emissiveIntensity: 0.24 });
     const sprayGeo = new THREE.PlaneGeometry(1.15, 1.15);
     const chSprays = [];
     [[-6.9, -23.6], [6.9, -23.6]].forEach(([tx, tz], ti) => {
@@ -7019,7 +7040,7 @@ function buildConservatory() {
         for (let k = 0; k < 3; k++) { addRose(x + rand(-0.12, 0.12), y + rand(-0.1, 0.1), az + rand(-0.14, 0.14), rand(0.06, 0.085)); addLeaf(x + rand(-0.16, 0.16), y + rand(-0.12, 0.12), az + rand(-0.16, 0.16), 0.07); }
     });
     const hb = new THREE.ExtrudeGeometry(heartShape(0.32), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); hb.center();
-    const hm = mesh(hb, MAT.gold, 0, apy + ar + 0.35, az); hm.rotation.z = Math.PI;
+    const hm = mesh(hb, MAT.gold, 0, apy + ar + 0.35, az); 
     glowS.add(0, apy + ar + 0.35, az + 0.1, 1.2, 0xffb0c0, 0.2, 0.5);
     dyn.arch = { pos: new V3(0, 0, az + 1.6), center: new V3(0, 0, az) };
     // monument plaque
@@ -7037,7 +7058,7 @@ function buildConservatory() {
     const backRing = mesh(new THREE.TorusGeometry(0.76, 0.045, 8, 36), MAT.gold, 0, 1.9, -0.236, mg);
     const backMed = mesh(new THREE.CircleGeometry(0.72, 36), MAT.velvet, 0, 1.9, -0.232, mg); backMed.rotation.y = Math.PI;
     const backH = new THREE.ExtrudeGeometry(heartShape(0.32), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); backH.center();
-    const backHm = mesh(backH, MAT.gold, 0, 1.9, -0.275, mg); backHm.rotation.set(0, Math.PI, Math.PI);
+    const backHm = mesh(backH, MAT.gold, 0, 1.9, -0.275, mg); backHm.rotation.y = Math.PI;
     [-1.75, 1.75].forEach(sx => {
         sconce(sx, 1.9, -25.62, Math.PI);
         boxM(0.06, 2.12, 0.06, MAT.gold, sx * 0.68, 1.9, -0.21, mg);
@@ -7110,19 +7131,19 @@ function buildParticles() {
         const cons = i >= fallN / 2;
         arr.push({ x: cons ? rand(-8, 8) : rand(-8, 8), y: rand(0.5, 8), z: cons ? rand(-26, -12) : rand(-8, 9), bx: 0, sp: rand(0.25, 0.55), ph: rand(0, TAU), rx: rand(0, TAU), rz: rand(0, TAU) });
         arr[i].bx = arr[i].x;
-        fm.setColorAt(i, col.setHex(PETAL_COLS[i % 4]));
+        fm.setColorAt(i, col.setHex(forPals(PETAL_COLS, PAL_PETALS)[i % 4]));
     }
     fm.frustumCulled = false; scene.add(fm);
     dyn.fallPetals = { mesh: fm, arr };
     const sw = new THREE.InstancedMesh(pg, fm.material, 14); sw.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sw.visible = false; sw.frustumCulled = false;
-    for (let i = 0; i < 14; i++) sw.setColorAt(i, col.setHex(PETAL_COLS[i % 4]));
+    for (let i = 0; i < 14; i++) sw.setColorAt(i, col.setHex(forPals(PETAL_COLS, PAL_PETALS)[i % 4]));
     scene.add(sw); dyn.swirl = sw;
     // heart balloons
     const hg = new THREE.ExtrudeGeometry(heartShape(0.32), { depth: 0.16, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 5, curveSegments: 16 }); hg.center();
-    const bm = [std({ color: 0xd8203f, roughness: 0.25, metalness: 0.5, envMapIntensity: 1.4 }), std({ color: 0xf0b0a8, roughness: 0.2, metalness: 0.85, envMapIntensity: 1.5 }), std({ color: 0xe7c27e, roughness: 0.2, metalness: 1, envMapIntensity: 1.4 })];
+    const bm = [std({ color: forPals(0xd8203f, 0x1f9c90), roughness: 0.25, metalness: 0.5, envMapIntensity: 1.4 }), std({ color: forPals(0xf0b0a8, 0xff9c4c), roughness: 0.2, metalness: 0.85, envMapIntensity: 1.5 }), std({ color: 0xe7c27e, roughness: 0.2, metalness: 1, envMapIntensity: 1.4 })];
     for (let i = 0; i < 8; i++) {
         const a = (i + .5) / 8 * TAU, r = rand(6.4, 8.5); // none before the two signs over the doors
-        const b = new THREE.Mesh(hg, bm[i % 3]); b.rotation.z = Math.PI;
+        const b = new THREE.Mesh(hg, bm[i % 3]);
         b.position.set(Math.cos(a) * r, rand(6.2, 8.2), Math.sin(a) * r); b.scale.setScalar(rand(0.85, 1.2));
         scene.add(b); dyn.balloons.push({ m: b, by: b.position.y, ph: rand(0, TAU) });
         const sp = [b.position.clone(), b.position.clone().add(new V3(rand(-0.2, 0.2), -1.4, rand(-0.2, 0.2)))];
@@ -7148,6 +7169,7 @@ function buildParticles() {
 const BRIDGE = { z0: 37.9, z1: 45.1, zc: 41.5, h: 0.72, w: 1.62 };
 function bridgeH(z) { const u = (z - BRIDGE.zc) / ((BRIDGE.z1 - BRIDGE.z0) / 2); return Math.abs(u) < 1 ? BRIDGE.h * Math.cos(u * Math.PI / 2) : 0; }
 function walkable(x, z) {
+    if (Club) { const own = Club.walk(x, z); if (own !== undefined) return own; }
     if (x * x + z * z <= 10.45 * 10.45) return true;
     const ax = Math.abs(x), az = Math.abs(z);
     if (ax >= 9.5 && ax <= 12.4 && az <= 2.45) return true;
@@ -7294,6 +7316,8 @@ function clearAt(x, z, R) {
     return true;
 }
 function roomAt(x, z) {
+    if (Club?.near(x, z)) return Club.has(x, z) ? 'club' : 'forecourt';
+    if (Club && x > 11.4 && z > 26.6) return 'forecourt'; // its carpet
     if (z < -36.5 && x < -14 && x > -38) return 'gazebo';
     if (x < -10.0 && z < -8.5 && z >= -36.5) return 'lantern';
     if (z < -41.5 && x >= 14 && x <= 42) return 'market';
@@ -7377,7 +7401,7 @@ function buildNYTree(x, z, sc = 1) {
     NY.trees.push({ x, z });
 }
 function buildNYGarlands() {
-    const cols = [0xffe2a0, 0xff7b9b, 0xfff4d0];
+    const cols = [0xffe2a0, forPals(0xff7b9b, 0x6fd9cc), 0xfff4d0];
     for (let i = 0; i < 8; i++) {
         const a0 = (i * 45 + 22.5) * Math.PI / 180, a1 = a0 + Math.PI / 4, R = 10.0;
         const pts = [];
@@ -8786,6 +8810,7 @@ function poseLoco(A, t, dt, ext) {
 }
 
 function groundY(x, z) {
+    if (Club?.near(x, z)) return Club.ground(x, z);
     // Blended steps at the wish platform and the timber observatory.
     if (x < -33 && x > -39 && z < -21 && z > -27)
         return .165 * clamp((2.24 - Math.hypot(x+36,z+24))/.30,0,1);
@@ -10533,7 +10558,7 @@ function interLabel(it) {
         case 'dine': return ['🕯️', 'Зоог барих'];
         case 'dance': return ['💃', 'Бүжиглэх'];
         case 'arch': return ['📸', 'Зураг авахуулах'];
-        case 'flower': return ['🌹', 'Цэцэг бэлэглэх'];
+        case 'flower': return [pals() ? '💐' : '🌹', 'Цэцэг бэлэглэх'];
         case 'tree': return ['🎄', 'Хүслээ шивнэх'];
     }
     return ['✦', ''];
@@ -11829,12 +11854,13 @@ let editorOpen = false;
 
 const cameraHits=[];
 function camCollide(from, dir, dist) {
+    if (Club) { if (Club.inside) return Club.eye(from, dir, dist); dist = Club.beside(from, dir, dist); }
     _rc.set(from, dir); _rc.near = 0; _rc.far = dist + 0.3;
     cameraHits.length=0;
     const hits = _rc.intersectObjects(camBlockers, false,cameraHits);
     return hits.length ? Math.max(0.6, hits[0].distance - 0.32) : dist;
 }
-function ceilingAt(x, z) { const r = roomAt(x, z); return r === 'rotunda' ? 8.2 : r === 'north' ? 9.5 : r === 'restaurant' ? 5.3 : (r === 'ice' || r === 'forecourt' || r === 'lantern' || r === 'gazebo' || r === 'market' || r === 'sled' || r === 'lookout') ? 30 : 7.1; }
+function ceilingAt(x, z) { const r = roomAt(x, z); return r === 'club' ? 6.4 : r === 'rotunda' ? 8.2 : r === 'north' ? 9.5 : r === 'restaurant' ? 5.3 : (r === 'ice' || r === 'forecourt' || r === 'lantern' || r === 'gazebo' || r === 'market' || r === 'sled' || r === 'lookout') ? 30 : 7.1; }
 function followDesired(dt, outPos, outLook) {
     const p = me.root.position;
     if (Cam.isFP()) {
@@ -11930,8 +11956,8 @@ function winterGate() {
     const rose = new THREE.Group();
     const stemMat = std({ color: 0x1e4a2b, roughness: 0.72 });
     const leafMat = std({ color: 0x265c34, roughness: 0.65, side: THREE.DoubleSide });
-    const petalOut = std({ color: 0x8f1232, roughness: 0.50, emissive: 0x2c030e, emissiveIntensity: 0.22, side: THREE.DoubleSide });
-    const petalIn = std({ color: 0xc21e44, roughness: 0.44, emissive: 0x3a0514, emissiveIntensity: 0.28, side: THREE.DoubleSide });
+    const petalOut = std({ color: forPals(0x8f1232, 0xd98a12), roughness: 0.50, emissive: forPals(0x2c030e, 0x3a2204), emissiveIntensity: 0.22, side: THREE.DoubleSide });
+    const petalIn = std({ color: forPals(0xc21e44, 0xffcf52), roughness: 0.44, emissive: forPals(0x3a0514, 0x4a2c06), emissiveIntensity: 0.28, side: THREE.DoubleSide });
     rose.userData.petals = [petalIn, petalOut];
     // Slender tapered stem, thick enough to be seen from the street
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.008, 0.27, 8), stemMat);
@@ -12893,8 +12919,8 @@ function openJourney() {
         const h=document.createElement('h3'); h.textContent=label; root.append(h);
     };
     heading('Хамтдаа');
-    if(!TRIAL_LOCKED) choice('Сарнайн замаар алхах',()=>Guide.go('roses',true));
-    if(!TRIAL_LOCKED) choice('Зүрхний эрэл',()=>Hunt.start());
+    if(!TRIAL_LOCKED) choice(tongue('Сарнайн замаар алхах'),()=>Guide.go('roses',true));
+    if(!TRIAL_LOCKED) choice(tongue('Зүрхний эрэл'),()=>Hunt.start());
     choice('Хамтдаа хийх зүйлс',()=>window.V3Menu.open('tasks'));
     if(done.size>=3 || Ending.seen || Gift.marks().has('ended')) choice('Дурсгалын карт авах',()=>Winter.downloadCard('',Tour.picture,Boolean(Tour.picture)));
     if(host.recipient()) choice('Өөрөө ийм бэлэг хийх',()=>{ location.href='/try?tier=3d'; });
@@ -12991,7 +13017,7 @@ function updatePlayer(dt) {
         const fx = -Math.sin(Cam.yaw), fz = -Math.cos(Cam.yaw), rx = Math.cos(Cam.yaw), rz = -Math.sin(Cam.yaw);
         let dx = fx * Input.mf + rx * Input.mr, dz = fz * Input.mf + rz * Input.mr;
         const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-        const sp = (Input.run ? 4.3 : 1.8) * (Input.joyId !== null ? clamp(Input.joyMag * 1.25, 0.35, 1) : 1);
+        const sp = (Club?.pace() || (Input.run ? 4.3 : 1.8)) * (Input.joyId !== null ? clamp(Input.joyMag * 1.25, 0.35, 1) : 1);
         tx = dx * sp; tz = dz * sp;
     }
     if (onIce(A.root.position.x, A.root.position.z)) {
@@ -14278,7 +14304,7 @@ const WorldMap = {
             this.teleport(p); return;
         }
         this.sel = p;
-        $('wmap-sel').textContent = isLocked ? `${p.nm}. Жинхэнэ бэлэгт нээгдэнэ` : p.nm;
+        $('wmap-sel').textContent = isLocked ? `${tongue(p.nm)}. Жинхэнэ бэлэгт нээгдэнэ` : tongue(p.nm);
         $('wmap-go').disabled = isLocked;
         $('wmap-guide').disabled = isLocked || !W_PLACES[p.id];
         if (isLocked) trialLockMsg(trialPinLabel(p.id));
@@ -14296,7 +14322,7 @@ const WorldMap = {
         const el = document.createElement('div'); el.id = 'wmap-modal'; el.className = 'hidden';
         const grpHtml = (title, ids) => `<div class="wmap-grp">${title}</div>` + this.PINS.filter(p => ids.includes(p.id)).map(p => {
             const lk = TRIAL_LOCKED && TRIAL_LOCKED_PINS.has(p.id);
-            return `<button class="wmap-item${lk ? ' locked' : ''}" data-id="${p.id}"><b>${p.nm}</b><span>${tongue(p.sub)}</span></button>`;
+            return `<button class="wmap-item${lk ? ' locked' : ''}" data-id="${p.id}"><b>${tongue(p.nm)}</b><span>${tongue(p.sub)}</span></button>`;
         }).join('');
         el.innerHTML = `<div id="wmap-card" class="glass">
             <div id="wmap-hd"><div id="wmap-title">Хаашаа явах вэ</div><button id="wmap-x" aria-label="Хаах"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -14374,7 +14400,7 @@ const WorldMap = {
                 partner.heading = me.heading;
             }
             Cam.snap = true;
-            Place.say(p.nm, p.id === 'north' && !(data.letter || '').trim() && !data.speechAudio ? 'Саран доор хамт зогсоорой.' : PLACE_LINES[p.id]);
+            Place.say(tongue(p.nm), p.id === 'north' && !(data.letter || '').trim() && !data.speechAudio ? 'Саран доор хамт зогсоорой.' : tongue(PLACE_LINES[p.id] || ''));
         });
     },
     show() {
@@ -14433,7 +14459,7 @@ const WorldMap = {
         for (const m of ordered) {
             const { p, px, py, isSel, isHov, isLocked } = m;
             if (compact && !isSel && !isHov) continue; // on a small map only the chosen name; the rest are in the list
-            const lbl = p.nm;
+            const lbl = tongue(p.nm);
             g.save();
             if (isLocked) g.globalAlpha = 0.56;
             g.font = `${isSel || isHov ? 600 : 500} ${fSz}px 'Cormorant Garamond', Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -15939,7 +15965,7 @@ const Book = {
             g.fillStyle = gr; g.beginPath(); g.roundRect(bx, by, bw, bh, 75); g.fill(); g.strokeStyle = '#d9b06a'; g.lineWidth = 4; g.stroke();
             g.fillStyle = '#fbf2dc'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillText(sent ? 'Илгээгдлээ ✓' : 'Захиалах', CW / 2, by + 94);
             if (ok && !sent) hits.push({ x: bx, y: by, w: bw, h: bh, act: 'order' });
-            g.fillStyle = '#b8893c'; g.font = '64px serif'; g.fillText('♥', CW / 2, 760);
+            g.fillStyle = '#b8893c'; g.font = '64px serif'; g.fillText(forPals('♥', '★'), CW / 2, 760);
             g.fillStyle = '#6b1524'; g.font = 'italic 500 46px "Cormorant Garamond", Georgia, serif'; g.fillText(coupleNames(), CW / 2, 830);
         } else {
             const cat = MENU[sp], n = cat.items.length, y0 = 268, rh = Math.min(150, (CH - y0 - 96) / n);
@@ -16756,12 +16782,12 @@ const WishSys = {
         nyLaunch(bx - rightX * 21, bz - rightZ * 21, 19, 0.68, false, 1.45, faceYaw);
         nyLaunch(bx + rightX * 21, bz + rightZ * 21, 20, 0.84, false, 1.45, faceYaw);
         nyLaunch(bx, bz, 30, 1.15, true, 2.1, faceYaw);
-        const sp = this.makeTextSprite(`${data.him || 'Бат'} ♥ ${data.her || 'Сараа'} ✦`, true);
+        const sp = this.makeTextSprite(`${data.him || 'Бат'} ${forPals('♥', '★')} ${data.her || 'Сараа'} ✦`, true);
         sp.position.set(bx, 22.5, bz); sp.material.opacity = 0; scene.add(sp);
         this.banners.push({ sp, age: 0, max: 11.0 });
         if (!fromRemote) {
             this.close();
-            showToast('Тэнгэрт хоёрын нэрээр зүрхэн салют буудлаа!', 3000);
+            showToast(tongue('Тэнгэрт хоёрын нэрээр зүрхэн салют буудлаа!'), 3000);
             if (MP.open) MP.send({ t: 'wish-fw', x: bx, z: bz });
         } else {
             showToast(tongue('Хайрт чинь тэнгэрт зүрхэн салют буудлаа!'), 3000);
@@ -16864,7 +16890,7 @@ const CapsuleSys = {
         dyn.capsule.gem.rotation.y = t * 1.1;
         dyn.capsule.gem.position.y = 1.78 + Math.sin(t * 2.4) * 0.035;
         const pulse = this.unread ? (0.85 + 0.35 * Math.sin(t * 5)) : (0.55 + 0.15 * Math.sin(t * 1.8));
-        glowS.setColor(dyn.capsule.gid, this.unread ? 0xff7aa8 : 0xffd280, pulse);
+        glowS.setColor(dyn.capsule.gid, this.unread ? forPals(0xff7aa8, 0x6fd9cc) : 0xffd280, pulse);
     }
 };
 
@@ -17951,7 +17977,7 @@ const Vote = {
     },
     show() {
         const p = this.pend, el = $('vote'), info = VOTE_INFO[p.kind], what = this.label(p.kind, p.payload);
-        $('v-ic').textContent = info.ic;
+        $('v-ic').textContent = pals() ? info.ic.replace('💞', '🤝').replace('💗', '⭐') : info.ic;
         $('v-d1').classList.add('on'); $('v-d2').classList.remove('on'); $('v-n').textContent = '1/2';
         const btns = $('v-btns'); btns.innerHTML = '';
         if (p.mine) {
@@ -18614,8 +18640,8 @@ function setupUI() {
             } else if (this.view === 'dates' || this.view === 'places') {
                 head(tongue('Болзоо'), 'Сонгосон газар руугаа хоёулаа алхана.');
                 row('candle', 'Оройн зоог', 'Лааны гэрэлд хоёулаа', () => this.goPlace('dine'));
-                row('rose', 'Сарнайн нуман хаалга', 'Сарнайн дунд зураг авахуулах', () => this.goPlace('roses'));
-                row('roof', 'Сэтгэлийн сүүдрэвч', 'Цэцэрлэгийн нам гүм булан', () => this.goPlace('gazebo'));
+                row('rose', tongue('Сарнайн нуман хаалга'), tongue('Сарнайн дунд зураг авахуулах'), () => this.goPlace('roses'));
+                row('roof', tongue('Сэтгэлийн сүүдрэвч'), 'Цэцэрлэгийн нам гүм булан', () => this.goPlace('gazebo'));
                 row('letter', 'Сарны дэнж', 'Захидлаа унших', () => this.goPlace('north'));
                 row('scope', 'Одны тавцан', 'Дурангаар од харах', () => this.goPlace('lookout'));
                 row('tree', 'Нууц цэцэрлэг', 'Алтан гэрэлт модны дор суух', () => this.goPlace('secret'));
@@ -19075,7 +19101,7 @@ function syncFrameMedia(previous) {
 
 function refreshPreview(next) {
     if (data === next) return;
-    if (!sameCast(data, next)) return location.reload(); // another body has to be built; the studio sends the draft again
+    if (!sameCast(data, next) || arePals(data) !== arePals(next)) return location.reload(); // another body has to be built; the studio sends the draft again
     const previous = data;
     data = next;
     host.lock(data.giftMode);
@@ -19384,7 +19410,7 @@ async function startEngineMode() {
     // the creator's live preview: names and looks repaint in place; new photos or text reload the palace
     host.listen(next => { if (next === data) return; const prev = data; data = next;
         try { refreshNames(); if (appearanceKey(next) !== appearanceKey(prev)) applyLook(); } catch (e) { console.warn('preview', e); }
-        if (JSON.stringify(next.frames) !== JSON.stringify(prev.frames) || next.letter !== prev.letter || next.him !== prev.him || next.her !== prev.her || !sameCast(next, prev)) location.reload(); });
+        if (JSON.stringify(next.frames) !== JSON.stringify(prev.frames) || next.letter !== prev.letter || next.him !== prev.him || next.her !== prev.her || !sameCast(next, prev) || arePals(next) !== arePals(prev)) location.reload(); });
     let wasDancing = false;
     setInterval(() => { const d = api.s.st.state === 'DANCING'; if (d !== wasDancing) { wasDancing = d; try { Music.duck(d, 'mpdance'); } catch (e) { } } }, 300);
     const panel = document.createElement('div');
@@ -19402,7 +19428,7 @@ async function startEngineMode() {
     P('x').onclick = () => { panel.style.display = 'none'; };
     for (const ev of ['keydown', 'keyup', 'keypress']) panel.addEventListener(ev, e => e.stopPropagation());
     const openMp = () => { if (TRIAL_LOCKED) { trialLockMsg('Хоёулаа хамт алхах нь'); return; } if (document.pointerLockElement) document.exitPointerLock(); panel.style.display = 'block'; };
-    mk('💞', 'Хоёулаа хамт орох', openMp);
+    mk(pals() ? '🤝' : '💞', 'Хоёулаа хамт орох', openMp);
     ui.append(bar, panel);
     let wasOn = false;   // once the two of you are together, say so and close the panel by itself
     setInterval(() => { const on = !!api.s.online; if (on && !wasOn && panel.style.display !== 'none') { P('st').textContent = 'Холбогдлоо'; setTimeout(() => { panel.style.display = 'none'; }, 1500); } wasOn = on; }, 500);
@@ -19417,6 +19443,9 @@ async function startEngineMode() {
    ===================================================================== */
 const PARTY_ACTS = { wave: 2.6, cheer: 3.2, laugh: 3, dance: Infinity, throw: .62, hit: .9 };
 const PARTY_ICONS = {
+    club: '<path d="M12 2v3"/><circle cx="12" cy="12" r="7"/><path d="M5.300 10h13.400M5.300 14h13.400M12 5c-3.300 4-3.300 10 0 14M12 5c3.300 4 3.300 10 0 14M4 20.500l1.500-1.500M20 20.500l-1.500-1.500"/>',
+    wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.800"/><path d="M12 3v7.200M12 13.800V21M4.200 7.500l6.200 3.600M13.600 12.900l6.200 3.600M4.200 16.500l6.200-3.600M13.600 11.100l6.200-3.600"/>',
+    cup: '<path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0zM7.500 5.500H4.200c0 3 1.300 5 3.600 5.300M16.500 5.500h3.300c0 3-1.300 5-3.600 5.300M12 14v4M8.500 20.500h7M9.500 18h5"/>',
     wave: '<path d="M7 11V6.500a1.500 1.500 0 0 1 3 0V10m0-5a1.500 1.500 0 0 1 3 0v5m0-3.500a1.500 1.500 0 0 1 3 0V12m0-2.500a1.500 1.500 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-2.300-3.800a1.500 1.500 0 0 1 2.500-1.600L7 13.500"/>',
     dance: '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
     cheer: '<path d="M12 3v5M4.500 6l3 3.500M19.500 6l-3 3.500"/><path d="M6 21c0-5 2.500-8 6-8s6 3 6 8"/>',
@@ -19442,7 +19471,7 @@ body.party :is(#hud,#title,#help,#cn-expand,.lamour-demo-link,.lamour-demo-back)
 #party button:focus-visible,#party input:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 #party svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
 body.party #toast{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom) + 12px) + 74px)!important}
-@media (max-width:899px) and (min-height:481px){body.party #toast{bottom:calc(max(18px,env(safe-area-inset-bottom) + 12px) + 260px)!important}}
+@media (max-width:899px) and (min-height:481px){body.party #toast{bottom:calc(max(18px,env(safe-area-inset-bottom) + 12px) + 272px)!important}}
 body.pt-open :is(#joy,.pt-acts,.pt-chat){display:none!important}
 .pt-tags{position:absolute;inset:0;overflow:hidden}
 .pt-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:5px;transform-origin:50% 100%;will-change:transform}
@@ -19461,10 +19490,10 @@ body.pt-open :is(#joy,.pt-acts,.pt-chat){display:none!important}
 .pt-b span{font-size:11px;line-height:1.1;color:var(--text)}
 .pt-b.on{background:var(--gold2);color:#2a141a;border-color:var(--gold2)}.pt-b.on span{color:#2a141a}
 .pt-b.main{background:linear-gradient(180deg,#f2dca6,#d8b56c);color:#2a141a;border-color:transparent}.pt-b.main span{color:#2a141a;font-weight:600}
+#party .pt-b:is(.on,.main){color:#2a141a}
 .pt-b .off{display:none}.pt-b.mute .off{display:inline}.pt-b.mute .on{display:none}
 .pt-acts{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));display:grid;grid-template-columns:repeat(2,58px);gap:8px;pointer-events:auto}
-@media (min-width:900px),(max-height:480px){.pt-acts{grid-template-columns:repeat(7,58px)}}
-@media (max-width:899px) and (min-height:481px){.pt-b.wide{grid-column:1/-1;width:auto;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:15px}.pt-b.wide span{font-size:15px}}
+@media (min-width:900px),(max-height:480px){.pt-acts{grid-template-columns:repeat(8,58px)}}
 body.pt-gaming :is(.pt-top,.pt-acts){display:none!important}
 .pt-game{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:9px 10px 10px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--line);display:grid;gap:7px;pointer-events:auto}
 .pt-game .hd{display:flex;align-items:center;gap:12px;font-size:15px}.pt-game .hd b{color:var(--gold2);font-weight:600}.pt-game .hd time{font-variant-numeric:tabular-nums;font-weight:600;font-size:20px;min-width:46px}
@@ -19496,6 +19525,12 @@ body:is(.pt-sled,.pt-who) #joy{display:none!important}
 .pt-play{display:grid;grid-template-columns:44px 1fr;gap:2px 12px;align-items:center;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);flex:none}
 .pt-play svg{grid-row:1/3;width:30px!important;height:30px!important;color:var(--gold2)}.pt-play b{font-size:17px;font-weight:600;color:var(--gold2)}.pt-play span{font-size:14px;line-height:1.35}.pt-play:disabled{opacity:.5}
 .pt-rank{display:flex;align-items:center;gap:12px;font-size:17px;min-height:36px}.pt-rank i{font-style:normal;width:24px;color:var(--muted)}.pt-rank span{flex:1;overflow-wrap:anywhere}.pt-rank b{color:var(--gold2);font-variant-numeric:tabular-nums}
+.pt-mid.pt-menu{width:min(760px,calc(100vw - 24px))}.pt-menu h3{margin:4px 0 -4px;font:600 16px/1.2 var(--font-ui);color:var(--text)}.pt-luck,.pt-grid{display:grid;gap:8px;grid-template-columns:1fr 1fr;flex:none}
+.pt-mini{display:grid;gap:3px;align-content:start;text-align:left;padding:11px 13px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);min-width:0}.pt-mini b{font-size:15.500px;font-weight:600;line-height:1.2;color:var(--gold2)}.pt-mini span{font-size:13px;line-height:1.3}.pt-mini:disabled{opacity:.55}
+.pt-luck .pt-play{background:linear-gradient(160deg,rgba(242,220,166,.2),rgba(242,220,166,.07))}
+@media (min-width:700px){.pt-menu .pt-grid:has(.pt-mini){grid-template-columns:repeat(4,1fr)}}
+@media (max-width:560px){.pt-grid:has(.pt-play){grid-template-columns:1fr}.pt-luck .pt-play{grid-template-columns:1fr;gap:4px;align-content:start}.pt-luck svg{grid-row:auto}.pt-luck b{font-size:16px}.pt-luck span{font-size:13px}}
+.pt-rank em{font-style:normal;font-weight:600;min-width:28px;text-align:right}.pt-rank small{font-size:14px;color:var(--muted)}
 .pt-rank.top{font-weight:600;color:var(--gold2)}
 .pt-chat{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 70px);transform:translateX(-50%);display:flex;gap:8px;width:min(440px,calc(100vw - 24px));padding:8px;border-radius:18px;background:var(--glass);border:1px solid var(--line);pointer-events:auto}
 .pt-chat input,.pt-name{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:16px!important}
@@ -19527,7 +19562,7 @@ body.party.pt-open #toast{top:calc(max(10px,env(safe-area-inset-top)))!important
 body.pt-gaming #toast{bottom:calc(max(18px,env(safe-area-inset-bottom) + 12px) + 150px)!important}
 @media (max-height:480px){.pt-game{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:6px 8px 6px 14px;border-radius:16px;top:max(8px,env(safe-area-inset-top))}.pt-game .hd{display:contents}.pt-game .hd button{order:2;height:32px}.pt-game .pt-chips{order:1;max-width:calc(100vw - 330px)}.pt-game p{order:3;font-size:13px}.pt-heat{order:4;width:130px}
 .pt-chips span{font-size:13px;padding:2px 8px 3px}
-.pt-mid.pt-menu{width:min(720px,calc(100vw - 24px));display:grid;grid-template-columns:1fr 1fr;gap:8px}.pt-menu>h2{grid-column:1/-1;font-size:24px}.pt-menu .pt-play{padding:7px 12px}.pt-menu .pt-play b{font-size:16px}.pt-menu .pt-play span{font-size:13px;line-height:1.28}body:has(.pt-menu) #toast{display:none!important}
+.pt-menu .pt-play{padding:7px 12px}.pt-menu .pt-play b{font-size:16px}.pt-menu .pt-play span{font-size:13px;line-height:1.28}body:has(.pt-menu) #toast{display:none!important}
 body.pt-sled #toast{bottom:84px!important}body.pt-who .pt-game{left:max(12px,env(safe-area-inset-left));transform:none;max-width:210px}
 .pt-ask{padding:10px 14px;width:min(700px,calc(100vw - 24px))}.pt-ask h2{margin-bottom:8px;font-size:20px}.pt-votes{grid-template-columns:repeat(5,1fr)}.pt-votes button:last-child:nth-child(odd){grid-column:auto}.pt-votes button{min-height:44px;padding:5px 9px}.pt-votes b{font-size:15px}.pt-votes small{font-size:12px}
 .pt-steer{width:84px;height:84px;bottom:18px}.pt-boost{bottom:20px;height:50px}
@@ -19537,13 +19572,27 @@ body.pt-shooting #toast,body.pt-shooting .pt-tag p,body.pt-shooting .pt-acts,bod
 @media (max-width:899px) and (min-height:481px){
 .pt-join{left:10px;right:10px;top:auto;bottom:max(10px,env(safe-area-inset-bottom));transform:none;width:auto;max-height:62dvh;padding:16px;gap:11px;border-radius:22px}
 .pt-join h2{font-size:25px}}
-@media (max-height:480px){.pt-shot img{max-height:44dvh}.pt-join{right:10px;top:10px;bottom:10px;transform:none;width:min(372px,52vw);max-height:none;padding:14px;gap:9px}.pt-join h2{font-size:22px}.pt-b{width:50px;height:50px}.pt-acts{grid-template-columns:repeat(7,50px)}.pt-throw{width:84px;height:84px;bottom:22px}}
+@media (max-height:480px){.pt-shot img{max-height:44dvh}.pt-join{right:10px;top:10px;bottom:10px;transform:none;width:min(372px,52vw);max-height:none;padding:14px;gap:9px}.pt-join h2{font-size:22px}.pt-b{width:50px;height:50px}.pt-acts{grid-template-columns:repeat(8,46px);gap:6px}.pt-acts .pt-b{width:46px}.pt-throw{width:84px;height:84px;bottom:22px}}
 `;
 const Party = {
-    on: Boolean(ROOM_CODE), stage: '', n: 0, seats: 5, who: null, people: new Map(), spare: { m: [], f: [] }, act: null, shot: null, wall: [], sent: '', sentAt: 0, busy: false, lost: false,
+    on: Boolean(ROOM_CODE), stage: '', n: 0, seats: 5, who: null, people: new Map(), spare: { m: [], f: [] }, act: null, shot: null, wall: [], sent: '', sentAt: 0, busy: false, lost: false, points: {}, cup: null,
     get link() { return `${location.origin}/naiz/${ROOM_CODE}`; },
     /** the palace has hints for a couple at every corner; among friends only the room itself speaks */
     tell(text, ms) { roomSpeaks = true; try { showToast(text, ms); } finally { roomSpeaks = false; } },
+    /** the club beside the palace has its own file; only a room of friends asks for it. @returns the club, or null when it did not come */
+    club() {
+        return this._club ??= new Promise(done => {
+            const s = document.createElement('script'); s.src = '../assets/friends-club.js?v=1'; s.onerror = () => done(null);
+            s.onload = () => {
+                try {
+                    Club = window.LamourClub({ THREE, MAT, TAU, scene, renderer, dyn, Cam, Input, Audio, Party, PartyGame, GlowField, Lite, RoomLight, QUALITY, obstacles, clamp, lerp, smooth, damp, dampA, wrapA, mgSnd, setExpr, songAway, fadeThen, setLens, poseReset, poseLoco, poseSit, headLook, legIK, armIK, secondary,
+                        calm: calmMotion, lens: () => viewportFov, get camera() { return camera; }, get glow() { return glowS; }, get me() { return me; }, get him() { return HIM; }, get her() { return HER; } });
+                } catch (e) { console.error(e); done(null); return; }
+                if (this.cup) Club.Cup.hear(this.cup); if (PartyGame.now?.club && this.stage === 'in') Club.Game.hear(PartyGame.now); done(Club);
+            };
+            document.head.append(s);
+        }).then(c => { if (!c) this._club = null; return c; }); // a slow line may lose it once
+    },
     /* ---------- the line to the others ---------- */
     connect() {
         this.es?.close(); this.heard = performance.now();
@@ -19556,13 +19605,15 @@ const Party = {
             const kept = new Set(d.photos.map(p => p.id));
             for (const p of [...this.wall]) if (!kept.has(p.id)) this.takeDown(p.id);
             for (const p of d.photos) this.hang(p.id);
-            PartyGame.news(d.game);
+            this.points = { [d.n]: d.points || 0 }; for (const p of d.people) this.points[p.n] = p.points || 0;
+            this.cup = d.cup || null; Club?.Cup.hear(this.cup); PartyGame.news(d.game); Club?.crowned();
             if (this.stage === 'in') { this.send({ t: 'who', ...this.who }).then(() => { if (document.hidden) this.beacon('hide'); }); this.sent = ''; } // the line was away for a while
             this.paint();
         });
         on('who', p => this.meet(p)); on('trial', d => { this.until(d.left); this.paint(); });
         on('left', d => this.goodbye(d.n)); on('away', d => this.away(d));
         on('game', d => PartyGame.news(d)); on('over', d => PartyGame.over(d)); on('throw', d => PartyGame.fly(d.n, d.at)); on('hit', d => PartyGame.hit(d)); on('found', d => PartyGame.found(d)); on('sled', d => PartySled.hear(d));
+        on('club', d => Club?.Game.news(d.no, d.list)); on('secret', d => Club?.Game.secret(d)); on('wheel', d => { this.club().then(c => c?.Wheel.turn(d)); }); on('cup', d => { this.cup = d; Club?.Cup.hear(d); });
         on('act', d => { const p = this.people.get(d.n); if (p) this.play(p.A, d.id); });
         on('chat', d => { const p = this.people.get(d.n); if (!p) return; this.words(p, d.text); if (!p.tag.seen && this.stage === 'in') this.tell(`${p.who.name}: ${d.text}`, 5200); });
         on('snap', d => this.line(d.n, d.order));
@@ -19637,12 +19688,13 @@ const Party = {
     body(sex) {
         const kept = this.spare[sex].pop(); if (kept) return kept;
         const before = new Set(scene.children), A = buildAvatar(sex);
-        A.extra = scene.children.filter(o => !before.has(o) && o !== A.root);
+        A.extra = scene.children.filter(o => !before.has(o) && o !== A.root); for (const part of [A.root, ...A.extra]) part.traverse(o => { o.userData.couple = true; }); // a friend's hands and eyes are never left out either
         return A;
     },
     show(A, on) { A.root.visible = on; for (const o of A.extra || []) o.visible = on; if (A.head) A.head.visible = on; },
     spot(n) { const a = (n - 3) * .34; return { x: Math.sin(a) * 3.1, z: 3.4 + Math.cos(a) * 3.1, h: Math.PI + a, s: 0 }; },
-    meet({ n, who, at, away }, quiet) {
+    meet({ n, who, at, away, points }, quiet) {
+        if (points !== undefined) this.points[n] = points;
         if (n === this.n || !who) return;
         let p = this.people.get(n); const fresh = !p;
         if (p && p.who.sex !== who.sex) { this.put(p); p = null; }
@@ -19663,7 +19715,7 @@ const Party = {
         const p = this.people.get(n); if (!p || Boolean(p.away) === away) return;
         p.away = away; this.sign(p); if (this.stage === 'in') this.tell(away ? `${p.who.name} түр гарлаа` : `${p.who.name} буцаад ирлээ`); this.paint();
     },
-    put(p) { PartySled.drop(p.n, p.A); this.show(p.A, false); this.spare[p.who.sex].push(p.A); p.tag.box.remove(); this.people.delete(p.n); },
+    put(p) { PartySled.drop(p.n, p.A); Club?.forget(p.A); delete this.points[p.n]; this.show(p.A, false); this.spare[p.who.sex].push(p.A); p.tag.box.remove(); this.people.delete(p.n); },
     goodbye(n, quiet) {
         const p = this.people.get(n); if (!p) return;
         this.put(p); if (!quiet && this.stage === 'in') this.tell(`${p.who.name} гарлаа`);
@@ -19682,9 +19734,9 @@ const Party = {
     },
     weight(A) { const p = A.pact, q = p?.end < 1 ? .3 : 1; return p ? smooth(0, .3 * q, p.t) * (p.end === Infinity ? 1 : 1 - smooth(p.end - .35 * (q < 1 ? .6 : 1), p.end, p.t)) : 0; },
     /** one beat for everybody, on every phone: friends dance together */
-    beat() { return (Date.now() % 100000) / 1000 * TAU * .95; },
+    beat() { if (Club?.inside) return Club.beat(); return (Date.now() % 100000) / 1000 * TAU * .95; },
     pose(A, t) {
-        const w = this.weight(A), id = A.pact?.id, T = A.pact?.t || 0, calm = calmMotion(); if (w < .01) return;
+        const w = this.weight(A), id = A.pact?.id, T = A.pact?.t || 0, calm = calmMotion(); if (Club?.pose(A, id, w, T, t)) return; if (w < .01) return;
         if (id === 'dance') {
             const b = calm ? 0 : this.beat(), s = Math.sin(b);
             A.pelvis.position.x += .06 * s * w; A.pelvis.position.y -= (.035 + .025 * Math.cos(b * 2)) * w;
@@ -19705,7 +19757,7 @@ const Party = {
         } else if (id === 'wave' || id === 'peace') { A.spine.rotation.z += .03 * w; A.head.rotation.z -= .07 * w; }
     },
     arms(A) {
-        const w = this.weight(A), id = A.pact?.id, T = A.pact?.t || 0, calm = calmMotion(); if (w < .01) return;
+        const w = this.weight(A), id = A.pact?.id, T = A.pact?.t || 0, calm = calmMotion(); if (Club?.arms(A, id, w, T)) return; if (w < .01) return;
         const hand = (sd, x, y, z, px, py, pz) => { const s = sd === 'L' ? 1 : -1, k = A.ik[sd]; k.w = w; A.chest.localToWorld(k.t.set(s * x, y, z)); A.chest.localToWorld(k.pole.set(s * px, py, pz)); };
         if (id === 'wave') hand('R', .33 + (calm ? 0 : Math.sin(T * 9) * .075), .34, .14, .7, -.5, -.05);
         else if (id === 'cheer') for (const sd of ['L', 'R']) hand(sd, .3 + (calm ? 0 : Math.sin(T * 11 + (sd === 'L' ? 1 : 0)) * .03), .5, .08, .9, .05, -.1);
@@ -19730,7 +19782,7 @@ const Party = {
     lead(dt) {
         if (PartySled.on) { PartySled.tick(dt); return; } // nobody walks while they race
         if (me.pact?.id === 'dance' && me.pact.end === Infinity && me.speed > .5) this.doAct('stop');
-        const p = me.root.position; // friends are real bodies: a little space instead of walking through them
+        const p = me.root.position; if (Club) { if (Club.low.has(me)) p.y = groundY(p.x, p.z) + Club.sink(me); if (me.onChair) return; } // friends are real bodies: a little space instead of walking through them
         if (!this.shot) for (const o of this.people.values()) {
             const q = o.A.root.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
             if (d < .42 && d > 1e-4 && me.speed > .05) { const x = q.x + dx / d * .42, z = q.z + dz / d * .42; if (walkable(x, z)) p.set(x, groundY(x, z), z); }
@@ -19744,13 +19796,13 @@ const Party = {
     /** after the visitor's own body: everybody else, from the ground up */
     tick(dt, t) {
         if (this.stage === 'in') this.clock(me, dt);
-        for (const { A, at } of this.people.values()) {
+        for (const { A, at, chair } of this.people.values()) {
             if (A.mode === 'sled') {
                 this.clock(A, dt); poseReset(A); PartySled.pose(A); A.root.updateMatrixWorld(true); A.lookW = 0; headLook(A, dt); A.ik.L.w = A.ik.R.w = 0; secondary(A, dt, t); continue;
             }
-            const p = A.root.position, ox = p.x, oz = p.z, to = this.shot?.place.get(A) || at;
+            const p = A.root.position, ox = p.x, oz = p.z, to = this.shot?.place.get(A) || chair || at;
             if (Math.hypot(to.x - p.x, to.z - p.z) > 4 || this.shot) p.set(to.x, groundY(to.x, to.z), to.z);
-            p.x = damp(p.x, to.x, 9, dt); p.z = damp(p.z, to.z, 9, dt); p.y = damp(p.y, groundY(p.x, p.z), 12, dt);
+            p.x = damp(p.x, to.x, 9, dt); p.z = damp(p.z, to.z, 9, dt); p.y = damp(p.y, groundY(p.x, p.z), 12, dt); if (Club?.low.has(A)) p.y = groundY(p.x, p.z) + Club.sink(A);
             A.vel.set((p.x - ox) / Math.max(dt, 1e-4), 0, (p.z - oz) / Math.max(dt, 1e-4)).clampLength(0, 8); if (this.shot) A.vel.set(0, 0, 0);
             A.speed = damp(A.speed, onIce(p.x, p.z) ? 0 : Math.min(A.vel.length(), Math.max(to.s * 1.2, .4)), 9, dt); if (A.speed < .06) A.speed = 0;
             A.heading = dampA(A.heading, to.h, this.shot ? 40 : 10, dt);
@@ -19764,7 +19816,7 @@ const Party = {
             for (const sd of ['L', 'R']) { const w = A.arms[sd].wr, h = w.children[w.children.length - 1]; w.quaternion.identity(); if (h?.morphTargetInfluences) h.morphTargetInfluences[0] = .28; }
             this.hands(A); secondary(A, dt, t);
         }
-        PartyGame.tick(dt);
+        PartyGame.tick(dt); Club?.tick(dt, t);
         this.labels();
         if (this.shot) this.roll(dt);
     },
@@ -19805,12 +19857,13 @@ const Party = {
     /* ---------- the photograph of everybody ---------- */
     line(by, order, year = false) {
         if (this.stage !== 'in' || this.shot) return;
-        const all = this.everyone().filter(o => order.includes(o.n)), k = all.length, tall = innerWidth / innerHeight < .9 && k > 3, back = tall ? Math.ceil(k / 2) : k, gap = tall ? .74 : .6, place = new Map();
+        const hall = !year && Club?.inside, all = this.everyone().filter(o => order.includes(o.n)), k = all.length, tall = innerWidth / innerHeight < .9 && k > 3, back = tall ? Math.ceil(k / 2) : k, gap = tall ? .74 : .6, even = tall && k === back * 2 ? gap / 4 : 0, place = new Map(); // two equal rows: each looks between the shoulders of the other, and neither leaves the middle
         all.forEach((o, i) => {
-            const front = i >= back, m = front ? k - back : back, j = front ? i - back : i, x = (j - (m - 1) / 2) * gap + (front && m === back ? gap / 2 : 0);
+            const front = i >= back, m = front ? k - back : back, j = front ? i - back : i, x = (j - (m - 1) / 2) * gap + (front ? even : -even);
             place.set(o.A, { x, z: (year ? YEAR_AT : 4.6) + (front ? .95 : 0) + Math.abs(x) * .06, h: -x * .12, s: 0 });
+            if (hall) { const p = place.get(o.A), [u, v] = Club.out(p.x, p.z - 4.6); Object.assign(p, { x: u, z: v, h: p.h + Club.AT.a }); }
         });
-        this.closeSheet(); this.shot = { by, place, tall, year, lead: year ? 11 : 3.6, t: 0, names: all.map(o => o.who.name), wide: (Math.max(back, 2) - 1) * gap + (tall ? .75 : .95), at: { x: me.root.position.x, z: me.root.position.z, h: me.heading }, said: '' };
+        this.closeSheet(); this.shot = { by, place, tall, year, hall, lead: year ? 11 : 3.6, t: 0, names: all.map(o => o.who.name), wide: (Math.max(back, 2) - 1) * gap + (even ? 1.35 : tall ? .75 : .95), at: { x: me.root.position.x, z: me.root.position.z, h: me.heading }, said: '' };
         all.forEach((o, i) => { const id = tall ? (i >= back ? 'laugh' : 'cheer') : ['wave', 'cheer', 'laugh'][i % 3]; o.A.pact = { id, t: 0, end: Infinity }; o.A._face = undefined; });
         const mine = place.get(me); if (mine) { me.root.position.set(mine.x, groundY(mine.x, mine.z), mine.z); me.heading = me.prevHeading = mine.h; me.vel.set(0, 0, 0); me.speed = me.mb = 0; }
         for (const o of this.people.values()) if (!place.has(o.A)) this.show(o.A, false);
@@ -19824,7 +19877,9 @@ const Party = {
         if (!this.shot) return PartyGame.view(pos, look);
         if (this.shot.year) return this.yearView(pos, look);
         const half = Math.tan(viewportFov * Math.PI / 360), far = Math.max(this.shot.wide / 2 / (half * camera.aspect), 1.12 / half) + .55;
-        look.set(0, 1.08, 4.7); pos.set(0, this.shot.tall ? 2.75 : 1.42, 4.7 + far); setLens(viewportFov); return true;
+        look.set(0, 1.08, 4.7); pos.set(0, this.shot.tall ? 2.75 : 1.42, 4.7 + far); setLens(viewportFov);
+        if (this.shot.hall) for (const [v, f] of [[look, .1], [pos, Math.min(far, 8.6)]]) { const [x, z] = Club.out(0, f); v.set(x, v.y + Club.AT.F, z); }
+        return true;
     },
     roll(dt) {
         const S = this.shot; S.t += dt;
@@ -19968,6 +20023,7 @@ const Party = {
         if (/^(Space|Arrow)/.test(e.code) && !(e.target?.tagName === 'BUTTON' && e.code === 'Space')) e.preventDefault();
         if (e.code === 'Space' && PartyGame.now?.id === 'snow') { PartyGame.throwOne(); return; }
         if (e.code === 'Space' && PartySled.on) { PartySled.push(); return; }
+        if (Club?.Game.key(e)) return;
         if (e.repeat || PartySled.on) return;
         if (PartyGame.now?.id === 'who') { const n = PartyGame.now.in[+/^Digit([1-5])$/.exec(e.code)?.[1] - 1]; if (n) PartyGame.vote(n); return; }
         const act = { Digit1: 'wave', Digit2: 'dance', Digit3: 'cheer', Digit4: 'laugh' }[e.code]; if (act) this.doAct(act);
@@ -20000,7 +20056,7 @@ const Party = {
             this.become();
         };
         card.append(name, rows, go); card.onsubmit = e => { e.preventDefault(); this.enter(name.value.trim(), go); };
-        this.root.append(card); draw(); this.connect(); this.paint(); Cam.snap = true;
+        this.root.append(card); draw(); this.connect(); this.paint(); Cam.snap = true; setTimeout(() => this.club(), 400);
         addEventListener('pagehide', () => this.beacon('bye'));
         addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
         renderer.domElement.addEventListener('pointerdown', () => { if (this.stage !== 'in') return; if (this._sheet) this.closeSheet(); if (!this.chat.hidden && !this.chat.firstChild.value) { this.chat.hidden = true; this.chat.firstChild.blur(); } }, true); // a touch beside the card closes it
@@ -20035,13 +20091,14 @@ const Party = {
         else this.tell(IS_TOUCH ? 'Зүүн доод дугуйгаар алхаарай' : 'W A S D товчоор алхаарай');
         PartyGame.arrive();
     },
+    async toClub() { this.clubBtn.disabled = true; const c = await this.club(); this.clubBtn.disabled = false; if (!c) this.tell('Клубийг ачаалж чадсангүй. Дахин оролдоорой.'); else if (c.inside) c.leave(); else c.enter(); },
     furnish() {
         const top = this.el('div', 'pt-top'), row = this.el('div', 'pt-row'), acts = this.el('div', 'pt-acts'), snd = this.button('sound', 'Дуу', () => { setSound(!Audio.enabled); snd.classList.toggle('mute', !Audio.enabled); });
         this.pill = this.el('button', 'pt-names'); this.pill.onclick = () => this.friends(); this.pill.append(this.el('b'), this.el('span')); this.pill.setAttribute('aria-live', 'polite');
         row.append(this.button('invite', 'Урих', () => this.invite()), this.button('hang', 'Хана', () => this.openWall()), snd); top.append(this.pill, row);
         this.danceBtn = this.button('dance', 'Бүжиг', () => this.doAct('dance'));
-        acts.append(this.button('wave', 'Даллах', () => this.doAct('wave')), this.danceBtn, this.button('cheer', 'Баярлах', () => this.doAct('cheer')), this.button('laugh', 'Инээх', () => this.doAct('laugh')), this.button('chat', 'Бичих', () => this.chat.hidden ? this.talk() : (this.chat.hidden = true)), this.button('snap', 'Зураг', () => { if (!this.shot) this.send({ t: 'snap' }); }), this.button('game', 'Тоглоом', () => PartyGame.menu(), true));
-        acts.children[5].setAttribute('aria-label', 'Бүгдээрээ хамт зураг авахуулах'); acts.lastChild.classList.add('wide');
+        acts.append(this.button('wave', 'Даллах', () => this.doAct('wave')), this.danceBtn, this.button('cheer', 'Баярлах', () => this.doAct('cheer')), this.button('laugh', 'Инээх', () => this.doAct('laugh')), this.button('chat', 'Бичих', () => this.chat.hidden ? this.talk() : (this.chat.hidden = true)), this.button('snap', 'Зураг', () => { if (!this.shot) this.send({ t: 'snap' }); }), this.clubBtn = this.button('club', 'Клуб', () => this.toClub()), this.button('game', 'Тоглоом', () => PartyGame.menu(), true));
+        acts.children[5].setAttribute('aria-label', 'Бүгдээрээ хамт зураг авахуулах');
         const chat = this.chat = this.el('form', 'pt-chat'), line = this.el('input'), ok = this.el('button', 'pt-go', 'Илгээх'); line.maxLength = 80; line.placeholder = 'Найзууддаа бичээрэй'; line.autocomplete = 'off'; line.enterKeyHint = 'send'; line.setAttribute('aria-label', 'Найзууддаа бичих'); ok.type = 'submit'; chat.append(line, ok); chat.hidden = true;
         chat.onsubmit = async e => { e.preventDefault(); const text = line.value.replace(/\s+/g, ' ').trim(); if (!text) return; line.value = ''; chat.hidden = true; line.blur(); if (await this.send({ t: 'chat', text }) === 'ok') this.words({ tag: this.mine, A: me }, text); else { this.tell('Илгээж чадсангүй. Дахин оролдоорой.'); line.value = text; chat.hidden = false; } };
         this.root.append(top, acts, chat);
@@ -20052,34 +20109,55 @@ const YEAR_AT = 33.4;
 
 /* ---------- games of the friends' room ----------
    /api/room keeps the time, the seekers and the points; this page shows them, throws its own snowballs and says whom it hit or found. */
+/** the twelve games of the club: a name and one line for the list. The rest of them is in assets/friends-club.js */
+const CLUB_GAMES = {
+    fall: ['Шал нурна', 'Хөлийн доорх хавтан нурна'], color: ['Өнгөө ол', 'Хөгжим зогсоход өнгөндөө гүй'], paint: ['Шал будах', 'Гүйсэн хавтан таных болно'], still: ['Бүү хөдөл', 'DJ эргэж харвал хөшиж зогс'],
+    beat: ['Бүжгийн тулаан', 'Хэмнэлд нь товчоо дар'], repeat: ['Давтаад бүжиглэ', 'Хөдөлгөөнийг цээжил'], chairs: ['Сандал булаах', 'Нэг сандал үргэлж дутна'], crown: ['Титэм булаах', 'Титмийг удаан өмс'],
+    gift: ['Халуун бэлэг', 'Дэлбэрэхээс нь өмнө дамжуул'], bar: ['Бармен', 'Захиалгыг дарааллаар нь хий'], draw: ['Зураад таалга', 'Нэг нь зурна, бусад нь таана'], lie: ['Хоёр үнэн, нэг худал', 'Найзынхаа худлыг ол']
+};
+const CLUB_ALONE = ['fall', 'color', 'beat', 'repeat', 'bar'];
 const PARTY_GAMES = {
     snow: ['Цасны тулаан', 'Мөсөн нуурын дэргэд 90 секунд цасаар шидэлцэнэ. Олон оносон нь ялна.'],
     hide: ['Нуугдаж тоглох', 'Нэг нь 30 секунд нүдээ анина, бусад нь нуугдана. Олдсон хүн хамт хайна.'],
-    sled: ['Чарганы уралдаан', 'Уулнаас зэрэг гулгана. Зүрх, од цуглуулбал хурд нэмнэ. Мод, чулуунаас зайлаарай!'],
+    sled: ['Чарганы уралдаан', 'Уулнаас зэрэг гулгана. Од цуглуулбал хурд нэмнэ. Мод, чулуунаас зайлаарай!'],
     who: ['Хэн нь вэ?', '«Хэн хамгийн их хоцордог вэ?» гэх мэт 8 асуулт. Бүгд нууцаар саналаа өгч, хариуг зэрэг харна.'],
     year: ['Шинэ жилийн тоолол', 'Бүгд цайзын өмнө зогсож 10-аас доош тоолно. Салют буудаж, хамтын зураг гарна.']
 };
 const PartyGame = {
-    now: null, names: new Map(), balls: [], bits: [], pool: null, last: 0, held: false, aim: null, heard: new Map(), said: '',
+    list: { ...PARTY_GAMES, ...CLUB_GAMES }, now: null, names: new Map(), balls: [], bits: [], pool: null, last: 0, held: false, aim: null, heard: new Map(), said: '',
     name(n) { return (n === Party.n ? Party.who?.name : Party.people.get(n)?.who.name) || this.names.get(n) || 'Найз'; },
     seeks(n = Party.n) { return this.now?.id === 'hide' && this.now.seek.includes(n); },
     left() { return Math.max(0, (this.now.ends - performance.now()) / 1000); },
     /** the seeker counts with closed eyes and cannot walk */
     blind() { return this.now?.phase === 'ready' && this.seeks(); },
-    still() { return this.now?.id === 'who' || this.blind(); },
+    still() { return this.now?.id === 'who' || this.blind() || Boolean(Club?.Game.still()); },
     /** a name over the head would give a hidden friend away; near the end the names help */
     secret(n) { const G = this.now; return G?.id === 'hide' && n !== Party.n && this.seeks() && G.in.includes(n) && !G.seek.includes(n) && !(G.phase === 'play' && this.left() < 30); },
     menu() {
         const card = Party.sheet('Хамт тоглох'), alone = !Party.people.size; card.classList.add('pt-menu');
-        for (const [id, [name, text]] of Object.entries(PARTY_GAMES)) {
-            const b = Party.el('button', 'pt-play'), off = alone && id !== 'year' && id !== 'sled'; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_ICONS[id === 'snow' ? 'game' : id]}</svg>`;
-            b.append(Party.el('b', '', name), Party.el('span', '', off ? 'Найз чинь орж ирэхээр тоглоно.' : text)); b.disabled = off; b.onclick = () => { for (const x of card.querySelectorAll('.pt-play')) x.disabled = true; this.start(id); }; card.append(b);
-        }
-        Party.closer(card);
+        const lock = () => { for (const x of card.querySelectorAll('button')) x.disabled = true; }, add = (to, kind, icon, name, text, off, run) => {
+            const b = Party.el('button', kind); if (icon) b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_ICONS[icon]}</svg>`;
+            b.append(Party.el('b', '', name), Party.el('span', '', text)); b.disabled = off; b.onclick = () => { lock(); run(); }; to.append(b);
+        }, wait = 'Найз чинь орж ирэхээр тоглоно', luck = Party.el('div', 'pt-luck'), hall = Party.el('div', 'pt-grid'), yard = Party.el('div', 'pt-grid');
+        add(luck, 'pt-play', 'wheel', 'Азын хүрд', 'Дараагийн тоглоомыг хүрд сонгоно', false, () => this.luck('wheel')); add(luck, 'pt-play', 'cup', 'Үдшийн цом', alone ? wait : '5 тоглоом дараалж, аваргаа тодруулна', alone, () => this.luck('cup'));
+        for (const [id, [name, text]] of Object.entries(CLUB_GAMES)) add(hall, 'pt-mini', '', name, text, alone && !CLUB_ALONE.includes(id), () => this.start(id));
+        for (const [id, [name, text]] of Object.entries(PARTY_GAMES)) add(yard, 'pt-play', id === 'snow' ? 'game' : id, name, alone && id !== 'year' && id !== 'sled' ? wait + '.' : text, alone && id !== 'year' && id !== 'sled', () => this.start(id));
+        card.append(luck, Party.el('h3', '', 'Клубт'), hall, Party.el('h3', '', 'Ордон, цасан дунд'), yard);
+        if (alone) card.append(Party.el('p', 'say', 'Бүдэг тоглоомууд найз чинь орж ирэхэд нээгдэнэ.')); Party.closer(card);
     },
     async start(id) {
-        const r = await Party.send({ t: 'game', id }); if (r === 'ok') return;
-        Party.closeSheet(); Party.tell({ alone: 'Найз чинь орж ирэхээр тоглоно', 'game-on': 'Тоглоом аль хэдийн эхэлсэн байна', wait: 'Зураг авч дуусаад дахин дараарай' }[r] || 'Эхлүүлж чадсангүй. Дахин оролдоорой.');
+        if (CLUB_GAMES[id] && !await Party.club()) { Party.closeSheet(); Party.tell('Клубийг ачаалж чадсангүй. Дахин оролдоорой.'); return; }
+        const r = await Party.send({ t: 'game', id }); if (r !== 'ok') this.sorry(r);
+    },
+    /** the wheel of luck, or the cup of the evening */
+    async luck(t) { Party.closeSheet(); if (!await Party.club()) { Party.tell('Клубийг ачаалж чадсангүй. Дахин оролдоорой.'); return; } const r = await Party.send({ t }); if (r !== 'ok') this.sorry(r); },
+    sorry(r) {
+        Party.closeSheet();
+        if (r === 'gift-only') {
+            const card = Party.sheet('Цааш нь бэлэгтэй хамт', 'Үнэгүй өрөөнд клубийн нэг тоглоом тоглоно. 3D Ордон бэлэгтэй бол 16 тоглоом, Азын хүрд, Үдшийн цом бүгд нээлттэй.'), b = Party.el('button', 'pt-go', 'Өөрсдийн ордноо хийх');
+            b.onclick = () => leaveTo('/try?tier=3d&bond=friends'); card.append(b); Party.closer(card); return;
+        }
+        Party.tell({ alone: 'Найз чинь орж ирэхээр тоглоно', 'game-on': 'Тоглоом аль хэдийн эхэлсэн байна', 'cup-on': 'Үдшийн цом явж байна. Дараагийн тоглоом нь өөрөө гарна', wait: 'Түр хүлээгээд дахин дараарай' }[r] || 'Эхлүүлж чадсангүй. Дахин оролдоорой.');
     },
     /** a new game, its second half, or somebody more in it */
     news(d) {
@@ -20091,6 +20169,7 @@ const PartyGame = {
             return;
         }
         this.now = G; if (Party.stage !== 'in') return;
+        if (G.club) { if (Club) Club.Game.hear(G); else Party.club(); return; }
         if (!G.here) this.arrive(); else if (old.phase !== d.phase || old.round !== d.round) this.begin();
         if (G.id === 'who' && old?.here && old.in.join() !== G.in.join()) this.row();
         const mine = G.score[Party.n]; if (G.id === 'sled' && old && mine && !old.score[Party.n]) { Party.tell(`${G.in.filter(n => G.score[n] && G.score[n] < mine).length + 1}-р байр! ${this.time(mine)}`, 4200); Audio.chime?.(); }
@@ -20099,6 +20178,7 @@ const PartyGame = {
     /** this visitor is carried to where the game is */
     arrive() {
         const G = this.now; if (!G || Party.stage !== 'in' || !G.in.includes(Party.n)) return;
+        if (G.club) { if (Club) Club.Game.hear(G); else Party.club(); return; }
         G.here = true; Party.closeSheet(); Party.chat.hidden = true; document.activeElement?.blur?.(); if (me.pact) Party.play(me, 'stop');
         document.body.classList.add('pt-gaming');
         if (G.id === 'snow') { const i = G.in.indexOf(Party.n), a = i / G.in.length * TAU + .15, p = new V3(ICE.x + Math.cos(a) * 10.4, 0, ICE.z + Math.sin(a) * 8.2); pushOut(p); this.place(p.x, p.z, Math.atan2(ICE.x - p.x, ICE.z - p.z)); }
@@ -20112,7 +20192,7 @@ const PartyGame = {
         this.box?.remove(); const G = this.now, el = (...a) => Party.el(...a), box = this.box = el('div', 'pt-game'), hd = el('div', 'hd'), x = el('button', '', '×');
         this.clock = el('time'); this.line = el('p'); this.line.setAttribute('role', 'status'); this.heat = el('div', 'pt-heat'); this.heat.append(el('i')); this.heat.hidden = true; this.chips = el('div', 'pt-chips');
         x.setAttribute('aria-label', 'Тоглоомыг зогсоох'); x.onclick = () => { if (x.dataset.sure) { Party.send({ t: 'game-x' }); return; } x.dataset.sure = 1; x.textContent = 'Зогсоох уу?'; setTimeout(() => { delete x.dataset.sure; x.textContent = '×'; }, 3000); };
-        hd.append(el('b', '', PARTY_GAMES[G.id][0]), this.clock, x); box.append(hd, this.line, this.heat, this.chips); Party.root.append(box);
+        hd.append(el('b', '', this.list[G.id][0]), this.clock, x); box.append(hd, this.line, this.heat, this.chips); Party.root.append(box);
         this.fire?.remove(); this.fire = null;
         if (G.id === 'snow') {
             const b = this.fire = el('button', 'pt-throw', 'Шидэх'), up = () => { this.held = false; b.classList.remove('down'); };
@@ -20134,6 +20214,7 @@ const PartyGame = {
     },
     draw() {
         const G = this.now; if (!G || !this.box) return;
+        if (G.club) { Club?.Game.chips(); return; }
         if (G.id === 'who') { this.card(); return; }
         const list = [...G.in]; if (G.id === 'sled') { this.places(); return; } if (G.id === 'snow') list.sort((a, b) => (G.score[b] || 0) - (G.score[a] || 0) || a - b);
         this.chips.replaceChildren(...list.map(n => { const c = Party.el('span', (n === Party.n ? 'me' : '') + (G.id === 'hide' && G.seek.includes(n) ? '' : G.id === 'hide' ? ' off' : ''), this.name(n)); c.append(Party.el('b', '', G.id === 'snow' ? String(G.score[n] || 0) : G.seek.includes(n) ? 'хайна' : 'нуугдсан')); return c; }));
@@ -20141,7 +20222,7 @@ const PartyGame = {
     },
     say(text) { if (this.said !== text) { this.said = text; this.line.textContent = text; } },
     /* ---------- snowballs ---------- */
-    outdoors: (x, z) => !['rotunda', 'east', 'west', 'restaurant'].includes(roomAt(x, z)),
+    outdoors: (x, z) => !['club', 'rotunda', 'east', 'west', 'restaurant'].includes(roomAt(x, z)),
     /** the friend nearest to where the camera looks */
     target() {
         const p = me.root.position, fx = -Math.sin(Cam.yaw), fz = -Math.cos(Cam.yaw); let best = null, top = -Infinity;
@@ -20235,6 +20316,7 @@ const PartyGame = {
     /* ---------- «who is it?»: everybody in one row, a question, a secret vote ---------- */
     row() { const G = this.now, i = G.in.indexOf(Party.n); if (i >= 0) this.place((i - (G.in.length - 1) / 2) * .62, 4.6, 0); },
     view(pos, look) {
+        if (Club?.Game.view(pos, look)) return true;
         const G = this.now; if (!G?.here) return false;
         if (G.id === 'sled') return PartySled.view(pos, look);
         if (G.id !== 'who') return false;
@@ -20271,6 +20353,7 @@ const PartyGame = {
     /* ---------- time ---------- */
     tick(dt) {
         this.snow(dt); const G = this.now; if (!G?.here || Party.stage !== 'in') return;
+        if (G.club) { Club?.Game.tick(dt); return; }
         const s = Math.ceil(this.left()), text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, ready = G.phase === 'ready';
         if (this.clock.textContent !== text) {
             this.clock.textContent = text; this.clock.classList.toggle('late', !ready && s <= 10); if (this.dark) this.dark.children[1].textContent = s || '';
@@ -20289,29 +20372,33 @@ const PartyGame = {
         else this.seek();
     },
     clear() {
-        this.now = null; this.held = false; this.said = ''; this.heard.clear(); this.aim?.tag.box.classList.remove('aim'); this.aim = null; document.body.classList.remove('pt-gaming', 'pt-who'); PartySled.stop();
+        this.now = null; this.held = false; this.said = ''; this.heard.clear(); this.aim?.tag.box.classList.remove('aim'); this.aim = null; document.body.classList.remove('pt-gaming', 'pt-who'); PartySled.stop(); Club?.Game.clear();
         for (const k of ['box', 'fire', 'dark', 'splash', 'ask']) { this[k]?.remove(); this[k] = null; }
         if (Party.count && !Party.shot) { Party.count.hidden = true; Party.count.textContent = ''; Party.count.classList.remove('mid'); }
         if (Party.mine) for (const o of Party.everyone()) o.tag.box.classList.remove('seek');
     },
     over(d) {
+        if (d.board) { Party.points = d.board; Club?.crowned(); }
         const G = this.now; if (d.id === 'year') return; this.clear(); if (!G?.here || Party.stage !== 'in') return;
         if (d.why !== 'done') { Party.tell(d.why === 'stop' ? 'Тоглоомыг зогсоолоо' : 'Тоглох хүн үлдсэнгүй'); return; }
+        if (CLUB_GAMES[d.id]) { Club?.Game.over(d); return; }
         if (d.id === 'who') { this.told(d); return; }
         if (d.id === 'sled') {
             const all = [...d.in].sort((a, b) => (d.score[a] || 1e9) - (d.score[b] || 1e9)), card = Party.sheet(!d.score[all[0]] ? 'Хэн ч барианд орсонгүй' : all.length > 1 ? `${this.name(all[0])} түрүүллээ!` : 'Барианд орлоо!');
-            for (const [i, n] of all.entries()) { const r = Party.el('div', 'pt-rank' + (!i && d.score[n] ? ' top' : '')); r.append(Party.el('i', '', d.score[n] ? String(i + 1) : '–'), Party.el('span', '', this.name(n)), Party.el('b', '', d.score[n] ? this.time(d.score[n]) : 'амжсангүй')); card.append(r); }
+            for (const [i, n] of all.entries()) { const r = Party.el('div', 'pt-rank' + (!i && d.score[n] ? ' top' : '')); r.append(Party.el('i', '', d.score[n] ? String(i + 1) : '–'), Party.el('span', '', this.name(n)), Party.el('b', '', d.score[n] ? this.time(d.score[n]) : 'амжсангүй'), this.plus(d, n)); card.append(r); }
             if (d.score[all[0]]) for (const o of Party.everyone()) if (o.n === all[0]) Party.play(o.A, 'cheer');
             this.again(card, d.id); return;
         }
         const list = [...d.in].sort((a, b) => (d.score[b] || 0) - (d.score[a] || 0)), best = d.score[list[0]] || 0, first = list.filter(n => d.score[n] === best), hid = d.in.filter(n => !d.seek.includes(n)), names = a => a.map(n => this.name(n)).join(', ');
         const card = d.id === 'snow' ? Party.sheet(!best ? 'Хэн ч оносонгүй' : first.length > 1 ? 'Тэнцлээ!' : `${this.name(first[0])} яллаа!`) : Party.sheet(hid.length ? 'Нуугдсан нь яллаа!' : 'Бүгд олдлоо!', hid.length ? `Олдоогүй: ${names(hid)}` : 'Хайгчид бүгдийг нь оллоо.');
-        for (const [i, n] of list.entries()) if (d.id === 'snow' || d.score[n]) { const r = Party.el('div', 'pt-rank' + (best && d.score[n] === best && d.id === 'snow' ? ' top' : '')); r.append(Party.el('i', '', String(i + 1)), Party.el('span', '', this.name(n)), Party.el('b', '', d.id === 'snow' ? `${d.score[n] || 0} оносон` : `${d.score[n]} олсон`)); card.append(r); }
+        for (const [i, n] of list.entries()) if (d.id === 'snow' || d.score[n]) { const r = Party.el('div', 'pt-rank' + (best && d.score[n] === best && d.id === 'snow' ? ' top' : '')); r.append(Party.el('i', '', String(i + 1)), Party.el('span', '', this.name(n)), Party.el('b', '', d.id === 'snow' ? `${d.score[n] || 0} оносон` : `${d.score[n]} олсон`), this.plus(d, n)); card.append(r); }
         for (const o of Party.everyone()) if (d.id === 'snow' ? best && first.includes(o.n) : hid.length ? hid.includes(o.n) : true) Party.play(o.A, 'cheer');
         this.again(card, d.id);
     },
+    plus: (d, n) => d.got?.[n] ? Party.el('em', '', `+${d.got[n]}`) : '',
     again(card, id) {
-        Audio.chime?.(); const again = Party.el('button', 'pt-go', 'Дахин тоглох'), other = Party.el('button', 'pt-plain', 'Өөр тоглоом'); again.onclick = () => { again.disabled = true; this.start(id); }; other.onclick = () => this.menu(); card.append(again, other); Party.closer(card);
+        Audio.chime?.(); if (Club && id !== 'who') { Club.Game.after(card, id); return; }
+        const again = Party.el('button', 'pt-go', 'Дахин тоглох'), other = Party.el('button', 'pt-plain', 'Өөр тоглоом'); again.onclick = () => { again.disabled = true; this.start(id); }; other.onclick = () => this.menu(); card.append(again, other); Party.closer(card);
     }
 };
 
@@ -20704,9 +20791,9 @@ function westGardenLabel(x,z) {
     if (x > -10 || x < -38.5 || z > -9.5 || z < -36.5) return '';
     if (Math.hypot(x+36,z+24)<2.85) return 'Хүслийн дэнлүү';
     if (Math.hypot(x+28,z+13.6)<3.3) return 'Халуун какао';
-    if (Math.hypot(x+25,z+32.2)<3.8) return 'Сарнайн нуман хаалга';
+    if (Math.hypot(x+25,z+32.2)<3.8) return tongue('Сарнайн нуман хаалга');
     if (Math.hypot(x+21,z+29)<2.3) return 'Нуугдсан захидал';
-    return x > -22 ? 'Гэрэлт зам' : 'Сарнайн цэцэрлэг';
+    return x > -22 ? 'Гэрэлт зам' : tongue('Сарнайн цэцэрлэг');
 }
 // A continuous ridgeline, with folded faces and a broken snow line in moonlight.
 function buildWestLandscape(group,batch) {
@@ -21394,9 +21481,9 @@ function buildWinter() {
       });
       const fStream = std({ color: 0xdff6ff, roughness: 0.1, emissive: 0x8ad8ff, emissiveIntensity: 0.85, transparent: true, opacity: 0.78 });
       const fGoldGlow = std({ color: 0xffe29e, roughness: 0.22, metalness: 0.72, emissive: 0xffb452, emissiveIntensity: 0.55 });
-      const fHeartMat = std({ color: 0xffa6c4, roughness: 0.22, metalness: 0.35, emissive: 0xff5a8a, emissiveIntensity: 0.72 });
+      const fHeartMat = std({ color: forPals(0xffa6c4, 0xffdf9a), roughness: 0.22, metalness: 0.35, emissive: forPals(0xff5a8a, 0xe8921a), emissiveIntensity: 0.72 });
       const fCandle = std({ color: 0xfff2d8, roughness: 0.5, emissive: 0xffb860, emissiveIntensity: 0.95 });
-      const wRoses = [], wLeaves = [], wRoseCols = [0xd82854, 0xf27ea0, 0xffd0de, 0xfff0f4];
+      const wRoses = [], wLeaves = [], wRoseCols = forPals([0xd82854, 0xf27ea0, 0xffd0de, 0xfff0f4], [0xf2b01e, 0xffd45a, 0x4cc4b6, 0xfff4d2]);
       const addWRose = (x, y, z, sc = 0.08) => wRoses.push([x, y, z, sc, wRoseCols[(wRoses.length * 7) % wRoseCols.length]]);
       const addWLeaf = (x, y, z, sc = 0.075) => wLeaves.push([x, y, z, sc]);
 
@@ -21616,7 +21703,7 @@ function buildWinter() {
       // 6. 6 Lush Glowing Cherry Blossom Trees framing the West Romantic Garden
       const bloomCount=IS_MOBILE?36:68;
       const blossoms=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
-          std({color:0xffffff,roughness:.86,emissive:0x421427}),36*bloomCount);
+          std({color:0xffffff,roughness:.86,emissive:forPals(0x421427,0x3a2606)}),36*bloomCount);
       const tint=new THREE.Color(),randBloom=wRng(814);
       let blossomIndex=0;
       S.add(blossoms);
@@ -21637,7 +21724,7 @@ function buildWinter() {
                   bead.scale.set(size*1.38,size*.88,size);
                   bead.updateMatrix();
                   blossoms.setMatrixAt(blossomIndex,bead.matrix);
-                  tint.setHex(y>.48?0xffe0e6:lm?0xff93ad:0xcb476f).multiplyScalar(.72+.36*randBloom());
+                  tint.setHex(pals()?(y>.48?0xfff3cf:lm?0xffcf5e:0xe39a24):y>.48?0xffe0e6:lm?0xff93ad:0xcb476f).multiplyScalar(.72+.36*randBloom());
                   blossoms.setColorAt(blossomIndex++,tint);
                   if(j%13===0) glowS.add(bead.position.x,bead.position.y-.2,bead.position.z,.32,0xffcf95,.86,.88);
               }
@@ -21977,7 +22064,7 @@ function buildWinterPaths() {
     };
     // West Romantic Garden hub fingerpost right inside the West Gate
     addFingerPost(-23.1, -27.4, [
-        ['Сэтгэлийн Сүүдрэвч', -25.0, -44.0],
+        [pals() ? 'Найзуудын Сүүдрэвч' : 'Сэтгэлийн Сүүдрэвч', -25.0, -44.0],
         ['Хүслийн дэнлүү', -36, -24],
         ['Халуун какао', -28, -13.6]
     ]);
@@ -22022,7 +22109,7 @@ function buildWinterPaths() {
         (dyn.zoneSigns ||= []).push(pMat);
         [1, -1].forEach(s => { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.52), pMat); p.position.set(0, 4.42, s * 0.04); if (s < 0) p.rotation.y = Math.PI; g.add(p); });
     };
-    addZoneArch(-25.0, -36.2, 0, 'Сэтгэлийн Сүүдрэвч', 'rgba(62,22,42,0.88)', 0xffb6c8);
+    addZoneArch(-25.0, -36.2, 0, pals() ? 'Найзуудын Сүүдрэвч' : 'Сэтгэлийн Сүүдрэвч', 'rgba(62,22,42,0.88)', 0xffb6c8);
     addZoneArch(28.0, -41.4, 0, 'Зул сарын зах', 'rgba(54,18,32,0.88)', 0xffcf88);
     addZoneArch(43.2, -25.0, Math.PI / 2, 'Одны тавцан', 'rgba(20,24,52,0.88)', 0x9fd4ff);
     addZoneArch(43.6, -12.4, Math.PI / 2, 'Чаргын толгод', 'rgba(66,22,28,0.88)', 0xffb6c8);
@@ -22200,7 +22287,7 @@ const Winter = {
         const L = (ic, tx) => () => [ic, tx], st = () => ''; // no score follows them around
         INTER.push({ kind: 'w', x: ICE.x - ICE.rx + 1.6, z: ICE.z, r: 2.2, label: () => IceRhythm.on ? null : ['⛸️', 'Тэшүүрээр гулгах' + st('rhythm')], act: () => MG.ask('rhythm') });
         INTER.push({ kind: 'w', x: ICE.x, z: ICE.z, r: ICE.rx + 0.2, label: () => !IceDraw.on && !IceRhythm.on && this.skating(me) && this.skating(partner) && Math.hypot(me.root.position.x - partner.root.position.x, me.root.position.z - partner.root.position.z) < 1.6 ? ['🌀', tongue('Гар хөтлөлцөн эргэх')] : null, act: () => this.askSpin() });
-        INTER.push({ kind: 'w', x: W_SPOT.draw[0], z: W_SPOT.draw[1], r: 2.2, label: () => IceDraw.on ? null : ['💗', tongue('Зүрх зурах') + st('draw')], act: () => MG.ask('draw') });
+        INTER.push({ kind: 'w', x: W_SPOT.draw[0], z: W_SPOT.draw[1], r: 2.2, label: () => IceDraw.on ? null : [pals() ? '⭐' : '💗', tongue('Зүрх зурах') + st('draw')], act: () => MG.ask('draw') });
         INTER.push({ kind: 'w', x: W_SPOT.tree[0], z: W_SPOT.tree[1], r: 2.8, label: () => TreeDeco.on ? (TreeDeco.phase === 'star' ? ['⭐', 'Алтан од өлгөх'] : null) : ['🎄', 'Гацуураа чимэх' + st('tree')], act: () => TreeDeco.on ? TreeDeco.placeStar() : MG.ask('tree') });
         INTER.push({ kind: 'w', x: W_SPOT.snowman[0], z: W_SPOT.snowman[1], r: 2.6, label: () => SnowBuild.on ? (SnowBuild.phase === 'deco' ? ['✨', SnowBuild.decoLabel()] : null) : ['⛄', 'Цасан хүн хийх' + st('snowman')], act: () => SnowBuild.on ? SnowBuild.decorate() : MG.ask('snowman') });
         INTER.push({ kind: 'w', dateKey:'lantern', x: W_SPOT.lantern[0], z: W_SPOT.lantern[1], r: 2.4, label: () => LanternSky.on ? null : ['🏮', 'Дэнлүү хөөргөх' + st('lantern')], act: () => MG.ask('lantern') });
@@ -22210,7 +22297,7 @@ const Winter = {
             Vote.ask('dateCocoa');
         } });
         INTER.push({ kind: 'w', x: W_SPOT.sign[0], z: W_SPOT.sign[1], r: 2.0, label: () => CoupleQuiz.on ? null : ['❓', 'Бие биеэ таах' + st('quiz')], act: () => MG.ask('quiz') });
-        INTER.push({ kind: 'w', x: W_SPOT.hunt[0], z: W_SPOT.hunt[1], r: 2.0, label: () => Hunt.on ? null : ['💗', 'Нуугдсан зүрх хайх' + st('hearts')], act: () => MG.ask('hearts') });
+        INTER.push({ kind: 'w', x: W_SPOT.hunt[0], z: W_SPOT.hunt[1], r: 2.0, label: () => Hunt.on ? null : [pals() ? '⭐' : '💗', tongue('Нуугдсан зүрх хайх') + st('hearts')], act: () => MG.ask('hearts') });
         INTER.push({ kind: 'w', x: W_SPOT.sled[0], z: W_SPOT.sled[1], r: 2.4, label: () => ['🛷', 'Чаргаар гулгах' + st('sled')], act: () => MG.ask('sled') });
         INTER.push({ kind: 'w', x: W_SPOT.scope[0], z: W_SPOT.scope[1], r: 2.2, label: L('🔭', 'Од харах'), act: () => this.lookSky() });
         INTER.push({ kind: 'w', x: W_SPOT.gift[0], z: W_SPOT.gift[1], r: 2.0, label: L('🎁', 'Дурсамжийн карт'), act: () => { Winter.certificate(LanternSky.wish || ''); } });
@@ -22297,10 +22384,10 @@ const Winter = {
         }
         const blGeo = new THREE.ExtrudeGeometry(pkShape, { depth: 0.018, bevelEnabled: false, curveSegments: 4 });
         blGeo.center();
-        const blMat = std({ color: 0xffffff, roughness: 0.45, metalness: 0.04, emissive: 0xff8ab4, emissiveIntensity: 0.42, side: THREE.DoubleSide });
+        const blMat = std({ color: 0xffffff, roughness: 0.45, metalness: 0.04, emissive: forPals(0xff8ab4, 0xffb84a), emissiveIntensity: 0.42, side: THREE.DoubleSide });
         const blMesh = new THREE.InstancedMesh(blGeo, blMat, 66);
         blMesh.frustumCulled = false; blMesh.count = 0; g.add(blMesh);
-        const blPal = [0xffb7cf, 0xffdbe8, 0xffe4b8, 0xff94ba, 0xffd2e4, 0xfff0f5];
+        const blPal = forPals([0xffb7cf, 0xffdbe8, 0xffe4b8, 0xff94ba, 0xffd2e4, 0xfff0f5], [0xffd45a, 0xfff0c4, 0xffe4b8, 0xf2b01e, 0xa6e8de, 0xfffaf0]);
         const LT = this.loveTree; LT.mesh = blMesh; LT.slots = []; LT.stage = -1;
         for (let i = 0; i < 66; i++) {
             const u = i / 65, by = 0.85 + u * 3.72, br = (1.76 - u * 1.38) * 0.90, ba = i * 2.39996 + 0.42;
@@ -22437,11 +22524,11 @@ const Winter = {
     buildHearts() {
         const spots = [[-6.9, -4.6], [6.6, 5.4], [20.25, 4.3], [27.6, -3.6], [-24.6, -3.8], [-14.2, 4.4], [-7.8, -19.6], [3.2, -26.2], [-7.4, 14.2], [7.6, 24.4], [56, -22.4], [28, -50.5]];
         const g = new THREE.ExtrudeGeometry(heartShape(0.17), { depth: 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3 }); g.center();
-        const m = std({ color: 0xff4f7a, roughness: 0.25, metalness: 0.3, emissive: 0xc0143c, emissiveIntensity: 0.9 });
+        const m = std({ color: forPals(0xff4f7a, 0xffcf52), roughness: 0.25, metalness: 0.3, emissive: forPals(0xc0143c, 0xc07a08), emissiveIntensity: 0.9 });
         spots.forEach(([x, z], i) => {
             let p = [x, z];
             if (!walkable(x, z)) for (const [ox, oz] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8], [1.6, 0], [-1.6, 0]]) if (walkable(x + ox, z + oz)) { p = [x + ox, z + oz]; break; }
-            const h = new THREE.Mesh(g, m); h.position.set(p[0], 1.0, p[1]); h.rotation.z = Math.PI; scene.add(h);
+            const h = new THREE.Mesh(g, m); h.position.set(p[0], 1.0, p[1]); scene.add(h);
             const gi = glowD.add(p[0], 1.0, p[1], 0.9, 0xff6b95, 0.3, 0.8);
             this.hearts.list.push({ i, m: h, gi, x: p[0], z: p[1], x0: p[0], z0: p[1] });
         });
@@ -22468,7 +22555,7 @@ const Winter = {
         if (h) heartBurst(h.x, 1.1, h.z, 12);
         if (!fromRemote && MP.open) MP.send({ t: 'w-ht', i });
         if (Audio.ready && Audio.enabled) Audio.piano(76 + (H.got.size % 5) * 2, Audio.ctx.currentTime + 0.01, 0.5, 0.45);
-        showToast(`Нуугдсан зүрх олдлоо! ${Hunt.on ? Hunt.found + 1 + '/' + Hunt.target : H.got.size + '/12'}`, 2200);
+        showToast(tongue(`Нуугдсан зүрх олдлоо! ${Hunt.on ? Hunt.found + 1 + '/' + Hunt.target : H.got.size + '/12'}`), 2200);
         Hunt.got();
         if (H.got.size >= 12) Tasks.hit('hearts');
         wSave(); Tasks.render();
@@ -22562,7 +22649,7 @@ const Winter = {
         });
         if (!idx.length) return;
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-        this.drawM = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff6b95, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+        this.drawM = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: palGlow(0xff6b95), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
         this.drawM.renderOrder = 2; scene.add(this.drawM);
     },
     /* ---- interactive brass telescope stargazing eyepiece ---- */
@@ -22588,7 +22675,7 @@ const Winter = {
         if(photo){
             WinterDate.keepsake={wish,photo};
             $('wg').querySelector('.wg-t').textContent=tongue('Бидний өвлийн болзоо');
-            photo.alt='Сарнайн нуман дор авахуулсан бидний зураг';
+            photo.alt=tongue('Сарнайн нуман дор авахуулсан бидний зураг');
             photo.className='date-photo';
             $('wg').querySelector('.wg-b').before(photo);
         }
@@ -23414,7 +23501,7 @@ function buildPhase6Locations() {
         ptPos[i * 3 + 2] = -20 - ((i * 1.3) % 14);
     }
     const ptGeo = new THREE.BufferGeometry(); ptGeo.setAttribute('position', new THREE.BufferAttribute(ptPos, 3));
-    Phase6FX.petals = new THREE.Points(ptGeo, new THREE.PointsMaterial({ map:driftPetal, color: 0xffa7bd, size: 0.09, transparent: true, opacity: 0.82, depthWrite: false }));
+    Phase6FX.petals = new THREE.Points(ptGeo, new THREE.PointsMaterial({ map:driftPetal, color: forPals(0xffa7bd, 0xffd884), size: 0.09, transparent: true, opacity: 0.82, depthWrite: false }));
     scene.add(Phase6FX.petals);
 
     // Hidden Love Note pedestal in Rose Garden
@@ -24434,7 +24521,7 @@ function buildCastleExterior() {
         mesh(new THREE.PlaneGeometry(1.26, 0.5), std({ map: tex, roughness: 0.4 }), 0, 1.52, 0.045, grp);
     };
     mkPlaque('Цайзын Гол Хаалга', tongue('Хайрын Үндсэн Ордон'), 4.35, 29.8, -0.28);
-    mkPlaque('Дэнлүүт Гудамж', 'Сарнайн Зам →', -4.1, 51.2, 0.28); // z 42.8 is now the frozen stream
+    mkPlaque('Дэнлүүт Гудамж', tongue('Сарнайн Зам →'), -4.1, 51.2, 0.28); // z 42.8 is now the frozen stream
 
     // Snowy alpine spruce forest framing the palace vista cleanly without blocking facade sightlines
     let fSeed = 20261217; const fr = () => (fSeed = (fSeed * 16807) % 2147483647) / 2147483647;
@@ -24606,7 +24693,7 @@ function buildWorld2(pine) {
         // Rhythmic romantic rose-wrapped golden arches, glowing hanging hearts, fairy-light canopy & rose petals along the North Promenade
         const promHeartGeo = new THREE.ExtrudeGeometry(heartShape(0.24), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
         promHeartGeo.center();
-        const promHeartMat = std({ color: 0xff8cb2, emissive: 0xff4c85, emissiveIntensity: 0.95, roughness: 0.25, metalness: 0.22 });
+        const promHeartMat = std({ color: forPals(0xff8cb2, 0xffd476), emissive: forPals(0xff4c85, 0xe08a10), emissiveIntensity: 0.95, roughness: 0.25, metalness: 0.22 });
         const promRoses = [];
         const promPetals = [];
         const archXs = [];
@@ -24646,7 +24733,7 @@ function buildWorld2(pine) {
             cyl(0.012, 0.012, 0.68, 5, MAT.gold, px, 4.35, -48.0);
             const hHeart = new THREE.Mesh(promHeartGeo, promHeartMat);
             hHeart.position.set(px, 3.92, -48.0);
-            hHeart.rotation.set(0, Math.PI / 2, Math.PI);
+            hHeart.rotation.y = Math.PI / 2;
             S.add(hHeart);
             glowS.add(px, 3.92, -48.0, 1.45, 0xff8ab4, 0.82, 0.95);
             glowS.add(px, 3.92, -48.0, 0.45, 0xfff0f6, 1.0, 1.15);
@@ -24684,7 +24771,7 @@ function buildWorld2(pine) {
             promPetals.push([ptx, 0.058, -48.0 + edgeBias, (pi * 1.37) % TAU, 0.042 + (pi % 3) * 0.012, pi % 3]);
         }
         {
-            const rCols = [new THREE.Color(0xd92652), new THREE.Color(0xff85ad), new THREE.Color(0xffe0ea)];
+            const rCols = forPals([0xd92652, 0xff85ad, 0xffe0ea], [0xf2b01e, 0x4cc4b6, 0xfff0c4]).map(c => new THREE.Color(c));
             const rGeo = new THREE.DodecahedronGeometry(1, 0);
             const rMat = std({ color: 0xffffff, roughness: 0.48, emissive: 0x3a0b1a, emissiveIntensity: 0.28 });
             const rInst = new THREE.InstancedMesh(rGeo, rMat, promRoses.length);
@@ -24712,7 +24799,7 @@ function buildWorld2(pine) {
         const mgArc = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.072, 8, 28, Math.PI), MAT.gold);
         mgArc.position.set(14.8, 2.95, -48.0); mgArc.rotation.y = Math.PI / 2; S.add(mgArc);
         const mgHeart = new THREE.Mesh(promHeartGeo, promHeartMat);
-        mgHeart.position.set(14.8, 4.78, -48.0); mgHeart.rotation.set(0, Math.PI / 2, Math.PI); mgHeart.scale.setScalar(1.35); S.add(mgHeart);
+        mgHeart.position.set(14.8, 4.78, -48.0); mgHeart.rotation.y = Math.PI / 2; mgHeart.scale.setScalar(1.35); S.add(mgHeart);
         glowS.add(14.8, 4.78, -48.0, 1.75, 0xff8ab4, 0.88, 1.0);
         // Seamless connector from Market West Gate (x=14.7) cleanly meeting Market circular cobble plaza (top=0.046)
         const mktLink = mesh(new THREE.PlaneGeometry(5.9, 3.2), promSlate, 17.65, 0.038, -48.0);
@@ -25851,7 +25938,7 @@ const GazeboScene = {
         const pMat = new THREE.MeshBasicMaterial({ color: 0xffb3c8, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
         const pm = new THREE.InstancedMesh(pGeo, pMat, pCount);
         pm.frustumCulled = false; pm.visible = false;
-        const pCols = [0xff8aa8, 0xffc6d4, 0xffeef2, 0xe84a6f, 0xffd7b0];
+        const pCols = forPals([0xff8aa8, 0xffc6d4, 0xffeef2, 0xe84a6f, 0xffd7b0], [0xffcf5e, 0xffe9ac, 0xfffaf0, 0x3fb8aa, 0xffd7b0]);
         this.petalData = [];
         for (let i = 0; i < pCount; i++) {
             const a = Math.random() * TAU, r = Math.random() * 4.8;
@@ -25885,7 +25972,7 @@ const GazeboScene = {
             std({ color: 0xb81834, roughness: 0.42 }),
             std({ color: 0x8f1028, roughness: 0.44 }),
             std({ color: 0xd93856, roughness: 0.44 }),
-            std({ color: 0xf4a4b8, roughness: 0.46 }),
+            std({ color: forPals(0xf4a4b8, 0xffd76a), roughness: 0.46 }),
             std({ color: 0xfff0ea, roughness: 0.45 }),
         ];
 
@@ -26925,7 +27012,7 @@ const MG = {
         const g = this.g = { id, D, seed, R: wRng(seed), t: -3, score: 0, over: false, other: null, initiator, msg: '', msgT: 0, shake: 0 };
         this.held = {};
         const el = $('mg');
-        el.innerHTML = `<div class="mg-top"><span class="mg-t">${escapeHTML(D.title)}</span><span id="mg-info"></span><button class="mg-x" id="mg-x" aria-label="Гарах">✕</button></div>
+        el.innerHTML = `<div class="mg-top"><span class="mg-t">${escapeHTML(tongue(D.title))}</span><span id="mg-info"></span><button class="mg-x" id="mg-x" aria-label="Гарах">✕</button></div>
             <div class="mg-help">${tongue(D.help)}</div><div class="mg-stage"><canvas id="mg-c"></canvas><div id="mg-dom"></div><div id="mg-msg"></div></div>
             <div class="mg-btns">${D.btns.map(([k, lb, cls]) => `<button class="mg-b ${cls || ''}" data-k="${k}">${lb}</button>`).join('')}</div>`;
         el.classList.remove('hidden'); el.dataset.g = id;
@@ -27510,7 +27597,7 @@ const DR_SH = (() => {
     return [['Зүрх', heart], ['Од', star], ['Хязгааргүй ∞', inf]];
 })();
 MG.defs.draw = {
-    ic: '💗', title: 'Мөсөн дээр зурах', task: 'draw',
+    get ic() { return pals() ? '⭐' : '💗'; }, title: 'Мөсөн дээр зурах', task: 'draw',
     help: 'Хуруугаараа дүрсийг <b>нэг дор</b> зур. 2-р удаа загвар нь удахгүй алга болно, 3-рт бараг харагдахгүй — санаж зур!',
     btns: [['C', 'Арилгах'], ['P', 'Болсон', 'wide']],
     keys: { Space: 'P', Enter: 'P', KeyC: 'C', Backspace: 'C' },
@@ -27535,7 +27622,7 @@ MG.defs.draw = {
         }
         g.sc.push(sc); g.score += sc;
         if (g.r === 0) g.keep = g.st.map(s => s.slice());
-        MG.flash(g, `${DR_SH[g.r][0]}: ${sc}%`, 1.1); mgSnd(sc > 70 ? 84 : sc > 40 ? 76 : 50, 0.4);
+        MG.flash(g, `${tongue(DR_SH[g.r][0])}: ${sc}%`, 1.1); mgSnd(sc > 70 ? 84 : sc > 40 ? 76 : 50, 0.4);
         g.rest = 1.2;
     },
     tick(g, dt) {
@@ -27552,7 +27639,7 @@ MG.defs.draw = {
         x.strokeStyle = '#ff4f7a'; x.lineWidth = 6; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = '#ff9fb6'; x.shadowBlur = 10;
         for (const st of g.st) { x.beginPath(); st.forEach(([a, b], i) => i ? x.lineTo(cx + a * s, cy + b * s) : x.moveTo(cx + a * s, cy + b * s)); x.stroke(); }
         x.shadowBlur = 0;
-        mgTxt(x, DR_SH[g.r][0], W / 2, 22, 18, '#fff2dc');
+        mgTxt(x, tongue(DR_SH[g.r][0]), W / 2, 22, 18, '#fff2dc');
     },
     result: g => { const a = g.score / 3; return { score: g.score, stars: st3(a, 45, 62, 78), line: `Зүрх ${g.sc[0] | 0}% · Од ${g.sc[1] | 0}% · ∞ ${g.sc[2] | 0}%${g.keep && g.keep.length ? " — зүрх чинь мөсөн дээр гэрэлтэж байна" : ""}` }; },
     done(g) { if (g.keep && g.keep.length) { Winter.iceDrawing(g.keep); if (MP.open) MP.send({ t: 'w-dr', p: g.keep.map(s => s.filter((_, i) => i % 2 === 0).slice(0, 60).map(([a, b]) => [Math.round(a * 100), Math.round(b * 100)])).slice(0, 6) }); } }
@@ -27658,7 +27745,7 @@ MG.defs.sled = {
                 const aura = x.createRadialGradient(hx, y + bob, 1, hx, y + bob, o.r * s * 2.1);
                 aura.addColorStop(0, 'rgba(255,110,165,0.65)'); aura.addColorStop(1, 'rgba(255,110,165,0)');
                 x.fillStyle = aura; x.beginPath(); x.arc(hx, y + bob, o.r * s * 2.1, 0, TAU); x.fill();
-                mgTxt(x, '💗', hx, y + bob, o.r * s * 2.2);
+                mgTxt(x, pals() ? '⭐' : '💗', hx, y + bob, o.r * s * 2.2);
             }
         }
         const jArc = g.jump > 0 ? Math.sin(g.jump / 0.62 * Math.PI) : 0;
@@ -27685,7 +27772,7 @@ MG.defs.sled = {
     },
     result: g => ({ score: g.score, stars: !g.done ? (g.d > g.endD * 0.6 ? 1 : 0) : st3(g.score, 90, 190, 270), line: g.done ? `Доош хүрлээ! ${g.gates} хаалга, ${g.hearts} зүрх` : 'Чарга хөмөрчихлөө — дахиад!' })
 };
-MG.defs.hearts = { ic: '💗', title: 'Нуугдсан зүрх хайх', task: null };
+MG.defs.hearts = { get ic() { return pals() ? '⭐' : '💗'; }, title: 'Нуугдсан зүрх хайх', task: null };
 
 /* ---------- guide: a glowing trail of hearts + an edge arrow, instead of teleporting ---------- */
 const W_PLACES = {
@@ -27884,7 +27971,7 @@ const Guide = {
         const geo = new THREE.ShapeGeometry(heartShape(0.19)); geo.rotateX(-Math.PI / 2);
         const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }), 46);
         m.frustumCulled = false; m.count = 0; m.renderOrder = 3; scene.add(m); this.prints = m;
-        for (let i = 0; i < 46; i++) m.setColorAt(i, _c1.setRGB(1, 0.4, 0.6));
+        for (let i = 0; i < 46; i++) m.setColorAt(i, pals() ? _c1.setRGB(1, .8, .35) : _c1.setRGB(1, 0.4, 0.6));
     },
     tick(dt, t) {
         if (!me) return;
@@ -27962,10 +28049,10 @@ const Hunt = {
     start() {
         if (this.on) return;
         const H = Winter.hearts;
-        if (H.got.size >= 12) { H.got.clear(); H.list.forEach(h => { h.x = h.x0; h.z = h.z0; h.m.visible = true; }); wSave(); showToast('Бүх зүрх олдсон тул шинээр нууллаа!', 3000); }
+        if (H.got.size >= 12) { H.got.clear(); H.list.forEach(h => { h.x = h.x0; h.z = h.z0; h.m.visible = true; }); wSave(); showToast(tongue('Бүх зүрх олдсон тул шинээр нууллаа!'), 3000); }
         this.on = true; this.t = this.dur; this.found = 0; this.target = Math.min(6, 12 - H.got.size);
         $('hunt').classList.remove('hidden');
-        showToast(`${Math.round(this.dur / 60 * 10) / 10} минутад ${this.target} зүрх олоорой! Ойртох тусам «халуун» болно, зүрх нь бас зугтана.`, 4200);
+        showToast(tongue(`${Math.round(this.dur / 60 * 10) / 10} минутад ${this.target} зүрх олоорой! Ойртох тусам «халуун» болно, зүрх нь бас зугтана.`), 4200);
     },
     stop(early) {
         if (!this.on) return; this.on = false; $('hunt').classList.add('hidden');
@@ -28573,7 +28660,7 @@ const SledRide = {
         [-5.2, 5.2].forEach(ox => { boxM(0.30, 4.8, 0.30, MAT.gold, ox, 2.4, 0, arch); });
         const topBar = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.18, 10, 36, Math.PI), MAT.gold); topBar.position.set(0, 3.8, 0); arch.add(topBar);
         const bigH = new THREE.Mesh(new THREE.ExtrudeGeometry(heartShape(0.75), { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 }), redM);
-        bigH.geometry.center(); bigH.position.set(0, 8.2, 0); bigH.rotation.z = Math.PI; arch.add(bigH);
+        bigH.geometry.center(); bigH.position.set(0, 8.2, 0); arch.add(bigH);
         // build the 3D double couple sled
         const sg = this.sled = new THREE.Group(); g.add(sg);
         const seatM = std({ color: 0xb81d3a, roughness: 0.55 });
@@ -28595,7 +28682,7 @@ const SledRide = {
         this.items = [];
         const R = wRng(seed || 7);
         const hGeo = new THREE.ExtrudeGeometry(heartShape(0.28), { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 }); hGeo.center();
-        const hMat = std({ color: 0xff4f82, roughness: 0.22, metalness: 0.25, emissive: 0xd0184a, emissiveIntensity: 0.95 });
+        const hMat = std({ color: forPals(0xff4f82, 0x5fd6c8), roughness: 0.22, metalness: 0.25, emissive: forPals(0xd0184a, 0x0d7a70), emissiveIntensity: 0.95 });
         const sGeo = new THREE.OctahedronGeometry(0.32, 0);
         const sMat = std({ color: 0xffe07a, roughness: 0.2, metalness: 0.55, emissive: 0xc98a12, emissiveIntensity: 0.85 });
         const rGeo = new THREE.DodecahedronGeometry(0.54, 1);
@@ -28784,7 +28871,7 @@ const SledRide = {
                 Tasks.hit('sled'); wSave(); Tasks.render();
                 heartBurst(this.sled.position.x, this.sled.position.y + 1.6, this.sled.position.z, 28);
                 if (Audio.ready && Audio.enabled) Audio.chime();
-                showToast(`Барианд орлоо! Зүрх ${this.hearts} · Од ${this.stars} ${starStr(st)}`, 3600);
+                showToast(tongue(`Барианд орлоо! Зүрх ${this.hearts} · Од ${this.stars} ${starStr(st)}`), 3600);
                 setTimeout(() => this.stop(false, true), 2600);
             }
         } else if (this.crashed) {
@@ -29395,7 +29482,7 @@ const IceDraw = {
         for (let i = 0; i <= 72; i++) { const [x, z] = this.heartPt(i / 72); outlinePts.push(new V3(x, 0.035, z)); }
         const line = new THREE.Line(
             new THREE.BufferGeometry().setFromPoints(outlinePts),
-            new THREE.LineBasicMaterial({ color: 0xff8ab5, transparent: true, opacity: 0.45 })
+            new THREE.LineBasicMaterial({ color: palGlow(0xff8ab5), transparent: true, opacity: 0.45 })
         );
         this.grp.add(line);
         // 24 glowing ice-crystal checkpoints (0..11 right half, 12..23 left half)
@@ -29405,7 +29492,7 @@ const IceDraw = {
         for (let i = 0; i < this.total; i++) {
             const [x, z] = this.heartPt(i / this.total);
             const isRight = i < 12;
-            const col = isRight ? 0xff6b9d : 0xffcf7a;
+            const col = isRight ? forPals(0xff6b9d, 0x5fd6c8) : 0xffcf7a;
             const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, toneMapped: false }));
             m.position.set(x, 0.24, z); this.grp.add(m);
             const r = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, side: THREE.DoubleSide, toneMapped: false }));
@@ -29421,7 +29508,7 @@ const IceDraw = {
         this.updateHud();
         bubble(me === HIM ? 0 : 1, tongue('Мөсөн дээр хамтдаа том зүрх зурцгаая!'));
         setTimeout(() => { if (this.on) bubble(partner === HIM ? 0 : 1, 'Би нөгөө талыг нь тэшүүрээр зураад уулзъя'); }, 1400);
-        showToast('Гэрэлтэх зүрхний мөр даган тэшүүрээр гулгаарай!', 4200);
+        showToast(tongue('Гэрэлтэх зүрхний мөр даган тэшүүрээр гулгаарай!'), 4200);
     },
     addTrail(x, z, col) {
         if (!this.grp) return;
@@ -29453,14 +29540,14 @@ const IceDraw = {
         const curve = new THREE.CatmullRomCurve3(pts, true);
         const tube = new THREE.Mesh(
             new THREE.TubeGeometry(curve, 96, 0.075, 8, true),
-            new THREE.MeshBasicMaterial({ color: 0xff7eb3, transparent: true, opacity: 0.9, toneMapped: false })
+            new THREE.MeshBasicMaterial({ color: palGlow(0xff7eb3), transparent: true, opacity: 0.9, toneMapped: false })
         );
         pg.add(tube); scene.add(pg); this.persistGrp = pg;
         heartBurst(ICE.x, 1.8, ICE.z, 30);
         if (Audio.ready && Audio.enabled) [64, 68, 71, 76, 80, 83].forEach((n, i) => Audio.piano(n, Audio.ctx.currentTime + i * 0.09, 1.1, 0.44));
         MG.best.draw = Math.max(MG.best.draw || 0, 3);
         Tasks.hit('draw'); Rewards.check(); wSave();
-        bubble(0, 'Мөсөн дээрх хамгийн гоё зүрх боллоо!');
+        bubble(0, tongue('Мөсөн дээрх хамгийн гоё зүрх боллоо!'));
         setTimeout(() => bubble(1, 'Хоёулаа хамт зурсан болохоор бүр ч нандин'), 1200);
         showToast(tongue('Мөсөн дээр хамтдаа зүрх зурлаа!'), 4500);
         setTimeout(() => { if (this.on && this.done) this.stop(false); }, 2800);
@@ -29469,7 +29556,7 @@ const IceDraw = {
         const pct = Math.round((this.lit / this.total) * 100);
         const el = $('id-t'), fill = $('id-fill'); if (!el) return;
         const ic = (window.W_IC && window.W_IC.heart) || '';
-        el.innerHTML = this.done ? `${ic}<span>Зүрх бүрэн зурагдлаа!</span>` : `${ic}<span>Мөсөн зүрх ${pct}%</span>`;
+        el.innerHTML = this.done ? `${ic}<span>${tongue('Зүрх бүрэн зурагдлаа!')}</span>` : `${ic}<span>${tongue('Мөсөн зүрх')} ${pct}%</span>`;
         fill.style.width = `${pct}%`;
     },
     updateAI(dt) {
@@ -29498,7 +29585,7 @@ const IceDraw = {
         }
         // Leave glowing skate trail dots on the ice
         if (me.root.position.distanceTo(this.lastMe) > 0.36 && onIce(me.root.position.x, me.root.position.z)) {
-            this.addTrail(me.root.position.x, me.root.position.z, 0xff6b9d);
+            this.addTrail(me.root.position.x, me.root.position.z, forPals(0xff6b9d, 0x5fd6c8));
             this.lastMe.copy(me.root.position);
         }
         if (partner.root.position.distanceTo(this.lastPt) > 0.36 && onIce(partner.root.position.x, partner.root.position.z)) {
@@ -30918,7 +31005,7 @@ const Phase8 = (() => {
         { id: 'quiz',      label: 'Хосын асуулт хариулт тоглох', target: 1 },
     ];
     const SECRETS = [
-        { id: 'note',   x: -21, z: -29, label: 'Нууц захидал',    loc: 'Сарнайн цэцэрлэг' },
+        { id: 'note',   x: -21, z: -29, label: 'Нууц захидал',    loc: tongue('Сарнайн цэцэрлэг') },
         { id: 'photo',  x:  17.2, z: -12.8, label: 'Дурсамжийн зураг', loc: 'Хөгжмийн танхимын булан' },
         { id: 'quote',  x:  19.5, z: -36.5, label: 'Хосын дуртай үг',  loc: 'Мөсөн нуурын эрэг' },
         { id: 'anim',   x: -25.0, z: -41.5, label: 'Тусгай animation', loc: 'Нууц цэцэрлэгийн зам' },
@@ -31018,7 +31105,7 @@ const Phase8 = (() => {
         const boxGeo = new THREE.BoxGeometry(0.46, 0.36, 0.46);
         const ribGeo = new THREE.BoxGeometry(0.49, 0.39, 0.08);
         const ribGeo2 = new THREE.BoxGeometry(0.08, 0.39, 0.49);
-        const boxMat = new THREE.MeshStandardMaterial({ color: 0x8f1d38, roughness: 0.35, metalness: 0.25, emissive: 0x3a0a16, emissiveIntensity: 0.45 });
+        const boxMat = new THREE.MeshStandardMaterial({ color: forPals(0x8f1d38, 0x1f7a72), roughness: 0.35, metalness: 0.25, emissive: 0x3a0a16, emissiveIntensity: 0.45 });
         const ribMat = new THREE.MeshStandardMaterial({ color: 0xf6dcae, roughness: 0.25, metalness: 0.78, emissive: 0x7c581c, emissiveIntensity: 0.4 });
         SECRETS.forEach(s => {
             const g = new THREE.Group();
@@ -31093,7 +31180,7 @@ const Phase8 = (() => {
             if (!Guide.auto && !RomSys.on) RomSys.request('spin');
         } else if (s.id === 'path') {
             if (secretPathGroup) secretPathGroup.visible = true;
-            showToast('Нууц зам гэрэлтлээ! Сарнайн цэцэрлэгээс Нуурын эргийн сүүдрэвч рүү алхаарай.', 4800);
+            showToast(tongue('Нууц зам гэрэлтлээ! Сарнайн цэцэрлэгээс Нуурын эргийн сүүдрэвч рүү алхаарай.'), 4800);
         }
     }
 
@@ -31124,7 +31211,7 @@ const Phase8 = (() => {
                     heartBurst(me.root.position.x, 2.2, me.root.position.z, 18);
                 });
             },
-            () => { state.petalRainT = 12; showRandBar('Тэнгэрээс сарнайн дэлбээн бороо орж эхэллээ!', null, null); },
+            () => { state.petalRainT = 12; showRandBar(tongue('Тэнгэрээс сарнайн дэлбээн бороо орж эхэллээ!'), null, null); },
             () => { state.auroraT = 18; showRandBar('Шөнийн тэнгэрт ид шидийн туяа татлаа!', null, null); },
             () => {
                 if (typeof nyBurst === 'function') {
@@ -31208,7 +31295,7 @@ const Phase8 = (() => {
             SECRETS.forEach(s => {
                 const found = state.foundSecrets.includes(s.id);
                 const row = document.createElement('div'); row.className = 'p8-row' + (found ? ' done' : '');
-                row.innerHTML = `<div><div style="font-weight:600;font-size:13px">${tongue(s.label)}${found ? ' · олсон' : ''}</div><div style="font-size:11.5px;opacity:.75">Байршил: ${s.loc}</div></div>`;
+                row.innerHTML = `<div><div style="font-weight:600;font-size:13px">${tongue(s.label)}${found ? ' · олсон' : ''}</div><div style="font-size:11.5px;opacity:.75">Байршил: ${tongue(s.loc)}</div></div>`;
                 const btn = document.createElement('button');
                 btn.className = 'pill-btn ' + (found ? 'gold' : 'glass');
                 btn.style.cssText = 'padding:5px 11px;font-size:11.5px';
@@ -31216,7 +31303,7 @@ const Phase8 = (() => {
                 btn.onclick = () => {
                     closeModal();
                     if (found) openSecret(s);
-                    else { Guide.goPoint(s.x, s.z); showToast(`${s.loc} руу замчилж байна...`, 2600); }
+                    else { Guide.goPoint(s.x, s.z); showToast(`${tongue(s.loc)} руу замчилж байна...`, 2600); }
                 };
                 row.append(btn); body.append(row);
             });
@@ -31506,7 +31593,7 @@ const Phase9GFX = (() => {
         // Multi-cluster organic snow-dusted winter shrubs (replaces single round green balls)
         const bushMat = new THREE.MeshStandardMaterial({ color: 0x1d3f2c, roughness: 0.90 });
         const bushDark = new THREE.MeshStandardMaterial({ color: 0x142e20, roughness: 0.92 });
-        const bloomMat = new THREE.MeshStandardMaterial({ color: 0xe68aa6, roughness: 0.72, emissive: 0x451224, emissiveIntensity: 0.22 });
+        const bloomMat = new THREE.MeshStandardMaterial({ color: forPals(0xe68aa6, 0xf0bd48), roughness: 0.72, emissive: forPals(0x451224, 0x3a2606), emissiveIntensity: 0.22 });
         const bushSpots = [[-11.8, -14.5], [-36.5, -18.5], [11.8, -14.5], [35.2, -16.5], [-11, 31], [11, 31], [-12, -44.2], [12, -44.2]];
         bushSpots.forEach(([x, z], i) => {
             const b = new THREE.Group();
@@ -31598,7 +31685,7 @@ const Phase9GFX = (() => {
     }
 
     const cInFog = new THREE.Color(0x22151f), cOutFog = new THREE.Color(0x131a2c);
-    const INDOOR_ROOMS = new Set(['rotunda', 'east', 'west', 'north', 'restaurant']);
+    const INDOOR_ROOMS = new Set(['club', 'rotunda', 'east', 'west', 'north', 'restaurant']);
 
     function tick(dt, t) {
         // 1. Smooth Indoor / Outdoor Lighting & Fog transition (aligned with exact roomAt footprint & MoodSys)

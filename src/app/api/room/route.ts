@@ -1,3 +1,4 @@
+import { CLUB_ALONE, CLUB_IDS, CLUB_LIMIT_MS, CLUB_OPEN, CLUB_OUT, CLUB_READY_MS, clubBegin, clubHear, clubJoin, clubLeave, clubPlaces, clubSecret, clubStep, clubView, cupList, gains, isClub, newPlay, oneLine as words, places, type ClubId, type Play } from "@/lib/club-games";
 import { refuseCrossSite } from "@/lib/csrf";
 import { FREE_ROOM_MINUTES, ROOM_CODE_RE } from "@/lib/friend-room";
 import { giftOfRoom, roomView } from "@/lib/gift-room";
@@ -46,14 +47,21 @@ const MAX_POST_BYTES = 480 * 1024;
 const PAGE_WAITING = 1024 * 1024;
 const MESSAGES_PER_SECOND = 30;
 const ACTS = ["wave", "cheer", "dance", "laugh", "throw", "hit", "stop"];
+type PalaceGame = "snow" | "hide" | "year" | "sled" | "who";
 /**
  * The games of the room. The room keeps the time, the seekers and the points, so every phone shows the same.
  * Getting ready is: snow, walking to the lake; hide, the seeker's eyes are closed. `year` is one ceremony without a second half.
  * `sled` ends soon after the first one is down; `who` plays once for every question, and shows the answer each time.
+ * The games of the club keep their own time (lib/club-games); here is only the longest they may take.
  */
-const GAMES = { snow: { ready: 6_000, play: 90_000 }, hide: { ready: 30_000, play: 150_000 }, year: { ready: 24_000, play: 0 }, sled: { ready: 7_000, play: 75_000 }, who: { ready: 5_000, play: 20_000 } } as const;
+const GAMES: Record<PalaceGame | ClubId, { ready: number; play: number }> = { ...(Object.fromEntries(CLUB_IDS.map((id) => [id, { ready: CLUB_READY_MS, play: CLUB_LIMIT_MS }])) as Record<ClubId, { ready: number; play: number }>), snow: { ready: 6_000, play: 90_000 }, hide: { ready: 30_000, play: 150_000 }, year: { ready: 24_000, play: 0 }, sled: { ready: 7_000, play: 75_000 }, who: { ready: 5_000, play: 20_000 } };
 /** These are fun for one, too. */
-const ALONE = ["year", "sled"];
+const ALONE = ["year", "sled", ...CLUB_ALONE];
+/** The wheel of luck turns this long on every phone, and then its game begins. */
+const WHEEL_MS = 5_200;
+/** The evening's cup: five games one after another. Between them there is time to read who won, at the end to stand on the podium. */
+const CUP_REST_MS = 9_000;
+const CUP_PODIUM_MS = 13_000;
 /** The finish of the sled run, and the fastest anybody can come down it (the page: SledRide.LEN, PartySled). */
 const SLED_END = 377;
 const SLED_SPEED = 24;
@@ -88,6 +96,8 @@ interface Seat {
   away: boolean;
   second: number;
   sent: number;
+  /** what they won this evening; it goes with them, like everything here */
+  points: number;
 }
 interface Photo { id: string; seat: number; bytes: Uint8Array<ArrayBuffer> }
 interface Game {
@@ -110,7 +120,10 @@ interface Game {
   ask: number;
   votes: Record<number, number>;
   told: { text: string; who: number[] }[];
+  /** a game of the club, with its own rules */
+  club: Play | null;
 }
+interface Cup { list: string[]; at: number; points: Record<number, number>; phase: "wheel" | "play" | "rest" | "podium"; next: number }
 interface Room {
   code: string;
   /** a trial, not the room of a gift */
@@ -122,6 +135,11 @@ interface Room {
   /** who was found first seeks in the next round */
   next: number;
   snapAt: number;
+  /** a trial shows the club and one of its games */
+  tasted: boolean;
+  /** the wheel is turning, and has already chosen */
+  wheel: { id: Game["id"]; at: number } | null;
+  cup: Cup | null;
   seats: Seat[];
   photos: Photo[];
   touchedAt: number;
@@ -135,7 +153,7 @@ const trialsOver: Map<string, number> = (g.__lamourTrialsOver ??= new Map<string
 
 const event = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 const tell = (room: Room, chunk: string, but?: Seat) => { for (const s of room.seats) if (s !== but) s.line?.send(chunk); };
-const present = (s: Seat) => ({ n: s.n, who: s.who, at: s.at, ...(s.away && { away: true }) });
+const present = (s: Seat) => ({ n: s.n, who: s.who, at: s.at, points: s.points, ...(s.away && { away: true }) });
 
 function closeRoom(room: Room) {
   rooms.delete(room.code);
@@ -167,7 +185,8 @@ function quitGame(room: Room, seat: Seat) {
   game.in = game.in.filter((n) => n !== seat.n);
   game.seek = game.seek.filter((n) => n !== seat.n);
   if (game.id === "year") return;
-  if (game.in.length < (ALONE.includes(game.id) ? 1 : 2)) return endGame(room, "left");
+  if (game.club) clubLeave(game.club, seat.n, Date.now());
+  if (game.in.length < (ALONE.includes(game.id) && (!game.club || game.club.alone) ? 1 : 2)) return endGame(room, "left");
   if (game.id === "hide" && !game.seek.length) game.seek = [oneOf(game.in)];
   if (game.id === "hide" && !hidden(game).length) return endGame(room, "done");
   if (game.phase === "play") {
@@ -183,23 +202,26 @@ function quitGame(room: Room, seat: Seat) {
 const oneOf = (list: number[]) => list[Math.floor(Math.random() * list.length)];
 const hidden = (game: Game) => game.in.filter((n) => !game.seek.includes(n));
 /** Time is sent as what is left of it: the clocks of five phones do not agree. */
-const gameState = ({ no, id, phase, ends, in: people, seek, score, seed, sleds, asks, ask, votes }: Game) => ({
+const gameState = ({ no, id, phase, ends, in: people, seek, score, seed, sleds, asks, ask, votes, club }: Game) => ({
   no, id, phase, left: Math.max(0, ends - Date.now()), in: people, seek, score,
   ...(id === "sled" && { seed, sleds }),
   // before the answer is shown only who voted, not for whom
   ...(id === "who" && { round: ask + 1, of: asks.length, ask: phase === "ready" ? "" : asks[ask], voted: Object.keys(votes).map(Number), votes: phase === "show" ? votes : {} }),
+  ...(club && { club: clubView(club, Date.now()) }),
 });
 const some = (list: readonly string[], k: number) => list.map((v) => ({ v, at: Math.random() })).sort((a, b) => a.at - b.at).slice(0, k).map(({ v }) => v);
 
 function startGame(room: Room, id: Game["id"], now: number): string | null {
   if (room.game) return "game-on";
-  if (now - room.snapAt < SNAP_MS) return "wait";
+  if (now - room.snapAt < SNAP_MS || room.wheel) return "wait";
+  if (isClub(id) && room.free && room.tasted) return "gift-only";
   const people = room.seats.filter((s) => s.who && s.line).map((s) => s.n).sort((a, b) => a - b);
   if (people.length < (ALONE.includes(id) ? 1 : 2)) return "alone";
   const seek = id === "hide" ? [people.includes(room.next) ? room.next : oneOf(people)] : [];
   room.next = 0;
+  if (isClub(id)) room.tasted = true;
   room.game = { no: ++room.games, id, phase: "ready", ends: now + GAMES[id].ready, in: people, seek, score: Object.fromEntries(people.map((n) => [n, 0])), threw: {}, struck: {},
-    seed: 1 + Math.floor(Math.random() * 1e6), began: 0, sleds: {}, asks: id === "who" ? some(WHO_QUESTIONS, WHO_ROUNDS) : [], ask: 0, votes: {}, told: [] };
+    seed: 1 + Math.floor(Math.random() * 1e6), began: 0, sleds: {}, asks: id === "who" ? some(WHO_QUESTIONS, WHO_ROUNDS) : [], ask: 0, votes: {}, told: [], club: isClub(id) ? newPlay(id, people) : null };
   tell(room, event("game", gameState(room.game)));
   return null;
 }
@@ -209,7 +231,92 @@ function endGame(room: Room, why: "done" | "stop" | "left") {
   const game = room.game;
   if (!game) return;
   room.game = null;
-  tell(room, event("over", { no: game.no, id: game.id, why, in: game.in, seek: game.seek, score: game.score, ...(game.id === "who" && { told: game.told }) }));
+  const order = why === "done" && game.in.length > 1 ? placesOf(game) : [], score = game.club?.score ?? game.score;
+  const got = gains(order, (n) => game.id === "hide" || CLUB_OUT.includes(game.id) || score[n] > 0);
+  const cup = room.cup, last = cup ? cup.at === cup.list.length - 1 : false;
+  if (last) for (const n of Object.keys(got)) got[+n] *= 2; // the cup's last game counts double, on the evening's board too
+  for (const s of room.seats) s.points += got[s.n] ?? 0;
+  if (cup && why === "done") {
+    for (const s of room.seats) if (got[s.n]) cup.points[s.n] = (cup.points[s.n] ?? 0) + got[s.n];
+    cup.at++;
+    cup.phase = last ? "podium" : "rest";
+    cup.next = Date.now() + (last ? CUP_PODIUM_MS : CUP_REST_MS);
+  }
+  tell(room, event("over", { no: game.no, id: game.id, why, in: game.in, seek: game.seek, score, places: order, got, board: board(room), ...(game.id === "who" && { told: game.told }) }));
+  if (cup) { if (why !== "done") room.cup = null; tell(room, event("cup", cupState(room))); }
+}
+
+const board = (room: Room) => Object.fromEntries(room.seats.map((s) => [s.n, s.points]));
+/** Who won, equals together. The ceremony and «who is it?» have no winner. */
+function placesOf(game: Game): number[][] {
+  if (game.club) return clubPlaces(game.club);
+  if (game.id === "snow") return places(game.in, (n) => game.score[n] ?? 0);
+  if (game.id === "sled") return places(game.in, (n) => -(game.score[n] || Infinity));
+  if (game.id === "hide") return places(game.in, (n) => (game.seek.includes(n) ? game.score[n] ?? 0 : 1_000));
+  return [];
+}
+
+/* ---------- the wheel of luck and the evening's cup ---------- */
+const cupState = (room: Room) => (room.cup ? { list: room.cup.list, at: room.cup.at, points: room.cup.points, phase: room.cup.phase, left: Math.max(0, room.cup.next - Date.now()) } : null);
+const here = (room: Room) => room.seats.filter((s) => s.who && s.line).length;
+function turnWheel(room: Room, now: number, id?: Game["id"]): string | null {
+  if (room.game) return "game-on";
+  if (room.wheel || now - room.snapAt < SNAP_MS) return "wait";
+  if (room.free && room.tasted) return "gift-only";
+  const all: Game["id"][] = [...(room.free ? [] : ["snow", "sled"] as const), ...CLUB_IDS], list = here(room) < 2 ? all.filter((k) => ALONE.includes(k)) : all;
+  const chosen = id ?? list[Math.floor(Math.random() * list.length)];
+  room.wheel = { id: chosen, at: now + WHEEL_MS };
+  tell(room, event("wheel", { id: chosen, ms: WHEEL_MS }));
+  return null;
+}
+function startCup(room: Room, now: number): string | null {
+  if (room.cup) return "cup-on";
+  if (room.game) return "game-on";
+  if (room.free) return "gift-only";
+  if (here(room) < 2) return "alone";
+  if (room.wheel || now - room.snapAt < SNAP_MS) return "wait";
+  room.cup = { list: cupList(["snow", "sled"]), at: 0, points: {}, phase: "rest", next: now + 4_000 };
+  tell(room, event("cup", cupState(room)));
+  return null;
+}
+function endCup(room: Room) { room.cup = null; tell(room, event("cup", null)); }
+function eveningTime(room: Room, now: number) {
+  const wheel = room.wheel, cup = room.cup;
+  if (wheel && now >= wheel.at) {
+    room.wheel = null;
+    if (cup) cup.phase = "play";
+    if (startGame(room, wheel.id, now) && cup) return endCup(room); // the others left meanwhile
+    return;
+  }
+  if (!cup || wheel || room.game || now < cup.next) return;
+  if (cup.phase === "podium") {
+    endCup(room);
+    if (here(room)) takeSnap(room, room.seats.find((s) => s.who && s.line)!.n, now); // everybody together, to keep
+  } else if (cup.phase === "rest" && now - room.snapAt >= SNAP_MS) {
+    if (here(room) < 2) return endCup(room);
+    cup.phase = "wheel";
+    turnWheel(room, now, cup.list[cup.at] as Game["id"]);
+    tell(room, event("cup", cupState(room)));
+  }
+}
+function takeSnap(room: Room, by: number, now: number) {
+  room.snapAt = now;
+  // everybody, the one who asked too, so all count down together
+  tell(room, event("snap", { n: by, order: room.seats.filter((s) => s.who && s.line).map((s) => s.n).sort((a, b) => a - b) }));
+}
+
+/** what the rules of the club decided since the last time, to those who may know it */
+function clubNews(room: Room, game: Game, play: Play) {
+  if (play.done) return endGame(room, "done");
+  if (play.news.length) { const list = play.news; play.news = []; tell(room, event("club", { no: game.no, list })); }
+  if (!play.changed) return;
+  play.changed = false;
+  tell(room, event("game", gameState(game)));
+  for (const s of room.seats) secretTo(room, s);
+}
+function secretTo(room: Room, seat: Seat) {
+  const game = room.game, secret = game?.club && game.in.includes(seat.n) ? clubSecret(game.club, seat.n) : null;
+  if (secret) seat.line?.send(event("secret", { no: game!.no, ...secret }));
 }
 
 /** The first one down gives the others a little time, the last one a moment to cheer. */
@@ -230,8 +337,14 @@ function showVotes(room: Room, game: Game, now: number) {
 }
 
 function gameTime(room: Room, now: number) {
-  const game = room.game;
+  const game = room.game, play = game?.club;
+  if (game && play && game.phase === "play") {
+    clubStep(play, now, Object.fromEntries(room.seats.map((s) => [s.n, s.at])));
+    if (now >= game.ends) play.done = true;
+    return clubNews(room, game, play);
+  }
   if (!game || now < game.ends) return;
+  if (play) { game.phase = "play"; game.began = now; game.ends = now + GAMES[game.id].play; clubBegin(play, now); play.changed = true; return clubNews(room, game, play); }
   if (game.id === "who" && game.phase === "play") return showVotes(room, game, now);
   if (game.id === "who" && game.phase === "show" && game.ask + 1 < game.asks.length) { game.ask++; game.votes = {}; }
   else if (game.phase !== "ready" || !GAMES[game.id].play) return endGame(room, "done");
@@ -295,6 +408,7 @@ function beat(room: Room) {
   if (endTrial(room, now)) return;
   lookAway(room, now);
   gameTime(room, now);
+  eveningTime(room, now);
   if (!room.seats.some((s) => s.line) && room.timer) { clearInterval(room.timer); room.timer = null; }
 }
 
@@ -337,7 +451,7 @@ export async function GET(req: Request) {
   if (room && endTrial(room, now)) return refusal("trial-over"); // nobody was there to end it
   if (!room) {
     if (rooms.size >= MAX_ROOMS) return refusal("busy");
-    room = { code, free, ends: 0, game: null, games: 0, next: 0, snapAt: 0, seats: [], photos: [], touchedAt: now, activeAt: now, timer: null };
+    room = { code, free, ends: 0, game: null, games: 0, next: 0, snapAt: 0, tasted: false, wheel: null, cup: null, seats: [], photos: [], touchedAt: now, activeAt: now, timer: null };
     rooms.set(code, room);
   }
   let seat = known();
@@ -349,7 +463,7 @@ export async function GET(req: Request) {
       sendOff(room, away, "room-full");
     }
     const n = [1, 2, 3, 4, 5].find((k) => !room.seats.some((s) => s.n === k))!;
-    seat = { n, cid, who: null, at: null, moved: false, line: null, hidden: false, gone: now, away: false, second: 0, sent: 0 };
+    seat = { n, cid, who: null, at: null, moved: false, line: null, hidden: false, gone: now, away: false, second: 0, sent: 0, points: 0 };
     room.seats.push(seat);
   }
   const here = room, mine = seat;
@@ -381,7 +495,8 @@ export async function GET(req: Request) {
       before?.send(event("moved", {})); // the same page opened twice: the older one stops instead of taking the seat back
       before?.close();
       if (mine.away) { mine.away = false; tell(here, event("away", { n: mine.n, away: false }), mine); }
-      send(event("ready", { n: mine.n, seats: SEATS, people: here.seats.filter((s) => s !== mine && s.who).map(present), photos: here.photos.map(({ id, seat: by }) => ({ id, n: by })), game: here.game && gameState(here.game), ...trialLeft(here) }));
+      send(event("ready", { n: mine.n, seats: SEATS, people: here.seats.filter((s) => s !== mine && s.who).map(present), photos: here.photos.map(({ id, seat: by }) => ({ id, n: by })), game: here.game && gameState(here.game), points: mine.points, cup: cupState(here), ...trialLeft(here) }));
+      secretTo(here, mine);
       here.timer ??= setInterval(() => beat(here), TICK_MS);
       req.signal.addEventListener("abort", close, { once: true });
       if (req.signal.aborted) close();
@@ -394,8 +509,6 @@ export async function GET(req: Request) {
 
 const index = (v: unknown, limit: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < limit ? (v as number) : null);
 const within = (v: unknown, limit: number) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit ? Math.round(v * 1000) / 1000 : null);
-/** One line of ordinary writing: no control or direction characters, no walls of spaces. */
-const words = (v: unknown, limit: number) => (typeof v === "string" ? [...v.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, limit).join("").trim() : "");
 
 function whoOf(m: Record<string, unknown>): Who | null {
   const name = words(m.name, 16), sex = m.sex === "m" || m.sex === "f" ? m.sex : null;
@@ -435,15 +548,16 @@ export async function POST(req: Request) {
     const who = whoOf(m);
     if (!who) return bad();
     // the same friend in another browser: the one who was left behind does not stand beside them
-    for (const s of [...room.seats]) if (s !== seat && !s.line && s.who?.name === who.name) leave(room, s);
+    for (const s of [...room.seats]) if (s !== seat && !s.line && s.who?.name === who.name) { seat.points += s.points; leave(room, s); }
     seat.who = who;
     room.activeAt = now;
     tell(room, event("who", present(seat)), seat);
     startTrial(room, now);
     const game = room.game;
-    if (game && game.id !== "year" && !game.in.includes(seat.n)) { // whoever comes in the middle plays along: with snow, on a sled, with a vote, or helping to seek
+    if (game && game.id !== "year" && !game.in.includes(seat.n) && (!game.club || CLUB_OPEN.includes(game.id))) { // whoever comes in the middle plays along: with snow, on a sled, with a vote, or helping to seek
       game.in.push(seat.n);
       game.score[seat.n] ??= 0;
+      if (game.club) clubJoin(game.club, seat.n);
       if (game.id === "hide") game.seek.push(seat.n);
       tell(room, event("game", gameState(game)));
     }
@@ -474,8 +588,19 @@ export async function POST(req: Request) {
     tell(room, event("chat", { n: seat.n, text }), seat);
   } else if (m.t === "game") {
     if (typeof m.id !== "string" || !Object.hasOwn(GAMES, m.id)) return bad();
-    const why = startGame(room, m.id as Game["id"], now);
+    const why = room.cup ? "cup-on" : startGame(room, m.id as Game["id"], now);
     if (why) return Response.json({ error: why }, { status: 409 });
+  } else if (m.t === "wheel" || m.t === "cup") {
+    const why = m.t === "cup" ? startCup(room, now) : room.cup ? "cup-on" : turnWheel(room, now);
+    if (why) return Response.json({ error: why }, { status: 409 });
+  } else if (m.t === "cup-x") {
+    room.wheel = null;
+    if (room.game) endGame(room, "stop"); else if (room.cup) endCup(room);
+  } else if (m.t === "c") { // a move in a game of the club
+    const game = room.game;
+    const moves = Array.isArray(m.list) ? (m.list.slice(0, 12) as unknown[]).filter((v): v is Record<string, unknown> => Boolean(v) && typeof v === "object") : [m]; // a slow line brings several at once
+    if (!game?.club || game.phase !== "play" || !moves.map((v) => clubHear(game.club!, seat.n, v, now)).some(Boolean)) return Response.json({ error: "not-now" }, { status: 409 });
+    clubNews(room, game, game.club);
   } else if (m.t === "game-x") {
     if (room.game?.id === "year") return bad(); // half a minute, and everybody stands in it
     endGame(room, "stop");
@@ -523,9 +648,8 @@ export async function POST(req: Request) {
     }
   } else if (m.t === "snap") {
     if (room.game) return Response.json({ error: "game-on" }, { status: 409 });
-    room.snapAt = now;
-    // everybody, the one who asked too, so all count down together
-    tell(room, event("snap", { n: seat.n, order: room.seats.filter((s) => s.who && s.line).map((s) => s.n).sort((a, b) => a - b) }));
+    if (room.wheel || room.cup) return Response.json({ error: "cup-on" }, { status: 409 });
+    takeSnap(room, seat.n, now);
   } else if (m.t === "photo") {
     const bytes = jpegOf(m.d);
     if (!bytes) return bad();

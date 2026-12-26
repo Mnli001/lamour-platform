@@ -7,17 +7,19 @@ import { createStarNames } from "@/lib/star-names.mjs";
 /* The palace is the real 3D scene, rendered asleep and with its lights on: wide for desktop, tall for phones. */
 export const PLATE = "/hero/live-3d";
 export const PLATE_V = 1;
-/** Every version has a night of its own: an album by candlelight, a tree in blossom, a palace in the snow. */
+/** Every version has a night of its own: an album by candlelight, a tree in blossom, a palace in the snow. Friends have golden flowers beside the album. */
 export const worldPlate = (tier: Tier) => `/hero/live-${tier}`;
+const PALS_ALBUM = "/hero/album";
 export const TALL = "(max-aspect-ratio: 4/5)";
 
 export function Plate({ kind, className, lazy = false, plate = PLATE }: { kind: "dark" | "lit"; className: string; lazy?: boolean; plate?: string }) {
+  const own = `${kind}${plate === PALS_ALBUM ? "-pals" : ""}.webp?v=${PLATE_V}`;
   return (
     <picture>
-      <source media={TALL} srcSet={`${plate}-tall-${kind}.webp?v=${PLATE_V}`} />
+      <source media={TALL} srcSet={`${plate}-tall-${own}`} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={`${plate}-wide-${kind}.webp?v=${PLATE_V}`}
+        src={`${plate}-wide-${own}`}
         alt=""
         loading={lazy ? "lazy" : undefined}
         fetchPriority={kind === "dark" && !lazy ? "high" : "auto"}
@@ -41,10 +43,11 @@ export function NightPalace({ glow, lazy = false, position = "object-[50%_30%]",
 }
 
 /** The night of the chosen version. Another choice comes in over the one before, still dark, and then lights up. */
-export function WorldNight({ tier, glow, position }: { tier: Tier; glow: number; position?: string }) {
-  const [stack, setStack] = useState([{ tier, id: 0 }]);
+export function WorldNight({ tier, glow, position, pals = false }: { tier: Tier; glow: number; position?: string; pals?: boolean }) {
+  const plate = pals && tier === "1d" ? PALS_ALBUM : worldPlate(tier);
+  const [stack, setStack] = useState([{ tier, plate, id: 0 }]);
   const top = stack[stack.length - 1];
-  if (top.tier !== tier) setStack([...stack.slice(-2), { tier, id: top.id + 1 }]);
+  if (top.plate !== plate) setStack([...stack.slice(-2), { tier, plate, id: top.id + 1 }]);
   return stack.map((w) => (
     <div
       key={w.id}
@@ -52,7 +55,7 @@ export function WorldNight({ tier, glow, position }: { tier: Tier; glow: number;
       className={`absolute inset-0 ${w.id ? "world-in" : ""}`}
       onAnimationEnd={(e) => e.animationName === "worldIn" && setStack((s) => s.filter((x) => x.id >= w.id))}
     >
-      <NightPalace glow={glow} plate={worldPlate(w.tier)} position={position} />
+      <NightPalace glow={glow} plate={w.plate} position={position} />
     </div>
   ));
 }
