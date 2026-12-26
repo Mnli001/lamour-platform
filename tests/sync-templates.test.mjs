@@ -17,10 +17,10 @@ async function desk(use) {
   const dir = await mkdtemp(join(tmpdir(), "lamour-sync-"));
   try {
     await mkdir(join(dir, "public/templates"), { recursive: true });
-    for (const file of [...parts, "scripts/sync-templates.mjs", "scripts/template-host.js"]) await cp(join(root, file), join(dir, file));
+    for (const file of [...parts, "src/lib/fun-dance.mjs", "scripts/sync-templates.mjs", "scripts/template-host.js"]) await cp(join(root, file), join(dir, file));
     const page = tier => join(dir, `public/templates/${tier}.html`), blank = tier => `<p>${tier}</p><script>\n${begin}\nold\n${end}\nconst Audio = 1, wait = 2;</script>`;
     for (const tier of tiers) await writeFile(page(tier), blank(tier));
-    await use({ blank, read: tier => readFile(page(tier), "utf8"), sync: (...args) => run(process.execPath, [join(dir, "scripts/sync-templates.mjs"), ...args]) });
+    await use({ dir, blank, read: tier => readFile(page(tier), "utf8"), sync: (...args) => run(process.execPath, [join(dir, "scripts/sync-templates.mjs"), ...args]) });
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
@@ -32,6 +32,13 @@ test("one name changes one template, no name changes all three", () => desk(asyn
   assert.equal(block(made[0]), block(made[1])); assert.equal(block(made[1]), block(made[2]));
   made.forEach((html, i) => { assert.ok(html.startsWith(`<p>${tiers[i]}</p>`)); assert.ok(html.endsWith("const Audio = 1, wait = 2;</script>")); });
   await sync(); assert.deepEqual(await Promise.all(tiers.map(read)), made, "a second run changes nothing");
+}));
+
+test("the dance goes only into a page that has its marks", () => desk(async ({ dir, read, sync }) => {
+  await writeFile(join(dir, "public/templates/2d.html"), `<script>\n/* BEGIN LAMOUR DANCE */\n/* END LAMOUR DANCE */\n${begin}\nold\n${end}</script>`);
+  await sync(); assert.match(await read("2d"), /BEGIN LAMOUR DANCE \*\/\n[\s\S]*const funPose = [\s\S]*END LAMOUR DANCE/);
+  for (const tier of ["1d", "3d"]) assert.doesNotMatch(await read(tier), /funPose/);
+  const made = await read("2d"); await sync(); assert.equal(await read("2d"), made, "a second run changes nothing");
 }));
 
 test("an unknown name stops before anything is written", () => desk(async ({ blank, read, sync }) => {

@@ -192,7 +192,7 @@ body.touch:not(.hud-clean) #act,body.touch:not(.hud-clean) #mp-pill{opacity:0!im
 #btn-action{width:64px;height:64px;font-size:26px;border:1.5px solid rgba(246,220,174,.85);opacity:.48}
 #btn-action.ready{opacity:1;background:linear-gradient(135deg,rgba(214,158,118,.92),rgba(243,214,164,.96))!important;color:#1c1216!important;border-color:#fff2d6!important;box-shadow:0 0 26px rgba(232,195,142,.58)}
 #run-tip{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 132px);font-size:10px;color:var(--muted);display:none}
-#dance-hud{position:fixed;left:50%;bottom:calc(8.5vh + 16px);transform:translateX(-50%);z-index:65;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none!important;transition:opacity .35s;touch-action:manipulation}
+#dance-hud{position:fixed;left:50%;bottom:calc(8.5vh + 16px);transform:translateX(-50%);z-index:65;display:flex;justify-content:center;align-items:center;gap:10px;opacity:0;pointer-events:none!important;transition:opacity .35s;touch-action:manipulation}
 body.dancing #dance-hud{opacity:1;pointer-events:auto!important}
 #dance-hud .pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 22px;font-size:13.5px;border:1px solid rgba(232,195,142,.5);cursor:pointer;touch-action:manipulation}
 #dance-step{font-family:'Cormorant Garamond', Georgia, serif;font-style:italic;font-size:28px;font-weight:600;color:var(--gold2);text-shadow:0 2px 14px rgba(0,0,0,.7);min-height:28px}
@@ -665,7 +665,7 @@ body.touch.cinema-open #act{opacity:0!important;pointer-events:none!important}
 #door-light{position:fixed;inset:0;z-index:27;pointer-events:none;opacity:0;transition:opacity 1.1s ease;background:radial-gradient(90% 70% at 50% 46%,#fff6df 0%,#ffdf9f 42%,#e9a65c 100%)}
 #door-light.on{opacity:1}
 body.cine:has(#intro-cine:not(.hidden)) .lb{height:0}
-body.cine #hud,body.cine #quick-hint{opacity:0!important;pointer-events:none!important}
+body.cine:not(.dancing) #hud,body.cine.dancing #hud>:not(#dance-hud),body.cine #quick-hint{opacity:0!important;pointer-events:none!important} /* while they dance only the two buttons of the dance stay */
 @media (max-height:520px){#intro-cine{padding:52px 20px max(12px,env(safe-area-inset-bottom))}#ic-title{font-size:22px}#ic-next{margin-top:9px;min-height:46px!important;font-size:15px}}
 @media (prefers-reduced-motion:reduce){#ic-next{animation:none}.ic-text{transition:opacity .3s}}
 #guide-modal{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,6,9,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:1;transition:opacity .25s ease}
@@ -1252,7 +1252,9 @@ body.story-dinner:has(#dn-bar:empty) #tour-hud{bottom:max(22px,env(safe-area-ins
 
 /* one quiet word to leave the dance */
 #dance-hud{bottom:max(24px,env(safe-area-inset-bottom))}
-#btn-dance-stop{min-height:48px;padding:0 24px;border:0;border-radius:24px;background:rgba(20,9,16,.55);color:var(--q-gold);font:500 16px/1 var(--font-ui)}
+@media(max-height:480px){#dance-hud{left:auto;right:max(24px,env(safe-area-inset-right));transform:none}} /* a phone on its side: beside them, not over their shoes */
+#btn-dance-kind[hidden]{display:none}
+#btn-dance-stop,#btn-dance-kind{min-height:48px;padding:0 24px;white-space:nowrap;border:0;border-radius:24px;background:rgba(20,9,16,.55);color:var(--q-gold);font:500 16px/1 var(--font-ui)}
 
 /* the menu: a dark sheet, the names of the two, gold lines */
 #v3-menu{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,3,10,.62);animation:q-in .3s ease both}
@@ -1754,6 +1756,7 @@ body:has(#photo-modal:not(.hidden)) #toast{top:auto!important;bottom:calc(max(6p
     </div>
   </div>
   <div id="dance-hud">
+    <button type="button" id="btn-dance-kind" hidden>Хөгжилтэй бүжиг</button>
     <button type="button" id="btn-dance-stop">Дуусгах</button>
   </div>
   <div id="chat-bar" class="hidden hc"><form id="chat-form" class="glass"><input id="chat-in" maxlength="60" placeholder="Хайртдаа үг бичих..." autocomplete="off"><button type="submit" class="pill-btn gold" style="padding:6px 14px">Илгээх</button></form></div>
@@ -4564,6 +4567,7 @@ const Audio = {
         if (loop % 3 !== 2) AMB_MEL[bar].forEach(n => { if (n[0] === e) { this.piano(n[1] - 12, t + 0.014, n[2] * E + 0.5, 0.32); } });
     },
     waltzBeat(k, t) {
+        if (this.fun) return funBeat(this, this.music, k, t, .2);
         const B = this.BEAT, bar = Math.floor(k / 3), beat = k - bar * 3;
         const bi = ((bar % 16) + 16) % 16, loop = Math.floor(bar / 16);
         const ch = W_CH[bar < 0 ? 'D' : W_BARS[bi]];
@@ -4582,7 +4586,7 @@ const Audio = {
             if (loop % 2 === 1) this.piano(n[1] + 12, t + 0.02, n[2] * B, 0.18);
         });
     },
-    startWaltz(tauNow) { this.mode = 'waltz'; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true, 'waltz'); },
+    startWaltz(tauNow, fun = false) { this.mode = 'waltz'; this.fun = fun; this.BEAT = fun ? FUN_BEAT / 2 : WALTZ_BEAT; this.waltzK = Math.ceil(tauNow / this.BEAT); Music.duck(true, 'waltz'); },
     stopWaltz() {
         this.mode = 'ambient';
         if (this.ctx) { this.ambStep = Math.ceil(this.ambStep / 8) * 8; this.ambNext = this.ctx.currentTime + 0.5; }
@@ -10193,8 +10197,63 @@ const W_TYPE = ['nat', 'nat', 'nat', 'nat', 'chg', 'chg', 'twirl', 'twirl', 'rev
 const W_TRAVEL = [0.42, 0.42, 0.42, 0.42, 0.12, 0.12, 0.14, 0.14, 0.4, 0.4, 0.4, 0.4, 0.6, 0.6, 0.15, 0.0];
 const W_CUM = []; let W_LOOP = 0;
 W_TRAVEL.forEach((t, i) => { W_CUM[i] = W_LOOP; W_LOOP += t; });
+/* BEGIN LAMOUR DANCE */
+/* The couple's second, playful dance: thirty-two beats to a tune of our own, the same in the 2D museum and the 3D palace.
+   Everything here follows from the beat alone, so two telephones that begin together stay together. */
+const FUN_BEAT = 60 / 110;
+/** @returns (beat, calm) => how a dancer stands on that beat. near and far: a hand as [forward, up] in arm lengths from its shoulder. */
+const funPose = (() => {
+  const soft = v => v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v), mix = (a, b, u) => a + (b - a) * u;
+  const snap = v => { v = Math.min(1, v / 0.55); return 1 + 1.9 * Math.pow(v - 1, 3) + 0.9 * Math.pow(v - 1, 2); }; // quickly into the pose and a little past it
+  const pose = (near, far, more = {}) => ({ near, far, lean: 0, head: 0, side: 0, crouch: 0, jump: 0, liftN: 0, liftF: 0, eyes: 0, ...more });
+  const hip = [[0.42, -0.5], [-0.52, -0.5]], love = [[0.86, 0.5], [0.8, 0.12]];
+  const swayR = pose([1, 0.22], [0.72, -0.1], { lean: 0.12, head: 0.1, side: 7, liftF: 7 }), swayL = pose([-0.72, -0.1], [-1, 0.22], { lean: -0.12, head: -0.1, side: -7, liftN: 7 });
+  const high = pose([0.78, 0.66], hip[1], { lean: -0.12, head: -0.1, side: 7, liftF: 6 }), low = pose([-0.1, -0.66], hip[1], { lean: 0.1, head: 0.1, side: -7, crouch: 7 });
+  const hipR = pose(hip[0], hip[1], { side: 11, crouch: 5, lean: -0.12, head: 0.13 }), hipL = pose(hip[0], hip[1], { side: -11, crouch: 5, lean: 0.12, head: -0.12 });
+  const rollA = side => pose([0.7, -0.06], [0.44, -0.34], { lean: side / 80, crouch: 8, side }), rollB = pose([0.44, -0.34], [0.7, -0.06], { crouch: 2 });
+  const heartA = pose(...love, { heart: 1, lean: 0.13, head: 0.04, eyes: 1 }), heartB = pose(...love, { heart: 1, lean: 0.05, head: -0.06 });
+  const sway = [[0, swayR], [1, swayL], [2, swayR], [3, swayL], [4, rollA(5)], [4.5, rollB], [5, rollA(-5)], [5.5, rollB], [6, pose([0.62, -0.55], [-0.62, -0.55], { crouch: 11, head: 0.1 })], [7, pose([0.8, 0.62], [-0.8, 0.62], { jump: 22, head: -0.08, eyes: 1 })]];
+  const disco = [[0, high], [1, low], [2, high], [3, low], [4, hipR], [5, hipL], [6, hipR], [6.5, hipL], [7, pose([0.95, -0.05], [-0.95, -0.05], { crouch: 10, head: 0.05 })]];
+  const heart = [[0, pose([0.9, -0.05], [-0.9, -0.05], { turn: 1, crouch: 2 })], [2, pose([0.6, -0.1], [0.6, -0.1], { crouch: 8, lean: 0.05, clap: 1 })], [3, pose([0.6, -0.1], [0.6, -0.1], { crouch: 8, lean: -0.05, clap: 1 })], [4, heartA], [5, heartB], [6, heartA], [7, heartB]];
+  const parts = [sway, disco, heart, sway], rest = pose([0.3, -0.6], [-0.3, -0.6]);
+  return (beat, calm = false) => {
+    const b = Math.max(0, beat), part = Math.floor(b / 8), q = b - part * 8, list = parts[part % 4]; let i = 0; while (i + 1 < list.length && list[i + 1][0] <= q + 1e-6) i++;
+    const last = parts[(part + 3) % 4], now = list[i][1], old = i ? list[i - 1][1] : part ? last[last.length - 1][1] : rest, age = q - list[i][0], u = snap(age / Math.min(1, (list[i + 1]?.[0] ?? 8) - list[i][0])), to = Math.min(1, u), o = { beat: b, on: beat > 0 };
+    for (const k of ["lean", "head", "side", "crouch", "liftN", "liftF"]) o[k] = mix(old[k], now[k], u);
+    for (const k of ["near", "far"]) o[k] = [mix(old[k][0], now[k][0], u), mix(old[k][1], now[k][1], u)];
+    o.jump = now.jump * Math.sin(Math.PI * Math.min(1, age / 0.85)); o.crouch += (calm ? 2 : 5) * Math.cos(Math.PI * 2 * b) * (o.on ? 1 : 0); o.eyes = now.eyes;
+    o.heart = now.heart ? (old.heart ? 1 : to) : 0; o.palms = now.clap ? (old.clap ? 1 : to) : 0; o.clap = now.clap ? 1 - Math.min(1, Math.abs(age - 0.12) / 0.3) : 0;
+    o.turn = now.turn ? soft(age / 1.7) * Math.PI * 2 : 0; o.turning = o.turn > 0 && o.turn < 6.28;
+    if (calm) { o.jump = o.liftN = o.liftF = o.turn = 0; o.turning = false; } // no hops and no spins for whoever asked for less motion
+    return o;
+  };
+})();
+/** which clap or heart of the dance has just begun: nothing, or a number that is new every time */
+const funCue = beat => { const q = Math.floor(beat) % 32; return beat > 0 && (q === 18 || q === 19 || q >= 20 && q < 24) ? { id: Math.floor(beat) + 1, clap: q < 20 } : null; };
+
+/* The tune, in half beats: eight bars that go round. Written for this dance; nobody else's recording is in it. */
+const FUN_BARS = [[38, [66, 69, 74]], [33, [64, 69, 73]], [35, [66, 71, 74]], [31, [67, 71, 74]]];
+const FUN_TUNE = [{ 0: 78, 2: 81, 4: 83, 5: 81, 6: 78 }, { 0: 76, 2: 76, 3: 78, 5: 76, 6: 73 }, { 0: 74, 2: 78, 4: 81, 5: 78, 6: 74 }, { 0: 71, 2: 74, 3: 76, 5: 74, 6: 71 }, { 0: 81, 1: 81, 3: 83, 5: 81, 6: 78 }, { 0: 76, 3: 73, 4: 76, 6: 81 }, { 0: 78, 1: 78, 3: 76, 5: 74 }, { 0: 76, 2: 78, 4: 79, 5: 78, 6: 76 }];
+/** one half beat of it, played on the palace's own piano and three small drums; drums: how loud they are beside that piano */
+function funBeat(audio, out, k, t, drums) {
+  const { ctx } = audio, half = FUN_BEAT / 2, at = ((k % 64) + 64) % 64, bar = Math.floor(at / 8), e = at % 8, second = Math.floor(k / 64) % 2 === 1;
+  const drum = (from, to, len, loud) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len * 0.6); g.gain.setValueAtTime(loud * drums, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02); };
+  const brush = (tone, len, loud) => {
+    const size = Math.floor(ctx.sampleRate * len), buffer = ctx.createBuffer(1, size, ctx.sampleRate), d = buffer.getChannelData(0); for (let i = 0; i < size; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / size, 4);
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = buffer; f.type = "bandpass"; f.frequency.value = tone; f.Q.value = 0.7; g.gain.value = loud * drums; n.connect(f); f.connect(g); g.connect(out); n.start(t);
+  };
+  if (k < 0) { if (e % 2 === 0) brush(2600, 0.07, 0.4); return; } // counted in
+  const [bass, chord] = FUN_BARS[bar % 4];
+  if (e % 2 === 0) drum(118, 46, 0.2, 0.5); else brush(7600, 0.045, 0.22);
+  if (e === 2 || e === 6) brush(1900, 0.13, 0.5);
+  audio.piano(e % 2 ? bass + 12 : bass, t, half * 0.7, e % 2 ? 0.4 : 0.58);
+  if (e === 1 || e === 3 || e === 6) for (const m of chord) audio.piano(m - 12, t, half * 0.6, 0.3);
+  const note = FUN_TUNE[bar][e]; if (note) { audio.piano(note, t, half * 1.3, 0.6); if (second) audio.piano(note + 12, t, half, 0.24); }
+}
+/* END LAMOUR DANCE */
+const WALTZ_BEAT = .64;
 const Dance = {
-    on: false, t0: 0, D: new V3(), R: 1.45, B: 0.64, a0: 0, stopping: 0,
+    on: false, kind: 'waltz', next: null, t0: 0, D: new V3(), R: 1.45, B: WALTZ_BEAT, a0: 0, stopping: 0,
     sm: { m: null, f: null }, lastMeasure: -1, cam: new V3(), age: 0, orbit: 1
 };
 const DANCE_LIGHT = 4;
@@ -10207,6 +10266,7 @@ function coupleAt(tau, o) {
         o.cx = Dance.D.x + Dance.R * Math.sin(Dance.a0); o.cz = Dance.D.z + Dance.R * Math.cos(Dance.a0);
         o.H = Dance.a0 + Math.PI / 2; o.type = 'jive'; o.m = meas % 16; o.tb = tau < 0 ? 0 : tb; o.meas = meas; return o;
     }
+    if (Dance.kind === 'fun') { o.cx = Dance.D.x; o.cz = Dance.D.z; o.H = Dance.a0; o.type = 'fun'; o.m = meas % 16; o.tb = tau < 0 ? 0 : tb; o.meas = meas; return o; } // side by side, faces to the picture
     const loop = Math.floor(meas / 16), m = meas % 16, u = tb / 3;
     const rel = lerp(W_REL[m], W_REL[m + 1], smooth(0, 0.85, u)) * Math.PI / 180;
     const s = loop * W_LOOP + W_CUM[m] + W_TRAVEL[m] * smooth(0, 0.92, u);
@@ -10255,8 +10315,39 @@ function jiveHands(w) {
     if (J.part === 1) return fiveHands(w);
     if (J.part === 3) for (const A of [HIM, HER]) for (const sd of ['L', 'R']) openHand(A, sd, 0, 1, .1, 0, 0, 1, w);
 }
+/* The couple's playful dance (src/lib/fun-dance.mjs): the same thirty-two beats as in the 2D museum. */
+const FunDance = {
+    cue: 0,
+    now: (tau = danceTau()) => funPose(tau / FUN_BEAT, calmMotion()),
+    /** where the faces look: the side with the most room for the picture, nearest to where it is taken from now */
+    facing(D) {
+        const from = new V3(D.x, 1.3, D.z), dir = new V3(); let best = Cam.danceYaw, room = 0;
+        for (const i of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) { const yaw = Cam.danceYaw + i * Math.PI / 6, d = camCollide(from, dir.set(Math.sin(yaw), 0, Math.cos(yaw)), 6); if (d > room + .15) { room = d; best = yaw; } if (d > 5.8) break; }
+        return best;
+    },
+    params(tau, c, P) {
+        const o = this.now(tau), H = P.hold, s = Math.sin(c.H), k = Math.cos(c.H), hop = o.jump > 1 ? 1 : 0; H.join = H.back = H.shoulder = H.raise = H.dip = 0;
+        for (const [who, side] of [['m', -1], ['f', 1]]) {
+            const O = P[who], off = side * .47 + o.side * .013; O.x = c.cx + off * k; O.z = c.cz - off * s; O.yaw = c.H + (o.turning ? o.turn : 0);
+            O.rise = hop || .1; O.drop = Math.max(0, o.crouch) * .011; O.spX = .03; O.spZ = -o.lean * 1.25; O.chX = 0; O.hdX = -.1 * hop; O.hdY = 0; O.hdZ = -o.head * 1.3;
+        }
+        return P;
+    },
+    arms(w) {
+        const o = this.now();
+        for (const A of [HIM, HER]) for (const [sd, a, s] of [['L', o.near, 1], ['R', o.far, -1]]) {
+            const K = A.ik[sd], R = A.fem ? .47 : .52; let x = s * .16 + a[0] * R, y = .08 + a[1] * R, z = a[0] * s < 0 ? .32 : .13;
+            if (o.heart > 0) { x = lerp(x, s * .05, o.heart); y = lerp(y, A.fem ? .56 : .6, o.heart); z = lerp(z, .05, o.heart); }
+            if (o.palms > 0) { const e = 1 - o.clap; x = lerp(x, s * (.03 + e * .17), o.palms); y = lerp(y, .05 + e * .03, o.palms); z = lerp(z, .33, o.palms); }
+            K.w = w; K.t.set(x, y, z); K.pole.set(s * (o.heart > 0 ? .9 : .6), o.heart > 0 ? .25 : -.45, -.15); A.chest.localToWorld(K.t); A.chest.localToWorld(K.pole);
+        }
+        const q = funCue(o.beat); if (!q || q.id === this.cue) return;
+        this.cue = q.id; if (q.clap) Audio.clap(.6); else if (!calmMotion()) heartBurst(Dance.D.x, 1.95, Dance.D.z, 3);
+    }
+};
 function danceParams(tau, c, P) {
     if (c.type === 'jive') return jiveParams(tau, c, P);
+    if (c.type === 'fun') return FunDance.params(tau, c, P);
     const type = c.type, tb = c.tb;
     let mx = 0.055, mz = -0.165, myaw = 0, fx = -0.055, fz = 0.165, fyaw = 0;
     const rf = tb < 0.7 ? 0 : tb < 1.5 ? smooth(0.7, 1.5, tb) : tb < 2.55 ? 1 : 1 - smooth(2.55, 3.0, tb);
@@ -10319,8 +10410,19 @@ function startDance() {
     }
     beginDance(D, A0, relocate);
 }
-function beginDance(D, A0, relocate, t0r) {
+/** While they dance: the waltz or the playful one. The picture goes dark for a moment and they stand in the other dance, on both telephones. */
+function changeDance(kind, far) {
+    if (!Dance.on || pals() || Tour.on || !far && (Dance.next || kind === Dance.kind)) return;
+    if (far && MP.host && kind === (Dance.next?.kind || Dance.kind)) return; // both pressed at once: the host's start counts
+    const to = far || { D: Dance.D.clone(), a0: kind === 'fun' ? FunDance.facing(Dance.D) : Dance.a0, t0: performance.now() / 1000 + .4 + (kind === 'fun' ? 4 * FUN_BEAT : 3 * WALTZ_BEAT) };
+    if (!far && MP.open) MP.send({ t: 'dance', on: 1, dx: to.D.x, dz: to.D.z, a0: to.a0, t0: to.t0, k: kind });
+    const turning = Dance.next; Dance.next = { ...to, kind }; if (turning) return;
+    fadeThen(() => { const n = Dance.next; Dance.next = null; if (!Dance.on || !n) return; Dance.on = false; Dance.remote = true; beginDance(n.D, n.a0, 'here', n.t0, n.kind); });
+}
+function beginDance(D, A0, relocate, t0r, kind = 'waltz') {
     if (Dance.on) return;
+    const fun = kind === 'fun' && !pals(), other = $('btn-dance-kind'); Dance.kind = fun ? 'fun' : 'waltz'; Dance.B = fun ? FUN_BEAT : WALTZ_BEAT;
+    if (other) { other.hidden = pals(); other.textContent = fun ? 'Вальс' : 'Хөгжилтэй бүжиг'; }
     if (Insp.on) closeInspect();
     if (Photo.on) endPhoto();
     // both screens count the waltz from the same moment: the sender's start, moved onto this clock
@@ -10350,21 +10452,22 @@ function beginDance(D, A0, relocate, t0r) {
             A.speed = 0; A.mb = 0; A.vel.set(0, 0, 0);
         });
         Dance.cam.set(_C.cx, 1.2, _C.cz);
-        Cam.danceYaw = calmMotion() ? Dance.a0 + Math.PI : Tour.on ? -.5 : Cam.yaw;   // without motion: one quiet place, both faces from the side
+        Cam.danceYaw = fun ? A0 : calmMotion() ? Dance.a0 + Math.PI : Tour.on ? -.5 : Cam.yaw;   // without motion: one quiet place, both faces from the side
         document.body.classList.add('cine', 'dancing');
         danceSpot.penumbra = .7;
         dyn.swirl.visible = !calmMotion();
         if (Audio.ready && !Audio.enabled && soundWanted) Audio.setEnabled(true);
-        Audio.getTau = danceTau; Audio.startWaltz(danceTau());
+        Audio.getTau = danceTau; Audio.startWaltz(danceTau(), fun);
         Dance.remote = false;
     };
-    if (relocate && !Tour.on) fadeThen(go); else go();
+    if (relocate && relocate !== 'here' && !Tour.on) fadeThen(go); else go();
 }
 function stopDance(fromRemote) {
     const wasOn = Dance.on;
     Dance.on = false;
     document.body.classList.remove('cine', 'dancing');
     if (!wasOn) return;
+    Dance.kind = 'waltz'; Dance.B = WALTZ_BEAT; Dance.next = null;
     [HIM, HER].forEach(A => { A.mode = 'loco'; A.heading = A.dp ? A.dp.yaw : A.heading; A.vel.set(0, 0, 0); });
     danceSpot.intensity = 0; dyn.swirl.visible = false; if (dyn.danceDisc) dyn.danceDisc.visible = false;
     Audio.stopWaltz();
@@ -10445,6 +10548,7 @@ function poseDance(A, who, tau, dt, P) {
 const _J = new V3(), _J2 = new V3(), _J3 = new V3();
 function danceArms(P, ramp) {
     if (pals()) return jiveArms(ramp);
+    if (Dance.kind === 'fun') return FunDance.arms(ramp);
     const H = P.hold, m = HIM, f = HER;
     // joined hands (his left, her right) raised cleanly at shoulder-chest height
     m.chest.localToWorld(_J.set(0.38, 0.08, 0.24));
@@ -11087,7 +11191,7 @@ const ROM_ACTS = {
     shoulder:  { ic: '🌙', nm: 'Мөрөн дээр налуулах', sub: 'Хамт сууж мөрөн дээр толгойгоо налах', mode: 'cine', dur: 7.5 },
     rose:      { ic: '🌹', nm: 'Сарнай өгөх',        sub: 'Улаан сарнай гаргаж бэлэглэх',           mode: 'cine', dur: 6.0 },
     spin:      { ic: '✨', nm: 'Тэврээд эргэлдэх',   sub: 'Өргөж зөөлөн эргэлдэх романтик мөч',     mode: 'cine', dur: 5.8 },
-    dance:     { ic: '💃', nm: 'Хамт бүжиглэх',      sub: 'Романтик удаан вальс бүжиг',             mode: 'ext',  dur: 0 },
+    dance:     { ic: '💃', nm: 'Хамт бүжиглэх',      sub: 'Вальс эсвэл хөгжилтэй бүжиг',             mode: 'ext',  dur: 0 },
     stargaze:  { ic: '🌌', nm: 'Од харах',           sub: 'Мөр зэрэгцэн оддын тэнгэр ширтэх',     mode: 'cine', dur: 8.5 },
     umbrella:  { ic: '☂️', nm: 'Шүхэр дор алхах',    sub: 'Нэг шүхэр дор наалдан алхах',            mode: 'walk', dur: 0 },
     gift:      { ic: '🎁', nm: 'Гэнэтийн бэлэг',     sub: 'Алтан туузтай жижиг хайрцаг бэлэглэх',   mode: 'cine', dur: 6.2 },
@@ -12381,6 +12485,14 @@ function updateCamera(dt, t) {
         if (performance.now() < Insp.hold) { _cp.copy(camera.position); _cl.copy(Cam.look); } // still, until it is dark
         else { _cp.copy(Insp.pos); _cl.copy(Insp.look); setLens(Cam.snap ? Insp.fov : damp(camera.fov, Insp.fov, 5, dt)); }
         k = 1 - Math.exp(-4.5 * dt); kl = 1 - Math.exp(-6 * dt);
+    } else if (Dance.on && Dance.kind === 'fun') {
+        // straight in front of them, both whole from the raised hands to the shoes; a finger turns it, and then it comes back
+        const own = Cam.manualT <= 2, half = Math.tan(camera.fov * Math.PI / 360), far = clamp(Math.max(1.4 / (half * camera.aspect), 1.5 / half), 3.4, 6.4) * clamp(Cam.distT / (Dance.zoom || Cam.distT), .8, 1.6);
+        if (!own) Cam.danceYaw = dampA(Cam.danceYaw, Dance.a0 + (calmMotion() ? 0 : Math.sin(Dance.age * .4) * .1), 1.8, dt);
+        const pitch = own ? clamp(Cam.pitch, .02, .6) : .02, cp = Math.cos(pitch); _cl.set(Dance.cam.x, 1.2, Dance.cam.z);
+        _dir.set(Math.sin(Cam.danceYaw) * cp, Math.sin(pitch), Math.cos(Cam.danceYaw) * cp);
+        _cp.copy(_cl).addScaledVector(_dir, camCollide(_cl, _dir, far)); _cp.y = clamp(_cp.y, .4, ceilingAt(_cl.x, _cl.z));
+        k = 1 - Math.exp(-4 * dt); kl = 1 - Math.exp(-6 * dt);
     } else if (Dance.on) {
         // the whole dance first, then slowly in to their faces, never nearer; a pinch still brings it nearer or farther
         const calm = calmMotion(), own = Cam.manualT <= 2, near = calm ? 1 : ease(clamp((Dance.age - 1.2) / 6, 0, 1));
@@ -14957,7 +15069,7 @@ function mpAttach(conn) {
         else if (d.t === 'skill') { if (d.on) beginSkill(d.kind, d.cx, d.cz, d.yaw, true); else stopSkill(true); }
         else if (d.t === 'st') { d.at = performance.now(); MP.state = d; }
         else if (d.t === 'chat') bubble(1, String(d.text).slice(0, 60));
-        else if (d.t === 'dance') { if (d.on) { Dance.remote = true; beginDance(new V3(d.dx, 0, d.dz), d.a0, true, Number.isFinite(d.t0) ? d.t0 - MP.off / 1000 : undefined); } else stopDance(true); }
+        else if (d.t === 'dance') { const kind = d.k === 'fun' ? 'fun' : 'waltz', t0 = Number.isFinite(d.t0) ? d.t0 - MP.off / 1000 : undefined; if (d.on && Dance.on && d.k) changeDance(kind, { D: new V3(d.dx, 0, d.dz), a0: d.a0, t0 }); else if (d.on) { Dance.remote = true; beginDance(new V3(d.dx, 0, d.dz), d.a0, true, t0, kind); } else stopDance(true); }
         else if (d.t === 'sit') { const b = benches[d.b]; if (b) sitOne(partner, b); }
         else if (d.t === 'stand') { if (partner.mode === 'sit') partner.standing = true; }
         else if (d.t === 'voice') { VoiceSys.onRemote(d); }
@@ -18781,6 +18893,7 @@ function setupUI() {
     $('btn-action').addEventListener('pointerup', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') _doActBtn(e); });
     $('btn-action').onclick = _doActBtn;
     $('btn-dance-m').onclick = toggleDance;
+    $('btn-dance-kind').onclick = () => changeDance(Dance.kind === 'fun' ? 'waltz' : 'fun');
     if ($('btn-cam-m')) $('btn-cam-m').onclick = () => { if (!editorOpen && !Selfie.on && !Dine.active && !(typeof Film !== 'undefined' && Film.focus)) Cam.toggleFP(); };
     const _stopDanceBtn = $('btn-dance-stop');
     if (_stopDanceBtn) {
@@ -30619,7 +30732,7 @@ function loop(frameTime) {
     const cuddle = bothSit && !pals() ? ease(clamp(Math.min(HIM.sitB, HER.sitB) * 1.2 - 0.2, 0, 1)) : 0;
     if (!RomSys.isCine()) {
         HIM.eyesShut = Skill.on && !pals() && Skill.b > 0.72;
-        HER.eyesShut = !pals() && (cuddle > 0.72 || Photo.on || (Dance.on && Dance.age % 8 > 6) || (Skill.on && Skill.kind === 'kiss' && Skill.b > 0.72));
+        HER.eyesShut = !pals() && (cuddle > 0.72 || Photo.on || (Dance.on && (Dance.kind === 'fun' ? FunDance.now().eyes > 0 : Dance.age % 8 > 6)) || (Skill.on && Skill.kind === 'kiss' && Skill.b > 0.72));
     }
     if (cuddle > 0.9) Tasks.hit('cuddle');
     if (cuddle > 0) {
