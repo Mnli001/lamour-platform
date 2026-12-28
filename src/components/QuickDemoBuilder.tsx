@@ -189,13 +189,13 @@ export default function QuickDemoBuilder() {
     if (saving || isUploadingAny) return;
     // both may stay empty for a first look, but one real name never stands next to a stranger's
     const empty = !draft.him.trim() ? himInput.current : !draft.her.trim() ? herInput.current : null;
-    if (empty && (draft.him.trim() || draft.her.trim())) {
+    if (!roomy && empty && (draft.him.trim() || draft.her.trim())) {
       setOneName(true);
       trackStep("hitch", { d: "one_name", t: draft.tier });
       empty.focus();
       return;
     }
-    if (!giver) {
+    if (!roomy && !giver) {
       setMissed(true);
       trackStep("hitch", { d: "no_giver", t: draft.tier });
       requestAnimationFrame(() => {
@@ -209,8 +209,9 @@ export default function QuickDemoBuilder() {
       return;
     }
     // what is left empty is filled in for the demo and checked with the buyer before payment (DemoViewer)
-    const him = draft.him.trim() || DEMO_DEFAULTS.him;
-    const her = draft.her.trim() || DEMO_DEFAULTS.her;
+    const whole = !roomy || Boolean(draft.him.trim() && draft.her.trim());
+    const him = (whole && draft.him.trim()) || DEMO_DEFAULTS.him;
+    const her = (whole && draft.her.trim()) || DEMO_DEFAULTS.her;
 
     setSaving(true);
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -220,7 +221,7 @@ export default function QuickDemoBuilder() {
         ...draft,
         him,
         her,
-        creatorRole: giver,
+        creatorRole: giver ?? "him",
         start: draft.start || DEMO_DEFAULTS.start,
         slug: baseSlug,
       };
@@ -286,9 +287,7 @@ export default function QuickDemoBuilder() {
   const asks = both || missed || photos.length > 0;
   const glow = saving ? 1 : glowFor(both, readyCount);
   const pals = arePals(draft);
-  // with no question about who the two are, the names are asked without "him" and "her"
-  const unasked = roomy && !draft.cast;
-  const label = unasked ? { him: "Чиний нэр", her: "Найзын нэр" } : nameLabels(draft);
+  const label = nameLabels(draft);
   const name = "field field-night h-13 !rounded-2xl !py-0";
 
   return (
@@ -360,45 +359,49 @@ export default function QuickDemoBuilder() {
               </>
             )}
 
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-              <input
-                ref={himInput}
-                value={draft.him}
-                onChange={(e) => setDraft((d) => ({ ...d, him: e.target.value }))}
-                onFocus={() => setTyping(true)}
-                onBlur={() => setTyping(false)}
-                onKeyDown={onNameKey}
-                maxLength={24}
-                autoComplete="off"
-                enterKeyHint="next"
-                aria-label={label.him}
-                placeholder={label.him}
-                className={name}
-              />
-              <input
-                ref={herInput}
-                value={draft.her}
-                onChange={(e) => setDraft((d) => ({ ...d, her: e.target.value }))}
-                onFocus={() => setTyping(true)}
-                onBlur={() => setTyping(false)}
-                onKeyDown={onNameKey}
-                maxLength={24}
-                autoComplete="off"
-                enterKeyHint="done"
-                aria-label={label.her}
-                placeholder={label.her}
-                className={name}
-              />
-            </div>
+            {!roomy && (
+              <>
+                <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                  <input
+                    ref={himInput}
+                    value={draft.him}
+                    onChange={(e) => setDraft((d) => ({ ...d, him: e.target.value }))}
+                    onFocus={() => setTyping(true)}
+                    onBlur={() => setTyping(false)}
+                    onKeyDown={onNameKey}
+                    maxLength={24}
+                    autoComplete="off"
+                    enterKeyHint="next"
+                    aria-label={label.him}
+                    placeholder={label.him}
+                    className={name}
+                  />
+                  <input
+                    ref={herInput}
+                    value={draft.her}
+                    onChange={(e) => setDraft((d) => ({ ...d, her: e.target.value }))}
+                    onFocus={() => setTyping(true)}
+                    onBlur={() => setTyping(false)}
+                    onKeyDown={onNameKey}
+                    maxLength={24}
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    aria-label={label.her}
+                    placeholder={label.her}
+                    className={name}
+                  />
+                </div>
 
-            {oneName && !both && (draft.him.trim() || draft.her.trim()) && (
-              <p role="alert" className="mt-2.5 text-sm leading-snug text-gilt-hi">Нөгөө хүнийхээ нэрийг бас бичээрэй.</p>
-            )}
+                {oneName && !both && (draft.him.trim() || draft.her.trim()) && (
+                  <p role="alert" className="mt-2.5 text-sm leading-snug text-gilt-hi">Нөгөө хүнийхээ нэрийг бас бичээрэй.</p>
+                )}
 
-            {asks && (
-              <div ref={question} className="rise-in mt-3.5 scroll-mt-6 lg:mt-6">
-                <GiverQuestion anyone={unasked || anyTwo(draft)} him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
-              </div>
+                {asks && (
+                  <div ref={question} className="rise-in mt-3.5 scroll-mt-6 lg:mt-6">
+                    <GiverQuestion anyone={anyTwo(draft)} him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
+                  </div>
+                )}
+              </>
             )}
 
             <input
@@ -439,25 +442,27 @@ export default function QuickDemoBuilder() {
             </div>
 
             <div className="lg:mt-5">
-              <label className="row relative cursor-pointer !border-t-0 focus-within:text-gilt-hi">
-                <span>{pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}</span>
-                <span className="relative flex h-11 w-40 items-center justify-end">
-                  <input
-                    type="date"
-                    value={draft.start}
-                    max={today || undefined}
-                    onFocus={() => setDateFocus(true)}
-                    onBlur={() => setDateFocus(false)}
-                    onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
-                    className={`date-quiet h-full w-full bg-transparent text-right text-base outline-none [color-scheme:dark] ${dateFocus ? "text-ivory" : "text-transparent"}`}
-                  />
-                  {!dateFocus && (
-                    <span className={`pointer-events-none absolute inset-y-0 right-0 flex items-center ${draft.start ? "text-ivory tabular-nums" : "text-gilt-hi"}`} aria-hidden="true">
-                      {draft.start ? draft.start.replaceAll("-", ".") : "Сонгох"}
-                    </span>
-                  )}
-                </span>
-              </label>
+              {!roomy && (
+                <label className="row relative cursor-pointer !border-t-0 focus-within:text-gilt-hi">
+                  <span>{pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}</span>
+                  <span className="relative flex h-11 w-40 items-center justify-end">
+                    <input
+                      type="date"
+                      value={draft.start}
+                      max={today || undefined}
+                      onFocus={() => setDateFocus(true)}
+                      onBlur={() => setDateFocus(false)}
+                      onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
+                      className={`date-quiet h-full w-full bg-transparent text-right text-base outline-none [color-scheme:dark] ${dateFocus ? "text-ivory" : "text-transparent"}`}
+                    />
+                    {!dateFocus && (
+                      <span className={`pointer-events-none absolute inset-y-0 right-0 flex items-center ${draft.start ? "text-ivory tabular-nums" : "text-gilt-hi"}`} aria-hidden="true">
+                        {draft.start ? draft.start.replaceAll("-", ".") : "Сонгох"}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              )}
               <p className="row !min-h-11 lg:!min-h-28 lg:content-start lg:pt-3 flex-wrap !gap-x-4 !gap-y-0 text-sm !text-mute">
                 <span className="text-sm leading-snug">Хийж үзэх үнэгүй, бүртгэлгүй. {EXHIBITS[draft.tier].trial} Таалагдвал {TERMS.toLowerCase()}</span>
               </p>
