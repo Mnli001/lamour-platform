@@ -14,7 +14,8 @@ import { CastChoice } from "./BondChoice";
 import GiverQuestion from "./GiverQuestion";
 import { NightCurtain, worldPlate } from "./NightPalace";
 import { usePrice, usePromo } from "./Promo";
-import { useFive } from "@/lib/five";
+import { readFive, useFive } from "@/lib/five";
+import { newRoomCode } from "@/lib/friend-room";
 import { fivePrice, fmtMnt } from "@/lib/promo";
 import QPayCheckout from "./QPayCheckout";
 import { DEFAULT_LETTER, DEMO_DEFAULTS } from "./studio/constants";
@@ -50,6 +51,26 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
   const onSale = usePromo() !== null;
   const price = five ? fmtMnt(fivePrice(onSale)) : plainPrice;
 
+  // Five friends try the real thing: a free room that begins at the club, not the two-person story.
+  // undefined until the browser has said which package was chosen, so the palace is loaded once.
+  const [room, setRoom] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (tier !== "3d" || !readFive()) return setRoom(null);
+    const key = `lamour-demo-room-${id}`;
+    let code = "";
+    try {
+      code = localStorage.getItem(key) || "";
+    } catch {}
+    if (!code) code = newRoomCode();
+    try {
+      localStorage.setItem(key, code);
+    } catch {}
+    setRoom(code);
+  }, [id, tier]);
+  const inRoom = useRef(false);
+  inRoom.current = Boolean(room);
+  const buy = useRef(() => {});
+
   const [shown, setShown] = useState(signedDraft);
   const [ready, setReady] = useState(false);
   /** The person who made it walks through it first the way the other one will; the way to give it comes after the light. */
@@ -80,7 +101,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
 
   function sendDraft() {
     const win = iframeRef.current?.contentWindow;
-    if (!win) return;
+    if (!win || inRoom.current) return;
     win.postMessage({ type: "lamour-data", data: latest.current }, window.location.origin);
     win.postMessage({ type: "lamour-studio", mode: "museum", zoom: "body" }, window.location.origin);
   }
@@ -106,6 +127,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
         setEntered("in");
         raise();
       }
+      if (event.data?.type === "lamour-buy") return buy.current();
       if (event.data?.type !== "lamour-ready") return;
       came = true;
       sendDraft();
@@ -128,6 +150,11 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
 
   useEffect(sendDraft, [shown]);
 
+  // among friends there is no story to wait through: the way to buy is there from the first moment
+  useEffect(() => {
+    if (room) setBar(true);
+  }, [room]);
+
   // the little list closes at the next press anywhere, also one inside the museum
   useEffect(() => {
     if (!more) return;
@@ -144,7 +171,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
   }, [more]);
 
   async function copyDemoLink() {
-    const link = `${window.location.origin}/demo/${encodeURIComponent(id)}?v=${viewKey}`;
+    const link = room ? `${window.location.origin}/naiz/${room}` : `${window.location.origin}/demo/${encodeURIComponent(id)}?v=${viewKey}`;
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -205,6 +232,10 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
     if (!draft) void loadDraft();
   }
 
+  buy.current = () => {
+    if (token) openCheckout();
+  };
+
   // A phone often throws this page away while the buyer is in the bank's app. Coming back, they see their payment again and it is looked for.
   useEffect(() => {
     if (!token || !openPaymentKey(id, tier)) return;
@@ -236,7 +267,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
 
   const { to } = giftPeople(shown);
   const sample = shown.him === DEFAULTS.him && shown.her === DEFAULTS.her;
-  const names = sample ? "Та хоёр" : `${shown.him} & ${shown.her}`;
+  const names = sample ? (room ? "Найзууд" : "Та хоёр") : `${shown.him} & ${shown.her}`;
   const step = !draft ? "loading" : !checked && needsFinalCheck(draft, DEFAULTS) ? "check" : "pay";
 
   // each step begins at its own first line, wherever the one before was scrolled to, and the focus begins there too
@@ -253,16 +284,17 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
   return (
     <div className="relative flex h-[100dvh] w-full flex-col bg-wall select-none">
       <div className="relative min-h-0 flex-1">
-        <iframe
+        {room !== undefined && <iframe
           ref={iframeRef}
-          src={`/templates/${tier}.html?preview=1&as=gift`}
+          src={room ? `/templates/3d.html?room=${room}&buy=parent` : `/templates/${tier}.html?preview=1&as=gift`}
+          onLoad={room ? () => setReady(true) : undefined}
           className="absolute inset-0 h-full w-full border-0"
           title={`${names} — музей`}
           allow="autoplay; fullscreen; camera; microphone; xr-spatial-tracking; web-share; clipboard-write"
           allowFullScreen
-        />
+        />}
       </div>
-      <NightCurtain plate={worldPlate(tier)} line={token ? `${to && !sample ? to : arePals(shown) ? "Найз чинь" : "Хайртай хүн чинь"} үүнийг ингэж харна.` : ""} lifted={ready} />
+      <NightCurtain plate={worldPlate(tier)} line={room ? "Найзуудын клуб нээгдэж байна…" : token ? `${to && !sample ? to : arePals(shown) ? "Найз чинь" : "Хайртай хүн чинь"} үүнийг ингэж харна.` : ""} lifted={ready} />
 
       {/* Below the museum, never over it. Its place is kept from the start, so the museum does not jump when it slides in. */}
       <div className={`relative z-10 shrink-0 bg-wall ${bar ? "" : "overflow-hidden"}`}>
@@ -299,7 +331,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
                 </Link>
               )}
               <button type="button" onClick={openCheckout} className="btn btn-gilt min-h-11 shrink-0 whitespace-nowrap px-4 text-[0.9375rem] tabular-nums sm:px-6">
-                Бэлэглэх · {price}
+                {room ? "Авах" : "Бэлэглэх"} · {price}
               </button>
             </>
           )}
@@ -324,7 +356,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
           {step === "check" && (
             <div className="mb-6">
               <h2 className="font-display text-[2.125rem] font-medium leading-[1.05] text-balance text-ivory [overflow-wrap:anywhere]">{names}</h2>
-              <p className="mt-2 text-[1.0625rem] leading-relaxed text-blush">Бэлэглэхийн өмнө нэг хараад аваарай.</p>
+              <p className="mt-2 text-[1.0625rem] leading-relaxed text-blush">{five ? "Нэрээ бичээд төлбөр рүү орно." : "Бэлэглэхийн өмнө нэг хараад аваарай."}</p>
             </div>
           )}
 
@@ -336,7 +368,7 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
           ) : (
             <p role="status" className="flex justify-center py-16"><span className="night-breath h-1.5 w-1.5 rounded-full bg-gilt-hi" aria-hidden="true" /><span className="sr-only">Түр хүлээгээрэй…</span></p>
           ))}
-          {step === "check" && draft && token && <FinalCheck draft={draft} token={token} onDone={onChecked} />}
+          {step === "check" && draft && token && <FinalCheck draft={draft} token={token} five={five} onDone={onChecked} />}
           {step === "pay" && draft && token && (
             <QPayCheckout
               names={names}
@@ -360,11 +392,12 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
 }
 
 /** Before paying: the things the quick demo filled in by itself, which the recipient will read. */
-function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string; onDone: (d: MuseumData) => void }) {
+function FinalCheck({ draft, token, five, onDone }: { draft: MuseumData; token: string; five: boolean; onDone: (d: MuseumData) => void }) {
   const [written] = useState(() => loadCheck(draft.id, draft.letter));
   const pals = arePals(draft);
   const [cast, setCast] = useState(draft.cast);
-  const label = nameLabels({ ...draft, cast });
+  // five friends are asked only for two names and a day: no letter, no giver
+  const label = five ? { him: "Чиний нэр", her: "Найзын нэр" } : nameLabels({ ...draft, cast });
   const sample = draft.him === DEFAULTS.him && draft.her === DEFAULTS.her;
   const [him, setHim] = useState(written?.him ?? (sample ? "" : draft.him));
   const [her, setHer] = useState(written?.her ?? (sample ? "" : draft.her));
@@ -402,7 +435,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
     if (wrong) trackStep("hitch", { d: `check_${wrong}`, t: draft.tier });
     if (wrong) return void form.current?.querySelector<HTMLInputElement>(wrong !== "name" ? "input[type=date]" : next.him ? "[name=her]" : "[name=him]")?.focus();
     // a gift can go without a letter, but never by accident
-    if (!next.letter && !noLetter) {
+    if (!five && !next.letter && !noLetter) {
       trackStep("hitch", { d: "check_letter", t: draft.tier });
       return setNoLetter(true);
     }
@@ -425,7 +458,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
 
   return (
     <form ref={form} onSubmit={submit} noValidate className="space-y-5">
-      <CastChoice gift={{ ...draft, cast }} onChange={setCast} />
+      {!five && <CastChoice gift={{ ...draft, cast }} onChange={setCast} />}
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm text-blush">
           {label.him}
@@ -437,15 +470,15 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
         </label>
       </div>
       {missing === "name" && <p role="alert" className="!mt-2 text-sm text-gilt-hi">Хоёр нэрээ бичээрэй.</p>}
-      <GiverQuestion anyone={anyTwo({ ...draft, cast })} him={him} her={her} value={giver} onChange={setGiver} />
+      {!five && <GiverQuestion anyone={anyTwo({ ...draft, cast })} him={him} her={her} value={giver} onChange={setGiver} />}
       <label className="block text-sm text-blush">
         {pals ? "Хэзээнээс найзууд вэ?" : "Хэзээнээс хамт вэ?"}
         <input type="date" value={start} max={today || undefined} onChange={(e) => { setStart(e.target.value); setMissing(null); }} aria-invalid={missing === "date" || missing === "future"} className="field mt-1.5" />
         {missing === "date" || missing === "future"
           ? <span role="alert" className="mt-1.5 block text-sm leading-snug text-gilt-hi">{missing === "date" ? "Өдрөө сонгоорой. Яг таараагүй ч зүгээр." : "Ирээдүйн өдөр байна. Өнгөрсөн өдөр сонгоорой."}</span>
-          : <span className="mt-1.5 block text-[13px] leading-snug text-mute">Музейд хамт байсан өдрийг чинь эндээс тоолно.</span>}
+          : <span className="mt-1.5 block text-[13px] leading-snug text-mute">{five ? "Яг таарахгүй ч зүгээр." : "Музейд хамт байсан өдрийг чинь эндээс тоолно."}</span>}
       </label>
-      <LetterField
+      {!five && <LetterField
         pals={pals}
         value={letter}
         onChange={(text) => {
@@ -454,7 +487,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
         }}
         className="field"
         labelClassName="mb-1.5 block text-sm text-blush"
-      />
+      />}
       {noLetter && (
         <p ref={hint} role="alert" className="border-l-2 border-gilt-hi pl-3 text-[0.9375rem] leading-snug text-ivory">
           Захидал хоосон байна. Хоёр гурван үг ч болно. Эсвэл захидалгүй бэлэглэж болно.
@@ -462,7 +495,7 @@ function FinalCheck({ draft, token, onDone }: { draft: MuseumData; token: string
       )}
       {error && <p role="alert" className="border-l-2 border-gilt-hi pl-3 text-[0.9375rem] text-ivory">{error}</p>}
       <button type="submit" disabled={saving} className="btn btn-gilt min-h-14 w-full px-6 text-base">
-        {saving ? "Хадгалж байна…" : noLetter ? "Захидалгүй үргэлжлүүлэх" : "Зөв байна, үргэлжлүүлэх"}
+        {saving ? "Хадгалж байна…" : five ? "Төлбөр рүү орох" : noLetter ? "Захидалгүй үргэлжлүүлэх" : "Зөв байна, үргэлжлүүлэх"}
       </button>
     </form>
   );

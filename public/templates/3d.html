@@ -3756,6 +3756,7 @@ const palPage = createPalPage(document.documentElement);
 const mediaLoadQueue = [];
 let filmLoad = null;            // the terrace film waiting for boot: {blob, save}
 const leaveTo = url => { try { top.location.href = url; } catch { location.href = url; } };
+const BUY_PARENT = window.parent !== window && new URLSearchParams(location.search).get('buy') === 'parent';
 let roomOf = null; // the names of the 3D gift this friends' room belongs to; null in a free room
 let roomMinutes = 0; // how long a free room lasts, 0 without an end
 const coupleNames = () => ROOM_CODE ? roomOf || 'Найзуудын өрөө' : `${data.him || '...'} & ${data.her || '...'}`;
@@ -19676,6 +19677,10 @@ body:is(.pt-sled,.pt-who) #joy{display:none!important}
 .pt-dot{width:34px;height:34px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.28);background-clip:padding-box}
 .pt-dot.on{border-color:var(--gold2);box-shadow:0 0 0 2px var(--gold2)}
 .pt-dot.n{border-radius:11px;background:rgba(255,255,255,.07);font-size:14px;color:var(--text)}
+.pt-start{position:absolute;left:50%;top:max(108px,calc(env(safe-area-inset-top) + 100px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(280px,calc(100vw - 48px));pointer-events:auto}
+.pt-start .pt-go{height:54px;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.pt-start .pt-plain{height:42px;background:rgba(16,5,9,.8)}body.pt-open .pt-start,body.pt-shooting .pt-start{display:none}
+.pt-menu button.shut{opacity:.6}.pt-luck>.pt-go{height:auto;align-self:stretch}
+@media (max-height:480px){.pt-start{top:64px}}
 .pt-mid{left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 .pt-wall{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pt-wall div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#2a141a}
@@ -19708,7 +19713,7 @@ const Party = {
     /** the club beside the palace has its own file; only a room of friends asks for it. @returns the club, or null when it did not come */
     club() {
         return this._club ??= new Promise(done => {
-            const s = document.createElement('script'); s.src = '../assets/friends-club.js?v=2'; s.onerror = () => done(null);
+            const s = document.createElement('script'); s.src = '../assets/friends-club.js?v=3'; s.onerror = () => done(null);
             s.onload = () => {
                 try {
                     Club = window.LamourClub({ THREE, MAT, TAU, scene, renderer, dyn, Cam, Input, Audio, Party, PartyGame, GlowField, Lite, RoomLight, QUALITY, obstacles, clamp, lerp, smooth, damp, dampA, wrapA, mgSnd, setExpr, songAway, fadeThen, setLens, poseReset, poseLoco, poseSit, headLook, legIK, armIK, secondary, moveCollide, IS_TOUCH, icons: PARTY_ICONS,
@@ -19776,11 +19781,15 @@ const Party = {
     get minutes() { return this.ends ? Math.max(1, Math.ceil((this.ends - performance.now()) / 60000)) : 0; },
     trialOver() {
         this.leaveRoom();
-        const card = this.sheet('Үнэгүй хугацаа дууслаа', '«3D, 5 найзтай» багц авбал ханан дээр нь та нарын зураг өлгөөтэй өрөөтэй болно. Бэлэг нээлттэй байх хугацаанд тавуулаа хэдэн ч удаа орно. Өөр багцтай бол засах холбоосоороо ороод зөрүүг нь төлөөрэй.'), b = this.el('button', 'pt-go', 'Өөрсдийн ордноо хийх'), c = this.el('button', 'pt-plain', 'Нүүр хуудас');
-        b.onclick = () => leaveTo('/try?tier=3d&bond=friends&five=1'); c.onclick = () => leaveTo('/'); card.append(b, c);
+        this.offer?.remove(); const card = this.sheet('Үнэгүй хугацаа дууслаа', '«3D, 5 найзтай» багц авбал бүх тоглоом нээгдэж, ханан дээр та нарын зураг өлгөөтэй өрөөтэй болно. Тавуулаа хэдэн ч удаа орно.'), b = this.el('button', 'pt-go', '3D, 5 найзтай авах'), c = this.el('button', 'pt-plain', 'Нүүр хуудас');
+        b.onclick = () => this.buy(); c.onclick = () => leaveTo('/'); card.append(b); if (!BUY_PARENT) card.append(c);
     },
+    /** the demo around this page takes the payment itself */
+    buy() { this.closeSheet(); if (BUY_PARENT) parent.postMessage({ type: 'lamour-buy' }, location.origin); else leaveTo('/try?tier=3d&bond=friends&five=1'); },
+    /** what to do first, said on the screen until a game is running */
+    offering() { if (this.offer) this.offer.hidden = this.stage !== 'in' || Boolean(PartyGame.now) || this.lost; },
     leaveRoom() {
-        PartyGame.clear(); this.es?.close(); this.es = null; this.stage = 'closed'; document.body.classList.remove('playing'); this.root.querySelectorAll('.pt-top,.pt-acts,.pt-chat,.pt-join').forEach(e => e.remove());
+        this.offer?.remove(); PartyGame.clear(); this.es?.close(); this.es = null; this.stage = 'closed'; document.body.classList.remove('playing'); this.root.querySelectorAll('.pt-top,.pt-acts,.pt-chat,.pt-join').forEach(e => e.remove());
     },
     /** the room is over for this page @param wait a full room: go in as soon as somebody leaves */
     close(text, again, wait) {
@@ -20108,10 +20117,11 @@ const Party = {
     paint() {
         if (this.stage === 'join') {
             const names = [...this.people.values()].map(this.called);
-            this.hint.textContent = this.lost ? 'Холболт сэргээж байна…' : names.length ? `Одоо өрөөнд: ${names.join(', ')}` : `Та хамгийн түрүүнд ирлээ. Ороод найзууддаа холбоосоо илгээгээрэй.${roomMinutes ? ` Найз чинь ирснээс хойш ${roomMinutes} минут үнэгүй.` : ''}`;
+            this.hint.textContent = this.lost ? 'Холболт сэргээж байна…' : names.length ? `Одоо өрөөнд: ${names.join(', ')}` : roomMinutes ? 'Нэрээ бичээд клуб руу ор. «Шал нурна» тоглоом үнэгүй.' : 'Та хамгийн түрүүнд ирлээ. Ороод найзууддаа холбоосоо илгээгээрэй.';
             return;
         }
         if (this.stage !== 'in') return;
+        this.offering();
         this.pill.firstChild.textContent = this.lost ? 'Холболт сэргээж байна…' : `${this.minutes ? '' : 'Өрөөнд '}${this.everyone().length}/${this.seats}${this.minutes ? ` · ${this.minutes} мин үлдсэн` : ''}`;
         this.pill.lastChild.textContent = this.everyone().sort((a, b) => Boolean(a.away) - Boolean(b.away)).map(this.called).join(', '); // the line is short: first those who are here
         this.danceBtn.classList.toggle('on', me.pact?.id === 'dance' && me.pact.end === Infinity);
@@ -20169,7 +20179,7 @@ const Party = {
         const fits = l => l && [[l.skin, 5], [l.hair, 5], [l.style, 4], [l.wear, 6]].every(([v, k]) => Number.isInteger(v) && v >= 0 && v < k + (k === 6 && w.sex === 'f' ? 2 : 0));
         if (!w || !['m', 'f'].includes(w.sex) || typeof w.name !== 'string' || !fits(w.look)) w = { name: '', sex: any(2) ? 'm' : 'f', look: { skin: any(3), hair: any(4), style: any(4), wear: any(6) } };
         this.who = { name: w.name.slice(0, 16), sex: w.sex, look: w.look };
-        const card = this.card = this.el('form', 'pt-card pt-join'), name = this.el('input', 'pt-name'), go = this.el('button', 'pt-go', 'Өрөөнд орох'), rows = this.el('div'); rows.style.cssText = 'display:contents';
+        const card = this.card = this.el('form', 'pt-card pt-join'), name = this.el('input', 'pt-name'), go = this.el('button', 'pt-go', roomMinutes ? 'Клуб руу орох' : 'Өрөөнд орох'), rows = this.el('div'); rows.style.cssText = 'display:contents';
         this.hint = this.el('p', 'say'); this.hint.setAttribute('role', 'status'); card.append(this.el('h2', '', roomOf || 'Найзуудын өрөө'), this.hint);
         name.placeholder = 'Нэрээ бичээрэй'; name.maxLength = 16; name.value = this.who.name; name.autocomplete = 'nickname'; name.setAttribute('aria-label', 'Таны нэр'); name.style.flex = 'none';
         name.oninput = () => { go.disabled = !name.value.trim(); };
@@ -20178,7 +20188,8 @@ const Party = {
             const L = this.who.look, wear = this.who.sex === 'f' ? DRESS_COLS : SUIT_COLS; if (L.wear >= wear.length) L.wear = 0;
             const line = (label, key, list, n) => { const r = this.el('div', 'pt-line'), d = this.el('div'); r.append(this.el('span', '', label), d); list.forEach((c, i) => { const b = this.el('button', 'pt-dot' + (n ? ' n' : '') + (L[key] === i ? ' on' : ''), n ? String(i + 1) : ''); if (!n) b.style.backgroundColor = c; b.setAttribute('aria-label', `${label} ${i + 1}`); b.setAttribute('aria-pressed', String(L[key] === i)); b.onclick = () => { L[key] = i; draw(); }; d.append(b); }); return r; };
             const two = this.el('div', 'pt-two'); for (const [k, t] of [['m', 'Эрэгтэй'], ['f', 'Эмэгтэй']]) { const b = this.el('button', 'pt-pick' + (this.who.sex === k ? ' on' : ''), t); b.setAttribute('aria-pressed', String(this.who.sex === k)); b.onclick = () => { this.who.sex = k; draw(); }; two.append(b); }
-            rows.replaceChildren(two, line('Арьс', 'skin', SKIN_TONES), line('Үс', 'style', [0, 1, 2, 3], true), line('Үсний өнгө', 'hair', HAIR_COLS), line(this.who.sex === 'f' ? 'Даашинз' : 'Костюм', 'wear', wear));
+            const more = this.el('button', 'pt-plain', 'Дүрээ өөрчлөх'); more.onclick = () => { this.dressing = true; draw(); };
+            rows.replaceChildren(two, ...(this.dressing ? [line('Арьс', 'skin', SKIN_TONES), line('Үс', 'style', [0, 1, 2, 3], true), line('Үсний өнгө', 'hair', HAIR_COLS), line(this.who.sex === 'f' ? 'Даашинз' : 'Костюм', 'wear', wear)] : [more]));
             this.become();
         };
         card.append(name, rows, go); card.onsubmit = e => { e.preventDefault(); this.enter(name.value.trim(), go); };
@@ -20207,13 +20218,19 @@ const Party = {
         // the site was changing to a new version, or the seat was given up: take one again before saying that it failed
         for (let i = 0; i < 3 && r === 'not-connected' && this.stage === 'join'; i++) { this.connect(); await sleep(1500 + i * 1500); r = await this.send({ t: 'who', ...this.who }); }
         if (this.stage !== 'join') return;
-        if (r !== 'ok') { go.disabled = false; go.textContent = 'Өрөөнд орох'; this.hint.textContent = 'Холбогдож чадсангүй. Дахин дараарай.'; return; }
+        if (r !== 'ok') { go.disabled = false; go.textContent = roomMinutes ? 'Клуб руу орох' : 'Өрөөнд орох'; this.hint.textContent = 'Холбогдож чадсангүй. Дахин дараарай.'; return; }
         try { localStorage.setItem('lamour-room-me', JSON.stringify(this.who)); } catch { }
         this.card.remove(); document.activeElement?.blur?.(); this.stage = 'in';
         this.mine = this.tag(name, true); this.furnish(); IntroCine.story = false; finishIntro(false);
         const s = this.spot(this.n); me.root.position.set(s.x, groundY(s.x, s.z), s.z); me.heading = me.prevHeading = s.h; me.lookW = 0; Cam.yaw = wrapA(s.h + Math.PI); Cam.snap = true; // after finishIntro, which moves you to the couple's place
         this.doAct('wave'); this.paint();
-        if (!this.people.size) this.invite();
+        if (parent !== window) parent.postMessage({ type: 'lamour-moment', name: 'opened' }, location.origin);
+        if (roomMinutes) { // a trial starts where the fun is, with the one thing to press in front of them
+            this.club().then(c => { if (c && this.stage === 'in' && !c.inside) c.enter(); });
+            const play = this.el('button', 'pt-go', '▶ Шал нурна тоглох'), ask = this.el('button', 'pt-plain', 'Найзаа урих');
+            play.onclick = () => PartyGame.start(FREE_GAME); ask.onclick = () => this.invite();
+            this.offer = this.el('div', 'pt-start'); this.offer.append(play, ask); this.root.append(this.offer); this.offering();
+        } else if (!this.people.size) this.invite();
         else this.tell(IS_TOUCH ? 'Зүүн доод дугуйгаар алхаарай' : 'W A S D товчоор алхаарай');
         PartyGame.arrive();
     },
@@ -20242,6 +20259,8 @@ const CLUB_GAMES = {
     gift: ['Халуун бэлэг', 'Дэлбэрэхээс нь өмнө дамжуул'], bar: ['Бармен', 'Захиалгыг дарааллаар нь хий'], draw: ['Зураад таалга', 'Нэг нь зурна, бусад нь таана'], lie: ['Хоёр үнэн, нэг худал', 'Найзынхаа худлыг ол']
 };
 const CLUB_ALONE = ['fall', 'color', 'beat', 'repeat', 'bar'];
+/** the one game a free room can play (api/room says the same) */
+const FREE_GAME = 'fall';
 const PARTY_GAMES = {
     snow: ['Цасны тулаан', 'Мөсөн нуурын дэргэд 90 секунд цасаар шидэлцэнэ. Олон оносон нь ялна.'],
     hide: ['Нуугдаж тоглох', 'Нэг нь 30 секунд нүдээ анина, бусад нь нуугдана. Олдсон хүн хамт хайна.'],
@@ -20259,17 +20278,24 @@ const PartyGame = {
     still() { return this.now?.id === 'who' || this.blind() || Boolean(Club?.Game.still()); },
     /** a name over the head would give a hidden friend away; near the end the names help */
     secret(n) { const G = this.now; return G?.id === 'hide' && n !== Party.n && this.seeks() && G.in.includes(n) && !G.seek.includes(n) && !(G.phase === 'play' && this.left() < 30); },
+    /** a free room has one game; the rest come with the gift */
+    locked(id) { return roomMinutes > 0 && id !== FREE_GAME; },
     menu() {
         $('toast').replaceChildren(); const card = Party.sheet('Хамт тоглох'), alone = !Party.people.size; card.classList.add('pt-menu');
         const lock = () => { for (const x of card.querySelectorAll('button')) x.disabled = true; }, add = (to, kind, icon, name, text, off, run) => {
             const b = Party.el('button', kind); if (icon) b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_ICONS[icon]}</svg>`;
-            b.append(Party.el('b', '', name), Party.el('span', '', text)); b.disabled = off; b.onclick = () => { lock(); run(); }; to.append(b);
+            const shut = this.locked(run.id); b.append(Party.el('b', '', shut ? `🔒 ${name}` : name), Party.el('span', '', text)); b.disabled = !shut && off;
+            b.classList.toggle('shut', shut); b.onclick = () => { if (shut) return this.sorry('gift-only'); lock(); run(); }; to.append(b);
         }, wait = 'Найз чинь орж ирэхээр тоглоно', luck = Party.el('div', 'pt-luck'), hall = Party.el('div', 'pt-grid'), yard = Party.el('div', 'pt-grid');
-        add(luck, 'pt-play', 'wheel', 'Азын хүрд', 'Дараагийн тоглоомыг хүрд сонгоно', false, () => this.luck('wheel')); add(luck, 'pt-play', 'cup', 'Үдшийн цом', alone ? wait : '5 тоглоом дараалж, аваргаа тодруулна', alone, () => this.luck('cup'));
-        for (const [id, [name, text]] of Object.entries(CLUB_GAMES)) add(hall, 'pt-mini', id, name, text, alone && !CLUB_ALONE.includes(id), () => this.start(id));
-        for (const [id, [name, text]] of Object.entries(PARTY_GAMES)) add(yard, 'pt-play', id === 'snow' ? 'game' : id, name, alone && id !== 'year' && id !== 'sled' ? wait + '.' : text, alone && id !== 'year' && id !== 'sled', () => this.start(id));
+        const as = (id, run) => Object.assign(run, { id });
+        if (roomMinutes) { // the one free game and the way to the others come before everything that is locked
+            add(luck, 'pt-play', FREE_GAME, CLUB_GAMES[FREE_GAME][0], 'Үнэгүй тоглох', false, as(FREE_GAME, () => this.start(FREE_GAME)));
+            const all = Party.el('button', 'pt-go', 'Бүгдийг нээх'); all.onclick = () => Party.buy(); luck.append(all);
+        } else { add(luck, 'pt-play', 'wheel', 'Азын хүрд', 'Дараагийн тоглоомыг хүрд сонгоно', false, as('wheel', () => this.luck('wheel'))); add(luck, 'pt-play', 'cup', 'Үдшийн цом', alone ? wait : '5 тоглоом дараалж, аваргаа тодруулна', alone, as('cup', () => this.luck('cup'))); }
+        for (const [id, [name, text]] of Object.entries(CLUB_GAMES)) if (!roomMinutes || id !== FREE_GAME) add(hall, 'pt-mini', id, name, text, alone && !CLUB_ALONE.includes(id), as(id, () => this.start(id)));
+        for (const [id, [name, text]] of Object.entries(PARTY_GAMES)) add(yard, 'pt-play', id === 'snow' ? 'game' : id, name, alone && id !== 'year' && id !== 'sled' ? wait + '.' : text, alone && id !== 'year' && id !== 'sled', as(id, () => this.start(id)));
         card.append(luck, Party.el('h3', '', 'Клубт'), hall, Party.el('h3', '', 'Ордон, цасан дунд'), yard);
-        if (alone) card.append(Party.el('p', 'say', 'Бүдэг тоглоомууд найз чинь орж ирэхэд нээгдэнэ.')); Party.closer(card);
+        if (roomMinutes) card.append(Party.el('p', 'say', '🔒 тоглоомууд «3D, 5 найзтай» багц авахад нээгдэнэ.')); else if (alone) card.append(Party.el('p', 'say', 'Бүдэг тоглоомууд найз чинь орж ирэхэд нээгдэнэ.')); Party.closer(card);
     },
     async start(id) {
         if (CLUB_GAMES[id] && !await Party.club()) { Party.closeSheet(); Party.tell('Клубийг ачаалж чадсангүй. Дахин оролдоорой.'); return; }
@@ -20280,8 +20306,8 @@ const PartyGame = {
     sorry(r) {
         Party.closeSheet();
         if (r === 'gift-only') {
-            const card = Party.sheet('Цааш нь бэлэгтэй хамт', 'Үнэгүй өрөөнд клубийн нэг тоглоом тоглоно. 3D Ордон бэлэгтэй бол 16 тоглоом, Азын хүрд, Үдшийн цом бүгд нээлттэй.'), b = Party.el('button', 'pt-go', 'Өөрсдийн ордноо хийх');
-            b.onclick = () => leaveTo('/try?tier=3d&bond=friends'); card.append(b); Party.closer(card); return;
+            const card = Party.sheet('Энэ тоглоом түгжээтэй', 'Үнэгүй өрөөнд «Шал нурна» тоглоно. «3D, 5 найзтай» багц авбал бүх тоглоом, Азын хүрд, Үдшийн цом нээгдэнэ.'), b = Party.el('button', 'pt-go', '3D, 5 найзтай авах');
+            b.onclick = () => Party.buy(); card.append(b); Party.closer(card); return;
         }
         Party.tell({ alone: 'Найз чинь орж ирэхээр тоглоно', 'game-on': 'Тоглоом аль хэдийн эхэлсэн байна', 'cup-on': 'Үдшийн цом явж байна. Дараагийн тоглоом нь өөрөө гарна', wait: 'Түр хүлээгээд дахин дараарай' }[r] || 'Эхлүүлж чадсангүй. Дахин оролдоорой.');
     },
@@ -20294,7 +20320,7 @@ const PartyGame = {
             if (Party.stage === 'in' && !Party.shot && d.left > 22500 && this.yearNo !== d.no) { this.yearNo = d.no; Party.line(d.in[0], d.in, true); }
             return;
         }
-        this.now = G; if (Party.stage !== 'in') return;
+        this.now = G; Party.offering(); if (Party.stage !== 'in') return;
         if (G.club) { if (Club) Club.Game.hear(G); else Party.club(); return; }
         if (!G.here) this.arrive(); else if (old.phase !== d.phase || old.round !== d.round) this.begin();
         if (G.id === 'who' && old?.here && old.in.join() !== G.in.join()) this.row();
@@ -20498,7 +20524,7 @@ const PartyGame = {
         else this.seek();
     },
     clear() {
-        this.now = null; this.held = false; this.said = ''; this.heard.clear(); this.aim?.tag.box.classList.remove('aim'); this.aim = null; document.body.classList.remove('pt-gaming', 'pt-who'); PartySled.stop(); Club?.Game.clear();
+        this.now = null; setTimeout(() => Party.offering());  this.held = false; this.said = ''; this.heard.clear(); this.aim?.tag.box.classList.remove('aim'); this.aim = null; document.body.classList.remove('pt-gaming', 'pt-who'); PartySled.stop(); Club?.Game.clear();
         for (const k of ['box', 'fire', 'dark', 'splash', 'ask']) { this[k]?.remove(); this[k] = null; }
         if (Party.count && !Party.shot) { Party.count.hidden = true; Party.count.textContent = ''; Party.count.classList.remove('mid'); }
         if (Party.mine) for (const o of Party.everyone()) o.tag.box.classList.remove('seek');

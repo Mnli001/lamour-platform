@@ -41,6 +41,8 @@ const FREE_ROOM_MS = FREE_ROOM_MINUTES * 60_000;
 const TRIAL_OVER_MS = 12 * 3_600_000;
 const JOINS_PER_ADDRESS = 60;
 const MAX_PHOTOS = 12;
+/** the one game a free room can play; it is fun alone too */
+const FREE_GAME = "fall";
 const PHOTO_BYTES = 320 * 1024;
 const ALL_PHOTO_BYTES = 48 * 1024 * 1024;
 const MAX_POST_BYTES = 480 * 1024;
@@ -135,8 +137,6 @@ interface Room {
   /** who was found first seeks in the next round */
   next: number;
   snapAt: number;
-  /** a trial shows the club and one of its games */
-  tasted: boolean;
   /** the wheel is turning, and has already chosen */
   wheel: { id: Game["id"]; at: number } | null;
   cup: Cup | null;
@@ -214,12 +214,11 @@ const some = (list: readonly string[], k: number) => list.map((v) => ({ v, at: M
 function startGame(room: Room, id: Game["id"], now: number): string | null {
   if (room.game) return "game-on";
   if (now - room.snapAt < SNAP_MS || room.wheel) return "wait";
-  if (isClub(id) && room.free && room.tasted) return "gift-only";
+  if (room.free && id !== FREE_GAME) return "gift-only"; // a trial has one game, as often as they like
   const people = room.seats.filter((s) => s.who && s.line).map((s) => s.n).sort((a, b) => a - b);
   if (people.length < (ALONE.includes(id) ? 1 : 2)) return "alone";
   const seek = id === "hide" ? [people.includes(room.next) ? room.next : oneOf(people)] : [];
   room.next = 0;
-  if (isClub(id)) room.tasted = true;
   room.game = { no: ++room.games, id, phase: "ready", ends: now + GAMES[id].ready, in: people, seek, score: Object.fromEntries(people.map((n) => [n, 0])), threw: {}, struck: {},
     seed: 1 + Math.floor(Math.random() * 1e6), began: 0, sleds: {}, asks: id === "who" ? some(WHO_QUESTIONS, WHO_ROUNDS) : [], ask: 0, votes: {}, told: [], club: isClub(id) ? newPlay(id, people) : null };
   tell(room, event("game", gameState(room.game)));
@@ -262,8 +261,8 @@ const here = (room: Room) => room.seats.filter((s) => s.who && s.line).length;
 function turnWheel(room: Room, now: number, id?: Game["id"]): string | null {
   if (room.game) return "game-on";
   if (room.wheel || now - room.snapAt < SNAP_MS) return "wait";
-  if (room.free && room.tasted) return "gift-only";
-  const all: Game["id"][] = [...(room.free ? [] : ["snow", "sled"] as const), ...CLUB_IDS], list = here(room) < 2 ? all.filter((k) => ALONE.includes(k)) : all;
+  if (room.free) return "gift-only";
+  const all: Game["id"][] = ["snow", "sled", ...CLUB_IDS], list = here(room) < 2 ? all.filter((k) => ALONE.includes(k)) : all;
   const chosen = id ?? list[Math.floor(Math.random() * list.length)];
   room.wheel = { id: chosen, at: now + WHEEL_MS };
   tell(room, event("wheel", { id: chosen, ms: WHEEL_MS }));
@@ -451,7 +450,7 @@ export async function GET(req: Request) {
   if (room && endTrial(room, now)) return refusal("trial-over"); // nobody was there to end it
   if (!room) {
     if (rooms.size >= MAX_ROOMS) return refusal("busy");
-    room = { code, free, ends: 0, game: null, games: 0, next: 0, snapAt: 0, tasted: false, wheel: null, cup: null, seats: [], photos: [], touchedAt: now, activeAt: now, timer: null };
+    room = { code, free, ends: 0, game: null, games: 0, next: 0, snapAt: 0, wheel: null, cup: null, seats: [], photos: [], touchedAt: now, activeAt: now, timer: null };
     rooms.set(code, room);
   }
   let seat = known();

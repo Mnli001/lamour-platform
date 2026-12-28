@@ -10,7 +10,7 @@ const KEY = "lamour-five";
 const listeners = new Set<() => void>();
 let memory = false;
 
-function read(): boolean {
+export function readFive(): boolean {
   try {
     return localStorage.getItem(KEY) === "1";
   } catch {
@@ -37,4 +37,4 @@ function subscribe(f: () => void) {
 }
 
 /** Whether the friends' package is chosen in this browser. */
-export const useFive = () => useSyncExternalStore(subscribe, read, () => false);
+export const useFive = () => useSyncExternalStore(subscribe, readFive, () => false);

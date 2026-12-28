@@ -45,6 +45,9 @@ const friend = async (room, i, name = `Найз ${i}`) => {
   return c;
 };
 
+/** every game but one belongs to a gift's room */
+const gifted = () => Object.assign(rooms.get("AAAABBBB"), { free: false, ends: 0 });
+
 test("five friends meet with one link and the sixth is told the room is full", async () => {
   const all = []; for (let i = 1; i <= 5; i++) all.push(await friend("AAAABBBB", i));
   assert.deepEqual(all.map(c => c.ready.n), [1, 2, 3, 4, 5]);
@@ -85,6 +88,7 @@ test("whoever sends the link from another app is still there: the others hear of
   assert.deepEqual(b.all("away"), [{ n: 1, away: false }]);
   await say(back, { t: "who", name: "Найз 1", sex: "m", look: LOOK }); assert.equal(b.all("trial").length, 1);
   const c = await friend("AAAABBBB", 3);
+  gifted();
   assert.equal(await say(b, { t: "game", id: "snow" }), 200);
   c.drop(); await wait();
   t.mock.timers.setTime(now + 109_000); await wait(260);
@@ -162,7 +166,7 @@ const BALL = { t: "throw", x: 0, y: 1.5, z: 0, vx: 3, vy: 3, vz: 3 };
 test("snowballs: the room keeps the time and the points, and the one hit can run", async t => {
   const pass = clock(t), a = await friend("AAAABBBB", 1);
   assert.equal(await say(a, { t: "game", id: "snow" }), 409, "nobody to play with");
-  const b = await friend("AAAABBBB", 2); await stand(a, 0); await stand(b, 8);
+  const b = await friend("AAAABBBB", 2); await stand(a, 0); await stand(b, 8); gifted();
   assert.equal(await say(a, { t: "game", id: "chess" }), 400); assert.equal(await say(a, { t: "game", id: "toString" }), 400);
   assert.equal(await say(a, { t: "game", id: "snow" }), 200); assert.equal(await say(b, { t: "game", id: "hide" }), 409);
   assert.deepEqual([b.all("game")[0].phase, b.all("game")[0].in, b.all("game")[0].left], ["ready", [1, 2], 6000]);
@@ -182,7 +186,7 @@ test("snowballs: the room keeps the time and the points, and the one hit can run
 
 test("hide and seek: whoever is found helps to seek, the first of them seeks next", async t => {
   const pass = clock(t), all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i)); for (const [i, c] of all.entries()) await stand(c, i * 20);
-  await say(all[0], { t: "game", id: "hide" }); const g = all[0].all("game")[0]; assert.equal(g.seek.length, 1);
+  gifted(); await say(all[0], { t: "game", id: "hide" }); const g = all[0].all("game")[0]; assert.equal(g.seek.length, 1);
   const s = all[g.seek[0] - 1], [x, y] = all.filter(c => c !== s), n = c => all.indexOf(c) + 1;
   await stand(s, 0); await stand(x, 1); await stand(y, 40);
   assert.equal(await say(s, { t: "found", to: n(x) }), 409, "the eyes are still closed"); await pass(30_100);
@@ -196,13 +200,13 @@ test("hide and seek: whoever is found helps to seek, the first of them seeks nex
 
 test("a game goes on without the one who left, and ends when one is alone", async () => {
   const all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i));
-  await say(all[0], { t: "game", id: "hide" }); const seeker = all[all[0].all("game")[0].seek[0] - 1], rest = all.filter(c => c !== seeker);
+  gifted(); await say(all[0], { t: "game", id: "hide" }); const seeker = all[all[0].all("game")[0].seek[0] - 1], rest = all.filter(c => c !== seeker);
   await say(seeker, { t: "bye" }); const now = rest[0].all("game").at(-1); assert.equal(now.in.length, 2); assert.equal(now.seek.length, 1); assert.ok(now.in.includes(now.seek[0]));
   await say(rest[1], { t: "bye" }); assert.deepEqual(rest[0].all("over").map(o => o.why), ["left"]); assert.equal(rooms.get("AAAABBBB").game, null);
 });
 
 test("the New Year count: everybody at once, also alone, not into a photograph, and it ends by itself", async t => {
-  const pass = clock(t), a = await friend("AAAABBBB", 1); await say(a, { t: "snap" }); assert.equal(await say(a, { t: "game", id: "year" }), 409); await pass(6100);
+  const pass = clock(t), a = await friend("AAAABBBB", 1); gifted(); await say(a, { t: "snap" }); assert.equal(await say(a, { t: "game", id: "year" }), 409); await pass(6100);
   assert.equal(await say(a, { t: "game", id: "year" }), 200); assert.equal(await say(a, { t: "game-x" }), 400);
   const b = await friend("AAAABBBB", 2); assert.deepEqual(rooms.get("AAAABBBB").game.in, [1]); assert.equal(b.ready.game.id, "year");
   await pass(24_100); assert.deepEqual(b.all("over").map(o => o.why), ["done"]);
@@ -210,6 +214,7 @@ test("the New Year count: everybody at once, also alone, not into a photograph, 
 
 test("the sled race: one course, nobody flies down it, and the first one down ends the waiting", async t => {
   const pass = clock(t), a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2); const sled = (c, s, lat = 0) => say(c, { t: "sled", s, lat, up: 0 });
+  gifted();
   assert.equal(await say(a, { t: "game", id: "sled" }), 200); const g = b.all("game")[0]; assert.ok(g.seed > 0); assert.equal(g.seed, a.all("game")[0].seed);
   assert.equal(await sled(a, 1), 409, "before the start"); await pass(7100);
   assert.equal(await sled(a, 380), 409, "too fast"); assert.equal(await sled(a, 5, 40), 400); assert.equal(await sled(a, 5, 1), 200);
@@ -222,7 +227,7 @@ test("the sled race: one course, nobody flies down it, and the first one down en
 });
 
 test("who is it: votes stay secret until everybody voted, and the end tells who it was", async t => {
-  const pass = clock(t), all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i)); rooms.get("AAAABBBB").ends = 0; /* eight questions nobody answers outlast a free trial: this is a gift's room */ const [a, b, c] = all, now = () => c.all("game").at(-1), vote = (x, to, round = now().round) => say(x, { t: "vote", to, round });
+  const pass = clock(t), all = []; for (let i = 1; i <= 3; i++) all.push(await friend("AAAABBBB", i)); gifted(); /* eight questions nobody answers outlast a free trial: this is a gift's room */ const [a, b, c] = all, now = () => c.all("game").at(-1), vote = (x, to, round = now().round) => say(x, { t: "vote", to, round });
   await say(a, { t: "game", id: "who" }); assert.deepEqual([now().phase, now().ask, now().of], ["ready", "", 8]); assert.equal(await vote(a, 1), 409);
   await pass(5100); assert.match(now().ask, /^Хэн .* вэ\?$/); assert.equal(await vote(a, 5), 400); assert.equal(await vote(a, 2, 2), 409, "the question before or after");
   await vote(a, 1); await vote(a, 2); assert.deepEqual([now().phase, now().voted, now().votes], ["play", [1], {}]);
@@ -235,12 +240,13 @@ test("who is it: votes stay secret until everybody voted, and the end tells who 
   assert.equal(new Set(a.all("game").map(x => x.ask).filter(Boolean)).size, 8, "no question twice");
 });
 
-test("the club in a trial: one game of it, and no cup; the wheel chooses for everybody", async t => {
+test("a trial has one game, as often as they like; every other game, the wheel and the cup belong to a gift", async t => {
   const pass = clock(t), a = await friend("AAAABBBB", 1), b = await friend("AAAABBBB", 2);
-  assert.equal(await say(a, { t: "cup" }), 409, "a cup belongs to a gift");
-  assert.equal(await say(a, { t: "wheel" }), 200); assert.equal(await say(b, { t: "wheel" }), 409); assert.equal(await say(b, { t: "game", id: "snow" }), 409, "the wheel is turning");
+  assert.equal(await say(a, { t: "cup" }), 409); assert.equal(await say(a, { t: "wheel" }), 409);
+  for (const id of ["paint", "bar", "snow", "hide", "sled", "who", "year"]) assert.equal(await say(a, { t: "game", id }), 409, id);
+  for (let k = 0; k < 2; k++) { assert.equal(await say(b, { t: "game", id: "fall" }), 200); await pass(100); assert.equal(b.all("game").at(-1).id, "fall"); await say(a, { t: "game-x" }); }
+  gifted(); assert.equal(await say(a, { t: "wheel" }), 200); assert.equal(await say(b, { t: "game", id: "snow" }), 409, "the wheel is turning");
   const [w] = b.all("wheel"); assert.ok(w.id && w.ms > 3000); await pass(5300); assert.equal(b.all("game").at(-1).id, w.id);
-  await say(a, { t: "game-x" }); assert.equal(await say(a, { t: "game", id: "paint" }), 409, "the taste was that one game"); assert.equal(await say(a, { t: "wheel" }), 409); assert.equal(await say(a, { t: "game", id: "snow" }), 200, "the games of the palace stay free");
 });
 
 test("a game of the club: the room moves it on, a secret reaches only its friend, and points stay for the evening", async t => {

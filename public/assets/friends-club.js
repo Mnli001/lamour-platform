@@ -507,7 +507,7 @@ const Club = {
         if (on) {
             inside(); DJ.come(); this.hidden = new Set(); this.alone(); Song.start(); this.kinds();
         } else { for (const o of this.hidden) o.visible = true; this.hidden = null; Song.stop(); Bits.list = []; Fx.clear(); Game.unfin(); this.slide = null; this.air.clear(); for (const A of [...this.low.keys()]) this.up(A, false); for (const o of all()) { o.A.onChair = o.A.holding = false; } }
-        shell.visible = !on; hall.visible = on; DJ.show(on); const L = dyn.lightPool.sources; if (on) L.push(...lamps.filter(q => !L.includes(q))); else dyn.lightPool.sources = L.filter(q => !lamps.includes(q)); dyn.lightPool.update(p, true); K.RoomLight.snap?.(); Party.clubBtn?.classList.toggle('on', on); const s = Party.clubBtn?.querySelector('span'); if (s) s.textContent = on ? 'Гарах' : 'Клуб'; if (on && !this.seen && !PartyGame.now && !Cup.on) { this.seen = true; say('Клубт тавтай морил! «Тоглоом» товчоор 12 тоглоом бий', 5200); } drawBoard();
+        shell.visible = !on; hall.visible = on; DJ.show(on); const L = dyn.lightPool.sources; if (on) L.push(...lamps.filter(q => !L.includes(q))); else dyn.lightPool.sources = L.filter(q => !lamps.includes(q)); dyn.lightPool.update(p, true); K.RoomLight.snap?.(); Party.clubBtn?.classList.toggle('on', on && !PartyGame.locked('wheel')); const s = Party.clubBtn?.querySelector('span'); if (s) s.textContent = on ? 'Гарах' : 'Клуб'; if (on && !this.seen && !PartyGame.now && !Cup.on && !PartyGame.locked('wheel')) { this.seen = true; say('Клубт тавтай морил! «Тоглоом» товчоор 12 тоглоом бий', 5200); } drawBoard();
     },
     alone() {
         const mine = new Set([root, crownBig, giftBox, crownTop]); for (const A of [K.me, ...[...Party.people.values()].map(o => o.A), DJ.A]) if (A) for (const o of [A.root, A.bodyMesh, A.head, ...(A.extra || [])]) mine.add(o);
@@ -1070,7 +1070,7 @@ const Game = {
     },
     after(card, id) {
         if (Cup.on) { card.append(el('p', 'say', Cup.last ? 'Одоо цомын эзнээ тодруулъя!' : `Үдшийн цом: ${Cup.s.at}/5 тоглолоо. Дараагийнх нь хүрдээр гарна.`)); const x = el('button', 'pt-plain', 'Цомыг зогсоох'); x.onclick = () => { Party.closeSheet(); Party.send({ t: 'cup-x' }); }; card.append(x); return; }
-        const again = el('button', 'pt-go', 'Дахин тоглох'), spin = el('button', 'pt-plain', 'Азын хүрд эргүүлэх'), other = el('button', 'pt-plain', 'Өөр тоглоом'); again.onclick = () => { again.disabled = true; PartyGame.start(id); }; spin.onclick = () => Wheel.ask(); other.onclick = () => PartyGame.menu(); card.append(again, spin, other); Party.closer(card);
+        const again = el('button', 'pt-go', 'Дахин тоглох'), shut = PartyGame.locked('wheel'), spin = el('button', 'pt-plain', shut ? '🔓 Бүх тоглоомыг нээх' : 'Азын хүрд эргүүлэх'), other = el('button', 'pt-plain', 'Өөр тоглоом'); again.onclick = () => { again.disabled = true; PartyGame.start(id); }; spin.onclick = () => shut ? Party.buy() : Wheel.ask(); other.onclick = () => PartyGame.menu(); card.append(again, spin, other); Party.closer(card);
     }
 };
 

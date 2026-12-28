@@ -320,7 +320,7 @@ export default function QuickDemoBuilder() {
       ) : (
         <div className="try-form lg:flex lg:min-h-[100dvh] lg:w-[42%] lg:ml-auto lg:items-center lg:justify-center">
           <div className="mx-auto w-full max-w-md px-5 pb-6 lg:mx-0 lg:max-w-none lg:w-[400px] lg:px-0 lg:py-16">
-            <h1 className={`font-display text-2xl leading-tight text-balance text-ivory lg:text-[2.1rem] ${photos.length ? "max-lg:sr-only" : ""}`}>
+            <h1 className={`font-display text-2xl leading-tight text-balance text-ivory lg:text-[2.1rem] ${photos.length && !roomy ? "max-lg:sr-only" : ""}`}>
               {roomy ? "Найзуудын" : "Та хоёрын"} шөнө эндээс эхэлнэ.
             </h1>
 
@@ -346,16 +346,16 @@ export default function QuickDemoBuilder() {
                 </button>
               ))}
             </div>
-            <p aria-live="polite" className={`mt-2 text-center text-sm leading-snug text-blush ${photos.length ? "max-lg:hidden" : ""}`}>
-              {roomy ? "Тавуулаа ордондоо хамт алхана" : pals ? palWords(LINES[draft.tier]) : LINES[draft.tier]}
+            <p aria-live="polite" className={`mt-2 text-center text-sm leading-snug text-blush ${photos.length && !roomy ? "max-lg:hidden" : ""}`}>
+              {roomy ? "Тавуулаа клубт тоглоно" : pals ? palWords(LINES[draft.tier]) : LINES[draft.tier]}
             </p>
 
-            {draft.tier === "3d" && <FiveChoice className={`mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />}
+            {draft.tier === "3d" && <FiveChoice className={`mt-2 ${photos.length && !roomy ? "max-lg:hidden" : ""}`} />}
 
             {!roomy && (
               <>
-                <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-2.5 lg:mt-4 ${photos.length ? "max-lg:hidden" : ""}`} />
-                <CastChoice gift={draft} onChange={(cast) => setDraft((d) => ({ ...d, cast }))} className={`rise-in mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />
+                <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-2.5 lg:mt-4 ${photos.length && !roomy ? "max-lg:hidden" : ""}`} />
+                <CastChoice gift={draft} onChange={(cast) => setDraft((d) => ({ ...d, cast }))} className={`rise-in mt-2 ${photos.length && !roomy ? "max-lg:hidden" : ""}`} />
               </>
             )}
 
@@ -416,7 +416,7 @@ export default function QuickDemoBuilder() {
               }}
             />
 
-            {photos.length > 0 && (
+            {!roomy && photos.length > 0 && (
               <TryPhotos items={photos} ready={readyCount} onWords={setWords} onRemove={removePhoto} onRetry={retryUpload} onAdd={pick} />
             )}
 
@@ -433,11 +433,11 @@ export default function QuickDemoBuilder() {
             <div className="sticky bottom-0 z-10 -mx-5 mt-2 bg-gradient-to-t from-wall from-80% to-transparent px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 lg:static lg:mx-0 lg:mt-6 lg:bg-none lg:p-0">
               <button
                 type="button"
-                onClick={() => (readyCount ? void createDemo() : pick())}
+                onClick={() => (roomy || readyCount ? void createDemo() : pick())}
                 disabled={isUploadingAny}
-                className={`btn btn-gilt h-14 w-full px-6 text-lg ${readyCount && !isUploadingAny ? "hero-cta" : ""}`}
+                className={`btn btn-gilt h-14 w-full px-6 text-lg ${(roomy || readyCount) && !isUploadingAny ? "hero-cta" : ""}`}
               >
-                {isUploadingAny ? "Гэрэл асааж байна…" : readyCount ? "Орж үзье" : "Зургаа сонгох"}
+                {isUploadingAny ? "Гэрэл асааж байна…" : roomy ? "Клуб руу үнэгүй орох" : readyCount ? "Орж үзье" : "Зургаа сонгох"}
               </button>
             </div>
 
@@ -464,7 +464,7 @@ export default function QuickDemoBuilder() {
                 </label>
               )}
               <p className="row !min-h-11 lg:!min-h-28 lg:content-start lg:pt-3 flex-wrap !gap-x-4 !gap-y-0 text-sm !text-mute">
-                <span className="text-sm leading-snug">Хийж үзэх үнэгүй, бүртгэлгүй. {EXHIBITS[draft.tier].trial} Таалагдвал {TERMS.toLowerCase()}</span>
+                <span className="text-sm leading-snug">{roomy ? "Апп, бүртгэл хэрэггүй. «Шал нурна» тоглоом үнэгүй. Зургаа авсныхаа дараа ордны ханан дээр өлгөнө." : `Хийж үзэх үнэгүй, бүртгэлгүй. ${EXHIBITS[draft.tier].trial} Таалагдвал ${TERMS.toLowerCase()}`}</span>
               </p>
             </div>
           </div>
