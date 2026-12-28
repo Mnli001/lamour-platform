@@ -13,10 +13,11 @@ import { EXHIBITS, TERMS, TIERS } from "./landing/content";
 import { warmWorlds } from "./landing/Worlds";
 import BondChoice, { CastChoice } from "./BondChoice";
 import FiveChoice from "./FiveChoice";
-import { setFive } from "@/lib/five";
+import { setFive, useFive } from "@/lib/five";
+import { fivePrice, fmtMnt } from "@/lib/promo";
 import GiverQuestion from "./GiverQuestion";
 import { SkyNames, WorldNight } from "./NightPalace";
-import { Price } from "./Promo";
+import { Price, usePromo } from "./Promo";
 import {
   DEFAULT_LETTER,
   DEFAULT_LOOK,
@@ -100,6 +101,23 @@ export default function QuickDemoBuilder() {
     if (kept?.giver === "him" || kept?.giver === "her") setGiver(kept.giver);
     setEditToken((cur) => kept?.editToken || cur || newEditToken());
   }, []);
+
+  // The five-friends package already says who it is for, so nothing more is asked about that.
+  // Leaving the package gives back what was chosen before it.
+  const fivePicked = useFive();
+  const roomy = fivePicked && draft.tier === "3d";
+  const onSale = usePromo() !== null;
+  const bondBefore = useRef<MuseumData["bond"] | null>(null);
+  useEffect(() => {
+    if (roomy && draft.bond !== "friends") {
+      bondBefore.current = draft.bond ?? "couple";
+      setDraft((d) => withBond(d, "friends", DEFAULT_LETTER));
+    } else if (!roomy && bondBefore.current) {
+      const back = bondBefore.current;
+      bondBefore.current = null;
+      setDraft((d) => withBond(d, back, DEFAULT_LETTER));
+    }
+  }, [roomy, draft.bond]);
 
   // the other two worlds are fetched while the page is quiet, so a choice is answered at once
   useEffect(() => {
@@ -268,7 +286,9 @@ export default function QuickDemoBuilder() {
   const asks = both || missed || photos.length > 0;
   const glow = saving ? 1 : glowFor(both, readyCount);
   const pals = arePals(draft);
-  const label = nameLabels(draft);
+  // with no question about who the two are, the names are asked without "him" and "her"
+  const unasked = roomy && !draft.cast;
+  const label = unasked ? { him: "Чиний нэр", her: "Найзын нэр" } : nameLabels(draft);
   const name = "field field-night h-13 !rounded-2xl !py-0";
 
   return (
@@ -282,7 +302,7 @@ export default function QuickDemoBuilder() {
           <WorldNight tier={draft.tier} pals={pals} glow={dragActive ? Math.max(glow, 0.6) : glow} position="object-[50%_0%] lg:object-[50%_30%]" />
         </div>
         <div className="try-names names-dusk" data-low={draft.tier === "3d" || undefined} aria-hidden="true" />
-        <SkyNames label={named || "Та хоёр"} active={!typing} centerY={0.5} maxSize={skySize} pairSize={pairSize} star={pals} className="try-names" />
+        <SkyNames label={named || (roomy ? "Найзууд" : "Та хоёр")} active={!typing} centerY={0.5} maxSize={skySize} pairSize={pairSize} star={pals} className="try-names" />
         {dragActive && (
           <p className="absolute inset-x-0 bottom-[12%] hidden text-center font-display text-3xl text-ivory lg:block [text-shadow:0_2px_24px_rgba(10,3,6,0.9)]">
             Энд тавиарай
@@ -302,7 +322,7 @@ export default function QuickDemoBuilder() {
         <div className="try-form lg:flex lg:min-h-[100dvh] lg:w-[42%] lg:ml-auto lg:items-center lg:justify-center">
           <div className="mx-auto w-full max-w-md px-5 pb-6 lg:mx-0 lg:max-w-none lg:w-[400px] lg:px-0 lg:py-16">
             <h1 className={`font-display text-2xl leading-tight text-balance text-ivory lg:text-[2.1rem] ${photos.length ? "max-lg:sr-only" : ""}`}>
-              Та хоёрын шөнө эндээс эхэлнэ.
+              {roomy ? "Найзуудын" : "Та хоёрын"} шөнө эндээс эхэлнэ.
             </h1>
 
             {/* right under the sky, so the world is seen changing under the finger */}
@@ -319,18 +339,26 @@ export default function QuickDemoBuilder() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/hero/live-${t}-card.webp?v=2`} alt="" width={330} height={220} className="absolute inset-0 -z-10 h-full w-full object-cover" />
                   <span className="block text-sm font-medium leading-tight">{EXHIBITS[t].name}</span>
-                  <Price tier={t} className="block text-[13px] leading-tight tabular-nums text-gilt-hi" oldClassName="sr-only" />
+                  {t === "3d" && fivePicked ? (
+                    <span className="block text-[13px] leading-tight tabular-nums text-gilt-hi">{fmtMnt(fivePrice(onSale))}</span>
+                  ) : (
+                    <Price tier={t} className="block text-[13px] leading-tight tabular-nums text-gilt-hi" oldClassName="sr-only" />
+                  )}
                 </button>
               ))}
             </div>
             <p aria-live="polite" className={`mt-2 text-center text-sm leading-snug text-blush ${photos.length ? "max-lg:hidden" : ""}`}>
-              {pals ? palWords(LINES[draft.tier]) : LINES[draft.tier]}
+              {roomy ? "Тавуулаа ордондоо хамт алхана" : pals ? palWords(LINES[draft.tier]) : LINES[draft.tier]}
             </p>
 
             {draft.tier === "3d" && <FiveChoice className={`mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />}
 
-            <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-2.5 lg:mt-4 ${photos.length ? "max-lg:hidden" : ""}`} />
-            <CastChoice gift={draft} onChange={(cast) => setDraft((d) => ({ ...d, cast }))} className={`rise-in mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />
+            {!roomy && (
+              <>
+                <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-2.5 lg:mt-4 ${photos.length ? "max-lg:hidden" : ""}`} />
+                <CastChoice gift={draft} onChange={(cast) => setDraft((d) => ({ ...d, cast }))} className={`rise-in mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />
+              </>
+            )}
 
             <div className="mt-2.5 grid grid-cols-2 gap-2.5">
               <input
@@ -369,7 +397,7 @@ export default function QuickDemoBuilder() {
 
             {asks && (
               <div ref={question} className="rise-in mt-3.5 scroll-mt-6 lg:mt-6">
-                <GiverQuestion anyone={anyTwo(draft)} him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
+                <GiverQuestion anyone={unasked || anyTwo(draft)} him={draft.him} her={draft.her} value={giver} onChange={chooseGiver} missed={missed} compact={photos.length > 0} />
               </div>
             )}
 
