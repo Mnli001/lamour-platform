@@ -13,7 +13,9 @@ import GiftReady from "./GiftReady";
 import { CastChoice } from "./BondChoice";
 import GiverQuestion from "./GiverQuestion";
 import { NightCurtain, worldPlate } from "./NightPalace";
-import { usePrice } from "./Promo";
+import { usePrice, usePromo } from "./Promo";
+import { useFive } from "@/lib/five";
+import { fivePrice, fmtMnt } from "@/lib/promo";
 import QPayCheckout from "./QPayCheckout";
 import { DEFAULT_LETTER, DEMO_DEFAULTS } from "./studio/constants";
 import { openFeedback } from "./Feedback";
@@ -43,7 +45,10 @@ export default function DemoViewer({ signedDraft, viewKey, oldToken }: DemoViewe
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const { token, disown } = useDemoOwner(id, viewKey, oldToken);
-  const price = usePrice(tier);
+  const plainPrice = usePrice(tier);
+  const five = useFive() && tier === "3d";
+  const onSale = usePromo() !== null;
+  const price = five ? fmtMnt(fivePrice(onSale)) : plainPrice;
 
   const [shown, setShown] = useState(signedDraft);
   const [ready, setReady] = useState(false);

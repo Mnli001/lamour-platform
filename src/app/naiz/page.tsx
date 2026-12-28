@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NightMessage } from "@/components/NightPalace";
 import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
-import { roomOfGift } from "@/lib/gift-room";
+import { giftOfRoom, roomOfGift } from "@/lib/gift-room";
 import { isGiftSlug } from "@/lib/schema";
 import { getPublishedMuseumBySlug } from "@/lib/supabase";
 import InviteFriends from "./InviteFriends";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default async function FriendsRoomPage({ searchParams }: { searchParams: Promise<{ gift?: string | string[] }> }) {
   const { gift: slug } = await searchParams;
   const gift = typeof slug === "string" && isGiftSlug(slug) ? await getPublishedMuseumBySlug(slug) : null;
-  if (gift?.tier === "3d" && typeof slug === "string") {
+  if (gift?.tier === "3d" && typeof slug === "string" && (await giftOfRoom(roomOfGift(slug)))) {
     return (
       <NightMessage
         glow={0.7}
@@ -41,12 +41,12 @@ export default async function FriendsRoomPage({ searchParams }: { searchParams: 
       text={
         <>
           Тав хүртэл найз нэг ордонд орж тоглоно. Найз чинь ирснээс хойш {FREE_ROOM_MINUTES} минут үнэгүй туршина.
-          <span className="mt-3 block text-[0.9375rem]">3D Ордон авбал өөрсдийн зурагтай өрөөндөө хэдэн ч удаа орно. 1D, 2D бэлэгтэй бол зөрүүг нь төлөөд 3D болгож болно.</span>
+          <span className="mt-3 block text-[0.9375rem]">«3D, 5 найзтай» багц авбал өөрсдийн зурагтай өрөөндөө хэдэн ч удаа орно. Өөр багцтай бол засах холбоосоороо ороод зөрүүг нь төлж болно.</span>
         </>
       }
     >
       <OpenRoom />
-      <Link href="/try?tier=3d&bond=friends" className="inline-flex min-h-11 items-center text-[0.9375rem] text-gilt-hi link-quiet hover:text-ivory">3D Ордноо хийж үзэх</Link>
+      <Link href="/try?tier=3d&bond=friends&five=1" className="inline-flex min-h-11 items-center text-[0.9375rem] text-gilt-hi link-quiet hover:text-ivory">3D Ордноо хийж үзэх</Link>
     </NightMessage>
   );
 }

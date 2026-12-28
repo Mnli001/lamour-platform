@@ -1,6 +1,7 @@
 import {
   attachProviderToAttempt,
   beginPaymentAttempt,
+  setAttemptPack,
   cancelPaymentAttempt,
   confirmQPayPaymentAndPublish,
   getSettledPaymentAttempt,
@@ -183,11 +184,15 @@ export async function verifyWirePaymentAndPublish(paymentIntentId: string): Prom
  */
 export async function startPaymentAttempt(p: {
   museumId: string; tier: Tier; kind: "publish" | "renew"; amountMnt: number; slug: string; description: string; appUrl: string; couponCode?: string | null;
+  /** for a 3D gift: with the room of five, or for two */
+  five?: boolean;
 }): Promise<{ providerInvoiceId: string; qrText: string | null; banks: BankLink[]; alreadyPaid?: boolean }> {
   for (let round = 0; round < 2; round++) {
     const attempt = await beginPaymentAttempt({
       museumId: p.museumId, tier: p.tier, kind: p.kind, amountMnt: p.amountMnt, reuseMinutes: REUSE_MINUTES, couponCode: p.couponCode ?? null,
     });
+    // before the bank is asked for anything, so what was bought is known whatever happens after
+    if (p.kind === "publish" && p.tier === "3d") await setAttemptPack(attempt.id, Boolean(p.five));
 
     if (!wireKey()) {
       if (!canSimulatePayments()) throw new WireError(0, "not_configured");

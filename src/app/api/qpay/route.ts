@@ -6,6 +6,7 @@ import {
   confirmQPayPaymentAndPublish,
   getMuseumRecord,
   getPublishedInfo,
+  hasFriendsRoom,
   normalizeCouponCode,
   publishWithFreeCoupon,
   tokenMatches,
@@ -18,7 +19,7 @@ import {
 import { canSimulatePayments, startPaymentAttempt, verifyWirePaymentAndPublish, WireError } from "@/lib/wire";
 import { isRateLimited, TOO_MANY } from "@/lib/rate-limit";
 import { BodyError, bodyErrorResponse, readJson } from "@/lib/http";
-import { promoActive, upgradePrice } from "@/lib/promo";
+import { fivePrice, fiveUpgradePrice, promoActive, upgradePrice } from "@/lib/promo";
 import { RENEW_PRICES_MNT } from "@/lib/site";
 import { pageOf, type ErrorAbout } from "@/lib/error-words";
 import { logError } from "@/lib/ops";
@@ -69,6 +70,7 @@ export async function POST(req: Request) {
     if (action === "create_invoice") {
       if (await isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const { museumId, editToken, couponCode: rawCoupon } = body as { museumId?: string; editToken?: string; couponCode?: string };
+      const wantsFive = body.five === true;
       if (!museumId || typeof museumId !== "string") {
         return NextResponse.json({ error: "Нэхэмжлэх үүсгэх мэдээлэл дутуу байна." }, { status: 400 });
       }
@@ -92,10 +94,12 @@ export async function POST(req: Request) {
       if (published && published.tier >= tier) {
         return NextResponse.json({ error: "Энэ музейн төлбөр аль хэдийн төлөгдсөн байна.", published: true, slug: published.slug }, { status: 409 });
       }
-      const baseMnt = chargeMnt(PRICES_MNT[tier]);
+      // the palace with a room for five has its own price, already lowered while the sale runs: no coupon on top
+      const five = wantsFive && tier === "3d";
+      const baseMnt = chargeMnt(five ? fivePrice(promoActive()) : PRICES_MNT[tier]);
       let amountMnt = baseMnt;
       let appliedCouponCode: string | null = null;
-      if (typeof rawCoupon === "string" && rawCoupon.trim()) {
+      if (!five && typeof rawCoupon === "string" && rawCoupon.trim()) {
         const check = await validateCoupon(rawCoupon);
         if (!check.valid) return NextResponse.json({ error: check.error }, { status: 400 });
         appliedCouponCode = normalizeCouponCode(check.coupon.code);
@@ -135,8 +139,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, alreadyPaid: true, freeCoupon: true, amountMnt: 0, ...result });
       }
       const checkout = await startPaymentAttempt({
-        museumId, tier, kind: "publish", amountMnt, slug, appUrl: appUrl(req), couponCode: appliedCouponCode,
-        description: `L'AMOUR Музей (${tier.toUpperCase()}) - ${slug}`,
+        museumId, tier, kind: "publish", amountMnt, slug, appUrl: appUrl(req), couponCode: appliedCouponCode, five,
+        description: `L'AMOUR Музей (${tier.toUpperCase()}${five ? ", 5 найз" : ""}) - ${slug}`,
       });
       return NextResponse.json({
         ok: true, ...checkout, amountMnt, tier, slug, couponCode: appliedCouponCode,
@@ -144,7 +148,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // 1b. TURN A PAID 1D OR 2D GIFT INTO A PALACE. Its owner pays the difference; the link, photos and words stay.
+    // 1b. TURN A PAID 1D OR 2D GIFT INTO A PALACE, or add the room of five to any gift. Its owner pays the difference; the link, photos and words stay.
     if (action === "create_upgrade") {
       if (await isRateLimited(req, "invoice", 10, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
       const { museumId, editToken } = body as { museumId?: string; editToken?: string };
@@ -153,15 +157,25 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Музей олдсонгүй эсвэл засварлах код буруу байна." }, { status: 404 });
       }
       if (!published) return NextResponse.json({ error: "Энэ бэлэг хараахан төлөгдөөгүй байна. Загвараа шууд 3D болгоод төлөөрэй." }, { status: 400 });
-      if (published.tier === "3d") return NextResponse.json({ ok: true, alreadyPaid: true, slug: published.slug, tier: "3d" });
+      const five = body.five === true;
+      if (published.tier === "3d" && (!five || (await hasFriendsRoom(museumId)))) return NextResponse.json({ ok: true, alreadyPaid: true, slug: published.slug, tier: "3d" });
       const status = await getPublishedStatus(published.slug);
       if (!status || status.closed) return NextResponse.json({ error: "Энэ музейн хугацаа дууссан байна. Эхлээд хугацааг нь сунгаарай." }, { status: 409 });
-      const amountMnt = chargeMnt(upgradePrice(published.tier, promoActive()));
+      const amountMnt = chargeMnt((five ? fiveUpgradePrice : upgradePrice)(published.tier, promoActive()));
       const checkout = await startPaymentAttempt({
-        museumId, tier: "3d", kind: "publish", amountMnt, slug: published.slug, appUrl: appUrl(req),
-        description: `L'AMOUR 3D болгох (одоо ${published.tier.toUpperCase()}) - ${published.slug}`,
+        museumId, tier: "3d", kind: "publish", amountMnt, slug: published.slug, appUrl: appUrl(req), five,
+        description: `L'AMOUR ${five ? "3D, 5 найз" : "3D"} болгох (одоо ${published.tier.toUpperCase()}) - ${published.slug}`,
       });
       return NextResponse.json({ ok: true, ...checkout, amountMnt, tier: "3d", slug: published.slug, canSimulate: canSimulatePayments() });
+    }
+
+    // 1c. WHAT ITS OWNER HAS: the version, and whether the room of five comes with it.
+    if (action === "package") {
+      if (await isRateLimited(req, "package", 60, 10 * 60_000)) return NextResponse.json(TOO_MANY, { status: 429 });
+      const { museumId, editToken } = body as { museumId?: string; editToken?: string };
+      const [record, published] = typeof museumId === "string" && museumId ? await Promise.all([getMuseumRecord(museumId), getPublishedInfo(museumId)]) : [null, null];
+      if (!museumId || !record || !published || !tokenMatches(record.tokenHash, editToken)) return NextResponse.json({ error: "Музей олдсонгүй." }, { status: 404 });
+      return NextResponse.json({ ok: true, tier: published.tier, five: published.tier === "3d" && (await hasFriendsRoom(museumId)) });
     }
 
     // 2. RENEW a published museum (open or closed). Anyone with the gift link may pay; it only extends.

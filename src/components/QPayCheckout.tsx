@@ -2,11 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { trackEvent, trackStep } from "@/lib/analytics";
 import { forgetPayments, openPaymentKey } from "@/lib/demo-storage";
-import { fmtMnt, PROMO, shownPrice } from "@/lib/promo";
+import { useFive } from "@/lib/five";
+import { fivePrice, fmtMnt, PROMO, shownPrice } from "@/lib/promo";
 import { PRICES_MNT, type Tier } from "@/lib/schema";
 import { STORAGE_DAYS } from "@/lib/site";
 import { loadPending, savePending, usePaymentPoll, type PendingPayment } from "@/lib/use-payment-poll";
 import ClosedRow from "./ClosedRow";
+import FiveChoice from "./FiveChoice";
 import { usePromo } from "./Promo";
 import { PaidFor, PayError, WaitingForMoney } from "./PayParts";
 import QPayInvoice from "./QPayInvoice";
@@ -42,6 +44,7 @@ interface Invoice extends PendingPayment {
   /** missing on one opened before the amount was kept */
   amountMnt?: number;
   coupon?: AppliedCoupon | null;
+  five?: boolean;
 }
 
 const TIER_LABEL: Record<Tier, string> = {
@@ -54,7 +57,7 @@ const TIER_LABEL: Record<Tier, string> = {
 const WHO_COMES: Record<Tier, string> = {
   "1d": "Нэг удаа төлнө, нэг утаснаас үзнэ.",
   "2d": "Нэг удаа төлнө, хоёулаа орно.",
-  "3d": "Нэг удаа төлнө, тав хүртэл хүн орно.",
+  "3d": "Нэг удаа төлнө, хоёулаа орно.",
 };
 
 const cleanSlug = (v: string) => v.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 64);
@@ -83,6 +86,8 @@ export default function QPayCheckout({
 
   const promo = usePromo();
   const saleCode = promo?.code;
+  // the friends' package has its own price and takes no code
+  const wantsFive = useFive() && tier === "3d";
 
   // Coupon state; the code of the sale is asked about from the first moment
   const [couponInput, setCouponInput] = useState("");
@@ -95,7 +100,7 @@ export default function QPayCheckout({
   const autoAppliedRef = useRef(false);
   const purchaseTrackedRef = useRef(false);
   const invoiceAmountRef = useRef<number>(PRICES_MNT[tier]);
-  invoiceAmountRef.current = invoice?.amountMnt ?? (appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier]);
+  invoiceAmountRef.current = invoice?.amountMnt ?? (wantsFive ? fivePrice(Boolean(promo)) : appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier]);
 
   useEffect(() => setHost(window.location.host), []);
 
@@ -254,7 +259,7 @@ export default function QPayCheckout({
           action: "create_invoice",
           museumId,
           editToken,
-          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
+          ...(wantsFive ? { five: true } : appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
         }),
       });
       const data = await res.json();
@@ -270,9 +275,9 @@ export default function QPayCheckout({
       trackStep("qr", { t: tier });
       trackEvent("begin_checkout", {
         tier,
-        value: typeof data.amountMnt === "number" ? data.amountMnt : (appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier]),
+        value: typeof data.amountMnt === "number" ? data.amountMnt : finalPriceMnt,
         currency: "MNT",
-        ...(appliedCoupon ? { coupon: appliedCoupon.code } : {}),
+        ...(appliedCoupon && !wantsFive ? { coupon: appliedCoupon.code } : {}),
       });
       keep({
         providerInvoiceId: data.providerInvoiceId,
@@ -281,7 +286,8 @@ export default function QPayCheckout({
         canSimulate: data.canSimulate,
         at: Date.now(),
         amountMnt: data.amountMnt,
-        coupon: appliedCoupon,
+        coupon: wantsFive ? null : appliedCoupon,
+        five: wantsFive,
       });
     } catch (err) {
       trackStep("hitch", { d: "invoice_failed", t: tier });
@@ -330,11 +336,13 @@ export default function QPayCheckout({
     box.current?.focus({ preventScroll: true });
   }, [invoiceId]);
 
-  const finalPriceMnt = appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier];
-  const isFree = appliedCoupon !== null && finalPriceMnt === 0;
+  const finalPriceMnt = wantsFive ? fivePrice(Boolean(promo)) : appliedCoupon ? appliedCoupon.finalMnt : PRICES_MNT[tier];
+  const isFree = !wantsFive && appliedCoupon !== null && finalPriceMnt === 0;
   // an open payment keeps its own price; while the sale's code is being checked the advertised price stands there, dimmed
-  const asking = !invoice && couponLoading && !appliedCoupon && Boolean(promo);
-  const coupon = invoice ? invoice.coupon : appliedCoupon;
+  const asking = !wantsFive && !invoice && couponLoading && !appliedCoupon && Boolean(promo);
+  const coupon = invoice ? invoice.coupon : wantsFive ? null : appliedCoupon;
+  const five = invoice ? Boolean(invoice.five) : wantsFive;
+  const oldMnt = coupon ? coupon.originalMnt : five && promo ? fivePrice(false) : null;
   const priceMnt = invoice?.amountMnt ?? (asking ? shownPrice(tier, true) : finalPriceMnt);
 
   const code = "font-sans tracking-[0.04em]";
@@ -345,16 +353,16 @@ export default function QPayCheckout({
         <PaidFor tier={tier} names={names} what={TIER_LABEL[tier]} />
         <p className="mt-5 flex items-baseline justify-center gap-3 tabular-nums">
           <span className={`text-[2.5rem] font-medium leading-none text-gilt-hi transition-opacity ${asking ? "opacity-50" : ""}`}>{fmtMnt(priceMnt)}</span>
-          {coupon && (
+          {oldMnt !== null && (
             <s className="text-base text-mute">
               <span className="sr-only">Үндсэн үнэ </span>
-              {fmtMnt(coupon.originalMnt)}
+              {fmtMnt(oldMnt)}
             </s>
           )}
         </p>
         <p className="mt-2 text-center text-[0.9375rem] leading-relaxed text-balance text-blush">
           {coupon && <span className="text-gilt-hi">{coupon.discountPercent}% хямдарсан.</span>}{" "}
-          <span className="inline-block">{WHO_COMES[tier]}</span>
+          <span className="inline-block">{five ? "Нэг удаа төлнө, тав хүртэл хүн орно." : WHO_COMES[tier]}</span>
         </p>
         {saleRefused && !invoice && (
           <p role="status" className="mt-2 text-center text-[0.9375rem] leading-relaxed text-ivory">
@@ -367,6 +375,8 @@ export default function QPayCheckout({
           </p>
         )}
       </div>
+
+      {tier === "3d" && !invoice && <FiveChoice />}
 
       {!invoice ? (
         <div>
@@ -407,7 +417,7 @@ export default function QPayCheckout({
             </p>
           </ClosedRow>
 
-          <ClosedRow
+          {!wantsFive && <ClosedRow
             label={appliedCoupon ? "Хямдралын код" : "Код байгаа юу?"}
             value={appliedCoupon && <span className="text-gilt-hi"><span className={code}>{appliedCoupon.code}</span> −{appliedCoupon.discountPercent}%</span>}
             openNow={Boolean(couponError)}
@@ -455,13 +465,13 @@ export default function QPayCheckout({
                 )}
               </div>
             )}
-          </ClosedRow>
+          </ClosedRow>}
 
           {/* the button and what one agrees to with it stay together, at the bottom of the screen on a phone; so does what went wrong */}
           <div className="pay-foot">
             {error && <div className="pb-4"><PayError>{error}</PayError></div>}
-            <button type="button" onClick={createInvoice} disabled={loading || couponLoading || !slug || slugBad || slugStatus === "checking"} className="btn btn-gilt min-h-14 w-full px-6 text-base tabular-nums">
-              {couponLoading ? "Үнийг тооцож байна…" : loading
+            <button type="button" onClick={createInvoice} disabled={loading || (couponLoading && !wantsFive) || !slug || slugBad || slugStatus === "checking"} className="btn btn-gilt min-h-14 w-full px-6 text-base tabular-nums">
+              {couponLoading && !wantsFive ? "Үнийг тооцож байна…" : loading
                 ? (isFree ? "Нийтэлж байна…" : "Нэхэмжлэх үүсгэж байна…")
                 : (isFree ? "Үнэгүй нийтлэх" : `QPay-ээр ${fmtMnt(finalPriceMnt)} төлөх`)}
             </button>

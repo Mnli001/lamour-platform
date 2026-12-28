@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fmtMnt, upgradePrice } from "@/lib/promo";
+import { fiveUpgradePrice, fmtMnt, upgradePrice } from "@/lib/promo";
 import type { Tier } from "@/lib/schema";
 import { STORAGE_DAYS } from "@/lib/site";
 import { loadPending, savePending, usePaymentPoll, type PendingPayment } from "@/lib/use-payment-poll";
@@ -16,9 +16,9 @@ interface Invoice extends PendingPayment {
 
 const NOW: Record<"1d" | "2d", string> = { "1d": "1D Цомгийг нэг утаснаас үзнэ.", "2d": "2D Музейд хоёулаа орно." };
 
-/** The owner of a paid 1D or 2D gift pays the difference and it opens as a palace, where up to five can be together. */
+/** The owner of a paid gift pays the difference: 1D or 2D open as a palace for two, and any of them can take the room of five. */
 export default function Upgrade3D({ from, museumId, editToken, onDone }: {
-  from: Exclude<Tier, "3d">;
+  from: Tier;
   museumId: string;
   editToken: string;
   onDone: () => void;
@@ -59,13 +59,13 @@ export default function Upgrade3D({ from, museumId, editToken, onDone }: {
     return data;
   }
 
-  async function start() {
+  async function start(five: boolean) {
     if (submitting.current) return;
     submitting.current = true;
     setError("");
     setLoading(true);
     try {
-      const data = await post({ action: "create_upgrade", museumId, editToken });
+      const data = await post({ action: "create_upgrade", museumId, editToken, five });
       if (data.alreadyPaid) return finish();
       const p: Invoice = { providerInvoiceId: data.providerInvoiceId, qrText: data.qrText, banks: data.banks ?? [], canSimulate: data.canSimulate, at: Date.now(), amountMnt: data.amountMnt };
       savePending(key, p);
@@ -87,18 +87,26 @@ export default function Upgrade3D({ from, museumId, editToken, onDone }: {
     }
   }
 
-  const price = fmtMnt(invoice?.amountMnt ?? upgradePrice(from, onSale));
+  const price = fmtMnt(invoice?.amountMnt ?? 0);
+  const five = fmtMnt(fiveUpgradePrice(from, onSale));
   return (
-    <section ref={box} aria-label="3D Ордон болгох" className="scroll-mb-8 rounded-2xl bg-black/30 px-5 py-4 text-left">
+    <section ref={box} aria-label="Багцаа нэмэгдүүлэх" className="scroll-mb-8 rounded-2xl bg-black/30 px-5 py-4 text-left">
       <h3 className="text-[0.9375rem] text-ivory">Олуулаа орох уу?</h3>
       <p className="mt-1 text-sm leading-relaxed text-blush">
-        {NOW[from]} 3D Ордон болговол тав хүртэл хүн хамт орно. Зөвхөн зөрүүг нь төлнө. Холбоос, зураг, захидал чинь хэвээрээ, хугацаа нь {STORAGE_DAYS} хоногоор шинээр эхэлнэ.
+        {from === "3d" ? "Одоо ордонд хоёулаа орно." : NOW[from]} «5 найзтай» багцад тав хүртэл хүн хамт орно. Зөвхөн зөрүүг нь төлнө. Холбоос, зураг, захидал чинь хэвээрээ, хугацаа нь {STORAGE_DAYS} хоногоор шинээр эхэлнэ.
       </p>
       {error && <div className="mt-3"><PayError>{error}</PayError></div>}
       {!invoice ? (
-        <button type="button" onClick={start} disabled={loading} className="btn btn-line mt-3 min-h-12 w-full px-5 text-sm tabular-nums">
-          {loading ? "Нэхэмжлэх үүсгэж байна…" : `${price} нэмж төлөөд 3D болгох`}
-        </button>
+        <div className="mt-3 space-y-2">
+          <button type="button" onClick={() => start(true)} disabled={loading} className="btn btn-line min-h-12 w-full px-5 text-sm tabular-nums">
+            {loading ? "Нэхэмжлэх үүсгэж байна…" : `${five} нэмж төлөөд 5 найзтай болох`}
+          </button>
+          {from !== "3d" && (
+            <button type="button" onClick={() => start(false)} disabled={loading} className="min-h-11 w-full cursor-pointer text-sm tabular-nums text-gilt-hi link-quiet">
+              {fmtMnt(upgradePrice(from, onSale))} нэмээд хоёулаа орох 3D болгох
+            </button>
+          )}
+        </div>
       ) : (
         <div className="mt-4 space-y-5">
           <p className="text-center text-2xl tabular-nums text-gilt-hi">{price}</p>

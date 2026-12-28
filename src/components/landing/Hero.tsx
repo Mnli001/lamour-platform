@@ -8,6 +8,7 @@ import { fmtMnt, shownPrice } from "@/lib/promo";
 import { createStarNames, starLabel } from "@/lib/star-names.mjs";
 import { TALL } from "../NightPalace";
 import BondChoice from "../BondChoice";
+import FiveChoice from "../FiveChoice";
 import { usePromo } from "../Promo";
 import { Air, AIR } from "./Air";
 import { EXHIBITS, TERMS, TIERS } from "./content";
@@ -254,6 +255,8 @@ export function HeroSection({
               );
             })}
           </div>
+
+          {heroTier === "3d" && <FiveChoice className="rise-in mt-2" />}
 
           <div className="mt-2.5 grid grid-cols-[1.45fr_1fr] sm:grid-cols-[1.25fr_1fr] gap-2">
             <Link

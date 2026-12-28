@@ -19776,8 +19776,8 @@ const Party = {
     get minutes() { return this.ends ? Math.max(1, Math.ceil((this.ends - performance.now()) / 60000)) : 0; },
     trialOver() {
         this.leaveRoom();
-        const card = this.sheet('Үнэгүй хугацаа дууслаа', '3D Ордон бэлэг авбал ханан дээр нь та нарын зураг өлгөөтэй өрөөтэй болно. Бэлэг нээлттэй байх хугацаанд тавуулаа хэдэн ч удаа орно. 1D, 2D бэлэгтэй бол засах холбоосоороо ороод зөрүүг нь төлж 3D болгоорой.'), b = this.el('button', 'pt-go', 'Өөрсдийн ордноо хийх'), c = this.el('button', 'pt-plain', 'Нүүр хуудас');
-        b.onclick = () => leaveTo('/try?tier=3d&bond=friends'); c.onclick = () => leaveTo('/'); card.append(b, c);
+        const card = this.sheet('Үнэгүй хугацаа дууслаа', '«3D, 5 найзтай» багц авбал ханан дээр нь та нарын зураг өлгөөтэй өрөөтэй болно. Бэлэг нээлттэй байх хугацаанд тавуулаа хэдэн ч удаа орно. Өөр багцтай бол засах холбоосоороо ороод зөрүүг нь төлөөрэй.'), b = this.el('button', 'pt-go', 'Өөрсдийн ордноо хийх'), c = this.el('button', 'pt-plain', 'Нүүр хуудас');
+        b.onclick = () => leaveTo('/try?tier=3d&bond=friends&five=1'); c.onclick = () => leaveTo('/'); card.append(b, c);
     },
     leaveRoom() {
         PartyGame.clear(); this.es?.close(); this.es = null; this.stage = 'closed'; document.body.classList.remove('playing'); this.root.querySelectorAll('.pt-top,.pt-acts,.pt-chat,.pt-join').forEach(e => e.remove());

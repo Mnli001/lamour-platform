@@ -30,4 +30,19 @@ export function upgradePrice(from: keyof typeof PRICES_MNT, onSale: boolean): nu
   return onSale ? Math.round((rest * (100 - PROMO.percent)) / 100) : rest;
 }
 
+/*
+ * 3D with a room for five friends, sold beside the plain 3D for two. It has its own two prices and takes no coupon:
+ * the server charges what is written here. `full` is what it really costs from the day the sale ends.
+ */
+export const FIVE_MNT = { full: 19900, sale: 14900 };
+
+export function fivePrice(onSale: boolean): number {
+  return onSale ? FIVE_MNT.sale : FIVE_MNT.full;
+}
+
+/** What the owner of a paid gift still pays for the room of five: only the difference. */
+export function fiveUpgradePrice(from: keyof typeof PRICES_MNT, onSale: boolean): number {
+  return fivePrice(onSale) - shownPrice(from, onSale);
+}
+
 export const fmtMnt = (n: number) => `${n.toLocaleString("en-US")}₮`;

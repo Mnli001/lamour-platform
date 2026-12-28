@@ -12,6 +12,8 @@ import { starLabel } from "@/lib/star-names.mjs";
 import { EXHIBITS, TERMS, TIERS } from "./landing/content";
 import { warmWorlds } from "./landing/Worlds";
 import BondChoice, { CastChoice } from "./BondChoice";
+import FiveChoice from "./FiveChoice";
+import { setFive } from "@/lib/five";
 import GiverQuestion from "./GiverQuestion";
 import { SkyNames, WorldNight } from "./NightPalace";
 import { Price } from "./Promo";
@@ -31,7 +33,7 @@ import TryPhotos from "./TryPhotos";
 const LINES: Record<Tier, string> = {
   "1d": "Нэг утаснаас гүйлгэж үзнэ",
   "2d": "Хоёр утаснаас хоёулаа орно",
-  "3d": "Тав хүртэл хүн орж, хамт алхана",
+  "3d": "Ордондоо хамт алхана",
 };
 
 /** How far their world is lit: each answer turns on more of it. */
@@ -84,6 +86,7 @@ export default function QuickDemoBuilder() {
     // two names stand on one line, or on two small ones, under the page's name and over the palace
     if (window.innerWidth < 1024) setPairSize(Math.min(40, window.innerHeight * 0.055));
     const kept = loadTry();
+    if (new URLSearchParams(window.location.search).get("five") === "1") setFive(true);
     const chosen = takeHeroChoice();
     const asked = new URLSearchParams(window.location.search).get("tier");
     const askedBond = new URLSearchParams(window.location.search).get("bond");
@@ -323,6 +326,8 @@ export default function QuickDemoBuilder() {
             <p aria-live="polite" className={`mt-2 text-center text-sm leading-snug text-blush ${photos.length ? "max-lg:hidden" : ""}`}>
               {pals ? palWords(LINES[draft.tier]) : LINES[draft.tier]}
             </p>
+
+            {draft.tier === "3d" && <FiveChoice className={`mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />}
 
             <BondChoice value={draft.bond} onChange={(bond) => setDraft((d) => withBond(d, bond, DEFAULT_LETTER))} className={`mt-2.5 lg:mt-4 ${photos.length ? "max-lg:hidden" : ""}`} />
             <CastChoice gift={draft} onChange={(cast) => setDraft((d) => ({ ...d, cast }))} className={`rise-in mt-2 ${photos.length ? "max-lg:hidden" : ""}`} />

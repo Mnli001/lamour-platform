@@ -6,6 +6,7 @@ import { FREE_ROOM_MINUTES } from "@/lib/friend-room";
 import { CONTACT_INSTAGRAM } from "@/lib/site";
 import { starLabel } from "@/lib/star-names.mjs";
 import { FeedbackLink } from "../Feedback";
+import FiveChoice from "../FiveChoice";
 import LamourLogo from "../LamourLogo";
 import { SkyNames } from "../NightPalace";
 import { Price, usePromo } from "../Promo";
@@ -189,6 +190,7 @@ function World({ tier, gold = false, shape, words, demoOpen, onTry, openDemo }: 
               Үнэгүй турших
             </Link>
           </div>
+          {tier === "3d" && <FiveChoice className="mt-3 max-w-md lg:ml-auto" />}
           <p className={`mt-3 text-sm text-mute ${gold ? "lg:text-right" : ""}`}>{TERMS}</p>
           {ex.trial && <p className={`mt-1 max-w-md text-sm leading-relaxed text-mute ${gold ? "lg:ml-auto lg:max-w-xs lg:text-right" : ""}`}>{ex.trial}</p>}
         </div>
@@ -223,7 +225,7 @@ export function ExhibitsSection({ demoOpen, onTry, openDemo }: { demoOpen: boole
       </Chapter>
 
       <p className="px-5 pb-10 text-center text-[0.9375rem] text-blush">
-        Олон найзаараа юу? 3D Ордонд тав хүртэл хүн орно.{" "}
+        Олон найзаараа юу? «3D, 5 найзтай» багцад тав хүртэл хүн орно.{" "}
         <Link href="/naiz" className="inline-flex min-h-11 items-center text-gilt-hi link-quiet hover:text-ivory">
           Найзуудтайгаа {FREE_ROOM_MINUTES} минут үнэгүй турших
         </Link>

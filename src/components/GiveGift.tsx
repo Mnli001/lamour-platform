@@ -68,6 +68,20 @@ export default function GiveGift({ slug, tier, him, her, start, email, editUrl, 
   const [way, setWay] = useState<Way | null>(null);
   const [copied, setCopied] = useState<"gift" | "edit" | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  /** whether the room of five came with this palace; null until the server has said */
+  const [room, setRoom] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (tier !== "3d" || !owner?.editToken) return;
+    let alive = true;
+    fetch("/api/qpay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "package", ...owner }) })
+      .then((r) => r.json())
+      .then((d) => alive && d.ok && setRoom(d.five))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [tier, owner?.museumId, owner?.editToken]);
 
   useEffect(() => setOrigin(window.location.origin), []);
   const giftUrl = origin ? `${origin}/s/${slug}` : "";
@@ -136,11 +150,13 @@ export default function GiveGift({ slug, tier, him, her, start, email, editUrl, 
           </span>
         </div>
 
-        {tier === "3d" ? (
+        {tier === "3d" && room === false && owner ? (
+          <Upgrade3D from="3d" {...owner} onDone={() => setRoom(true)} />
+        ) : tier === "3d" ? (
           <section aria-label="Найзуудаа урих" className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-black/30 px-5 py-4">
             <div className="min-w-0 flex-1 basis-56">
               <h3 className="text-[0.9375rem] text-ivory">Тавуулаа орох</h3>
-              <p className="mt-1 text-sm leading-relaxed text-blush">Энэ ордонд тав хүртэл хүн хамт орж тоглоно. Үнэд нь багтсан.</p>
+              <p className="mt-1 text-sm leading-relaxed text-blush">Энэ ордонд тав хүртэл хүн хамт орж тоглоно. Багцад чинь багтсан.</p>
             </div>
             <a href={`/naiz?gift=${slug}`} target="_blank" rel="noopener" className="btn btn-line px-6 text-sm">Найзуудаа урих</a>
           </section>

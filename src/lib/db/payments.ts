@@ -59,6 +59,44 @@ export async function beginPaymentAttempt(p: { museumId: string; tier: Tier; kin
   });
 }
 
+/** The column is missing until migration 018 has run: a palace then simply comes with its room, as before. */
+const noPackColumn = (e: { code?: string }) => e.code === "42703" || e.code === "PGRST204";
+
+/** Writes down whether a 3D payment buys the palace for two or the one with the room of five. */
+export async function setAttemptPack(invoiceId: string, five: boolean): Promise<void> {
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from("qpay_invoices").update({ pack: five ? null : "two" }).eq("id", invoiceId).eq("state", "pending");
+    if (error && !noPackColumn(error)) dbError(error);
+    return;
+  }
+  await mutateStore(async store => {
+    const inv = store.invoices[invoiceId];
+    if (!inv || inv.state !== "pending") return;
+    if (five) delete inv.pack;
+    else inv.pack = "two";
+    await saveLocalStore(store);
+  });
+}
+
+/** Whether a room for five comes with this museum's palace: unless every payment that made it 3D was for two. */
+export async function hasFriendsRoom(museumId: string): Promise<boolean> {
+  const sb = getSupabase();
+  let paid: { pack?: string | null }[];
+  if (sb) {
+    const { data, error } = await sb.from("qpay_invoices").select("pack").eq("museum_id", museumId).eq("tier", "3d").eq("kind", "publish").eq("state", "paid");
+    if (error) {
+      if (noPackColumn(error)) return true;
+      dbError(error);
+    }
+    paid = data ?? [];
+  } else {
+    const { getLocalStore } = await import("./json-store");
+    paid = Object.values((await getLocalStore()).invoices).filter(i => i.museum_id === museumId && i.tier === "3d" && i.kind !== "renew" && i.state === "paid");
+  }
+  return !paid.length || paid.some(i => i.pack !== "two");
+}
+
 /** Records what Wire returned for an attempt. Never moves an attempt to a different Wire payment. */
 export async function attachProviderToAttempt(p: { invoiceId: string; providerInvoiceId: string; checkoutUrl: string | null }): Promise<void> {
   const sb = getSupabase();

@@ -33,6 +33,8 @@ export interface LocalStore {
     /** "renew" buys another storage period for an already published museum. */
     kind?: "renew";
     coupon_code?: string | null;
+    /** a 3D gift for two; without it the room of five comes along, as with every palace sold before there were two packages */
+    pack?: "two";
     paid_at?: string;
     created_at: string;
   }>;
